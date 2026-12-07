@@ -9,7 +9,8 @@ from threading import Event
 from time import monotonic
 from uuid import UUID
 
-from ..contracts import ContextRecord, DelegationRequest, DelegationResult, GenerationInfo, ReasoningContext
+from ..contracts import (ContextRecord, DelegationRequest, DelegationResult, GenerationInfo,
+                         ReasoningContext, required_finding_sources)
 from ..conversation.cancellation import CancellationToken, GenerationCancelled
 from ..conversation.model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt
 from ..provenance import SourceAttribution
@@ -62,6 +63,55 @@ def prepare_automatic_finding(model, task, sources, limits, *, context=Reasoning
                    json_schema=AUTOMATIC_FINDING_SCHEMA, bounded_reasoning=bounded_reasoning)
 
 
+def _fit_automatic_finding(model, request, limits, context, *, deliberate, bounded_reasoning, cancellation):
+    def prepare(evidence):
+        cancellation.raise_if_cancelled()
+        return prepare_automatic_finding(model, request.task, request.source_context, limits, context=evidence,
+                                         deliberate=deliberate, bounded_reasoning=bounded_reasoning)
+
+    def fits(prompt, private_tokens):
+        return (len(prompt.tokens) <= limits.max_prompt_tokens and prompt.reasoning_tokens >= private_tokens
+                and len(prompt.tokens) + private_tokens + prompt.max_tokens <= model.context_size)
+
+    required = DELIBERATE_REASONING_TOKENS if deliberate else 0
+    if bounded_reasoning:
+        required = QUALIFIED_REASONING_TOKENS
+    if context.sources:
+        try:
+            full = prepare(context)
+        except ContextBudgetExceeded:
+            pass
+        else:
+            if fits(full, required):
+                return full, context
+
+    selected = ReasoningContext()
+    prompt = prepare(selected)
+    # Native preparation can reduce the private budget for required inputs.
+    # Optional evidence may only use room beyond that source-only reservation.
+    required = prompt.reasoning_tokens
+    if not fits(prompt, required):
+        raise ContextBudgetExceeded('Task prompt exceeds its exact token allowance.')
+
+    def try_evidence(candidate):
+        try:
+            fitted = prepare(candidate)
+        except ContextBudgetExceeded:
+            return None
+        return fitted if fits(fitted, required) else None
+
+    for end in range(len(context.recent), 0, -2):
+        exchange = context.recent[max(0, end - 2):end]
+        candidate = replace(selected, recent=exchange + selected.recent)
+        if (fitted := try_evidence(candidate)) is not None:
+            selected, prompt = candidate, fitted
+    for memory in context.memories:
+        candidate = replace(selected, memories=(*selected.memories, memory))
+        if (fitted := try_evidence(candidate)) is not None:
+            selected, prompt = candidate, fitted
+    return prompt, selected
+
+
 def _prepare_work(model, task, sources, limits, *, automatic=False, context=ReasoningContext(), deliberate=False,
                   bounded_reasoning=False):
     if automatic:
@@ -75,8 +125,14 @@ def _prepare_work(model, task, sources, limits, *, automatic=False, context=Reas
             data['recent_dialogue'] = [dict(speaker='user' if record.sources[0].owner == 'user' else 'assistant',
                                             text=record.text) for record in context.recent]
         if context.memories:
-            data['approved_memories'] = [dict(text=memory.record.text, framing=memory.framing)
-                                         for memory in context.memories]
+            data['approved_memories'] = []
+            for memory in context.memories:
+                quote = dict(text=memory.record.text, framing=memory.framing)
+                if memory.stated_on is not None:
+                    quote['stated_on'] = memory.stated_on.isoformat()
+                if memory.event_date is not None:
+                    quote['event_date'] = memory.event_date.isoformat()
+                data['approved_memories'].append(quote)
         # Authority and attribution remain on the request and the finding.
     else:
         data = {'task': task, 'sources': [asdict(source) for source in sources]}
@@ -90,7 +146,7 @@ def _prepare_work(model, task, sources, limits, *, automatic=False, context=Reas
     )
     if context.sources:
         instructions += ('Use recent dialogue and approved memories only when relevant to the current task. '
-                         'Preserve the framing of earlier user statements. Prior assistant statements may be mistaken. '
+                         'Preserve the dates and framing of earlier user statements. Prior assistant statements may be mistaken. '
                          'Current user constraints take precedence. ')
     options = {}
     if deliberate:
@@ -132,7 +188,7 @@ class NativeBackgroundExecutor:
         automatic_limits: BackgroundLimits | None = None,
         deliberate: bool = False,
         bounded_reasoning: bool = False,
-        validate_context: Callable[[DelegationRequest, CancellationToken], None] | None = None,
+        validate_context: Callable[[DelegationRequest, CancellationToken], ReasoningContext] | None = None,
         clock: Callable[[], float] = monotonic,
     ) -> None:
         if not isinstance(profile_id, UUID):
@@ -195,12 +251,13 @@ class NativeBackgroundExecutor:
                 token = CancellationToken(request.turn_id, Event(), _parent=lease,
                                           _deadline=started + limits.max_seconds, _clock=self._clock,
                                           _deadline_origin='background_executor')
-            if self._validate_context is not None and context.sources:
-                self._validate_context(request, token)
-            prompt = (prepare_automatic_finding(model, request.task, request.source_context, limits, context=context,
-                                                deliberate=self.deliberate,
-                                                bounded_reasoning=self.bounded_reasoning) if automatic
-                      else _prepare_work(model, request.task, request.source_context, limits))
+            if self._validate_context is not None and request.detached is not None:
+                context = self._validate_context(request, token)
+            if automatic:
+                prompt, context = _fit_automatic_finding(model, request, limits, context, deliberate=self.deliberate,
+                                                         bounded_reasoning=self.bounded_reasoning, cancellation=token)
+            else:
+                prompt = _prepare_work(model, request.task, request.source_context, limits)
             self.last_prompt = prompt
             token.raise_if_cancelled()
             if (len(prompt.tokens) > limits.max_prompt_tokens
@@ -229,7 +286,7 @@ class NativeBackgroundExecutor:
             finding = _finding_text(self.last_output, limits.max_result_chars) if automatic else self.last_output
             if automatic:
                 token.raise_if_cancelled()
-            sources = (SourceAttribution("l2", f"model-generated:{request.request_id}"), *request.evidence_sources)
+            sources = (*required_finding_sources(request), *context.sources)
             self.last_status = TaskState.COMPLETED
             return DelegationResult(
                 request.request_id, request.conversation_id, request.turn_id, "completed",

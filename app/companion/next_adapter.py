@@ -16,7 +16,7 @@ from time import monotonic
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from app.core.config import (
-    SETTINGS, load_settings, next_data_directory, read_runtime_preferences,
+    SETTINGS, load_settings, next_data_directory, next_preferences_directory, read_runtime_preferences,
     runtime_preference_view, write_runtime_preferences,
 )
 
@@ -161,6 +161,7 @@ class NextCompanion:
     def __init__(self, *, policy: AutomaticContextPolicy | None = None,
                  native_memory_policy: NativeMemoryPolicy | None = None) -> None:
         self.root = next_data_directory(SETTINGS.project_root)
+        self.preferences = next_preferences_directory(SETTINGS.project_root)
         if policy is None:
             policy = AutomaticContextPolicy(segment_exchanges=4, advanced_memory=True, periodic_interval_seconds=float(
                 os.environ.get("AKANE_NEXT_REFRESH_SECONDS", "300")))
@@ -211,7 +212,8 @@ class NextCompanion:
             root, legacy = self.root.resolve(), SETTINGS.data_dir.resolve()
             if root == legacy or root.is_relative_to(legacy / "companion-v1"):
                 raise ValueError("Akane Next storage must be separate from V2 source data.")
-            self._store = JSONContinuityStore(self.root, _PROFILE_ID)
+            self._store = JSONContinuityStore(self.root, _PROFILE_ID,
+                single_profile=root == SETTINGS.project_root / 'app/memory')
         return self._store
 
     def _session(self, key):
@@ -305,8 +307,12 @@ class NextCompanion:
             except BlockingIOError as error:
                 raise RuntimeError("Another Akane Next server already owns this data directory.") from error
             session = self._session("popup")
-            memory_store = JSONMemoryStore(store)
-            memories = memory_store.list_active()
+            memory_store = JSONMemoryStore(store, validate=False)
+            try:
+                warm_memory = bool(memory_store.list_active(repair=False).records)
+            except (OSError, TypeError, ValueError):
+                print('[Akane:warning] Approved memory unavailable at startup; data preserved.', flush=True)
+                warm_memory = False
             remote = None
             local_overlap = False
             native_memory_policy = self._native_memory_policy
@@ -383,7 +389,7 @@ class NextCompanion:
             self._local_overlap, self._native_memory_policy = local_overlap, native_memory_policy
             self._recall_store = memory_store
             startup.pop_all()
-            self._schedule_recall_warm(requested=bool(memories.records))
+            self._schedule_recall_warm(requested=warm_memory)
 
     @property
     def ready(self):
@@ -613,7 +619,7 @@ class NextCompanion:
 
     def runtime_preferences(self, changes=None, *, reset=False):
         with self._lock:
-            saved = read_runtime_preferences(self.root)
+            saved = read_runtime_preferences(self.preferences)
             _, overrides = runtime_preference_view(saved)
             if changes is not None and set(changes).intersection(overrides):
                 raise ValueError('An environment or local configuration override owns that setting.')
@@ -626,7 +632,7 @@ class NextCompanion:
                         configured.validate_model_files(headers=True)
                     except OSError as error:
                         raise ValueError(str(error)) from error
-                write_runtime_preferences(self.root, candidate)
+                write_runtime_preferences(self.preferences, candidate)
             active = self.runtime_configuration()
             pending = configured.runtime_configuration()
             loaded = self._host.interaction.prompt_revision if self._host else None

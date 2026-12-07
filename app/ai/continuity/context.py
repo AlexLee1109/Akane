@@ -167,7 +167,7 @@ class ContextAssembler:
         if use_summary and self._summaries is None:
             self._summaries = JSONSummaryStore(self.store)
         if (selected or automatic_memory_exclusions is not None) and self._memories is None:
-            self._memories = JSONMemoryStore(self.store)
+            self._memories = JSONMemoryStore(self.store, validate=not automatic)
         with self.store._locked(cancellation):
             data, entries = self.store._load(session.conversation_id)
             current = self.store._session(data)
@@ -175,12 +175,16 @@ class ContextAssembler:
                 raise ContinuityConflict('Active session was deleted and replaced.')
             try:
                 summary = self._summaries._read(current.conversation_id) if use_summary else None
+                if summary is not None:
+                    self._summaries._validate_source(summary, data, entries)
+                manifest = self._summaries._segments(data, entries, summary) if use_summary else None
             except FileNotFoundError:
-                summary = None  # Removed checkpoint directory is also a missing summary.
+                summary = manifest = None
+            except (ContinuityConflict, OSError, TypeError, ValueError):
+                if not automatic:
+                    raise
+                summary = manifest = None
             state = ('selected' if summary else 'missing') if use_summary else 'disabled'
-            if summary is not None:
-                self._summaries._validate_source(summary, data, entries)
-            manifest = self._summaries._segments(data, entries, summary) if use_summary else None
             segment_mode = segment_mode or bool(manifest and manifest.segments)
             segments = manifest.segments if manifest else ()
             if segments:
@@ -192,7 +196,13 @@ class ContextAssembler:
             memory_date = None
             if selected or automatic_memory_exclusions is not None:
                 # Selection and provenance checks share the locked archive used for context.
-                memory_data, records = self._memories._state(source_archive=(data, entries), archives=archives)
+                try:
+                    memory_data, records = self._memories._state(source_archive=(data, entries), archives=archives,
+                                                                 repair=not automatic)
+                except (OSError, TypeError, ValueError):
+                    if not automatic:
+                        raise
+                    records = ()
                 if automatic_memory_exclusions is not None:
                     if memory_query is None:
                         selected, excluded_ids = self._automatic_ids(records, selected, automatic_memory_exclusions)

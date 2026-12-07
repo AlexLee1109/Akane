@@ -106,7 +106,7 @@ def read_validated(summaries, data, entries, legacy):
     identifier, digest, count=base_identity(legacy)
     try:
         with _summary_dir(summaries._store) as directory:
-            raw=_read(directory,str(session.conversation_id)+'.segments.json')
+            raw=_read(directory,summaries._store._session_stem(session.conversation_id)+'.segments.json')
     except FileNotFoundError:
         return SegmentManifest(session.profile_id,session.conversation_id,session.created_at,identifier,digest,count)
     manifest=decode(raw)
@@ -193,5 +193,6 @@ def commit(summaries, captured, candidate, *, checkpoint_id, limits, cancellatio
                                 manifest.base_checkpoint_id,manifest.base_checkpoint_digest,manifest.base_exchanges,
                                 (*manifest.segments,segment))
         encoded=encode(updated)
-        _publish_summary(summaries._store, str(session.conversation_id) + '.segments.json', encoded, cancellation)
+        _publish_summary(summaries._store, summaries._store._session_stem(session.conversation_id) + '.segments.json',
+                         encoded, cancellation)
         return segment

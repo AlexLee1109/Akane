@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass, field
 from hashlib import sha256
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
@@ -132,6 +132,8 @@ class ReasoningMemory:
     memory_id: UUID
     record: ContextRecord
     framing: str | None
+    stated_on: date | None = None
+    event_date: date | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,6 +224,11 @@ class DelegationRequest:
     def evidence_sources(self) -> tuple[SourceAttribution, ...]:
         return (*(source for record in self.source_context for source in record.sources),
                 *(self.detached.context_sources if self.detached else ()))
+
+
+def required_finding_sources(request: DelegationRequest) -> tuple[SourceAttribution, ...]:
+    return (SourceAttribution('l2', f'model-generated:{request.request_id}'),
+            *(source for record in request.source_context for source in record.sources))
 
 
 def user_source_turn(record: ContextRecord) -> UUID:

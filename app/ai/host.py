@@ -550,7 +550,9 @@ class ConversationHost:
                         and not credential_bearing(memory.content, memory.details)):
                     record = ContextRecord(memory.content, (source,))
                     memories.append(ReasoningMemory(memory.memory_id, record,
-                                                    memory.details.framing if memory.details else None))
+                                                    memory.details.framing if memory.details else None,
+                                                    memory.source.turn_created_at.date(),
+                                                    memory.details.event_date if memory.details else None))
                     used.add(source)
                     budget -= len(memory.content)
                     if len(memories) == 2:
@@ -859,12 +861,21 @@ class ConversationHost:
         restored = self._recovered_sessions.setdefault(key, set())
         if restored is None:
             return
-        findings = recover_findings(self.store, session, self.runtime_epoch)
-        for request, payload, _ in findings:
-            committed_origin(self.store, request)
-            validated_finding(request, payload, self._delegate_limits.result_characters)
+        try:
+            findings = recover_findings(self.store, session, self.runtime_epoch)
+        except (ContinuityConflict, SessionNotFound, OSError, ValueError) as error:
+            # Archived recovery is optional; current scheduler state is not.
+            # Fail closed for the invalid archive without hiding valid live jobs.
+            # All records remain untouched for diagnosis or a later restart.
+            print(f'[Akane:warning] Archived finding recovery withheld: {type(error).__name__}.', flush=True)
+            self._recovered_sessions[key] = None
+            return
         for request, payload, completed_at in findings:
             if request.request_id in restored:
+                continue
+            try:
+                validated_finding(request, payload, self._delegate_limits.result_characters)
+            except ValueError:
                 continue
             if not self.background_scheduler.restore_detached(request, payload, completed_at,
                                                               budget_seconds=self._delegate_limits.seconds):

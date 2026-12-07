@@ -8,10 +8,10 @@ from dataclasses import dataclass, field
 from math import isfinite
 from pathlib import Path
 from stat import S_ISREG
-from tempfile import NamedTemporaryFile
 from urllib.parse import urlsplit
 
 from app.ai.background.remote import remote_worker_url, validate_worker_token
+from app.ai.continuity.json_store import _publish, _regular, _root
 from app.core.gguf import gguf_architecture
 
 try:
@@ -242,7 +242,26 @@ class Settings:
 
 
 def next_data_directory(root: Path) -> Path:
-    return _path(root, os.environ.get('AKANE_NEXT_DATA_DIR', 'akane_next/data'))
+    override = os.environ.get('AKANE_NEXT_DATA_DIR')
+    default = root / 'app/memory'
+    directory = _path(root, override) if override is not None else default
+    if directory.resolve() in (default / 'data', root / 'akane_next/data'):
+        raise ValueError('Update AKANE_NEXT_DATA_DIR to use app/memory or a custom store.')
+    if (directory.resolve() == default.resolve()
+            and any(os.path.lexists(root / path) for path in
+                    ('app/memory/data', 'akane_next/data', 'app/.memory-migration'))):
+        raise ValueError('Existing Akane data requires offline migration. See the 7S4A storage handoff.')
+    return directory
+
+
+def next_preferences_directory(root: Path) -> Path:
+    override = os.environ.get('AKANE_NEXT_DATA_DIR')
+    if override is None or _path(root, override).resolve() == (root / 'app/memory').resolve():
+        return root / 'app/runtime'
+    directory = _path(root, override)
+    if os.path.lexists(directory / _PREFERENCE_FILE):
+        raise ValueError('Move runtime-settings.json out of the custom L3 store to its .settings sibling before startup.')
+    return directory.parent / (directory.name + '.settings')
 
 
 def _validate_preferences(values) -> None:
@@ -264,11 +283,19 @@ def _validate_preferences(values) -> None:
 
 
 def read_runtime_preferences(directory: Path) -> dict:
-    try:
-        with (directory / _PREFERENCE_FILE).open() as stream:
-            content = stream.read(32769)
-    except FileNotFoundError:
+    if not os.path.lexists(directory):
         return {}
+    parent = _root(directory)
+    try:
+        try:
+            descriptor = os.open(_PREFERENCE_FILE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+        except FileNotFoundError:
+            return {}
+        with os.fdopen(descriptor, encoding='utf-8') as stream:
+            _regular(stream.fileno())
+            content = stream.read(32769)
+    finally:
+        os.close(parent)
     if len(content) > 32768:
         raise ValueError('Runtime preferences file is too large.')
     values = json.loads(content)
@@ -281,15 +308,11 @@ def write_runtime_preferences(directory: Path, values: dict) -> None:
     content = json.dumps(values, indent=2, ensure_ascii=False) + '\n'
     if len(content) > 32768:
         raise ValueError('Runtime preferences are too large.')
-    with NamedTemporaryFile(mode='w', encoding='utf-8', dir=directory, delete=False) as stream:
-        temporary = Path(stream.name)
-        try:
-            stream.write(content)
-            stream.flush()
-            os.fsync(stream.fileno())
-            os.replace(temporary, directory / _PREFERENCE_FILE)
-        finally:
-            temporary.unlink(missing_ok=True)
+    parent = _root(directory)
+    try:
+        _publish(parent, _PREFERENCE_FILE, values, None)
+    finally:
+        os.close(parent)
 
 
 def runtime_preference_view(preferences: dict) -> tuple[dict, list[str]]:
@@ -316,7 +339,7 @@ def load_settings(preferences: dict | None = None) -> Settings:
     root = Path(__file__).resolve().parents[2]
     data_dir = _path(root, _raw("DATA_DIR", "data") or "data")
     if preferences is None:
-        preferences = read_runtime_preferences(next_data_directory(root))
+        preferences = read_runtime_preferences(next_preferences_directory(root))
     else:
         _validate_preferences(preferences)
     values, overrides = runtime_preference_view(preferences)

@@ -8,6 +8,11 @@ __pycache__/
 .vscode/
 
 # Project output/data directories - ignore entirely
+/akane_next/data/
+/app/memory/
+/app/runtime/
+/app/.memory-migration/
+*.settings/
 cli/
 eval/
 utils/

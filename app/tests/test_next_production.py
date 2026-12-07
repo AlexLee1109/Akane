@@ -236,6 +236,7 @@ def test_popup_alone_starts_and_drains_its_own_akane_next_server(runtime, monkey
 
 def test_popup_runtime_preferences_persist_and_only_take_effect_after_restart(runtime, monkeypatch, tmp_path):
     root, _ = runtime
+    settings_file = root.with_name(root.name + '.settings') / 'runtime-settings.json'
     for name, architecture in (("gemma.gguf", "gemma4"), ("qwen.gguf", "qwen35")):
         (tmp_path / name).write_bytes(metadata_only_gguf(architecture))
     monkeypatch.delenv("AKANE_NEXT_RUNTIME")
@@ -263,12 +264,13 @@ def test_popup_runtime_preferences_persist_and_only_take_effect_after_restart(ru
         assert saved["effective"]["l1_context_size"] == 4096
         assert read(url, "/health")["configuration"]["automatic"] is True
         assert popup.PopupApp().api.runtime_preferences() == saved
-        before = (root / "runtime-settings.json").read_bytes()
+        before = settings_file.read_bytes()
+        assert not (root / 'runtime-settings.json').exists()
         for invalid in ({"NEXT_L1_CONTEXT_SIZE": True}, {"NEXT_RUNTIME": "invalid"},
                         {"NEXT_L1_MODEL_PATH": "missing.gguf"}, {"NEXT_L2_REMOTE_TOKEN": "fixture"},
                         {"SHOW_INFERENCE_DETAILS": "false"}):
             assert "error" in client.api.runtime_preferences({"changes": invalid})
-            assert (root / "runtime-settings.json").read_bytes() == before
+            assert settings_file.read_bytes() == before
         with monkeypatch.context() as editable:
             editable.delenv("AKANE_NEXT_L2_MODEL_PATH")
             wrong_role = tmp_path / "wrong-role.gguf"
@@ -279,7 +281,7 @@ def test_popup_runtime_preferences_persist_and_only_take_effect_after_restart(ru
                 message = rejected["error"]
                 assert all(value in message for value in ("L2 model file", str(path), "expected qwen35", reason,
                                                           "AKANE_NEXT_L2_MODEL_PATH"))
-                assert (root / "runtime-settings.json").read_bytes() == before
+                assert settings_file.read_bytes() == before
         for headers in ({}, {"X-Akane-Settings": "1", "Origin": "null"}):
             request = Request(url + "/api/runtime-settings",
                               headers={"Authorization": "Bearer isolated-test-credential", **headers})
@@ -307,7 +309,7 @@ def test_popup_runtime_preferences_persist_and_only_take_effect_after_restart(ru
         reset = client.api.runtime_preferences({"reset": True})
         assert reset["restart_required"] and reset["configured"]["automatic"]
         assert reset["values"]["SHOW_INFERENCE_DETAILS"] is True
-        assert json.loads((root / "runtime-settings.json").read_bytes()) == {}
+        assert json.loads(settings_file.read_bytes()) == {}
 
 
 def test_foreground_cancel_partial_failure_recovery_and_restart(runtime):

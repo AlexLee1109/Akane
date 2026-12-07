@@ -2,10 +2,11 @@
 
 from dataclasses import dataclass
 
+from .background.contracts import validate_finding_text
 from .background.worker import BackgroundIntelligence
+from .contracts import required_finding_sources
 from .continuity.json_store import JSONContinuityStore
 from .continuity.task_findings import archive_finding, checked_task_origin, checked_task_pair
-from .provenance import SourceAttribution
 
 
 def committed_origin(store, request):
@@ -18,15 +19,22 @@ def committed_origin(store, request):
 
 
 def validated_finding(request, result, max_characters):
-    expected = (SourceAttribution('l2', f'model-generated:{request.request_id}'),
-                *request.evidence_sources)
     if (result is None or result.status != 'completed'
             or (result.request_id, result.conversation_id, result.turn_id) !=
             (request.request_id, request.conversation_id, request.turn_id)
-            or len(result.findings) != 1 or result.findings[0].sources != expected
-            or not result.findings[0].text.strip() or len(result.findings[0].text) > max_characters):
+            or len(result.findings) != 1):
         raise ValueError('Detached findings do not match the authorized worker source.')
-    return result.findings[0]
+    finding = result.findings[0]
+    validate_finding_text(finding.text, max_characters)
+    required = required_finding_sources(request)
+    authorized = request.detached.context_sources
+    used = finding.sources[len(required):]
+    # The native worker may omit optional evidence. A recovered receipt binds
+    # exactly the evidence recorded at publication, with no projection to fit.
+    expected = tuple(source for source in authorized if source in used) if request.reasoning_context.sources else authorized
+    if finding.sources != (*required, *expected):
+        raise ValueError('Detached findings do not match the authorized worker source.')
+    return finding
 
 
 @dataclass(frozen=True, slots=True)

@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 import stat
 import time
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 from ..contracts import ContextSnapshot, ConversationSession, HistoryEntry, Profile
 from ..conversation.cancellation import CancellationToken
@@ -180,6 +180,7 @@ class JSONContinuityStore:
 
     def __init__(
         self, data_dir: Path, profile_id: UUID, *, clock: Callable[[], datetime] = _now,
+        single_profile: bool = False,
     ) -> None:
         _identifier(profile_id)
         self._profile_id = profile_id
@@ -189,10 +190,18 @@ class JSONContinuityStore:
         try:
             root = _root(data_dir)
             self._descriptors.append(root)
-            profiles = _directory(root, "profiles")
-            self._descriptors.append(profiles)
-            self._profile_dir = _directory(profiles, str(profile_id))
-            self._descriptors.append(self._profile_dir)
+            names = os.listdir(root)
+            flat = single_profile or 'profile.json' in names
+            self._popup_id = uuid5(profile_id, 'session:popup') if flat else None
+            if flat:
+                if 'profiles' in names:
+                    raise ContinuityConflict('Single-profile storage conflicts with a nested profile directory.')
+                self._profile_dir = root
+            else:
+                profiles = _directory(root, "profiles")
+                self._descriptors.append(profiles)
+                self._profile_dir = _directory(profiles, str(profile_id))
+                self._descriptors.append(self._profile_dir)
             self._sessions_dir = _directory(self._profile_dir, "sessions")
             self._descriptors.append(self._sessions_dir)
             with self._locked():
@@ -287,8 +296,12 @@ class JSONContinuityStore:
             entries.append(entry)
         return tuple(entries)
 
+    def _session_stem(self, conversation_id: UUID) -> str:
+        identifier = _identifier(conversation_id)
+        return 'popup' if conversation_id == self._popup_id else identifier
+
     def _load(self, conversation_id: UUID) -> tuple[dict, tuple[HistoryEntry, ...]]:
-        name = _identifier(conversation_id) + ".json"
+        name = self._session_stem(conversation_id) + ".json"
         try:
             data = _read(self._sessions_dir, name)
         except FileNotFoundError as error:
@@ -302,7 +315,7 @@ class JSONContinuityStore:
 
     def create_session(self, conversation_id: UUID | None = None) -> ConversationSession:
         conversation_id = uuid4() if conversation_id is None else conversation_id
-        name = _identifier(conversation_id) + ".json"
+        name = self._session_stem(conversation_id) + ".json"
         with self._locked():
             try:
                 self._load(conversation_id)
@@ -324,8 +337,15 @@ class JSONContinuityStore:
 
     def list_sessions(self) -> tuple[ConversationSession, ...]:
         with self._locked():
-            sessions = [self._session(self._load(_stored_uuid(name[:-5]))[0])
-                        for name in os.listdir(self._sessions_dir) if name.endswith(".json")]
+            sessions = []
+            for name in os.listdir(self._sessions_dir):
+                if not name.endswith('.json'):
+                    continue
+                stem = name[:-5]
+                identifier = self._popup_id if stem == 'popup' and self._popup_id else _stored_uuid(stem)
+                if self._session_stem(identifier) != stem:
+                    raise ContinuityConflict('Conflicting filenames for the same session.')
+                sessions.append(self._session(self._load(identifier)[0]))
             return tuple(sorted(sessions, key=lambda item: (item.created_at, str(item.conversation_id))))
 
     def _record(self, entry: HistoryEntry, conversation_id: UUID, timestamp: datetime) -> dict:
@@ -376,7 +396,7 @@ class JSONContinuityStore:
             data["turns"].extend(records)
             data["revision"] += 1
             data["updated_at"] = _timestamp(self._clock())
-            _publish(self._sessions_dir, str(conversation_id) + ".json", data, cancellation)
+            _publish(self._sessions_dir, self._session_stem(conversation_id) + ".json", data, cancellation)
             return data["revision"]
 
     def committed_pair(self, conversation_id, created_at, revision):
@@ -440,10 +460,10 @@ class JSONContinuityStore:
             from .compaction import _delete_session_summary
             _delete_session_summary(self, conversation_id)
             from .task_findings import delete_session_findings
-            delete_session_findings(self, conversation_id)
+            delete_session_findings(self, conversation_id, data['created_at'])
             if cancellation is not None:
                 cancellation.raise_if_cancelled()
-            os.unlink(str(conversation_id) + ".json", dir_fd=self._sessions_dir)
+            os.unlink(self._session_stem(conversation_id) + ".json", dir_fd=self._sessions_dir)
             _sync_directory(self._sessions_dir)
             if cancellation is not None:
                 cancellation.raise_if_cancelled()

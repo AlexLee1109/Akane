@@ -3,6 +3,7 @@
 from dataclasses import replace
 from datetime import date
 from hashlib import sha256
+import os
 import re
 from uuid import UUID, uuid4, uuid5
 
@@ -307,11 +308,14 @@ class JSONMemoryStore:
     typed assertion; this class checks bindings, not human identity/authentication.
     """
 
-    def __init__(self, continuity: JSONContinuityStore) -> None:
+    def __init__(self, continuity: JSONContinuityStore, *, validate: bool = True) -> None:
         self._store = continuity
         with continuity._locked():
             try:
-                _load(continuity)
+                if validate:
+                    _load(continuity)
+                else:
+                    os.stat(_FILE, dir_fd=continuity._profile_dir, follow_symlinks=False)
             except FileNotFoundError:
                 _publish(continuity._profile_dir, _FILE, {
                     "schema_version": 1, "profile_id": str(continuity.profile_id), "revision": 0, "records": [],
@@ -348,7 +352,7 @@ class JSONMemoryStore:
     def _record_source(self, record, archives):
         self._source(MemoryProposal(record.memory_id, self.profile_id, record.content, record.source), archives)
 
-    def _state(self, *, source_archive=None, archives=None) -> tuple[dict, tuple[MemoryRecord, ...]]:
+    def _state(self, *, source_archive=None, archives=None, repair=True) -> tuple[dict, tuple[MemoryRecord, ...]]:
         data, records = _load(self._store)
         archives = {} if archives is None else archives
         if source_archive is not None:
@@ -364,9 +368,13 @@ class JSONMemoryStore:
                     self._record_source(record, archives)
                 except (SessionNotFound, InvalidMemorySource):
                     record = _redact(record, MemoryDeletion("source_unavailable", self._store._clock()))
+                except (OSError, ValueError):
+                    if repair:
+                        raise
+                    record = _redact(record, MemoryDeletion("source_unavailable", self._store._clock()))
             updated.append(record)
         result = tuple(updated)
-        if result != records:
+        if repair and result != records:
             _save(self._store, data, result)
         else:
             self._store._semantic_recall.retain(result)
@@ -617,9 +625,9 @@ class JSONMemoryStore:
                                           for item in records))
             return data["revision"]
 
-    def list_active(self) -> MemorySnapshot:
+    def list_active(self, *, repair: bool = True) -> MemorySnapshot:
         with self._store._locked():
-            data, records = self._state()
+            data, records = self._state(repair=repair)
             return MemorySnapshot(self.profile_id, data["revision"], tuple(r for r in records if r.status == "active"))
 
     def get(self, memory_id: UUID, *, include_inactive: bool = False) -> MemoryRecord:

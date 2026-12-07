@@ -379,7 +379,7 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
         window = set(turn_ids[-8:])
         retained = tuple(entry for entry in history if entry.turn_id in window)
         base = prepare()
-        while len(base.tokens) + max_tokens > model.context_size and len(window) > projection.protected_exchanges:
+        while len(base.tokens) + max_tokens > model.context_size and window:
             oldest = retained[0].turn_id
             window.remove(oldest)
             retained = tuple(entry for entry in retained if entry.turn_id != oldest)
@@ -404,7 +404,7 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
         attachment_tokens = len(full.tokens) - len(prepare(included, with_background=False).tokens)
     error = None
     if len(full.tokens) + max_tokens > model.context_size:
-        error = 'Protected recent exchanges, current input and output reserve do not fit; no sampling occurred.'
+        error = 'Current input, required context and output reserve do not fit; no sampling occurred.'
     elif attachment_tokens > max_attachment_tokens:
         error = 'Background attachment exceeds its exact token allowance; detach it.'
     info = AutomaticPromptInfo(requested, len(full.tokens), max_tokens, len(full.tokens)-len(base.tokens),

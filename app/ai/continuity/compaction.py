@@ -54,7 +54,7 @@ def _delete_session_summary(store: JSONContinuityStore, session_id: UUID) -> Non
     try:
         with _summary_dir(store) as directory:
             for suffix in ('.json', '.segments.json'):
-                name = _identifier(session_id) + suffix
+                name = store._session_stem(session_id) + suffix
                 try:
                     descriptor = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
                 except FileNotFoundError:
@@ -175,7 +175,7 @@ class JSONSummaryStore:
     def _read(self, session_id):
         with _summary_dir(self._store) as directory:
             try:
-                return _decode(_read(directory, _identifier(session_id) + '.json'))
+                return _decode(_read(directory, self._store._session_stem(session_id) + '.json'))
             except FileNotFoundError:
                 return None
 
@@ -249,7 +249,7 @@ class JSONSummaryStore:
             if (data['revision'] != prefix.session.revision
                     or (current.checkpoint_id if current else None) != prefix.prior_checkpoint_id):
                 raise ContinuityConflict('Session or checkpoint changed during compaction; submit a new explicit request.')
-            _publish_summary(self._store, str(checkpoint.session_id) + '.json', encoded, cancellation)
+            _publish_summary(self._store, self._store._session_stem(checkpoint.session_id) + '.json', encoded, cancellation)
             return checkpoint
 
     def _segments(self, data, entries, legacy):

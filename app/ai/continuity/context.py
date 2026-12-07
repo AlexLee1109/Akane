@@ -262,13 +262,14 @@ class ContextAssembler:
                     lineages.append(tuple(reversed(chain)))
             if summary is not None or segments:
                 boundary = 2 * (manifest.frontier if manifest else len(summary.covered_turn_ids))
-                recent = _dialogue(entries[boundary:])  # Every original turn after coverage, without silent clipping.
-                baseline = () if automatic else _dialogue(entries)
+                recent = _dialogue(self.store._conversation_entries(data, entries, after=boundary // 2))
+                baseline = () if automatic else _dialogue(self.store._conversation_entries(data, entries))
                 references[:0] = [ContextReference(f's/{source.alias}', current.conversation_id,
                                                    source.turn_id, source.role, source.attribution, source.outcome)
                                   for source in (summary.sources if summary else ())]
             else:
-                recent = _dialogue(entries if automatic else entries[-2 * max_recent_turns:])
+                recent = _dialogue(self.store._conversation_entries(data, entries,
+                    after=0 if automatic else max(0, current.revision - max_recent_turns)))
                 baseline = recent
             projected_segments = []
             if segment_mode:

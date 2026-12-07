@@ -46,8 +46,8 @@ _APPLICATION_CAPABILITIES = (
 )
 _GEMMA_ACKNOWLEDGMENT = (
     'The analysis is pending and has yet to start. Work enters the queue after this reply is saved. '
-    'Automatic updates are unavailable. Acknowledge taking on the request in one brief spoken line. '
-    'Leave scheduling details for status questions and keep the result for selection. '
+    'Briefly acknowledge the accepted work in one spoken line. '
+    'The application delivers a completed finding when available. '
     'Return the acknowledgment in the text field of the final reply JSON.'
 )
 _SPOKEN_ACKNOWLEDGMENT = (
@@ -64,7 +64,7 @@ _SELECTED_FINDING_GUIDANCE = (
 )
 _TASK_STATUS_CONTEXT = (
     'When asked about work, answer from the current state beside the latest message. '
-    'An earlier acknowledgment only recorded acceptance. The result is available through explicit selection.'
+    'An earlier acknowledgment only recorded acceptance. Ready findings await automatic delivery.'
 )
 
 
@@ -264,7 +264,7 @@ class InteractionModel:
                                                     else copy(metrics))
                 # Closing an abandoned event iterator also retains only text
                 # already emitted; it never promotes a partial reply to complete.
-                if not delegated:
+                if not delegated and not request.continuation:
                     self.recent.record(
                         request.conversation_id, history,
                         HistoryEntry(request.turn_id, "user", request.text),
@@ -425,6 +425,10 @@ class InteractionModel:
             identity += '\n\n' + (final_text if request.control_mode == 'final' else initial_text)
         if request.context.task_statuses and not self._gemma:
             identity += '\n\n' + _TASK_STATUS_CONTEXT
+        if request.continuation:
+            identity += ('\n\nThe application is ready to deliver the completed background finding. '
+                         'Continue the conversation with its result. The latest real user message is context '
+                         'for corrections and constraints, not a new request to answer in this pass.')
         if evidence is not None:
             evidence['runtime_instruction'] = identity[len(self._identity):]
         snapshot = request.context.snapshot

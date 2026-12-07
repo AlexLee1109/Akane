@@ -9,9 +9,10 @@ from datetime import datetime, timezone
 import fcntl
 from functools import partial
 from hashlib import sha256
+import logging
 import os
 from pathlib import Path
-from threading import Condition, Event, Lock, Timer
+from threading import Condition, Event, Lock, Thread, Timer
 from time import monotonic
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
@@ -23,7 +24,7 @@ from app.core.config import (
 from app.ai.automatic_contracts import AutomaticContextPolicy
 from app.ai.background.contracts import TaskState
 from app.ai.background.l2_memory import (
-    _VM_RESERVE, L2CapacityError, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work,
+    _VM_RESERVE, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work,
     guarded_l2_load, local_native_memory, mac_memory,
 )
 from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor, QUALIFIED_FINDING_TOKENS
@@ -36,7 +37,7 @@ from app.ai.continuity.memory_contracts import MemoryApproval
 from app.ai.continuity.store import ContinuityConflict, SessionNotFound
 from app.ai.continuity.task_findings import check_reasoning_context, earlier_task_source
 from app.ai.contracts import ContextRecord, MemoryOperation, TaskReference
-from app.ai.conversation.cancellation import CancellationToken, GenerationCancelled, TurnCancellationOwner
+from app.ai.conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner
 from app.ai.conversation.character import load_l1_prompt
 from app.ai.conversation.interaction import InteractionModel
 from app.ai.conversation.model import DialogueModel
@@ -46,6 +47,7 @@ from app.ai.host import ConversationHost, InferenceDraining
 
 
 _PROFILE_ID = uuid5(NAMESPACE_URL, "https://akane.local/profiles/local-owner")
+_LOG = logging.getLogger(__name__)
 
 
 class ApplicationBusy(RuntimeError):
@@ -180,6 +182,9 @@ class NextCompanion:
         self._recall_timer: Timer | None = None
         self._recall_stop: Event | None = None
         self._recall_store: JSONMemoryStore | None = None
+        self._delivery_thread: Thread | None = None
+        self._delivery = None
+        self._waiting_for_delivery = 0
         self._closing = False
         self._store = self._l1 = self._l2 = self._host = None
         self._remote = None
@@ -205,6 +210,16 @@ class NextCompanion:
         self._available()
         if self._active is not None:
             raise ApplicationBusy("A reply is already in progress.")
+        if self._delivery is not None:
+            self._waiting_for_delivery += 1
+            try:
+                self._delivery[1]._signal.set('foreground_preemption')
+                self._lock.wait_for(lambda: self._delivery is None or self._closing)
+                self._available()
+                if self._active is not None:
+                    raise ApplicationBusy("A reply is already in progress.")
+            finally:
+                self._waiting_for_delivery -= 1
 
     def _ensure_store(self):
         if self._store is None:
@@ -262,7 +277,7 @@ class NextCompanion:
         try:
             with self._lock:
                 token.raise_if_cancelled()
-                if (self._active is not None or self._l1_lifecycle != 'ready'
+                if (self._active is not None or self._delivery is not None or self._l1_lifecycle != 'ready'
                         or any(any(runtime.scheduler.background_activity().values()) for runtime in self._runtimes())):
                     defer = True
                     return
@@ -390,6 +405,63 @@ class NextCompanion:
             self._recall_store = memory_store
             startup.pop_all()
             self._schedule_recall_warm(requested=warm_memory)
+            if self._async:
+                self._delivery_thread = Thread(target=self._deliver_ready, name='akane-finding-delivery', daemon=True)
+                self._delivery_thread.start()
+
+    def _deliver_ready(self):
+        with self._lock:
+            if self._closing:
+                return
+            try:
+                sessions = self._store.list_sessions()
+            except (OSError, ValueError, ContinuityConflict) as error:
+                _LOG.warning('Could not enumerate sessions for finding recovery (%s).', type(error).__name__)
+                sessions = (self._host.session,)
+            for session in sessions:
+                self._host.restore_task_findings(session)
+        while True:
+            with self._lock:
+                if self._closing:
+                    return
+                job = None
+                if (self._active is None and not self._waiting_for_delivery and self._l1_lifecycle == 'ready'
+                        and self._host.pending_commit_generation is None):
+                    job = self._l2.scheduler.ready_delivery(_PROFILE_ID)
+                if job is None:
+                    self._lock.wait(0.25)
+                    continue
+                try:
+                    session = self._store.get_session(job.conversation_id)
+                    if session.created_at != job.request.session_created_at:
+                        raise SessionNotFound('The originating session was replaced.')
+                except SessionNotFound:
+                    with suppress(JobNotFound):
+                        self._l2.scheduler.invalidate_result(_PROFILE_ID, job.job_id)
+                    continue
+                except (OSError, ValueError, ContinuityConflict) as error:
+                    _LOG.warning('Could not read the delivery session (%s).', type(error).__name__)
+                    with suppress(JobNotFound):
+                        self._l2.scheduler.record_delivery_failure(_PROFILE_ID, job.job_id,
+                            'The finding is saved. Reopen Akane to retry delivery.')
+                    continue
+                if self._recall_stop is not None:
+                    self._recall_stop.set()
+                token = CancellationToken(uuid4(), CancellationSignal('finding_delivery'))
+                self._delivery = job.job_id, token
+            try:
+                self._host.deliver_continuation(session, TaskReference(job.job_id, self._host.runtime_epoch), token)
+            except GenerationCancelled:
+                pass  # A user turn can preempt a delivery before it commits.
+            except Exception as error:
+                _LOG.warning('Analytical delivery failed (%s): %s', type(error).__name__, error)
+                with suppress(JobNotFound):
+                    self._l2.scheduler.record_delivery_failure(_PROFILE_ID, job.job_id,
+                        'The finding is saved. Reopen Akane to retry delivery.')
+            finally:
+                with self._lock:
+                    self._delivery = None
+                    self._lock.notify_all()
 
     @property
     def ready(self):
@@ -402,7 +474,11 @@ class NextCompanion:
             return self.ready and self._l1_lifecycle == 'ready'
 
     def _guard_foreground(self, token):
-        return guard_sequential_work(token, read=mac_memory, memory_policy=self._native_memory_policy)
+        scheduler = self._l2.scheduler if self._local_overlap else None
+        reclaim = partial(scheduler.reclaim_for_foreground, token) if scheduler else None
+        return guard_sequential_work(token, read=mac_memory, memory_policy=self._native_memory_policy,
+                                     foreground=True, reclaim=reclaim,
+                                     yield_background=scheduler.request_foreground_reclaim if scheduler else None)
 
     def _foreground_parked_for_worker(self):
         with self._lock:
@@ -425,7 +501,8 @@ class NextCompanion:
                     self._l1_lifecycle = 'ready'
                     self._schedule_recall_warm()
                     model = None
-        except Exception:
+        except Exception as error:
+            _LOG.warning('Gemma restoration failed (%s): %s', type(error).__name__, error)
             with self._lock:
                 self._l1_lifecycle = 'restore_failed'
                 self._l1_retry_after = monotonic() + 5.0
@@ -445,7 +522,7 @@ class NextCompanion:
 
     @contextmanager
     def _local_worker_lease(self, cancellation):
-        """Admit two owners when safe, with the established single-slot fallback."""
+        """Keep Gemma resident when concurrent admission cannot fit Qwen."""
         owner = self._l2.model
         owner.require_cold_start_available()
         cancellation.raise_if_cancelled()
@@ -460,14 +537,6 @@ class NextCompanion:
                                  allocation_bytes=policy.qwen_allocation_bytes if cold else 0)
                     guards.enter_context(guard_sequential_work(cancellation, read=mac_memory, memory_policy=policy,
                                                                baseline=baseline))
-                except L2CapacityError:
-                    # This worker owns Qwen and has not started this task's inference.
-                    owner.unload('resource_pressure')
-                    self._pair_baseline = None
-                    # A capacity-only refusal can use the single slot. Keep the
-                    # current foreground owner under unsafe host pressure.
-                    fallback = mac_memory()
-                    policy.check(fallback, baseline)
                 except L2ResourceError:
                     owner.unload('resource_pressure')
                     self._pair_baseline = None
@@ -484,9 +553,8 @@ class NextCompanion:
                         if cancellation.cause and cancellation.cause.origin == 'native_resource_guard':
                             owner.unload('resource_pressure')
                     return
-        else:
-            reading = mac_memory()
-            policy.check(reading, reading)
+        reading = mac_memory()
+        policy.check(reading, reading)
         with self._sequential_worker_lease(cancellation):
             yield
 
@@ -506,7 +574,7 @@ class NextCompanion:
         with self._lock:
             owner = self._l2.model
             owner.require_cold_start_available()
-            while self._active is not None:
+            while self._active is not None or self._delivery is not None:
                 cancellation.raise_if_cancelled()
                 if monotonic() >= deadline:
                     raise L2ResourceError('Foreground is still active; the local task could not start.')
@@ -675,7 +743,7 @@ class NextCompanion:
             self._session(session)
             with store._locked():
                 data, entries = store._load(identifier)
-        return store._session(data), entries
+        return store._session(data), store._conversation_entries(data, entries)
 
     def _message_rows(self, current, entries):
         turns = []
@@ -693,7 +761,8 @@ class NextCompanion:
         with self._lock:
             self._available()
             current, entries = self._capture_session(session)
-            view = {"revision": current.revision, "session_id": str(current.conversation_id)}
+            view = {"revision": current.revision, "version": len(entries) - current.revision,
+                    "session_id": str(current.conversation_id)}
             if include_messages:
                 view["turns"] = self._message_rows(current, entries)
             if (self._active is None and self._host is not None
@@ -731,6 +800,8 @@ class NextCompanion:
         data = self._task_data(self._host._receipt(job))
         if data['status'] == 'completed':
             data['status'] = 'ready'
+        if job.delivery_error is not None:
+            data['delivery_error'] = job.delivery_error
         data['label'] = ' '.join(job.request.task.split())[:96]
         result = None
         if job.status in (TaskState.COMPLETED, TaskState.FAILED, TaskState.CANCELLED):
@@ -753,9 +824,17 @@ class NextCompanion:
         if dispatched is False or job.status == TaskState.LOADING or data.get('failure') == 'l2_load':
             started = False
         cause = result.cancellation_cause if result is not None else job.cancellation.cause
-        if cause and cause.origin == 'native_resource_guard':
+        if ((cause and cause.origin == 'native_resource_guard') or (result and not result.local_load_failed
+                and (result.error or '').startswith(('L2CapacityError:', 'L2ResourceError:')))):
             data['failure'] = 'l2_resources'
         data['execution'] = {'backend': backend, 'dispatched': dispatched, 'inference_started': started}
+        if backend == 'local' and job.status in (TaskState.LOADING, TaskState.RUNNING):
+            progress = self._l2.scheduler.background_progress(_PROFILE_ID, job.job_id)
+            if progress is not None:
+                data['execution']['progress'] = progress
+                if progress.get('sampled_tokens') is not None:
+                    data['execution']['inference_started'] = bool(
+                        progress['sampled_tokens'] or progress.get('reasoning_tokens') or progress.get('finding_tokens'))
         return data
 
     def list_tasks(self, session):
@@ -768,6 +847,10 @@ class NextCompanion:
             }
             if self._l2.scheduler.native_handoff is not None:
                 worker.update(execution_policy=owner['execution_policy'], foreground=self._l1_lifecycle)
+            # Report actual foreground ownership, not merely model residency.
+            worker['foreground_busy'] = self._active is not None
+            if self._delivery is not None and any(job.job_id == self._delivery[0] for job in jobs):
+                worker['delivering_task'] = str(self._delivery[0])
             return {'runtime_epoch': str(self._host.runtime_epoch), 'worker': worker,
                     'tasks': [self._task_status(job) for job in jobs]}
 
@@ -848,7 +931,8 @@ class NextCompanion:
                 self._recall_stop.set()
             if self._l1_lifecycle != 'ready':
                 if self._l1_lifecycle in ('releasing', 'background'):
-                    self._l2.scheduler.preempt_maintenance()
+                    self._l2.scheduler.request_foreground_reclaim()
+                _LOG.warning('Gemma could not accept foreground inference during lifecycle state %s.', self._l1_lifecycle)
                 if self._l1_lifecycle in ('release_failed', 'restore_failed'):
                     raise ForegroundParked('Gemma is unavailable after local analysis. Your message is still a draft.')
                 raise ForegroundParked('Gemma pauses during local analysis. Send your draft when Gemma is ready.')
@@ -977,6 +1061,8 @@ class NextCompanion:
             self._native_stop.set()
             if self._recall_stop is not None:
                 self._recall_stop.set()
+            if self._delivery is not None:
+                self._delivery[1]._signal.set('shutdown')
             self._lock.notify_all()
             if self._active is not None:
                 self.cancel(self._active.session, origin="shutdown")
@@ -1188,7 +1274,8 @@ class NextCompanion:
         with self._close_lock, ExitStack() as cleanup:
             cleanup.callback(self._clear_runtime)
             with self._lock:
-                self._lock.wait_for(lambda: self._active is None and self._l1_lifecycle != 'restoring')
+                self._lock.wait_for(lambda: self._active is None and self._delivery is None
+                                    and self._l1_lifecycle != 'restoring')
                 if self._server_lock is not None:
                     cleanup.callback(os.close, self._server_lock)
                     self._server_lock = None
@@ -1196,6 +1283,8 @@ class NextCompanion:
                 if self._recall_timer is not None:
                     self._recall_timer.cancel()
                     cleanup.callback(self._recall_timer.join)
+                if self._delivery_thread is not None:
+                    cleanup.callback(self._delivery_thread.join)
                 cleanup.callback(self._close_native_models)
                 for runtime in self._runtimes():
                     cleanup.callback(runtime.scheduler.shutdown)

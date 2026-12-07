@@ -1,0 +1,240 @@
+"""Exercise actual companion admission and JSON storage with controlled inference."""
+from contextlib import closing
+from dataclasses import replace
+from hashlib import sha256
+import json
+from threading import Event, Thread
+from uuid import uuid4
+
+import pytest
+
+from app.ai.background.contracts import TaskState
+from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA
+from app.ai.background.scheduler import InferenceScheduler
+from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoryEntry
+from app.ai.continuity.task_findings import recover_findings
+from app.ai.conversation.decisions import INTENT_ONLY_SCHEMA
+from app.ai.conversation.model import PreparedPrompt
+from app.ai.detached import DetachedExecutor
+from app.ai.provenance import SourceAttribution
+from app.companion import next_adapter
+
+
+class Model:
+    context_size = 4096
+
+    def __init__(self, path, role):
+        self.model_path = path
+        self.architecture = 'gemma4' if role == 'l1' else 'qwen35'
+        self.deliveries = []
+        self.before_reply = lambda cancellation: None
+        self.before_delivery = lambda cancellation: None
+        self.delegate = False
+
+    def prepare(self, messages, *, max_tokens):
+        return PreparedPrompt(messages, '\n'.join(message.content for message in messages), (1,) * 40, max_tokens)
+
+    def stream(self, prompt, *, cancellation):
+        if prompt.json_schema == AUTOMATIC_FINDING_SCHEMA:
+            yield json.dumps({'text': 'The total is nine.'})
+            return
+        if self.delegate and prompt.json_schema == INTENT_ONLY_SCHEMA:
+            yield json.dumps({'mode': 'delegate', 'context_refs': ['u0']})
+            return
+        if 'The application is ready to deliver' in prompt.text:
+            self.deliveries.append(prompt)
+            self.before_delivery(cancellation)
+            response = 'The verified fixture total is nine.'
+        else:
+            self.before_reply(cancellation)
+            response = 'Foreground fixture reply.'
+        cancellation.raise_if_cancelled()
+        yield json.dumps({'mode': 'reply', 'text': response}) if prompt.json_schema else response
+
+    def close(self):
+        pass
+
+
+@pytest.fixture
+def companion(tmp_path, monkeypatch):
+    l1, l2 = tmp_path / 'gemma.gguf', tmp_path / 'qwen.gguf'
+    l1.touch()
+    l2.touch()
+    monkeypatch.setenv('AKANE_NEXT_DATA_DIR', str(tmp_path / 'store'))
+    monkeypatch.setattr(next_adapter, 'SETTINGS', replace(next_adapter.SETTINGS, next_runtime='independent',
+        next_auto_delegation=True, next_async_delegation=True, next_l2_lazy_load=False,
+        next_l1_model_path=l1, next_l2_model_path=l2))
+    monkeypatch.setattr(next_adapter, 'NativeModel', Model)
+    monkeypatch.setattr('app.core.config.gguf_architecture', lambda path: 'gemma4' if path == l1 else 'qwen35')
+
+    def open_runtime(startup, path, *, role, **options):
+        scheduler = InferenceScheduler()
+        startup.callback(scheduler.shutdown)
+        model = Model(path, role)
+        startup.callback(model.close)
+        return next_adapter._ModelRuntime(model, scheduler)
+
+    monkeypatch.setattr(next_adapter, '_open_runtime', open_runtime)
+
+    def start():
+        app = next_adapter.NextCompanion()
+        app.start()
+        return app
+
+    return start
+
+
+def seed_job(app, key='popup', *, invalid=False, status='completed'):
+    session = app._session(key)
+    turn = uuid4()
+    task = 'Compare the fixture options and calculate the total.'
+    user = SourceAttribution('user', f'{turn}:user')
+    app._store.append_turn(session.conversation_id, HistoryEntry(turn, 'user', task, attribution=user),
+                          HistoryEntry(turn, 'assistant', 'Acknowledged fixture task.'),
+                          expected_created_at=session.created_at, expected_revision=session.revision)
+    request = DelegationRequest(turn, session.conversation_id, turn, task,
+        ContextSnapshot(session.conversation_id, session.revision, profile_id=session.profile_id),
+        source_turn_id=turn, source_context=(ContextRecord(task, (user,)),), session_created_at=session.created_at,
+        detached=DetachedBinding(app._host.runtime_epoch, sha256(task.encode()).hexdigest()))
+
+    class Worker:
+        def execute(self, request, *, cancellation):
+            if status != 'completed':
+                return DelegationResult(turn, session.conversation_id, turn, status,
+                                        error='Fixture analysis failed.' if status == 'failed' else None)
+            source = SourceAttribution('l2', f'model-generated:{turn}')
+            return DelegationResult(turn, session.conversation_id, turn, 'completed',
+                                    (ContextRecord('The total is nine.', (source,) if invalid else (source, user)),))
+
+    worker = DetachedExecutor(app._store, Worker(), 2048)
+    job = app._scheduler.submit_background(session.profile_id, request, worker, budget_seconds=5,
+                                          reserve=True, commit_finding=worker.commit_finding)
+    app._scheduler.publish_reserved(session.profile_id, job.job_id, queue_seconds=5)
+    result = app._scheduler.wait_result(session.profile_id, job.job_id, timeout=3)
+    assert result.status == (TaskState.FAILED if invalid else TaskState(status.upper()))
+    return job.job_id
+
+
+def wait_for(app, predicate):
+    with app._lock:
+        assert app._lock.wait_for(predicate, timeout=4)
+
+
+def test_controlled_delegation_runs_worker_and_delivers_without_another_request(companion):
+    with closing(companion()) as app:
+        app._native_model.delegate = True
+        text = 'Compare the fixture workshop supplies, calculate the available units, and explain the total.'
+        active = app.reserve('popup', 'work', include_messages=False, text=text)
+        accepted = app.run_turn(active, text, skip_memory=False, on_delta=lambda _: None)
+        assert accepted['outcome'] == 'completed' and accepted['inference']['route'] == 'delegated'
+        wait_for(app, lambda: len(app.messages()) == 3)
+        assert [row['role'] for row in app.messages()] == ['user', 'assistant', 'assistant']
+        assert app.messages()[-1]['content'] == 'The verified fixture total is nine.'
+
+
+def test_idle_delivery_is_durable_assistant_only_and_does_not_cross_sessions(companion):
+    with closing(companion()) as app:
+        with app._lock:
+            first = seed_job(app)
+            second = seed_job(app, 'other')
+            seed_job(app, 'malformed', invalid=True)
+            seed_job(app, 'cancelled', status='cancelled')
+            seed_job(app, 'failed', status='failed')
+        wait_for(app, lambda: all(app.task(key, job)['status'] == 'consumed'
+                                  for key, job in (('popup', first), ('other', second))))
+        for key in ('popup', 'other'):
+            transcript = app.snapshot(key)
+            assert (transcript['revision'], transcript['version']) == (1, 2)
+            assert [turn['role'] for turn in transcript['turns']] == ['user', 'assistant', 'assistant']
+            assert transcript['turns'][-1]['content'] == 'The verified fixture total is nine.'
+        with pytest.raises(next_adapter.JobNotFound):
+            app.task('other', first)
+        assert len(app.messages('malformed')) == 2
+        assert len(app.messages('cancelled')) == len(app.messages('failed')) == 2
+        assert not recover_findings(app._store, app._session('popup'), uuid4())
+    with closing(companion()) as restarted:
+        assert len(restarted.messages('popup')) == 3
+        assert len(restarted.messages('other')) == 3
+        assert len(restarted._native_model.deliveries) == 0
+
+
+def test_delivery_waits_for_user_and_a_new_user_preempts_running_delivery(companion):
+    with closing(companion()) as app:
+        entered, release = Event(), Event()
+        app._native_model.before_reply = lambda _: (entered.set(), release.wait(3))
+        with app._lock:
+            task = seed_job(app)
+            foreground = app.reserve('popup', 'first-user', include_messages=False, text='Current user input.')
+        reply = Thread(target=lambda: app.run_turn(foreground, 'Current user input.', skip_memory=False,
+                                                   on_delta=lambda _: None))
+        reply.start()
+        assert entered.wait(2)
+        assert app.task('popup', task)['status'] == 'ready'
+        assert app._delivery is None
+        delivering = Event()
+
+        def wait_for_preemption(cancellation):
+            delivering.set()
+            assert cancellation._parent._signal.wait(3)
+            cancellation.raise_if_cancelled()
+
+        app._native_model.before_delivery = wait_for_preemption
+        release.set()
+        reply.join(3)
+        assert not reply.is_alive()
+        assert delivering.wait(2)
+        wait_for(app, lambda: app._delivery is not None)
+        assert app.list_tasks('popup')['worker']['delivering_task'] == str(task)
+        active = app.reserve('popup', 'second-user', include_messages=False, text='New correction.')
+        assert app.task('popup', task)['status'] == 'ready'
+        app._native_model.before_delivery = lambda _: None
+        result = app.run_turn(active, 'New correction.', skip_memory=False, on_delta=lambda _: None)
+        assert result['outcome'] == 'completed'
+        wait_for(app, lambda: app.task('popup', task)['status'] == 'consumed')
+        history = app.messages()
+        assert [entry['content'] for entry in history if entry['role'] == 'user'][-2:] == [
+            'Current user input.', 'New correction.']
+        assert len([entry for entry in history if entry['content'] == 'The verified fixture total is nine.']) == 1
+        assert 'New correction.' in app._native_model.deliveries[-1].text
+
+
+def test_failed_delivery_is_recovered_after_restart_without_regenerating_committed_reply(companion):
+    with closing(companion()) as app:
+        def fail(_):
+            raise RuntimeError('Fixture synthesis failed.')
+        app._native_model.before_delivery = fail
+        task = seed_job(app)
+        wait_for(app, lambda: app.task('popup', task).get('delivery_error'))
+        assert len(app.messages()) == 2
+        assert len(recover_findings(app._store, app._session('popup'), uuid4())) == 1
+    with closing(companion()) as restarted:
+        wait_for(restarted, lambda: len(restarted.messages()) == 3)
+        assert restarted.task('popup', task)['status'] == 'consumed'
+        assert len(restarted._native_model.deliveries) == 1
+    with closing(companion()) as restarted:
+        assert len(restarted.messages()) == 3
+        assert not restarted._native_model.deliveries
+
+
+def test_ambiguous_continuation_write_and_replaced_session_cannot_duplicate_delivery(companion, monkeypatch):
+    from app.ai.continuity import json_store
+
+    publish = json_store._publish
+
+    def unclear_commit(directory, name, data, cancellation):
+        publish(directory, name, data, cancellation)
+        if data.get('continuations'):
+            raise OSError('Fixture interruption after durable publication.')
+
+    with closing(companion()) as app:
+        with app._lock:
+            removed = seed_job(app, 'removed')
+            app.reset('removed')
+            monkeypatch.setattr(json_store, '_publish', unclear_commit)
+            valid = seed_job(app)
+        wait_for(app, lambda: app.task('popup', valid)['status'] == 'consumed')
+        assert app.messages('removed') == []
+        with pytest.raises(next_adapter.JobNotFound):
+            app.task('removed', removed)
+        assert len(app.messages()) == 3
+        assert len(app._native_model.deliveries) == 1

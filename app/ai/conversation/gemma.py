@@ -20,8 +20,8 @@ _APPLICATION_AUTHORITY = (
     'application_state is the current record of work and editor actions. Earlier chat describes the past.'
 )
 _TASK_STATUS_LABEL = (
-    'Use the current task state if asked about work. Ready means finished and available to select. '
-    'Consumed means already shared. Use the task label to identify the work. Keep findings for explicit selection.\n'
+    'Use the current task state if asked about work. Ready means finished and awaiting automatic delivery. '
+    'Consumed means already shared. Use the task label to identify the work.\n'
 )
 _MEMORY_LABEL = 'memory_operation reports the outcome of an editor attempt that has ended.\n'
 # An authored style sample, distinct from real dialogue and L3 evidence.

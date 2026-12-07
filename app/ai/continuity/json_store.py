@@ -13,7 +13,7 @@ import stat
 import time
 from uuid import UUID, uuid4, uuid5
 
-from ..contracts import ContextSnapshot, ConversationSession, HistoryEntry, Profile
+from ..contracts import ContextSnapshot, ConversationSession, DeliveryClaim, HistoryEntry, Profile
 from ..conversation.cancellation import CancellationToken
 from ..provenance import SourceAttribution
 from .semantic import SemanticRecall
@@ -272,7 +272,8 @@ class JSONContinuityStore:
         )
 
     def _validate(self, data: dict, conversation_id: UUID) -> tuple[HistoryEntry, ...]:
-        _keys(data, {"schema_version", "profile_id", "conversation_id", "created_at", "updated_at", "revision", "turns"})
+        fields = {"schema_version", "profile_id", "conversation_id", "created_at", "updated_at", "revision", "turns"}
+        _keys(data, fields | ({'continuations'} if isinstance(data, dict) and 'continuations' in data else set()))
         if type(data["schema_version"]) is not int or data["schema_version"] != 1:
             raise ValueError("Unsupported conversation schema version.")
         if _stored_uuid(data["profile_id"]) != self.profile_id or _stored_uuid(data["conversation_id"]) != conversation_id:
@@ -294,6 +295,18 @@ class JSONContinuityStore:
             elif entry.role != "assistant" or entry.turn_id != entries[-1].turn_id:
                 raise ValueError("Exchanges require matching user/assistant records.")
             entries.append(entry)
+        continuations = data.get('continuations', {})
+        if not isinstance(continuations, dict):
+            raise ValueError('Invalid analytical continuations.')
+        for task, item in continuations.items():
+            _keys(item, {'revision', 'reply'})
+            entry = self._decode_entry(item['reply'], conversation_id)
+            revision = item['revision']
+            if (type(revision) is not int or not 1 <= revision <= data['revision'] or entry.turn_id in seen
+                    or entry.role != 'assistant' or entry.outcome != 'completed' or not entry.text.strip()
+                    or entry.source.owner != 'l1' or entry.source.uri != f'urn:akane:task:{_stored_uuid(task)}'):
+                raise ValueError('Invalid analytical continuation provenance.')
+            seen.add(entry.turn_id)
         return tuple(entries)
 
     def _session_stem(self, conversation_id: UUID) -> str:
@@ -377,6 +390,8 @@ class JSONContinuityStore:
             data, entries = self._load(conversation_id)
             if expected_created_at is not None and data['created_at'] != _timestamp(expected_created_at):
                 raise ContinuityConflict('Session was deleted and replaced.')
+            if any(item['reply']['turn_id'] == str(user.turn_id) for item in data.get('continuations', {}).values()):
+                raise ContinuityConflict('Turn ID is already used by an analytical continuation.')
             for index in range(0, len(entries), 2):
                 if entries[index].turn_id == user.turn_id:
                     retry = [self._record(entry, conversation_id, entries[index + offset].created_at)
@@ -426,6 +441,40 @@ class JSONContinuityStore:
         with self._locked():
             return self._load(conversation_id)[1]
 
+    def _conversation_entries(self, data, entries, *, after=0):
+        """Display assistant continuations at their original exchange boundary."""
+        additions = {}
+        if records := data.get('continuations'):
+            conversation = _stored_uuid(data['conversation_id'])
+            for value in records.values():
+                if value['revision'] > after:
+                    additions.setdefault(value['revision'], []).append(self._decode_entry(value['reply'], conversation))
+        return tuple(entry for revision in range(after + 1, data['revision'] + 1)
+                     for entry in (*entries[2 * (revision - 1):2 * revision], *additions.get(revision, ())))
+
+    def commit_continuation(self, claim: DeliveryClaim, reply: HistoryEntry, cancellation: CancellationToken):
+        task = str(claim.task.task_id)
+        with self._locked(cancellation):
+            data, entries = self._load(claim.conversation_id)
+            if (claim.profile_id != self.profile_id or claim.session_created_at != _date(data['created_at'])
+                    or cancellation.turn_id != claim.target_turn_id or reply.turn_id != claim.target_turn_id
+                    or claim.expected_revision != data['revision']):
+                raise ContinuityConflict('Analytical continuation no longer owns this session revision.')
+            records = data.setdefault('continuations', {})
+            if task in records or any(entry.source.uri == f'urn:akane:task:{task}' for entry in entries):
+                raise ContinuityConflict('This analytical finding is already delivered.')
+            records[task] = {'revision': data['revision'], 'reply': self._record(reply, claim.conversation_id, self._clock())}
+            data['updated_at'] = _timestamp(self._clock())
+            self._validate(data, claim.conversation_id)
+            _publish(self._sessions_dir, self._session_stem(claim.conversation_id) + '.json', data, cancellation)
+
+    def continuation_committed(self, claim: DeliveryClaim):
+        with self._locked():
+            data, _ = self._load(claim.conversation_id)
+            saved = data.get('continuations', {}).get(str(claim.task.task_id))
+            return (claim.profile_id == self.profile_id and claim.session_created_at == _date(data['created_at'])
+                    and saved is not None and saved['reply']['turn_id'] == str(claim.target_turn_id))
+
     def snapshot(
         self, conversation_id: UUID, *, max_recent_turns: int, cancellation: CancellationToken,
     ) -> ContextSnapshot:
@@ -433,11 +482,9 @@ class JSONContinuityStore:
             raise ValueError("Recent context must allow at least one turn.")
         with self._locked(cancellation):
             data, entries = self._load(conversation_id)
-            selected = []
-            for index in range(max(0, len(entries) - 2 * max_recent_turns), len(entries), 2):
-                selected.append(entries[index])
-                if entries[index + 1].outcome == "completed":
-                    selected.append(entries[index + 1])
+            selected = tuple(entry for entry in self._conversation_entries(
+                data, entries, after=max(0, data['revision'] - max_recent_turns))
+                if entry.role == 'user' or entry.outcome == 'completed')
             cancellation.raise_if_cancelled()
             return ContextSnapshot(conversation_id, data["revision"], recent=tuple(selected), profile_id=self.profile_id)
 

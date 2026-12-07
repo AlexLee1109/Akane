@@ -39,9 +39,8 @@ def delivery_uri(task_id):
 
 def earlier_task_source(entries, turn_id, *, through_revision=None):
     stop = len(entries) if through_revision is None else 2 * through_revision
-    for index in range(0, stop, 2):
-        entry = entries[index]
-        if entry.turn_id == turn_id:
+    for entry in entries[:stop]:
+        if entry.role == 'user' and entry.turn_id == turn_id:
             record = ContextRecord(entry.text, (entry.source,))
             if user_source_turn(record) == turn_id:
                 return record
@@ -205,6 +204,7 @@ def recover_findings(store, session, runtime_epoch):
             return ()
         delivered = {entry.source.uri for entry in entries
                      if entry.role == 'assistant' and entry.outcome == 'completed' and entry.source.uri}
+        delivered.update(f'urn:akane:task:{task}' for task in data.get('continuations', ()))
         # Phase 7B9 records have no durable delivery marker. They remain archived
         # but cannot safely be offered again after a restart.
         recovered = []

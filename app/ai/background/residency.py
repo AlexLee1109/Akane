@@ -110,6 +110,11 @@ class LazyL2:
                 self._state = Residency.UNLOADED
                 self._last_unload_reason = reason
 
+    def generation_metrics(self):
+        """Read Python-side telemetry only; never acquire a native inference slot."""
+        with self._lock:
+            return self._model is not None, getattr(self._model, 'last_metrics', None)
+
     def snapshot(self):
         with self._lock:
             return {'lifecycle_state': self._state.value, 'loaded': self._model is not None,

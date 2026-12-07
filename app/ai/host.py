@@ -5,7 +5,7 @@ inference; no host command parses the meaning of conversational text.
 """
 
 from collections.abc import Iterator
-from contextlib import closing, nullcontext, suppress
+from contextlib import closing, contextmanager, nullcontext, suppress
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -372,6 +372,7 @@ class ConversationHost:
         metrics = result.generation if result else None
         return {
             'state': audit['state'], 'handoff': audit.get('handoff'),
+            'cancellation_origin': audit.get('cancellation_origin'),
             'first_visible_seconds': audit.get('first_visible_total_seconds'),
             'total_seconds': audit.get('total_seconds'),
             'background_pending': audit.get('background_pending'),
@@ -559,15 +560,21 @@ class ConversationHost:
                         break
         return ReasoningContext(tuple(recent), tuple(memories))
 
-    def _foreground_events(self, request, cancellation, *, automatic=False, skip_memory=False):
-        waiting = monotonic()
+    @contextmanager
+    def _foreground_lease(self, turn_id, cancellation):
         pause_options = {'drain_active': False} if self._overlap_safe else {}
-        with (self.scheduler.foreground(self.profile_id, request.turn_id, cancellation=cancellation) as token,
+        with (self.scheduler.foreground(self.profile_id, turn_id, cancellation=cancellation) as token,
               self.background_scheduler.pause_background(cancellation=token, **pause_options)
               if (self.background_scheduler is not self.scheduler
                   and (self.background_scheduler.native_handoff is None or self._overlap_safe)
                   and not getattr(self.executor, 'independent_resources', False)) else nullcontext(),
               self._foreground_guard(token) if self._foreground_guard is not None else nullcontext()):
+            yield token
+
+    def _foreground_events(self, request, cancellation, *, automatic=False, skip_memory=False):
+        waiting = monotonic()
+        terminal = None
+        with self._foreground_lease(request.turn_id, cancellation) as token:
             self.last_foreground_wait_seconds = monotonic()-waiting
             # The status-only pass uses the already authorized request as its
             # source anchor and needs no new transcript or memory projection.
@@ -634,7 +641,11 @@ class ConversationHost:
                             item.claim is not None for item in request.context.attached_results)
                         event = ReplyFailed(request.turn_id, 'The selected result exceeds this turn’s context budget.'
                                             if exhausted else 'The reply could not be completed.')
-                    yield event
+                    if self._foreground_guard is not None and event.kind in (
+                            'reply_completed', 'reply_cancelled', 'reply_failed', 'reply_delegated'):
+                        terminal = event
+                    else:
+                        yield event
             finally:
                 output.close()
                 if automatic:
@@ -645,6 +656,8 @@ class ConversationHost:
                         'first_visible_seconds':self.interaction.last_visible_seconds,
                         'foreground_wait_seconds':self.last_foreground_wait_seconds,
                     })
+        if terminal is not None:
+            yield terminal
 
     def _wait_for_automatic_result(self, job, cancellation, started):
         limits = self._delegate_limits
@@ -883,8 +896,8 @@ class ConversationHost:
             restored.add(request.request_id)
         self._recovered_sessions[key] = None
 
-    def _pin_delivery(self, reference, turn_id):
-        current = self._current()
+    def _pin_delivery(self, reference, turn_id, *, session=None):
+        current = self._current() if session is None else session
         job = self.scoped_task(current, reference.task_id)
         if reference.runtime_epoch != self.runtime_epoch:
             raise JobNotFound('No accepted task in this session.')
@@ -894,7 +907,7 @@ class ConversationHost:
             finding = validated_finding(job.request, result.payload, self._delegate_limits.result_characters)
             claim = DeliveryClaim(reference, pin_id, self.profile_id, current.conversation_id, current.created_at,
                 turn_id, current.revision, job.request.detached.source_sha256, sha256(finding.text.encode()).hexdigest())
-            self._validate_delivery(claim, job, result, turn_id)
+            self._validate_delivery(claim, job, result, turn_id, session=session)
             attachment = AttachedResult(job.job_id, self.profile_id, job.request, result.payload,
                                         job.created_at, result.completed_at, turn_id, claim)
             return claim, attachment
@@ -902,8 +915,8 @@ class ConversationHost:
             self.background_scheduler.unpin_result(self.profile_id, job.job_id, pin_id)
             raise
 
-    def _validate_delivery(self, claim, job, result, turn_id):
-        current = self._current()
+    def _validate_delivery(self, claim, job, result, turn_id, *, session=None):
+        current = self._current() if session is None else self.store.get_session(session.conversation_id)
         request = job.request
         if (self.scoped_task(current, claim.task.task_id) != job or claim.profile_id != self.profile_id
                 or claim.task.runtime_epoch != self.runtime_epoch or claim.conversation_id != current.conversation_id
@@ -916,6 +929,51 @@ class ConversationHost:
         finding = validated_finding(request, result.payload, self._delegate_limits.result_characters)
         if sha256(finding.text.encode()).hexdigest() != claim.finding_sha256:
             raise JobConflict('The selected finding changed.')
+
+    def deliver_continuation(self, session, task, cancellation):
+        """Synthesize and durably commit one assistant-originated delivery."""
+        turn_id = cancellation.turn_id
+        pin, item = self._pin_delivery(task, turn_id, session=session)
+        consumed = False
+        try:
+            with self._foreground_lease(turn_id, cancellation) as token:
+                snapshot = self.store.snapshot(session.conversation_id,
+                    max_recent_turns=self.interaction.recent.max_turns, cancellation=token)
+                index = max(i for i, entry in enumerate(snapshot.recent) if entry.role == 'user')
+                # Native chat templates require a user carrier. Reuse the last
+                # actual statement and retain earlier dialogue as context.
+                context = ConversationContext(snapshot=replace(snapshot, recent=snapshot.recent[:index]),
+                                              attached_results=(item,))
+                mode = 'plain' if self.interaction.uses_isolated_acknowledgment else 'final'
+                request = InteractionRequest(session.conversation_id, turn_id, snapshot.recent[index].text,
+                                             context, control_mode=mode, continuation=True)
+                chunks = []
+                completed = False
+                with closing(self.interaction.stream(request, cancellation=token)) as events:
+                    for event in events:
+                        if event.kind == 'reply_text_delta':
+                            chunks.append(event.text)
+                        elif event.kind == 'reply_completed':
+                            completed = True
+                        elif event.kind == 'reply_failed':
+                            raise ValueError(event.message)
+                if not completed or not ''.join(chunks).strip():
+                    token.raise_if_cancelled()
+                    raise ValueError('Gemma did not complete the analytical continuation.')
+            self._validate_delivery(pin, self.status(task.task_id), self.show(task.task_id), turn_id, session=session)
+            reply = HistoryEntry(turn_id, 'assistant', ''.join(chunks), attribution=SourceAttribution(
+                'l1', f'{session.profile_id}:{session.conversation_id}:{turn_id}:assistant', delivery_uri(task.task_id)))
+            try:
+                self.store.commit_continuation(pin, reply, cancellation)
+            except Exception:
+                if not self.store.continuation_committed(pin):
+                    raise
+            self.background_scheduler.consume_result(self.profile_id, task.task_id, pin_id=pin.pin_id,
+                                                       turn_id=turn_id, release_pin=True)
+            consumed = True
+        finally:
+            if not consumed:
+                self.background_scheduler.unpin_result(self.profile_id, task.task_id, pin.pin_id)
 
     def _commit_delivery(self, exchange, cancellation=None):
         claim = exchange.delivery
@@ -1095,9 +1153,11 @@ class ConversationHost:
                     yield event
             finally:
                 output.close()
-        except GenerationCancelled:
+        except GenerationCancelled as error:
             outcome = 'cancelled'
             self._delegation_audit['state'] = 'cancelled'
+            if error.cause is not None:
+                self._delegation_audit['cancellation_origin'] = error.cause.origin
             yield ReplyCancelled(cancellation.turn_id)
         except GeneratorExit:
             if self.accepted_turn != cancellation.turn_id:

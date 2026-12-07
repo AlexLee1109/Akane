@@ -276,7 +276,7 @@ def create_app(companion=None):
         session = conversation_id or session_id
         include = coerce_bool(include_messages, True)
         snapshot = await asyncio.to_thread(companion.snapshot, session, include_messages=include)
-        result = dict(version=snapshot['revision'], session_id=snapshot['session_id'],
+        result = dict(version=snapshot.get('version', snapshot['revision']), session_id=snapshot['session_id'],
                       model=dict(loaded=companion.foreground_ready), internal_state={})
         if include:
             result['messages'] = snapshot['turns']

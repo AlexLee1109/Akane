@@ -9,7 +9,7 @@ class BackgroundTasks {
     this.timer = null;
     this.loading = null;
     this.pollAttempts = 0;
-    this.selection = null;
+    this.pollError = null;
   }
 
   configure(session, epoch) {
@@ -18,11 +18,11 @@ class BackgroundTasks {
     const sameSession = session === this.scope?.session;
     this.scope = epoch ? { session, epoch } : null;
     this.worker = null;
-    this.selection = null;
     this.loading = null;
     if (!sameSession || !epoch) this.tasks.clear();
     else for (const [id, task] of this.tasks) this.tasks.set(id, { ...task, status: "expired" });
     this.pollAttempts = 0;
+    this.pollError = null;
     this.changed();
     if (this.scope) void this.refresh();
   }
@@ -39,14 +39,18 @@ class BackgroundTasks {
     const status = task.status === "completed" ? "ready" : task.status;
     const version = Number(task.status_version || 1);
     if (prior && (prior.status === "expired" || version < prior.status_version)) return false;
-    if (prior?.status === status && prior.status_version === version && (!task.label || prior.label === task.label)
+    if (prior?.status === status && prior.status_version === version && prior.delivery_error === task.delivery_error && (!task.label || prior.label === task.label)
         && (!task.execution || prior.execution && task.execution.backend === prior.execution.backend
           && task.execution.dispatched === prior.execution.dispatched
-          && task.execution.inference_started === prior.execution.inference_started)) return false;
+          && task.execution.inference_started === prior.execution.inference_started
+          && JSON.stringify(task.execution.progress) === JSON.stringify(prior.execution.progress))) return false;
     if (!prior && ["queued", "loading", "running", "cancelling"].includes(status)) this.pollAttempts = 0;
-    this.tasks.set(task.task_id, { ...prior, ...task, status, status_version: version });
-    while (this.tasks.size > 32) this.tasks.delete(this.tasks.keys().next().value);
-    if (this.selection && this.tasks.get(this.selection)?.status !== "ready") this.selection = null;
+    this.tasks.set(task.task_id, { ...prior, ...task, status, status_version: version,
+      delivery_error: status === "ready" ? task.delivery_error || prior?.delivery_error : undefined });
+    while (this.tasks.size > 32) {
+      const oldest = this.tasks.keys().next().value;
+      this.tasks.delete(oldest);
+    }
     return true;
   }
 
@@ -55,30 +59,44 @@ class BackgroundTasks {
     this.schedule();
   }
 
-  select(id) {
-    this.selection = this.tasks.get(id)?.status === "ready" ? id : null;
-    this.changed();
-  }
-
-  selected() {
-    const task = this.tasks.get(this.selection);
-    return task && { task_id: task.task_id, runtime_epoch: task.runtime_epoch };
+  indicator() {
+    if (this.pollError) return { label: "Status unavailable", warning: true,
+      detail: `${this.pollError} Retrying while this window is visible.` };
+    if (this.worker?.delivering_task) return { label: "Replying" };
+    const tasks = [...this.tasks.values()];
+    const job = tasks.find(task => task.status === "running" || task.status === "cancelling")
+      || tasks.find(task => task.status === "loading" || task.status === "queued");
+    if (job) {
+      const stage = job.execution?.progress?.stage;
+      const label = job.status === "cancelling" ? "Stopping" : stage === "reasoning" ? "Thinking"
+        : ["final_generation", "generating"].includes(stage) ? "Writing" : "Preparing";
+      return { label, detail: job.label };
+    }
+    if (tasks.some(task => task.status === "ready" && !task.delivery_error)) return { label: "Waiting" };
+    const latest = tasks.at(-1);
+    if (latest?.status === "ready" && latest.delivery_error) {
+      return { label: "Delivery paused", warning: true, detail: latest.delivery_error };
+    }
+    if (latest?.status === "failed" || (latest?.status === "cancelled" && latest.failure === "l2_resources")) {
+      const reasons = { l2_load: "Qwen could not load. Check the configured model and available memory before retrying.",
+        l2_resources: "The memory guard stopped Qwen. Try the analysis again when more memory is available.",
+        execution_timeout: "Qwen reached its execution deadline. Try a more focused task.",
+        queue: "The task could not start. Try again when the background queue is clear." };
+      return { label: "Analysis failed", warning: true,
+        detail: reasons[latest.failure] || "The worker produced no valid finding. Try the analysis again." };
+    }
+    return null;
   }
 
   schedule() {
-    // Local work can queue, load Qwen, execute, and then restore Gemma.
-    const pollLimit = this.worker?.backend === "local" ? 80 : 24;
-    const foregroundChanging = this.worker?.backend === "local"
-      && ["releasing", "background", "restoring"].includes(this.worker.foreground);
-    if (this.timer !== null || this.loading || !this.scope || !this.active() || this.pollAttempts >= pollLimit
-        || (!foregroundChanging && ![...this.tasks.values()].some((row) =>
-          ["queued", "loading", "running", "cancelling"].includes(row.status)))) return;
+    const pending = this.worker?.delivering_task || [...this.tasks.values()].some(task =>
+      ["queued", "loading", "running", "cancelling"].includes(task.status)
+      || (task.status === "ready" && !task.delivery_error));
+    if (this.timer !== null || this.loading || !this.scope || !this.active() || (!pending && !this.pollError)) return;
     this.timer = this.setTimer(() => {
       this.timer = null;
-      if (!this.active()) return;
-      this.pollAttempts++;
-      void this.refresh();
-    }, 2500);
+      if (this.active()) void this.refresh();
+    }, Math.min(10000, 1000 * 2 ** Math.min(this.pollAttempts, 4)));
   }
 
   async refresh() {
@@ -95,9 +113,13 @@ class BackgroundTasks {
         return;
       }
       const worker = payload.worker || null;
-      let changed = worker?.backend !== this.worker?.backend || worker?.residency !== this.worker?.residency
-        || worker?.configured_model !== this.worker?.configured_model || worker?.foreground !== this.worker?.foreground;
+      let changed = this.pollError !== null || worker?.backend !== this.worker?.backend || worker?.residency !== this.worker?.residency
+        || worker?.configured_model !== this.worker?.configured_model || worker?.foreground !== this.worker?.foreground
+        || worker?.foreground_busy !== this.worker?.foreground_busy
+        || worker?.delivering_task !== this.worker?.delivering_task;
       this.worker = worker;
+      this.pollError = null;
+      this.pollAttempts = 0;
       const received = new Set();
       for (const task of payload.tasks || []) {
         received.add(task.task_id);
@@ -106,13 +128,21 @@ class BackgroundTasks {
       for (const [id, prior] of before) {
         if (this.tasks.get(id) === prior && prior.status !== "expired" && !received.has(id)) {
           this.tasks.set(id, { ...prior, status: "expired" });
-          if (this.selection === id) this.selection = null;
           changed = true;
         }
       }
       if (changed) this.changed();
-    } catch {
-      // The bounded pending poll can retry transient network failures.
+    } catch (error) {
+      if (this.scope === scope) {
+        this.pollAttempts++;
+        const message = error?.name === "AbortError"
+          ? "Background status request timed out."
+          : error?.message || "Could not check background work.";
+        if (this.pollError !== message) {
+          this.pollError = message;
+          this.changed();
+        }
+      }
     } finally {
       if (this.loading === scope) {
         this.loading = null;

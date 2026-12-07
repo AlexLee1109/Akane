@@ -48,6 +48,7 @@ class BackgroundJob:
     delivered_turn_id: UUID | None = None
     status_version: int = 1
     load_aborting: bool = False
+    delivery_error: str | None = None
 
     @property
     def conversation_id(self) -> UUID:

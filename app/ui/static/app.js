@@ -23,7 +23,6 @@ const elements = {
     document.getElementById("composerWrapper"),
   input: document.getElementById("messageInput"),
   send: document.getElementById("sendButton"),
-  taskContext: document.getElementById("taskContext"),
   notice: document.getElementById("notice"),
   backgroundTasks: document.getElementById("backgroundTasks"),
   runtimeSettings: document.getElementById("runtimeSettings"),
@@ -53,14 +52,24 @@ let pendingCommitGenerationId = "";
 let retryingCommit = false;
 let activeTurn = null;
 let showInferenceDetails = false;
-let localTaskContext = false;
+// Hide the control turn written by older builds.
+const LEGACY_AUTOMATIC_DELIVERY_TEXT = "[Akane automatic delivery] Present the completed finding for the original request in your own voice.";
 const taskSessionQuery = `session_id=${encodeURIComponent(SESSION_ID)}`;
 const backgroundTasks = new BackgroundTasks({
   async list() {
-    const response = await apiFetch(`/api/tasks?${taskSessionQuery}`, { cache: "no-store" });
-    if (response.status === 404) return { tasks: [], runtime_epoch: backgroundTasks.scope?.epoch };
-    if (!response.ok) throw new Error("Could not check background work.");
-    return response.json();
+    if (usesLocalTaskBridge()) {
+      const payload = await callTaskBridge("list_background_tasks", SESSION_ID);
+      if (payload?.http_status === 404) return { tasks: [], runtime_epoch: backgroundTasks.scope?.epoch };
+      return checkedTaskBridgePayload(payload);
+    }
+    return apiFetch(`/api/tasks?${taskSessionQuery}`, { cache: "no-store" }, {
+      timeoutMs: 10000,
+      async consume(response) {
+        if (response.status === 404) return { tasks: [], runtime_epoch: backgroundTasks.scope?.epoch };
+        if (!response.ok) throw new Error(`Could not check background work (HTTP ${response.status}).`);
+        return response.json();
+      },
+    });
   },
   changed: renderBackgroundTasks,
   active: () => !document.hidden && !isQuitting,
@@ -156,6 +165,42 @@ function apiUrl(path) {
   return API_BASE ? `${API_BASE}${path}` : path;
 }
 
+function usesLocalTaskBridge() {
+  if (POPUP_ROLE !== "companion" || !API_BASE) return false;
+  try {
+    const backend = new URL(API_BASE);
+    return backend.protocol === "http:" && !backend.username && !backend.password
+      && ["127.0.0.1", "localhost", "[::1]"].includes(backend.hostname);
+  } catch {
+    return false;
+  }
+}
+
+async function callTaskBridge(method, ...args) {
+  const bridge = window.pywebview?.api;
+  if (!bridge?.[method]) throw new Error("Native task bridge unavailable. Restart Akane completely.");
+  if (isQuitting) throw new DOMException("Popup is closing.", "AbortError");
+  let timer;
+  try {
+    return await Promise.race([
+      bridge[method](...args),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error("Native background status request timed out.")), 10000);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+function checkedTaskBridgePayload(payload) {
+  if (!payload || typeof payload !== "object" || payload.error) {
+    const status = payload?.http_status ? ` (HTTP ${payload.http_status})` : "";
+    throw new Error(`${payload?.error || "Invalid native task response."}${status}`);
+  }
+  return payload;
+}
+
 async function initializeRequestHeaders() {
   if (isQuitting) {
     return;
@@ -188,7 +233,7 @@ async function initializeRequestHeaders() {
   } catch {}
 }
 
-function apiFetch(path, options = {}) {
+function apiFetch(path, options = {}, { timeoutMs = 0, consume = (response) => response } = {}) {
   if (isQuitting) {
     return Promise.reject(
       new DOMException("Popup is closing.", "AbortError"),
@@ -196,6 +241,7 @@ function apiFetch(path, options = {}) {
   }
   const controller = new AbortController();
   activeFetchControllers.add(controller);
+  const timer = timeoutMs > 0 ? setTimeout(() => controller.abort(), timeoutMs) : null;
   return fetch(apiUrl(path), {
     ...options,
     signal: controller.signal,
@@ -203,7 +249,8 @@ function apiFetch(path, options = {}) {
       ...apiRequestHeaders,
       ...(options.headers || {}),
     },
-  }).finally(() => {
+  }).then(consume).finally(() => {
+    if (timer !== null) clearTimeout(timer);
     activeFetchControllers.delete(controller);
   });
 }
@@ -887,9 +934,7 @@ function makeBubbleRow(message, index) {
 
   const body = document.createElement("div");
   body.className = "bubble-body";
-  body.innerHTML = renderMessageBody(
-    message.content || "",
-  );
+  body.innerHTML = renderMessageBody(message.content || "");
 
   const meta = document.createElement("div");
   meta.className = "bubble-meta";
@@ -927,25 +972,11 @@ function rememberMessages(messages) {
 
   lastRenderedMessagesKey =
     JSON.stringify(currentMessages);
-  renderTaskContext();
-}
-
-function renderTaskContext() {
-  const select = elements.taskContext;
-  if (!select) return;
-  const previous = select.value;
-  const messages = currentMessages.filter(message => message.role === "user" && message.id).slice(-6).reverse();
-  select.hidden = !localTaskContext || !messages.length;
-  if (select.hidden) return;
-  select.replaceChildren(new Option("Context", ""), ...messages.map(message => {
-    const option = new Option(String(message.content).replace(/\s+/g, " ").slice(0, 100), message.id);
-    option.title = message.content;
-    return option;
-  }));
-  if (messages.some(message => message.id === previous)) select.value = previous;
 }
 
 function renderMessages(messages) {
+  messages = Array.isArray(messages) ? messages.filter(message =>
+    message.role !== "user" || message.content !== LEGACY_AUTOMATIC_DELIVERY_TEXT) : messages;
   const previous = currentMessages.at(-1);
   const initialized = lastRenderedMessagesKey !== "";
   rememberMessages(messages);
@@ -1137,96 +1168,30 @@ async function saveTaskReply(generationId) {
 function renderBackgroundTasks() {
   const panel = elements.backgroundTasks;
   if (!panel) return;
-  const generationId = pendingCommitGenerationId;
-  const foreground = foregroundAvailabilityText(backgroundTasks.worker);
-  panel.hidden = !generationId && (!backgroundTasks.scope || (!backgroundTasks.tasks.size && !foreground));
-  if (panel.hidden) {
-    panel.replaceChildren();
-    syncInteractiveRegions();
-    return;
-  }
-  const labels = {
-    queued: "Queued", loading: "Checking admission / loading", running: "Running", cancelling: "Stopping", ready: "Ready",
-    failed: "Analysis failed", cancelled: "Cancelled", expired: "Expired", invalidated: "Unavailable",
-    consumed: "Discussed",
-  };
-  const action = (label, run, disabled = false) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = label;
-    button.disabled = disabled;
-    button.addEventListener("click", async () => {
-      try { await run(); } catch (error) { showNotice(error.message, "error"); }
-    });
-    return button;
-  };
-  const header = document.createElement("header");
-  const heading = document.createElement("strong");
-  heading.textContent = "Background work";
-  header.append(heading, action("Refresh", () => backgroundTasks.refresh()));
-  const rows = document.createElement("ul");
-  for (const task of [...backgroundTasks.tasks.values()].reverse()) {
-    const row = document.createElement("li");
-    const title = document.createElement("span");
-    title.className = "task-label";
-    title.textContent = task.label || "Background analysis";
-    title.title = title.textContent;
+  const state = pendingCommitGenerationId ? { label: "Save pending", warning: true } : backgroundTasks.indicator();
+  panel.hidden = !state;
+  panel.replaceChildren();
+  if (state) {
+    panel.title = state.detail || state.label;
+    panel.dataset.tone = state.warning ? "warning" : "active";
+    const dot = document.createElement("span");
+    dot.className = "background-status-dot";
+    dot.setAttribute("aria-hidden", "true");
     const status = document.createElement("span");
-    status.className = "task-status";
-    if (task.status === "failed" && task.failure === "execution_timeout") {
-      status.textContent = "Analysis timed out";
-    } else {
-      status.textContent = showInferenceDetails && task.failure === "l2_load" && task.status === "failed"
-        ? "L2 load blocked or failed" : labels[task.status] || "Accepted";
-    }
-    row.append(title, status);
-    if (["queued", "loading", "running"].includes(task.status)) {
-      row.append(action("Cancel", async () => {
-        const response = await apiFetch(`/api/tasks/${encodeURIComponent(task.task_id)}/cancel`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ session_id: SESSION_ID }),
-        });
-        if (!response.ok) {
-          await backgroundTasks.refresh();
-          throw new Error("This background task is unavailable.");
-        }
-        backgroundTasks.receipt(await response.json());
-      }));
-    } else if (task.status === "ready") {
-      const selected = backgroundTasks.selection === task.task_id;
-      row.append(action(selected ? "Clear selection" : "Use result", () => {
-        backgroundTasks.select(selected ? null : task.task_id);
-        focusComposerInput();
-      }, isSending));
-    }
-    const execution = showInferenceDetails && task.status !== "expired"
-      ? taskExecutionText(task.execution) : "";
-    if (execution) {
-      const details = document.createElement("small");
-      details.className = "task-inference";
-      details.textContent = execution;
-      row.append(details);
-    }
-    rows.append(row);
-  }
-  panel.replaceChildren(header, rows);
-  if (foreground) {
-    const status = document.createElement("div");
-    status.className = "task-foreground";
+    status.className = "background-status-text";
     status.setAttribute("role", "status");
-    status.textContent = foreground;
-    header.after(status);
-  }
-  const worker = showInferenceDetails ? backgroundWorkerText(backgroundTasks.worker) : "";
-  if (worker) {
-    const details = document.createElement("div");
-    details.className = "task-inference";
-    details.textContent = worker;
-    header.after(details);
-  }
-  if (generationId) {
-    panel.append(action("Retry saving reply", () => saveTaskReply(generationId), isSending || retryingCommit));
+    if (state.detail) status.setAttribute("aria-label", `${state.label}. ${state.detail}`);
+    status.textContent = state.label;
+    panel.append(dot, status);
+    if (pendingCommitGenerationId) {
+      const save = document.createElement("button");
+      save.type = "button";
+      save.textContent = "Retry save";
+      save.disabled = isSending || retryingCommit;
+      save.addEventListener("click", () => void saveTaskReply(pendingCommitGenerationId).catch(error =>
+        showNotice(error?.message || "Could not save the reply.", "error")));
+      panel.append(save);
+    }
   }
   syncInteractiveRegions();
 }
@@ -1264,11 +1229,6 @@ async function loadStatePayload(
   if (sequence !== stateRequestSequence || isSending || retryingCommit) return null;
   const previousScope = backgroundTasks.scope;
   const epoch = payload.background_tasks?.runtime_epoch;
-  localTaskContext = payload.background_tasks?.local_task_context === true;
-  if (previousScope?.session !== payload.session_id || previousScope?.epoch !== epoch) {
-    if (elements.taskContext) elements.taskContext.value = "";
-  }
-  renderTaskContext();
   backgroundTasks.configure(payload.session_id, epoch);
   const pending = payload.pending_commit || "";
   if (pending !== pendingCommitGenerationId) {
@@ -1282,8 +1242,6 @@ async function loadStatePayload(
 
 async function sendMessage(message, draft) {
   const traceId = message.startsWith("/") ? "" : beginTTFT();
-  const useTask = backgroundTasks.selected();
-  const contextTurnId = !useTask && localTaskContext ? elements.taskContext?.value : "";
   preservePreview = false;
 
   if (message.startsWith("/")) {
@@ -1304,10 +1262,8 @@ async function sendMessage(message, draft) {
   ) {
     try {
       const bridge = window.pywebview.api;
-      if (contextTurnId) {
-        await bridge.send_message_stream(message, requestId, Boolean(traceId), null, SESSION_ID, contextTurnId);
-      } else if (useTask || SESSION_ID !== "popup") {
-        await bridge.send_message_stream(message, requestId, Boolean(traceId), useTask || null, SESSION_ID);
+      if (SESSION_ID !== "popup") {
+        await bridge.send_message_stream(message, requestId, Boolean(traceId), null, SESSION_ID);
       } else {
         await bridge.send_message_stream(message, requestId, Boolean(traceId));
       }
@@ -1339,8 +1295,6 @@ async function sendMessage(message, draft) {
           source: "popup",
           request_id: requestId,
           trace_ttft: Boolean(traceId),
-          ...(useTask ? { use_task: useTask } : {}),
-          ...(contextTurnId ? { context_turn_id: contextTurnId } : {}),
         }),
       },
     );
@@ -1513,7 +1467,6 @@ function presentStreamEvent(event, userMessage) {
     recordTTFT(event, receivedAt);
   }
   if (event.type === "start") {
-    if (elements.taskContext) elements.taskContext.value = "";
     streamingAssistantText = "";
     beginSubtitle();
 
@@ -2432,7 +2385,9 @@ window.addEventListener(
 );
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) backgroundTasks.stop();
-  else if (backgroundTasks.scope) void backgroundTasks.refresh();
+  else if (backgroundTasks.scope) {
+    void backgroundTasks.refresh();
+  }
 });
 
 void boot();

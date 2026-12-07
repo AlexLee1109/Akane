@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
+import logging
 from math import isfinite
 import re
 import subprocess
@@ -13,6 +14,7 @@ from time import monotonic
 _VM_RESERVE = 5 * 2**30
 # Native K/V, recurrent, compute and transient allocations are separate from the mapped GGUF.
 _COLD_LOAD_HEADROOM = 2**30
+_LOG = logging.getLogger(__name__)
 
 
 class L2ResourceError(RuntimeError):
@@ -48,6 +50,8 @@ class NativeMemoryPolicy:
     running_available_percent: int
     swap_limit_mib: int
     pageout_limit_mib: int
+    foreground_swap_limit_mib: int = 32
+    foreground_pageout_limit_mib: int = 32
 
     @property
     def gemma_entry_bytes(self):
@@ -60,7 +64,7 @@ class NativeMemoryPolicy:
     def required_bytes(self, *allocations):
         return self.running_reserve_bytes + sum(allocations)
 
-    def check(self, reading, baseline, *, allocation_bytes=0, minimum_vm_bytes=None, entry=False):
+    def check(self, reading, baseline, *, allocation_bytes=0, minimum_vm_bytes=None, entry=False, foreground=False):
         pool = reading.available_vm_bytes
         counters = (reading.swap_mib, reading.pageout_mib, baseline.swap_mib, baseline.pageout_mib)
         if (type(reading.available) is not int or not 0 <= reading.available <= 100
@@ -68,11 +72,16 @@ class NativeMemoryPolicy:
                 or any(type(n) not in (int, float) or not isfinite(n) or n < 0 for n in counters)
                 or reading.pageout_mib < baseline.pageout_mib):
             raise L2ResourceError('Required macOS memory counters are invalid or reset.')
-        if reading.pressure != 1:
-            raise L2ResourceError('The recalibrated native memory policy requires normal macOS memory pressure (1).')
+        resident_foreground = foreground and not entry and not allocation_bytes
+        if reading.pressure not in ((1, 2) if resident_foreground else (1,)):
+            raise L2ResourceError(f'Unsafe macOS memory pressure level {reading.pressure} for this inference phase.')
         floor = self.entry_available_percent if entry else self.running_available_percent
-        check_memory(reading, baseline, floor=floor, swap_limit=self.swap_limit_mib,
-                     pageout_limit=self.pageout_limit_mib)
+        if reading.available < floor:
+            message = f'Available memory is {reading.available}%, below the {floor}% floor.'
+            raise (L2CapacityError if resident_foreground else L2ResourceError)(message)
+        _check_paging(reading, baseline,
+                      swap_limit=self.foreground_swap_limit_mib if resident_foreground else self.swap_limit_mib,
+                      pageout_limit=self.foreground_pageout_limit_mib if resident_foreground else self.pageout_limit_mib)
         minimum = max(minimum_vm_bytes or 0, self.required_bytes(allocation_bytes))
         if pool < minimum:
             raise L2CapacityError(f'Native memory policy requires {minimum} bytes in the VM pool. Observed {pool} bytes.')
@@ -130,8 +139,10 @@ def mac_memory() -> MemoryReading:
 
     try:
         available = re.search(r'free percentage:\s*(\d+)%', query('/usr/bin/memory_pressure', '-Q'))
-        pressure = int(query('/usr/sbin/sysctl', '-n', 'kern.memorystatus_vm_pressure_level'))
-        swap = re.search(r'used\s*=\s*([\d.]+)M', query('/usr/sbin/sysctl', '-n', 'vm.swapusage'))
+        pressure_text, swap_text = query('/usr/sbin/sysctl', '-n', 'kern.memorystatus_vm_pressure_level',
+                                         'vm.swapusage').splitlines()
+        pressure = int(pressure_text)
+        swap = re.search(r'used\s*=\s*([\d.]+)M', swap_text)
         stats = query('/usr/bin/vm_stat')
         page_size = re.search(r'page size of (\d+) bytes', stats)
         pageouts = re.search(r'^Pageouts:\s+(\d+)\.', stats, re.M)
@@ -148,10 +159,15 @@ def mac_memory() -> MemoryReading:
 def check_memory(reading, baseline, *, floor, swap_limit, pageout_limit=128):
     if reading.pressure not in (0, 1) or reading.available < floor:
         raise L2ResourceError(f'Memory admission requires normal OS pressure and at least {floor}% available.')
-    if reading.swap_mib - baseline.swap_mib > swap_limit:
-        raise L2ResourceError(f'Host swap increased by more than {swap_limit} MiB.')
-    if reading.pageout_mib - baseline.pageout_mib > pageout_limit:
-        raise L2ResourceError(f'Host pageouts increased by more than {pageout_limit} MiB.')
+    _check_paging(reading, baseline, swap_limit=swap_limit, pageout_limit=pageout_limit)
+
+
+def _check_paging(reading, baseline, *, swap_limit, pageout_limit):
+    swap, pageouts = reading.swap_mib - baseline.swap_mib, reading.pageout_mib - baseline.pageout_mib
+    if swap > swap_limit:
+        raise L2ResourceError(f'Host swap increased by {swap:.2f} MiB, above the {swap_limit} MiB limit.')
+    if pageouts > pageout_limit:
+        raise L2ResourceError(f'Host pageouts increased by {pageouts:.2f} MiB, above the {pageout_limit} MiB limit.')
 
 
 def check_model_holders(path, *, name='Qwen'):
@@ -303,16 +319,17 @@ def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=ma
 
 @contextmanager
 def guard_sequential_work(cancellation, *, read=mac_memory, interval=0.4, memory_policy=None,
-                          minimum_vm_bytes=None, baseline=None):
+                          minimum_vm_bytes=None, baseline=None, foreground=False, reclaim=None,
+                          yield_background=None):
     """Stop the worker cooperatively if the local running envelope is crossed."""
-    if baseline is None:
-        baseline = read()
     finished = Event()
+    label = 'Resident Gemma' if foreground else 'Background inference'
 
-    def inspect():
-        reading = read()
+    def inspect(reading):
         if memory_policy is not None:
-            memory_policy.check(reading, baseline, minimum_vm_bytes=minimum_vm_bytes)
+            memory_policy.check(reading, baseline, minimum_vm_bytes=minimum_vm_bytes, foreground=foreground)
+            if yield_background is not None and reading.pressure == 2:
+                yield_background()
             return
         check_memory(reading, baseline, floor=6, swap_limit=256)
         if reading.available_vm_bytes is None or reading.available_vm_bytes < _VM_RESERVE:
@@ -321,18 +338,32 @@ def guard_sequential_work(cancellation, *, read=mac_memory, interval=0.4, memory
     def monitor():
         while not finished.wait(interval):
             try:
-                inspect()
-            except L2ResourceError:
+                inspect(read())
+            except L2ResourceError as error:
+                _LOG.warning('%s stopped by native memory guard: %s', label, error)
                 cancellation._signal.set('native_resource_guard')
                 return
 
-    inspect()
+    try:
+        baseline = read() if baseline is None else baseline
+        try:
+            inspect(baseline if foreground else read())
+        except L2CapacityError:
+            if reclaim is None or not reclaim():
+                raise
+            inspect(read())
+    except L2ResourceError as error:
+        _LOG.warning('%s rejected by native memory guard: %s', label, error)
+        raise
+    cancellation.raise_if_cancelled()
     watcher = Thread(target=monitor, name='akane-inference-memory-guard', daemon=True)
     watcher.start()
     try:
         yield
-        cancellation.raise_if_cancelled()
-        inspect()
+        if not foreground:
+            cancellation.raise_if_cancelled()
+            inspect(read())
     finally:
         finished.set()
         watcher.join()
+    cancellation.raise_if_cancelled()

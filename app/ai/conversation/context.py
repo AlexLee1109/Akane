@@ -40,7 +40,7 @@ def task_status_data(statuses):
         'queued': 'waiting to start',
         'loading': 'waiting for memory or loading the worker',
         'running': 'work in progress',
-        'ready': 'finding saved and available to select; contents unavailable until selection',
+        'ready': 'finding saved and awaiting automatic delivery; not yet shared',
         'consumed': 'the result was already shared',
         'failed': 'ended without an available result',
         'cancelling': 'stopping',
@@ -56,7 +56,7 @@ def task_status_data(statuses):
         if status.state in meanings:
             item['current'] = meanings[status.state]
         items.append(item)
-    return {'label': 'Current task receipts. A task label gives the requested goal. A ready receipt confirms that a finding can be selected.',
+    return {'label': 'Current task receipts. A task label gives the requested goal. A ready receipt confirms a completed finding awaits automatic delivery.',
             'items': items}
 
 

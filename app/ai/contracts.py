@@ -360,10 +360,14 @@ class InteractionRequest:
     context: ConversationContext = field(default_factory=ConversationContext)
     control_mode: Literal["plain", "decision", "final"] = "plain"
     acknowledge_work: bool = False
+    continuation: bool = False
 
     def __post_init__(self):
         if self.control_mode not in ("plain", "decision", "final"):
             raise ValueError("Unknown interaction control mode.")
+        if self.continuation and (self.control_mode == 'decision' or len(self.context.attached_results) != 1
+                                  or self.context.attached_results[0].claim is None):
+            raise ValueError('A continuation requires one authorized completed finding.')
         if self.acknowledge_work and (self.control_mode != 'final' or self.context.attached_results
                                      or self.context.delegation_results or self.context.delegation_failure):
             raise ValueError('Acknowledgment requires a final-only pass without findings.')

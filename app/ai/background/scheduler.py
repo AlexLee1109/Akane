@@ -46,6 +46,8 @@ class _Background:
     queue_deadline: float | None = None
     expires: float | None = None
     retired_worker: ReferenceType[BackgroundIntelligence] | None = None
+    native_borrowed: bool = False
+    native_metrics_before: object | None = None
 
 
 @dataclass(slots=True)
@@ -102,6 +104,7 @@ class InferenceScheduler:
         self.native_handoff = native_handoff
         self._idle_until = None
         self._evicting = False
+        self._foreground_reclaim = False
 
     def _timestamp(self) -> datetime:
         value = self._utc_clock()
@@ -254,6 +257,22 @@ class InferenceScheduler:
                          and entry.job.request.session_created_at == created_at and entry.job.request.detached is not None
                          and entry.job.status != TaskState.RESERVED)
 
+    def ready_delivery(self, profile_id):
+        with self._condition:
+            self._expire_detached()
+            jobs = (entry for entry in self._jobs.values() if entry.job.profile_id == profile_id
+                    and entry.job.request.detached is not None and entry.job.status == TaskState.COMPLETED
+                    and not entry.job.invalidated and entry.job.delivered_turn_id is None
+                    and entry.pin_id is None and entry.job.delivery_error is None)
+            first = min(jobs, key=lambda entry: entry.result.completed_at, default=None)
+            return first.job if first is not None else None
+
+    def record_delivery_failure(self, profile_id, task_id, message):
+        with self._condition:
+            entry = self._entry(profile_id, task_id)
+            if entry.job.delivered_turn_id is None:
+                entry.job = replace(entry.job, delivery_error=message, status_version=entry.job.status_version + 1)
+
     def restore_detached(self, request, payload, completed_at, *, budget_seconds):
         """Register an already validated archived finding without queuing work."""
         if (request.detached is None or payload.status != 'completed' or completed_at.utcoffset() is None
@@ -311,7 +330,8 @@ class InferenceScheduler:
             if entry.job.delivered_turn_id not in (None, turn_id):
                 raise JobConflict("Result was delivered to another turn.")
             if entry.job.delivered_turn_id is None:
-                entry.job = replace(entry.job, delivered_turn_id=turn_id, status_version=entry.job.status_version + 1)
+                entry.job = replace(entry.job, delivered_turn_id=turn_id, delivery_error=None,
+                                    status_version=entry.job.status_version + 1)
             if release_pin:
                 entry.pin_id = None
             return entry.job
@@ -382,6 +402,10 @@ class InferenceScheduler:
         model = self._lazy_l2.acquire(cancellation, mark_aborting)
         with self._condition:
             cancellation.raise_if_cancelled()
+            # Warm residency can carry metrics from an earlier job. Associate
+            # only a newly created metrics object with this execution lease.
+            entry.native_metrics_before = getattr(model, 'last_metrics', None)
+            entry.native_borrowed = True
             if entry.job.status == TaskState.LOADING:
                 entry.job = replace(entry.job, status=TaskState.RUNNING, status_version=entry.job.status_version + 1)
                 self._condition.notify_all()
@@ -389,10 +413,53 @@ class InferenceScheduler:
                 _deadline=self._clock() + entry.job.budget_seconds, _clock=self._clock,
                 _deadline_origin='background_lease')
 
+    def _native_progress(self, entry):
+        """Called under the scheduler condition; no inference or prompt reads."""
+        if self._lazy_l2 is None or not isinstance(entry, _Background):
+            return None
+        if not entry.native_borrowed:
+            return {'stage': 'loading' if entry.job.status == TaskState.LOADING else 'acquiring',
+                    'sampled_tokens': 0}
+        resident, metrics = self._lazy_l2.generation_metrics()
+        if not resident:
+            # The sequential handoff can release the owner before publication.
+            return {'stage': 'releasing'}
+        if metrics is None or metrics is entry.native_metrics_before:
+            return {'stage': 'preparing', 'sampled_tokens': 0}
+        sampled = getattr(metrics, 'sampled_tokens', None)
+        reasoning = getattr(metrics, 'reasoning_tokens', None)
+        finding = getattr(metrics, 'finding_tokens', None)
+        if getattr(metrics, 'generator_exit_monotonic', None) is not None:
+            stage = 'finalizing'
+        elif not (sampled or reasoning or finding):
+            stage = 'prefill_or_first_token'
+        elif reasoning is not None:
+            stage = 'final_generation' if getattr(metrics, 'reasoning_closed', False) else 'reasoning'
+        else:
+            stage = 'generating'
+        return {'stage': stage, 'sampled_tokens': sampled,
+                'reasoning_tokens': reasoning, 'finding_tokens': finding}
+
+    def background_progress(self, profile_id, job_id):
+        with self._condition:
+            entry = self._active
+            if (isinstance(entry, _Background) and entry.job.profile_id == profile_id
+                    and entry.job.job_id == job_id):
+                return self._native_progress(entry)
+            return None
+
     def background_activity(self):
         with self._condition:
-            return {'active_jobs': int(isinstance(self._active, _Background)),
-                    'pending_jobs': self.pending_background_count()}
+            entry = self._active
+            activity = {'active_jobs': int(isinstance(entry, _Background)),
+                        'pending_jobs': self.pending_background_count()}
+            progress = self._native_progress(entry)
+            if progress is not None:
+                # /health is unauthenticated: include counts, never IDs, prompts
+                # or private reasoning text.
+                activity['active_execution'] = {**progress,
+                    'task_state': entry.job.status.value.lower(), 'maintenance': entry.maintenance}
+            return activity
 
     @contextmanager
     def foreground(
@@ -450,11 +517,33 @@ class InferenceScheduler:
                     return True
             return False
 
-    def preempt_maintenance(self) -> None:
+    def request_foreground_reclaim(self) -> bool:
+        """Ask the native worker to stop and release its model on its own thread."""
         with self._condition:
-            if isinstance(self._active, _Background) and self._active.maintenance:
+            if self._lazy_l2 is None:
+                return False
+            if isinstance(self._active, _Background):
                 self._request_cancel(self._active, 'foreground_preemption')
+                self._foreground_reclaim = True
+            elif self._lazy_l2.ready:
+                self._foreground_reclaim = True
+            if self._foreground_reclaim:
                 self._condition.notify_all()
+            return self._foreground_reclaim or self._evicting
+
+    def reclaim_for_foreground(self, cancellation: CancellationToken) -> bool:
+        if not self.request_foreground_reclaim():
+            return False
+        deadline = monotonic() + 2.0
+        with self._condition:
+            while self._foreground_reclaim or self._evicting:
+                cancellation.raise_if_cancelled()
+                self._available()
+                remaining = deadline - monotonic()
+                if remaining <= 0:
+                    return False
+                self._condition.wait(min(0.05, remaining))
+            return True
 
     @contextmanager
     def pause_background(self, *, cancellation: CancellationToken, drain_active: bool = True,
@@ -565,6 +654,12 @@ class InferenceScheduler:
             self._expire_detached()
             return None
         while not self._stopping:
+            if self._foreground_reclaim and self._active is None:
+                self._foreground_reclaim = False
+                if self._lazy_l2.ready:
+                    self._evicting = True
+                    return 'foreground_preemption'
+                self._condition.notify_all()
             pending = self.pending_background_count()
             available = self._active is None and not self._foreground and not self._background_pauses
             if self._background and available:

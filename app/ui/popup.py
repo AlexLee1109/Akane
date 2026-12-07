@@ -162,8 +162,23 @@ class WindowApi:
         query = urlencode({'session_id': session_id, 'include_messages': int(include_messages)})
         return self._loopback_json('GET', f'/api/state?{query}')
 
-    def _loopback_json(self, method: str, target: str, *, data: dict | None = None) -> dict:
-        # Only the fixed or validated editor and history routes can call this.
+    def list_background_tasks(self, session_id: str) -> dict:
+        if not isinstance(session_id, str) or not session_id or len(session_id) > 200:
+            return {'error': 'Invalid task session.'}
+        query = urlencode({'session_id': session_id})
+        return self._loopback_json('GET', f'/api/tasks?{query}', include_http_status=True)
+
+    def cancel_background_task(self, session_id: str, task_id: str) -> dict:
+        if (not isinstance(session_id, str) or not session_id or len(session_id) > 200
+                or not isinstance(task_id, str)
+                or not re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', task_id)):
+            return {'error': 'Invalid task cancellation request.'}
+        return self._loopback_json('POST', f'/api/tasks/{task_id}/cancel',
+                                   data={'session_id': session_id}, include_http_status=True)
+
+    def _loopback_json(self, method: str, target: str, *, data: dict | None = None,
+                       include_http_status: bool = False) -> dict:
+        # Only fixed or validated editor, history and task routes can call this.
         backend = urlsplit(self.app.backend_url)
         if (backend.scheme != 'http' or backend.hostname not in ('127.0.0.1', 'localhost', '::1')
                 or backend.username is not None or backend.password is not None):
@@ -184,7 +199,10 @@ class WindowApi:
                 except (OSError, ValueError):
                     detail = None
                 message = detail.get('error') if isinstance(detail, dict) else None
-                return {'error': message or 'The local companion could not complete that request.'}
+                result = {'error': message or 'The local companion could not complete that request.'}
+                if include_http_status:
+                    result['http_status'] = error.code
+                return result
         except (OSError, ValueError):
             return {'error': 'Could not reach the local companion.'}
 

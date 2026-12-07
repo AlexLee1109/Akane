@@ -1,4 +1,79 @@
-# 7S4C/D — Native overlap and finding synthesis
+# Phase 7S4 production qualification
+
+## 7S4F closure · December 7, 2026
+
+**Overall verdict · PASS for protected sequential production on the Apple M3 Pro with 18 GiB of unified memory.** This closure combines the actual-model journeys from 7S4B/E and 7S4C/D with the current configuration audit and regression run. It supersedes the open native L3 gate in the 7S4A handoff. [L3 and migration](STEP7S4A_HANDOFF.md) · [Automatic delivery and compact status](STEP7S4BE_HANDOFF.md)
+
+| Capability | Verdict | Evidence |
+| --- | --- | --- |
+| Production infrastructure | PASS | Native companion startup, Gemma chat, prefix reuse and shutdown. Real loopback tests also exercised a popup-owned server starting, streaming and draining on exit. Chromium exercised the popup assets. Cocoa/WKWebView window launch was outside this verification. |
+| L3 continuity and persistence | PASS | The flat production store reopened after migration. Actual Gemma recalled an approved quote. Qwen received authorized L3 evidence through the detached worker. Reopen, cancellation, recoverable writes and profile/session isolation passed deterministic regressions. |
+| Native sequential reasoning | PASS | The protected path released Gemma, ran real Qwen to a validated archive, released Qwen and restored Gemma. The starting routing signal was controlled. |
+| Automatic finding delivery | PASS | A separate assistant continuation and its consumption marker committed together. Reopen preserved both without another delivery or another user turn. |
+| Finding synthesis | PASS | Real Gemma attributed the original request, kept the 4/5 split, 9 confirmed kits, difference and shortfall of one, and minimum of 10. It applied the newer library and Saturday corrections and kept the last kit conditional. |
+| Compact status interface | PASS | Chromium observed Preparing, Thinking, Writing, Waiting and Replying, followed by one assistant result. Drafts remained editable and a session switch hid the other session's finding. |
+| Foreground availability | PASS within qualified conditions | Resident Gemma answered before and after the concurrent-policy capacity refusal. While Gemma is parked, a send requests worker reclaim and returns a retryable draft. Once Gemma restores, that draft can be sent. |
+| Resource safety | PASS within qualified conditions | Live guards checked sequential load, generation and restore and denied an under-capacity paired load. Release, eviction, cancellation, and pressure handling also have deterministic coverage. |
+| Independent native ownership | PASS | Separate role owners and contexts, exclusive handoff and teardown. Deterministic tests cover independent scheduling and lease boundaries. |
+| Native simultaneous inference | Hardware qualification deferred | Admission refused Qwen before construction. Simultaneous native sampling and foreground latency during such sampling remain unmeasured. |
+| Automatic routing quality | Deferred to 7S5A | Automatic delegation stays enabled. Actual Gemma has answered complex tasks directly. The controlled routing signal verifies infrastructure independently of that choice. |
+| Regression suite | PASS | 927 Python tests and 299 subtests, 18 Node tests, Chromium popup smoke, and the website production build. The host-backed final runs required no suite exclusions. |
+
+### Effective macOS startup
+
+The normal entry point is `.venv/bin/python -m app popup`. It can reuse a ready compatible loopback backend or start its own. `python -m app server` and the macOS service script use the same settings and role preflight. Startup configuration is resolved from `AKANE_` environment variables, bare aliases, explicit local-secrets values, saved runtime preferences, and built-in defaults, in that order. The sample environment file is sourced explicitly when used. The audit found no relevant process environment overrides and no root `.env` or saved `app/runtime/runtime-settings.json`. Local configuration selects popup and its loopback URL and carries a shared-mode `MODEL_PATH`, while the independent role paths came from the defaults. This records the behavior of a new launch in the audited environment. [Startup and preferences](../app/core/config.py) · [Popup launch](../app/ui/popup.py)
+
+| Setting | L1 · Gemma 4 E4B QAT UD-Q4_K_XL | L2 · Qwen3.5-9B Q4_K_M |
+| --- | --- | --- |
+| GGUF size | 4,215,695,776 bytes | 5,680,522,464 bytes |
+| Context | 4,096 | 2,048 |
+| Private thinking | Off | On for the qualified pair |
+| Private reasoning budget | Disabled | 1,024 positions, including the application-inserted close when needed |
+| Private reasoning deadline | N/A | 72 s |
+| Final output cap | 256 for ordinary replies and finding synthesis, 64 for an isolated acknowledgment | 256 |
+| Model execution deadline | No dedicated model deadline. The popup bridge has a separate 600 s HTTP socket timeout and the native resource guards have their own deadlines. | 120 s after the lazy native borrow, with separate queue and load boundaries |
+
+The GGUF header check verified `gemma4` and `qwen35`. Darwin arm64 27.2.1 reported llama-cpp-python 0.3.36 with GPU offload available. The native runs used llama.cpp/Metal, mmap, Q8_0 K/V cache, flash attention, batch 512 and microbatch 256. The 4,096-context, 2,048-private, 1,024-final, 480-second Qwen configuration was a proposal. The selected local role paths, contexts, lazy mode and enabled thinking select the qualified runtime limits above. The settings validator caps that execution override at 120 seconds. [L1 native setup and cap](../app/ai/conversation/native.py) · [L1 interaction budgets](../app/ai/conversation/interaction.py) · [L2 private and final budgets](../app/ai/background/native.py)
+
+Automatic and asynchronous delegation, lazy Qwen loading, a 60-second idle unload interval for a retained worker, and guarded concurrent scheduling are enabled by default. On this hardware, set `AKANE_NEXT_L2_CONCURRENT=false` in the backend process environment or save the equivalent runtime preference and restart the backend. Explicit sequential mode closes Qwen when the native handoff ends and restores Gemma. Under the default concurrent policy, insufficient paired headroom refuses Qwen and keeps Gemma resident. The audit verified both configuration resolutions without altering local preferences. L3 owns continuity and approved evidence in `app/memory/` using validated JSON. Runtime preferences live under `app/runtime/`. Foreground turns keep resource priority.
+
+### Native and memory evidence
+
+| Observation | Retained measurement |
+| --- | --- |
+| Gemma chat and prefix reuse, before / after guarded Qwen refusal | First visible text 2.523 / 1.453 s, completion 2.769 / 1.697 s. The second turn reused 668 tokens. The input lengths differed. |
+| 7S4B/E Qwen | 322 prompt tokens, 1,046 sampled tokens, 22 final tokens, normal completion in about 53.4 s. Actual Gemma followed with one automatic continuation. |
+| 7S4C/D Qwen | 349 prompt tokens, 1,023 sampled private tokens, 94 final tokens, normal completion in 60.94 s. Cold Qwen load took 3.93 s and Gemma restore took 2.89 s. |
+| 7S4C/D Gemma synthesis | Corrected worktree stream took 5.868 s at 1,947 input tokens. Exported C/D checkpoint replay took 6.249 s at 1,976. Both committed the continuation at exchange revision 2 and transcript version 3. |
+| Concurrent-policy refusal | 8,760,295,424 bytes available vs. 9,663,676,416 required for Qwen. Shortfall 903,380,992 bytes, about 0.84 GiB. Qwen was never constructed. No GGUF holders remained at close. |
+| Protected sequential load | Green preflight at 14,087,077,888 bytes. Qwen cold-entry reading 13,815,480,320 bytes, last constructor boundary 7,747,125,248. Generation readings ranged from 7,459,258,368 to 8,128,299,008 bytes. Gemma restore admitted at 14,021,836,800 bytes. |
+
+The admission policy retains estimated cold allocations of 5.5 GiB for Gemma and 7.5 GiB for Qwen plus a shared 1.5 GiB running reserve, totaling 14.5 GiB. Prior distinct-buffer and mapped-weight estimates of 4.319 and 5.629 GiB describe different measurements from peak concurrent use. The 233 ms median main-thread counter reading in C/D is a measured overhead to carry forward. Phase 7S8 has a provisional 12–13 GiB combined admission target subject to measured native calibration. Revisit simultaneous inference in 7S8 or after a hardware upgrade with adequate measured headroom. Keep the intended model pair. No further native run was needed in 7S4F. The retained 7S4B/E and 7S4C/D native evidence is in their documented local temporary directories.
+
+### Regression closure and checkpoint
+
+- The snapshot test now checks the version field. The local-slot integration tests separate completion, explicit cancellation, timeout, admission failure, and foreground preemption over streaming and JSON. They assert the rejected draft stays out of history, can be resent after restore, and that successful delivery adds just one durable assistant continuation.
+- Historical prompt checks now match the current instruction structure, sidecar rules and removal of fictional voice examples. Manual-selection tests that still verify the compatibility API isolate it from automatic delivery. The compact polling regressions verify stale-state rejection, healthy continued polling and terminal status. The Chromium smoke follows the production automatic delivery flow while retaining its memory, settings, commit and cancellation checks.
+- The historical model qualification probe had intercepted the resource guard with an outdated keyword signature. It now forwards the guard options. Production runtime source, budgets, sampling and storage were untouched by 7S4F. The old manual-delivery and fictional-voice experiments remain historical. The release evidence uses the current companion path.
+- The first sandbox baseline failed on ephemeral loopback and pressure-reader restrictions. The host-backed diagnostic baseline had 27 failing cases after isolating the removed fictional-example import. The complete host-backed final Python run passed with zero skips or exclusions. The website build used existing dependencies and Node 22.12.0. The Chromium fixture used the existing Playwright/Chromium installation. Tests ran against isolated fixture data. The existing user store and saved preferences were left intact.
+- The checkpoint contains `app/tests/test_next_production.py`, `scripts/validate_step7b4_popup.cjs`, `scripts/gguf_fixture.py`, and this handoff. The three executable files total **+446/−26** relative to the starting Git commit. The helper and DOM script were already local files. The broader local test repairs stay with their existing fixtures and support scripts. They are `tests/test_{async_delegation,character,conversation_style_evaluation,decision_calibration,gemma_native,instruction_consolidation,instruction_ownership,l2_reserve_evaluation,model_configuration_evaluation,prompt_diagnostics,remote_l2}.py`, `tests/test_background_tasks.cjs`, and `scripts/model_configuration_trials.py`. The local README, environment example and historical roadmap now point to the qualified operating mode and current roadmap. The checkpoint excludes private state, preferences, models, native logs, and unrelated pre-existing work.
+- The clean export passed 46 application Python tests, two Node tests and the Chromium smoke. Two historical tests were excluded only in the clean export because they use a local V2 audit script and a local Phase 6C storage fixture. Both passed in the full worktree run.
+
+### Roadmap and exact continuation point
+
+**Next is 7S5A · Automatic delegation and routing accuracy.** Start from the qualified protected sequential baseline with automatic delegation enabled. Freeze and measure first-pass native Gemma choices for matched direct, new L2-worthy, ambiguous and existing-work requests. Compare them with the controlled infrastructure path and record correct calls, misses and unnecessary delegation before any prompt or policy change. Reasoning budget experiments belong to 7S5C. This phase ends at 7S4F.
+
+| Phase | Ordered work |
+| --- | --- |
+| 7S5 · Integrated intelligence | A routing accuracy. B relevant L1/L2 contextual retrieval. C reasoning accuracy, budgets and constraints. D persistent analytical memory and semantic finding retrieval. E Gemma evaluation of Qwen findings. F cross-session contextual intelligence. G integrated evaluation. |
+| 7S6 · Codebase simplification | Delete obsolete compatibility paths where qualified behavior allows it, consolidate ownership and orchestration, and reorganize by feature. |
+| 7S7 · Natural conversation | Refine character, questioning, spontaneity, humor, opinions, emotional awareness, memory usage and synthesis. Evaluate through human conversations. |
+| 7S8 · Memory and heterogeneous inference | A native memory/performance baseline. B admission calibration. C KV-cache and compute buffers. D llama.cpp ANE feasibility. E heterogeneous Gemma/Qwen execution. F GPU/ANE concurrence. G embedding acceleration. H final memory, latency and concurrency qualification. Investigate conservative margins, temporary buffers, batch/microbatch sizing, cold peaks and adaptive residency. Target operation alongside ordinary desktop apps, including Chrome and Discord. |
+| 8 · Real-time interaction | A streaming local STT/TTS. B interruptible full-duplex conversation. C expressive voice and avatar. |
+| 7C · Authorized agentic tool execution | A registry and contracts. B L1 delegation and L2 tool selection. C iterative tools and reasoning. D workspace permissions and execution safety. E read-only code awareness through file reading, repository exploration, symbol search, Git inspection, architecture and debugging. F tool-result synthesis and L3 integration. G integrated qualification. |
+| 9 · Perception and autonomy | A visual perception. B gaming intelligence. C proactive behavior. D integrated autonomous companion. |
+
+## 7S4C/D evidence record · Native overlap and finding synthesis
 
 Qualification date 2026-12-07. The starting commit was `430526b1` with existing local prompt and website changes. Native probes used the current application worktree, its llama.cpp Metal backend and isolated stores. Only the initial delegation action was controlled. Natural routing quality remains deferred to 7S5A.
 
@@ -55,4 +130,4 @@ A native Gemma replay with the exact archived Qwen finding and saved correction 
 - A wider run had 197 passing tests and four failures in `test_next_production.py`. The same four failed on an unmodified export of `430526b1`. One expects the legacy snapshot shape without `version`. The three local-slot variants expect a different sequential foreground-preemption outcome. These baseline failures remain open.
 - The isolated checkpoint passed all 13 focused delivery and L3 tests and the native Gemma replay of the real Qwen finding. The checkpoint includes `gemma.py` (14 additions, 6 deletions), `interaction.py` (2 additions), the delivery regression (4 additions, 1 deletion), and this handoff. Existing local character, conversation and website edits are outside the checkpoint. No safety limit, model configuration, storage implementation or UI status indicator changed.
 - Local evidence is under `/private/tmp/akane-7s4cd-native/`. The concurrent root contains the baseline and guarded refusal trace. `synthesis-complete/` contains real Qwen generation timestamps and the archive. `delivery/` contains the failed synthesis, `delivery-envelope/` the corrected worktree synthesis, and `checkpoint-delivery/` the corresponding clean-checkpoint probe. These isolated stores and logs are outside version control.
-- Continue at **7S4F integrated production qualification** using the existing protected sequential option where necessary. The overlap gate requires a fresh green-pressure run with enough measured VM pool after Gemma is resident to admit Qwen, followed by interleaved private Qwen and foreground Gemma sample timestamps, foreground completion ahead of Qwen and owner/guard evidence. Natural automatic routing stays with 7S5A.
+- The follow-up is recorded in the [7S4F closure](#7s4f-closure--december-7-2026). A future overlap gate requires a fresh green-pressure run with enough measured VM pool after Gemma is resident to admit Qwen, interleaved private Qwen and foreground Gemma sample timestamps, foreground completion ahead of Qwen, and owner/guard evidence.

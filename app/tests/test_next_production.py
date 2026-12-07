@@ -821,7 +821,7 @@ def test_existing_state_snapshot_reads_archive_once(runtime):
         with (patch.object(store, "_load", wraps=store._load) as loads,
               patch.object(companion, "_inference", wraps=companion._inference) as inference):
             version = companion.snapshot(include_messages=False)
-        assert version == {"revision": 4, "session_id": snapshot["session_id"]}
+        assert version == {"revision": 4, "version": 4, "session_id": snapshot["session_id"]}
         assert loads.call_count == 1
         inference.get.assert_not_called()
     finally:
@@ -917,7 +917,7 @@ def test_legacy_audit_preserves_records_and_never_approves_memories(tmp_path):
     assert path.read_bytes() == raw and list(tmp_path.iterdir()) == [path]
 
 
-@pytest.mark.parametrize("outcome", ["ready", "cancelled", "failed", "timeout"])
+@pytest.mark.parametrize("outcome", ["ready", "cancelled", "failed", "timeout", "preempt-stream", "preempt-json"])
 def test_short_contextual_task_uses_one_local_native_slot(runtime, monkeypatch, tmp_path, outcome):
     from contextlib import nullcontext
     from uuid import UUID
@@ -968,10 +968,6 @@ def test_short_contextual_task_uses_one_local_native_slot(runtime, monkeypatch, 
                     assert any("attached_task_quote" in item.content and earlier in item.content
                                for item in prompt.messages if item.role in ("reference", "tool"))
                     yield "D"
-                elif user_text == "Is it ready?":
-                    assert '"state":"ready"' in prompt.text
-                    assert "I’ll work out the route." not in prompt.text and finding not in prompt.text
-                    yield "R: It’s ready to select."
                 else:
                     yield "R"
                     yield ": "
@@ -1046,33 +1042,45 @@ def test_short_contextual_task_uses_one_local_native_slot(runtime, monkeypatch, 
                 with unavailable.value as response:
                     assert response.code == 503
                     assert json.load(response)["inference"]["l1"]["lifecycle_state"] == "background"
-                deferred = stream(url, {"message": "An unsent draft.", "request_id": "draft"})
-                assert [event["type"] for event in deferred] == ["error"] and deferred[-1]["retry_input"]
-                with pytest.raises(HTTPError) as deferred_http:
-                    read(url, "/api/chat", {"message": "Another unsent draft.", "request_id": "draft-http"})
-                with deferred_http.value as response:
-                    assert response.code == 409
-                    assert json.load(response)["retry_input"] is True
+                draft = {"message": "An unsent draft.", "request_id": "draft"}
+                if outcome == "preempt-stream":
+                    deferred = stream(url, draft)
+                    assert [event["type"] for event in deferred] == ["error"] and deferred[-1]["retry_input"]
+                elif outcome == "preempt-json":
+                    with pytest.raises(HTTPError) as deferred_http:
+                        read(url, "/api/chat", draft)
+                    with deferred_http.value as response:
+                        assert response.code == 409
+                        assert json.load(response)["retry_input"] is True
                 if outcome == "cancelled":
                     read(url, route + "/cancel", {})
         finally:
             release.set()
         result = companion._scheduler.wait_result(next_adapter._PROFILE_ID, UUID(task["task_id"]), timeout=5)
         status = read(url, route)
-        assert status["status"] == ("failed" if outcome == "timeout" else outcome)
         assert live == [gemma.name]
         assert "An unsent draft." not in [row["content"] for row in read(url, "/api/state")["messages"]]
         if outcome == "ready":
             assert len(result.payload.findings[0].sources) == 3
             assert len(prompt_views) == 1
-            answer = stream(url, {"message": "Is it ready?", "request_id": "status"})[-1]
-            assert answer["reply"] == "It’s ready to select." and "task" not in answer
-            assert followup in [row["content"] for row in read(url, "/api/state")["messages"]]
+            deadline = monotonic() + 3
+            while status["status"] == "ready" and monotonic() < deadline:
+                sleep(.01)
+                status = read(url, route)
+            assert status["status"] == "consumed", status
+            snapshot = read(url, "/api/state")
+            messages = snapshot["messages"]
+            assert snapshot["version"] == 3
+            assert companion.snapshot(include_messages=False)["revision"] == 2
+            assert [row["content"] for row in messages if row["role"] == "user"] == [earlier, followup]
+            assert messages[-1]["role"] == "assistant" and "twelve planks" in messages[-1]["content"]
             assert lifecycle[-3:] == [("open", qwen.name), ("close", qwen.name), ("open", gemma.name)]
             replay = stream(url, payload)[-1]
             assert replay["generation_id"] == accepted["generation_id"]
             assert stream(url, {key: value for key, value in payload.items() if key != "context_turn_id"})[-1]["type"] == "error"
         else:
+            expected = "failed" if outcome in ("failed", "timeout") else "cancelled"
+            assert status["status"] == expected
             assert result.payload is None
             assert not list((companion.root / "profiles").rglob("findings/*.json"))
             if outcome == "failed":
@@ -1080,18 +1088,23 @@ def test_short_contextual_task_uses_one_local_native_slot(runtime, monkeypatch, 
             elif outcome == "timeout":
                 assert result.execution_timed_out and status["failure"] == "execution_timeout"
                 assert result.cancellation_cause.origin == "background_lease"
-            else:
+            elif outcome == "cancelled":
                 assert not result.execution_timed_out and result.cancellation_cause.origin == "background_cancel"
+            else:
+                assert not result.execution_timed_out and result.cancellation_cause.origin == "foreground_preemption"
+                assert stream(url, draft)[-1]["reply"] == "Keeping the ridge in mind."
         assert read(url, "/health")["model_loaded"] is True
     assert not live
 
     if outcome == "ready":
-        with listener(next_adapter.NextCompanion(policy=policy)) as url:
-            restored = read(url, route)
-            assert restored["status"] == "ready" and restored["runtime_epoch"] != task["runtime_epoch"]
-            delivered = stream(url, {"message": "What did you find?", "request_id": "show", "use_task": {
-                key: restored[key] for key in ("task_id", "runtime_epoch")
-            }})[-1]
-            assert delivered["task"]["status"] == "consumed"
-            assert "twelve planks" in delivered["reply"]
+        reopened = next_adapter.NextCompanion(policy=policy)
+        with listener(reopened) as url:
+            state = read(url, "/api/state")
+            assert state["version"] == 3
+            assert reopened.snapshot(include_messages=False)["revision"] == 2
+            committed = [{key: value for key, value in row.items() if key != "inference"} for row in messages]
+            assert state["messages"] == committed
+            tasks = read(url, "/api/tasks")
+            assert tasks["runtime_epoch"] != task["runtime_epoch"]
+            assert all(row["task_id"] != task["task_id"] for row in tasks["tasks"])
         assert not live

@@ -195,7 +195,10 @@ def test_delivery_waits_for_user_and_a_new_user_preempts_running_delivery(compan
         assert [entry['content'] for entry in history if entry['role'] == 'user'][-2:] == [
             'Current user input.', 'New correction.']
         assert len([entry for entry in history if entry['content'] == 'The verified fixture total is nine.']) == 1
-        assert 'New correction.' in app._native_model.deliveries[-1].text
+        delivery_prompt = app._native_model.deliveries[-1]
+        assert [message.content for message in delivery_prompt.messages if message.role == 'user'][-1] == 'New correction.'
+        assert any(message.role == 'tool' and json.loads(message.content) == {'finding_delivery': True}
+                   for message in delivery_prompt.messages)
 
 
 def test_failed_delivery_is_recovered_after_restart_without_regenerating_committed_reply(companion):

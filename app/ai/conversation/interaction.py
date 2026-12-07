@@ -530,6 +530,8 @@ class InteractionModel:
         with_context = snapshot is not None
         application = application_data(request.context, include_memory=self._gemma,
                                        include_scope=self._gemma and request.control_mode == 'plain')
+        if self._gemma and request.continuation:
+            application += (data_message({'finding_delivery': True}),)
         self.last_attachment_tokens = 0
         retained = history
         while True:

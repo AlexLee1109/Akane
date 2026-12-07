@@ -15,7 +15,8 @@ from .conversation.cancellation import GenerationCancelled, TurnCancellationOwne
 class AutomaticContextManager:
     def __init__(self, store, model, scheduler, policy: AutomaticContextPolicy, *, clock=None):
         self.store, self.scheduler, self.policy = store, scheduler, policy
-        self.compactor = Compactor(JSONSummaryStore(store), model, scheduler, limits=policy.compaction)
+        self.compactor = Compactor(JSONSummaryStore(store), model, scheduler, limits=policy.compaction,
+                                   suggest_memories=policy.advanced_memory)
         self._condition = Condition()
         self._thread = None
         self._operation = None

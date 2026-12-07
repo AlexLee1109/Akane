@@ -20,14 +20,16 @@ import uvicorn
 
 from app.core.config import SETTINGS, coerce_bool
 from app.ui.assets import resolve_ui_asset
-from .next_adapter import ActiveTurn, ApplicationBusy, JobConflict, JobNotFound, NextCompanion
+from .next_adapter import ActiveTurn, ApplicationBusy, ForegroundParked, JobConflict, JobNotFound, NextCompanion
 from app.ai.continuity.store import ContinuityConflict, SessionNotFound
+from app.ai.continuity.memory_contracts import MemoryNotFound
 from app.ai.contracts import TaskReference
 from app.ai.conversation.model import ContextBudgetExceeded
 from app.ai.host import CommitPending
 
 STATIC = Path(__file__).resolve().parents[1] / 'ui' / 'static'
 WEBSITE = SETTINGS.project_root / 'website' / 'dist'
+_LOCAL_PROFILE_IDS = ('', 'local:owner', 'local', 'popup')
 
 
 def local_host(host):
@@ -75,7 +77,8 @@ async def stream_events(companion, payload):
         nonlocal active
         try:
             active = companion.reserve(session, request_id, include_messages=include, text=payload['message'],
-                                       use_task=payload.get('use_task'))
+                                       use_task=payload.get('use_task'),
+                                       **({'context_turn_id': payload['context_turn_id']} if 'context_turn_id' in payload else {}))
             if disconnected.is_set() and isinstance(active, ActiveTurn):
                 companion.cancel(session, generation_id=str(active.turn_id))
             start = {'messages': [*active.previous, {'role': 'user', 'content': payload['message']}]} if include else {}
@@ -93,7 +96,9 @@ async def stream_events(companion, payload):
                 emit('error', **result)
         except Exception as error:
             recovery = {'retry_commit': True} if (isinstance(error, CommitPending)
-                and isinstance(active, ActiveTurn) and active.use_task is not None) else {}
+                and isinstance(active, ActiveTurn) and error.generation_id == active.turn_id) else {}
+            if isinstance(error, ForegroundParked):
+                recovery['retry_input'] = True
             emit('error', error=safe_error(error), outcome='failed', **recovery)
 
     worker = asyncio.create_task(asyncio.to_thread(work))
@@ -144,7 +149,7 @@ def create_app(companion=None):
                 supplied = supplied[7:] if supplied.lower().startswith('bearer ') else request.headers.get('x-akane-token', '')
                 if not secrets.compare_digest(supplied, SETTINGS.server_api_token):
                     return JSONResponse(dict(error='Unauthorized.'), status_code=401)
-            if request.query_params.get('profile_id', '') not in ('', 'local:owner', 'local', 'popup'):
+            if request.query_params.get('profile_id', '') not in _LOCAL_PROFILE_IDS:
                 if request.url.path == '/api/tasks' or request.url.path.startswith('/api/tasks/'):
                     return JSONResponse(dict(error='Record not found.'), status_code=404)
                 return JSONResponse(dict(error='Only the local owner profile is supported.'), status_code=400)
@@ -166,7 +171,10 @@ def create_app(companion=None):
         for field in ('session_id', 'conversation_id', 'request_id'):
             if field in result and (not isinstance(result[field], str) or len(result[field]) > 200):
                 raise ValueError('Invalid session or request identifier.')
-        if result.get('profile_id', '') not in ('', 'local:owner', 'local', 'popup'):
+        if 'generation_id' in result and (not isinstance(result['generation_id'], str)
+                or len(result['generation_id']) > 200):
+            raise ValueError('Invalid generation identifier.')
+        if result.get('profile_id', '') not in _LOCAL_PROFILE_IDS:
             if request.url.path.startswith('/api/tasks/'):
                 raise JobNotFound('No accepted task in this session.')
             raise ValueError('Only the local owner profile is supported.')
@@ -186,6 +194,13 @@ def create_app(companion=None):
                 data['use_task'] = TaskReference(UUID(binding['task_id']), UUID(binding['runtime_epoch']))
             except ValueError as error:
                 raise ValueError('Invalid task selection.') from error
+        if 'context_turn_id' in data:
+            identifier = data['context_turn_id']
+            if not isinstance(identifier, str) or len(identifier) != 36 or not data.get('request_id'):
+                raise ValueError('Attaching an earlier message requires its turn ID and a request ID.')
+            if data['message'].strip().startswith('/'):
+                raise ValueError('Task context belongs to a conversational message.')
+            data['context_turn_id'] = UUID(identifier)
         return data
 
     @app.exception_handler(ValueError)
@@ -197,6 +212,7 @@ def create_app(companion=None):
         return JSONResponse(dict(error=str(error)), status_code=403)
 
     @app.exception_handler(SessionNotFound)
+    @app.exception_handler(MemoryNotFound)
     @app.exception_handler(JobNotFound)
     @app.exception_handler(KeyError)
     async def missing(request, error):
@@ -208,7 +224,12 @@ def create_app(companion=None):
     @app.exception_handler(JobConflict)
     @app.exception_handler(ApplicationBusy)
     async def conflict(request, error):
-        return JSONResponse(dict(error=safe_error(error)), status_code=409)
+        result = {'error': safe_error(error)}
+        if isinstance(error, CommitPending) and error.generation_id is not None:
+            result.update(retry_commit=True, generation_id=str(error.generation_id))
+        elif isinstance(error, ForegroundParked):
+            result['retry_input'] = True
+        return JSONResponse(result, status_code=409)
 
     @app.exception_handler(Exception)
     async def fault(request, error):
@@ -220,26 +241,47 @@ def create_app(companion=None):
         if owners['l2'].get('backend') == 'remote':
             await asyncio.to_thread(companion.check_remote_readiness)
             owners = companion.runtime_status()
-            ready = owners['l1']['ready']
-            status = ('ok' if owners['l2']['ready'] else 'degraded') if ready else 'stopping'
-            payload = dict(status=status, runtime=companion.runtime_name, model_loaded=ready,
-                           model_loading=False, inference=owners)
-            return JSONResponse(payload, status_code=200 if ready else 503)
-        ready = owners['l1']['ready'] and (owners['l2']['ready'] or owners['l2'].get('lazy', False))
-        payload = dict(status='ok' if ready else 'stopping', runtime=companion.runtime_name,
-                       model_loaded=ready, model_loading=False)
-        if owners['mode'] == 'independent':
-            payload['inference'] = owners
-        return JSONResponse(payload, status_code=200 if ready else 503)
+        ready = owners['l1']['ready']
+        status = ('degraded' if owners['background'] in ('load_failed', 'unavailable') else 'ok') if ready else ('busy' if companion.ready else 'stopping')
+        flags = companion.runtime_configuration()
+        return JSONResponse(dict(status=status, runtime=companion.runtime_name, model_loaded=ready,
+                                 model_loading=owners['l1'].get('lifecycle_state') == 'restoring', inference=owners,
+                                 configuration={key: flags[key] for key in
+                                                ('mode', 'automatic', 'asynchronous', 'lazy', 'l1_thinking', 'l2_thinking')}),
+                            status_code=200 if ready else 503,
+                            headers={'Cache-Control': 'no-store'})
+
+    @app.api_route('/api/runtime-settings', methods=['GET', 'POST'])
+    async def runtime_settings(request: Request):
+        # This header is intentionally excluded from the CORS allowlist.
+        # The browser UI is same-origin and the desktop bridge is local.
+        origin = request.headers.get('origin')
+        if request.headers.get('x-akane-settings') != '1' or (
+                origin is not None and origin != str(request.base_url).rstrip('/')):
+            raise PermissionError('Runtime preferences require the local Akane settings interface.')
+        if request.method == 'GET':
+            response = await asyncio.to_thread(companion.runtime_preferences)
+        else:
+            data = await payload(request)
+            if data == {'reset': True} and data['reset'] is True:
+                response = await asyncio.to_thread(companion.runtime_preferences, reset=True)
+            elif set(data) == {'changes'} and isinstance(data['changes'], dict):
+                response = await asyncio.to_thread(companion.runtime_preferences, data['changes'])
+            else:
+                raise ValueError('Specify runtime preference changes or reset.')
+        return JSONResponse(response, headers={'Cache-Control': 'no-store'})
 
     @app.get('/api/state')
     async def state(session_id='popup', conversation_id='', include_messages='1', profile_id=''):
         session = conversation_id or session_id
-        snapshot = await asyncio.to_thread(companion.snapshot, session)
+        include = coerce_bool(include_messages, True)
+        snapshot = await asyncio.to_thread(companion.snapshot, session, include_messages=include)
         result = dict(version=snapshot['revision'], session_id=snapshot['session_id'],
-                      model=dict(loaded=companion.ready), internal_state={})
-        if coerce_bool(include_messages, True):
+                      model=dict(loaded=companion.foreground_ready), internal_state={})
+        if include:
             result['messages'] = snapshot['turns']
+        if 'pending_commit' in snapshot:
+            result['pending_commit'] = snapshot['pending_commit']
         capability = companion.task_capability()
         if capability is not None:
             result['background_tasks'] = capability
@@ -257,14 +299,37 @@ def create_app(companion=None):
 
     @app.post('/api/chat/retry-commit')
     async def retry_commit(request: Request):
-        return await asyncio.to_thread(companion.retry_commit, session_key(await payload(request)))
+        data = await payload(request)
+        return await asyncio.to_thread(companion.retry_commit, session_key(data),
+                                       generation_id=data.get('generation_id', ''))
 
     @app.get('/api/memory')
     async def memories(profile_id='', session_id='popup'):
-        rows = await asyncio.to_thread(companion.memories)
+        rows = await asyncio.to_thread(companion.memories, include_evidence=True)
+        proposals = await asyncio.to_thread(companion.memory_proposals)
         snapshot = await asyncio.to_thread(companion.snapshot, session_id)
-        return dict(facts=[dict(content=m['text'], **m) for m in rows],
+        return dict(facts=[dict(content=m['text'], **m) for m in rows], proposals=proposals,
+                    session_id=snapshot['session_id'],
                     source_turns=[t for t in snapshot['turns'] if t['role'] == 'user'][-12:])
+
+    @app.get('/api/memory/proposals')
+    async def pending_memories():
+        count = await asyncio.to_thread(companion.pending_memory_count)
+        return JSONResponse({'pending': count}, headers={'Cache-Control': 'no-store'})
+
+    @app.post('/api/memory/proposals')
+    async def stage_memory(request: Request):
+        return dict(proposals=await asyncio.to_thread(companion.stage_memory, await payload(request)))
+
+    @app.post('/api/memory/proposals/{proposal_id}/approve')
+    async def approve_memory(proposal_id, request: Request):
+        data = await payload(request)
+        return dict(proposals=await asyncio.to_thread(companion.review_memory, proposal_id,
+                                                      approved=data.get('confirmed'), details=data.get('details')))
+
+    @app.delete('/api/memory/proposals/{proposal_id}')
+    async def reject_memory(proposal_id):
+        return dict(proposals=await asyncio.to_thread(companion.review_memory, proposal_id, reject=True))
 
     @app.post('/api/memory')
     async def add_memory(request: Request):
@@ -361,7 +426,8 @@ def create_app(companion=None):
         def run():
             active = companion.reserve(session_key(data), data.get('request_id', ''),
                                        include_messages=coerce_bool(data.get('include_messages', True), True),
-                                       text=data['message'], use_task=data.get('use_task'))
+                                       text=data['message'], use_task=data.get('use_task'),
+                                       **({'context_turn_id': data['context_turn_id']} if 'context_turn_id' in data else {}))
             return companion.run_turn(active, data['message'],
                                       skip_memory=coerce_bool(data.get('skip_memory', False)),
                                       on_delta=lambda _text: None)
@@ -374,7 +440,7 @@ def create_app(companion=None):
 
     @app.get('/{asset_path:path}')
     async def assets(asset_path, request: Request):
-        allowed = {'app.js', 'styles.css', 'subtitles.js', 'background-tasks.js', 'index.html'}
+        allowed = {'app.js', 'styles.css', 'subtitles.js', 'background-tasks.js', 'runtime-settings.js', 'index.html'}
         if not asset_path:
             path = STATIC / 'index.html' if request.query_params.get('popup_role') or not (WEBSITE / 'index.html').exists() else WEBSITE / 'index.html'
         elif asset_path in allowed:

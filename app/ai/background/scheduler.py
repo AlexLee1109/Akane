@@ -2,7 +2,7 @@
 
 from collections import deque
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from math import isfinite
@@ -12,8 +12,8 @@ from uuid import UUID
 from weakref import ReferenceType, ref
 
 from ..contracts import DelegationRequest, DelegationResult
-from ..conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled
-from .contracts import BackgroundJob, BackgroundResult, TaskState
+from ..conversation.cancellation import CancellationCause, CancellationSignal, CancellationToken, GenerationCancelled
+from .contracts import BackgroundJob, BackgroundResult, TaskState, execution_deadline
 from .residency import LazyL2
 from .worker import BackgroundIntelligence
 
@@ -74,7 +74,7 @@ class InferenceScheduler:
         max_retained_terminal_jobs: int = 32, prioritize_tasks: bool = False,
         detached_retention_seconds: float = 900.0,
         clock: Callable[[], float] = monotonic, utc_clock: Callable[[], datetime] = _utc_now,
-        lazy_l2: LazyL2 | None = None,
+        lazy_l2: LazyL2 | None = None, native_handoff=None,
     ) -> None:
         if any(type(limit) is not int or limit < 1 for limit in (
             max_pending_background, max_pending_foreground, max_retained_terminal_jobs,
@@ -99,6 +99,7 @@ class InferenceScheduler:
         self._thread: Thread | None = None
         self._stopping = False
         self._lazy_l2 = lazy_l2
+        self.native_handoff = native_handoff
         self._idle_until = None
         self._evicting = False
 
@@ -449,10 +450,16 @@ class InferenceScheduler:
                     return True
             return False
 
+    def preempt_maintenance(self) -> None:
+        with self._condition:
+            if isinstance(self._active, _Background) and self._active.maintenance:
+                self._request_cancel(self._active, 'foreground_preemption')
+                self._condition.notify_all()
+
     @contextmanager
     def pause_background(self, *, cancellation: CancellationToken, drain_active: bool = True,
                          drain_loading: bool = False) -> Iterator[None]:
-        """Hold background dispatch during an independent foreground pass on Metal."""
+        """Give a foreground pass dispatch priority and stop preemptible maintenance."""
         with self._condition:
             self._available()
             cancellation.raise_if_cancelled()
@@ -461,7 +468,8 @@ class InferenceScheduler:
                 self._request_cancel(self._active, 'foreground_preemption')
         try:
             with self._condition:
-                while self._evicting or (isinstance(self._active, _Background)
+                drain_eviction = drain_active or drain_loading or self.native_handoff is None
+                while (drain_eviction and self._evicting) or (isinstance(self._active, _Background)
                         and (drain_active or drain_loading and self._active.job.status == TaskState.LOADING)):
                     self._available()
                     cancellation.raise_if_cancelled()
@@ -477,6 +485,7 @@ class InferenceScheduler:
 
     def _finish(
         self, entry: _Background, payload: DelegationResult | None, error: str | None,
+        observed_cancellation: CancellationCause | None = None,
     ) -> None:
         """Only the owning worker or cancellation of a pending job may finalize."""
         if entry.result is not None or (
@@ -486,16 +495,22 @@ class InferenceScheduler:
         ):
             raise RuntimeError("Duplicate or stale background completion.")
         generation = payload.generation if payload is not None else None
-        if entry.job.cancellation.cancelled or (payload is not None and payload.status == "cancelled"):
+        matches_job = payload is not None and (payload.request_id, payload.conversation_id, payload.turn_id) == (
+            entry.job.request_id, entry.job.conversation_id, entry.job.request.turn_id,
+        )
+        worker_cause = payload.cancellation_cause if matches_job else None
+        cause = worker_cause or observed_cancellation
+        # A cancellation request may arrive during handoff after the worker observed its deadline.
+        timed_out = matches_job and payload.status == "failed" and execution_deadline(worker_cause)
+        if not timed_out and (entry.job.cancellation.cancelled or (payload is not None and payload.status == "cancelled")):
             status, payload, error = TaskState.CANCELLED, None, None
             entry.signal.set()
+            cause = cause or entry.job.cancellation.cause
         elif error is not None:
             status, payload = TaskState.FAILED, None
         elif payload is None:
             raise RuntimeError("Uncancelled work returned no result.")
-        elif (payload.request_id, payload.conversation_id, payload.turn_id) != (
-            entry.job.request_id, entry.job.conversation_id, entry.job.request.turn_id,
-        ):
+        elif not matches_job:
             status, payload, error = TaskState.FAILED, None, "Work returned stale or mismatched delegation IDs."
         elif payload.status == "failed":
             status, error, payload = TaskState.FAILED, payload.error, None
@@ -505,9 +520,10 @@ class InferenceScheduler:
             try:
                 if entry.commit_finding is not None:
                     entry.commit_finding(entry.job.request, payload, entry.job.cancellation)
-            except GenerationCancelled:
+            except GenerationCancelled as interruption:
                 status, payload = TaskState.CANCELLED, None
                 entry.signal.set()
+                cause = interruption.cause or entry.job.cancellation.cause
             except Exception as failure:
                 status, payload, error = TaskState.FAILED, None, f'Finding archive failed: {failure}'
             else:
@@ -516,7 +532,7 @@ class InferenceScheduler:
         entry.job = replace(entry.job, status=status, status_version=entry.job.status_version + 1)
         entry.result = BackgroundResult(
             entry.job.job_id, entry.job.profile_id, entry.job.conversation_id,
-            status, payload, self._timestamp(), error, generation,
+            status, payload, self._timestamp(), error, generation, cancellation_cause=cause,
         )
         # Results outlive execution. Keep the original identity for replay
         # without retaining a compaction executor's capture and prepared prompt.
@@ -541,19 +557,19 @@ class InferenceScheduler:
                     pass  # The awaiting shutdown caller checks for an unreleased owner.
 
     def _wait_for_dispatch(self):
-        """Wait under the condition. True reserves an idle eviction on this thread."""
+        """Wait under the condition for work or a lazy-owner idle action."""
         if self._lazy_l2 is None:
             self._condition.wait_for(lambda: self._stopping or (
                 self._background and self._active is None and not self._foreground and not self._background_pauses
             ))
             self._expire_detached()
-            return False
+            return None
         while not self._stopping:
             pending = self.pending_background_count()
             available = self._active is None and not self._foreground and not self._background_pauses
             if self._background and available:
                 self._idle_until = None
-                return False
+                return None
             timeout = None
             if pending or self._active is not None or not self._lazy_l2.ready:
                 self._idle_until = None
@@ -564,7 +580,7 @@ class InferenceScheduler:
                 remaining = self._idle_until - now
                 if remaining <= 0 and available:
                     self._evicting = True
-                    return True
+                    return 'idle'
                 if remaining > 0:
                     timeout = min(remaining, 60)
             # Wake for queued expiry even when a foreground pause prevents dispatch.
@@ -572,8 +588,13 @@ class InferenceScheduler:
             if deadlines:
                 until_expiry = max(0, min(deadlines) - self._clock())
                 timeout = until_expiry if timeout is None else min(timeout, until_expiry)
+            if self._lazy_l2.idle_health_check is not None and self._active is None and self._lazy_l2.ready:
+                if timeout is None or timeout > 1:
+                    if not self._condition.wait(1):
+                        return 'check_pressure'
+                    continue
             self._condition.wait(timeout)
-        return False
+        return None
 
     def _serve_background(self) -> None:
         while True:
@@ -598,9 +619,15 @@ class InferenceScheduler:
                     entry.job = replace(entry.job, cancellation=token, status=status,
                                         acquired_monotonic=now, status_version=entry.job.status_version + 1)
                     self._active = entry
+            if evict == 'check_pressure':
+                if self._lazy_l2.idle_health_check():
+                    continue
+                with self._condition:
+                    self._evicting = True
+                evict = 'resource_pressure'
             if evict:
                 try:
-                    self._lazy_l2.unload('idle')
+                    self._lazy_l2.unload(evict)
                 except Exception:
                     pass  # The owner exposes the failure and refuses reuse.
                 finally:
@@ -609,22 +636,24 @@ class InferenceScheduler:
                         self._idle_until = None
                         self._condition.notify_all()
                 continue
-            payload, error = None, None
+            payload, error, observed_cancellation = None, None, None
             try:
                 token.raise_if_cancelled()
                 if entry.worker is None:
                     raise RuntimeError('Running work has no executor.')
-                payload = entry.worker.execute(entry.job.request, cancellation=token)
+                with self.native_handoff(token) if self.native_handoff is not None else nullcontext():
+                    payload = entry.worker.execute(entry.job.request, cancellation=token)
                 if not isinstance(payload, DelegationResult) or payload.status not in ("completed", "failed", "cancelled"):
                     payload, error = None, "Executor returned an invalid DelegationResult."
-            except GenerationCancelled:
+            except GenerationCancelled as interruption:
+                observed_cancellation = interruption.cause
                 entry.signal.set()
             except BaseException as exception:
                 error = f"{type(exception).__name__}: {exception}"
             finally:
                 with self._condition:
                     try:
-                        self._finish(entry, payload, error)
+                        self._finish(entry, payload, error, observed_cancellation)
                     finally:
                         self._active = None
                         if entry.result is not None:

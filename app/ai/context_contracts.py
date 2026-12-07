@@ -1,11 +1,12 @@
 """Immutable, compact L3-to-L1 data and host-only source mappings."""
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
 from .contracts import HistoryEntry
 from .continuity.compaction_contracts import SummaryEntry
+from .continuity.memory_contracts import MemoryDetails
 from .provenance import SourceAttribution
 
 
@@ -14,6 +15,11 @@ class ProjectedMemory:
     reference: str
     quote: str
     correction: bool
+    details: MemoryDetails | None = None
+    recorded_at: datetime | None = None
+    supporting_refs: tuple[str, ...] = ()
+    retrieval: Literal['related', 'followup', 'pinned'] | None = None
+    pinned: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +61,7 @@ class L3Projection:
     segments: tuple[ProjectedSegment, ...] = ()
     max_summary_segments: int = 4
     summary_token_budget: int = 768
+    memory_date: date | None = None
 
 
 @dataclass(frozen=True, slots=True)

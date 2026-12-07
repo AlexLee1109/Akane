@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
-from .conversation.cancellation import CancellationToken
+from .conversation.cancellation import CancellationCause, CancellationToken
 from .conversation.events import InteractionEvent
 from .provenance import SourceAttribution
 
@@ -119,6 +119,40 @@ class ContextSnapshot:
 class DetachedBinding:
     runtime_epoch: UUID
     source_sha256: str
+    context_sources: tuple[SourceAttribution, ...] = ()
+
+    def __post_init__(self) -> None:
+        if (len(self.context_sources) > 6 or len(set(self.context_sources)) != len(self.context_sources)
+                or any(source.owner not in ('user', 'l1') or not source.source_id for source in self.context_sources)):
+            raise ValueError('Invalid detached context provenance.')
+
+
+@dataclass(frozen=True, slots=True)
+class ReasoningMemory:
+    memory_id: UUID
+    record: ContextRecord
+    framing: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ReasoningContext:
+    """Bounded evidence from the originating conversation and approved recall."""
+
+    recent: tuple[ContextRecord, ...] = ()
+    memories: tuple[ReasoningMemory, ...] = ()
+
+    def __post_init__(self) -> None:
+        records = (*self.recent, *(memory.record for memory in self.memories))
+        if (len(self.recent) > 4 or len(self.memories) > 2 or sum(len(record.text) for record in records) > 1000
+                or any(not record.text.strip() or len(record.sources) != 1
+                       or record.sources[0].owner not in ('user', 'l1') for record in records)
+                or any(memory.record.sources[0].owner != 'user' for memory in self.memories)
+                or len(set(self.sources)) != len(records)):
+            raise ValueError('Reasoning context exceeds its source or size allowance.')
+
+    @property
+    def sources(self) -> tuple[SourceAttribution, ...]:
+        return tuple(record.sources[0] for record in (*self.recent, *(memory.record for memory in self.memories)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,6 +189,7 @@ class DelegationRequest:
     source_turn_id: UUID | None = None
     delivery_turn_id: UUID | None = None
     detached: DetachedBinding | None = None
+    reasoning_context: ReasoningContext = ReasoningContext()
 
     def __post_init__(self) -> None:
         if self.snapshot is not None:
@@ -167,13 +202,39 @@ class DelegationRequest:
                     or self.snapshot is None or self.snapshot.profile_id is None
                     or self.snapshot != ContextSnapshot(self.conversation_id, self.snapshot.revision,
                                                         profile_id=self.snapshot.profile_id)
-                    or self.source_context != (expected,)
+                    or not 1 <= len(self.source_context) <= 2 or self.source_context[0] != expected
                     or self.detached.source_sha256 != sha256(self.task.encode()).hexdigest()):
                 raise ValueError('Detached work requires the exact authorized user source and a metadata-only anchor.')
+            if self.supporting_source is not None and user_source_turn(self.supporting_source) == self.turn_id:
+                raise ValueError('Supporting context must be from an earlier user turn.')
+            if self.reasoning_context.sources and self.reasoning_context.sources != self.detached.context_sources:
+                raise ValueError('Detached work must bind the exact supplemental source identities.')
+
+    @property
+    def supporting_source(self) -> ContextRecord | None:
+        return self.source_context[1] if len(self.source_context) == 2 else None
 
     @property
     def automatic(self) -> bool:
         return self.delivery_turn_id is not None or self.detached is not None
+
+    @property
+    def evidence_sources(self) -> tuple[SourceAttribution, ...]:
+        return (*(source for record in self.source_context for source in record.sources),
+                *(self.detached.context_sources if self.detached else ()))
+
+
+def user_source_turn(record: ContextRecord) -> UUID:
+    if (not 0 < len(record.text) <= 1200 or not record.text.strip() or len(record.sources) != 1
+            or record.sources[0].owner != 'user' or record.sources[0].uri is not None):
+        raise ValueError('Supporting context must be one bounded user statement.')
+    *identity, role = record.sources[0].source_id.split(':')
+    if len(identity) not in (1, 3) or role != 'user':
+        raise ValueError('Supporting context must identify its exact user turn.')
+    identifiers = tuple(UUID(part) for part in identity)
+    if [str(value) for value in identifiers] != identity:
+        raise ValueError('Supporting context must use canonical source IDs.')
+    return identifiers[-1]
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,12 +264,15 @@ class DelegationResult:
     error: str | None = None
     owner: Literal["l2"] = field(default="l2", init=False)
     generation: GenerationInfo | None = None
+    cancellation_cause: CancellationCause | None = None
 
     def __post_init__(self) -> None:
         if self.status != "completed" and self.findings:
             raise ValueError("Cancelled or failed work cannot publish findings.")
         if (self.status == "failed") != (self.error is not None):
             raise ValueError("Only failed work must carry an error.")
+        if self.status == "completed" and self.cancellation_cause is not None:
+            raise ValueError("Completed work cannot have a cancellation cause.")
 
     @property
     def source(self) -> SourceAttribution:
@@ -220,6 +284,16 @@ class TaskStatus:
     state: str
     label: str
     cancellation_stage: Literal['while queued', 'after worker dispatch began'] | None = None
+    origin_turn: UUID | None = None
+    failure_cause: Literal['local worker unavailable', 'execution deadline elapsed', 'unknown'] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MemoryOperation:
+    """An observed editor outcome. It carries no memory text or approval authority."""
+
+    action: Literal['save', 'correct']
+    outcome: Literal['committed', 'approval_required', 'write_unconfirmed']
 
 
 @dataclass(frozen=True, slots=True)
@@ -232,6 +306,8 @@ class ConversationContext:
     l3_projection: "L3Projection | None" = None
     delegation_failure: ContextRecord | None = None
     task_statuses: tuple[TaskStatus, ...] = ()
+    memory_operation: MemoryOperation | None = None
+    task_support: ContextRecord | None = None
 
 
 @dataclass(frozen=True, slots=True)

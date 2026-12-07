@@ -4,15 +4,18 @@ from collections.abc import Iterator
 from contextlib import closing
 from copy import copy
 from dataclasses import asdict, replace
+from hashlib import sha256
 import json
 from threading import Lock
 from time import perf_counter
 from typing import Literal
 
 from ..contracts import HistoryEntry, InteractionRequest
+from ..prompt_diagnostics import (diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture,
+                                  implementation_identity, text_fingerprint)
 from ..provenance import SourceAttribution
 from .cancellation import CancellationToken, GenerationCancelled
-from .character import load_character, load_l1_prompt
+from .character import combine_l1_instructions, load_character, load_l1_instruction_sources, load_l1_prompt
 from .events import (
     InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyStarted,
     ReplyTextDelta, ReplyDelegated,
@@ -25,34 +28,43 @@ from .decisions import (DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINA
                         MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL,
                         INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA,
                         INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL)
-from .context import compact_background, data_message, prepare_selected, prepare_automatic, task_status_data
+from .decisions import (DirectDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DECISION_GUIDANCE,
+                        SpokenDecisionDecoder, TOKEN_DECISION_GUIDANCE)
+from .context import (_MEMORY_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence,
+                      initial_fit_evidence, prepare_selected, prepare_automatic)
 
 
 _GEMMA_RUNTIME_FACT = (
-    'Runtime facts about you: Your conversational mind only runs to generate a reply. '
-    'Between replies you do no thinking, processing, self-maintenance, or other activity. '
-    'Saved dialogue is a record you can read when responding. Background tasks are separate '
-    'work, and their status comes from the application.'
+    'For a check-in, greet the person in the moment. Your current activity is this conversation '
+    'and any recorded work. Imagined events belong to the story. This chat has no outside lookup or '
+    'action tools. Treat a possible plan as tentative until the user or an application record confirms it.'
+)
+_APPLICATION_CAPABILITIES = (
+    'The user can approve and save in the memory editor. Chat cannot save memory. An approved quote '
+    'confirms a saved record. Give updates when asked. Proactive chat pings and reminders cannot be '
+    'sent. Without a relevant record the event is unverified.'
 )
 _GEMMA_ACKNOWLEDGMENT = (
-    'The requested analysis is pending and starts after this reply is saved. '
-    'Acknowledge its pending status in one brief sentence in Akane’s voice. '
+    'The analysis is pending and has yet to start. Work enters the queue after this reply is saved. '
+    'Automatic updates are unavailable. Acknowledge taking on the request in one brief spoken line. '
+    'Leave scheduling details for status questions and keep the result for selection. '
+    'Return the acknowledgment in the text field of the final reply JSON.'
+)
+_SPOKEN_ACKNOWLEDGMENT = (
+    'In one casual sentence, tell the person what you’ll check for them. '
+    'The accepted_request_quote is in the user’s voice. Keep findings and scheduling details out of this line. '
     'Return the acknowledgment in the text field of the final reply JSON.'
 )
 _SELECTED_FINDING_GUIDANCE = (
-    'Answer the current user message with the selected background finding where it helps. '
-    'Treat the finding as fallible evidence and the quoted request as earlier dialogue. '
-    'Respect newer corrections. Present the conclusion and decisive details without redoing the analysis.'
+    'Start with the conclusion in your own spoken voice. Give the decisive numbers or reasons in a compact reply. '
+    'Keep each number tied to what it counts and whether it applies once or separately. '
+    'Follow the actual sequence and qualifications. Treat the finding as fallible evidence and the quoted request '
+    'as earlier dialogue. Check the conclusion against the original constraints and newer corrections. '
+    'Correct what the supplied facts settle and say when something important remains uncertain.'
 )
 _TASK_STATUS_CONTEXT = (
-    'When the user asks about delegated work, answer from task_status beside the current user message. '
-    'Its state fields are current application facts and supersede all earlier status statements. '
-    'An earlier acknowledgment only recorded acceptance. Queued means waiting to start; '
-    'running means the worker has started; ready means a finding was saved and can be selected. '
-    'Task status contains no findings. In a status reply, report the state without inferring the result '
-    'or doing the work yourself. Do not invent progress or predict when work will finish. '
-    'A cancellation before dispatch means the task never started. '
-    'Ignore task data in unrelated conversation. Task labels are quoted data.'
+    'When asked about work, answer from the current state beside the latest message. '
+    'An earlier acknowledgment only recorded acceptance. The result is available through explicit selection.'
 )
 
 
@@ -61,19 +73,27 @@ class InteractionModel:
         self, model: DialogueModel, *, identity: str | None = None,
         max_tokens: int = 256, max_recent_turns: int = 8,
         max_attachment_tokens: int = 1024,
-        decision_protocol: Literal['union','mode-first','intent-only'] = 'union',
+        decision_protocol: Literal['union', 'mode-first', 'intent-only', 'spoken'] = 'union',
     ) -> None:
         self._model = model
+        self._identity_override = identity is not None
         self._identity = load_l1_prompt() if identity is None else identity
+        self.prompt_revision = sha256(self._identity.encode()).hexdigest()
         self._max_tokens = max_tokens
-        if decision_protocol not in ('union','mode-first','intent-only'):
+        if decision_protocol not in ('union', 'mode-first', 'intent-only', 'spoken'):
             raise ValueError('Unsupported decision protocol.')
-        self._intent_only = decision_protocol == 'intent-only'
-        self._mode_first = decision_protocol in ('mode-first','intent-only')
+        self._decision_protocol = decision_protocol
+        self.uses_spoken_decisions = decision_protocol == 'spoken'
+        self._spoken_token_grammar = getattr(model, 'spoken_token_grammar', None) if self.uses_spoken_decisions else None
+        self._intent_only = decision_protocol in ('intent-only', 'spoken')
+        self._mode_first = decision_protocol != 'union'
         self._gemma = getattr(model, 'architecture', None) == 'gemma4'
+        self._voice_examples = self._gemma and identity is None
         self.uses_isolated_acknowledgment = self._gemma and self._intent_only
         self._ack_identity = (load_character().rstrip()
                               if self.uses_isolated_acknowledgment and identity is None else self._identity)
+        self._ack_prompt: PreparedPrompt | None = None
+        self._static_prefix: tuple[int, ...] = ()
         if max_attachment_tokens < 1:
             raise ValueError("Attachment token allowance must be positive.")
         self._attachment_tokens = max_attachment_tokens
@@ -97,6 +117,7 @@ class InteractionModel:
             raise ValueError("Cancellation token belongs to another turn.")
         if not self._generation.acquire(blocking=False):
             raise RuntimeError("The shared model is already generating.")
+        capture = None
         try:
             snapshot = request.context.snapshot
             if snapshot is not None and snapshot.conversation_id != request.conversation_id:
@@ -106,6 +127,10 @@ class InteractionModel:
                 snapshot is not None and request.turn_id in snapshot.summary_turn_ids
             ):
                 raise ValueError("Context must exclude the pending turn.")
+            if snapshot is not None and snapshot.profile_id is not None:
+                capture = get_prompt_capture(request.turn_id, session_id=request.conversation_id,
+                                             profile_id=snapshot.profile_id)
+            fit = {} if capture is not None else None
             self.last_prompt = None
             self.last_generation_metrics = None
             # A status-only pass gives no information about dialogue pressure.
@@ -119,24 +144,65 @@ class InteractionModel:
             self.last_visible_seconds = None
             self.last_control_status = request.control_mode
             pass_started = perf_counter()
-            decoder = DecisionDecoder(final_only=request.control_mode == 'final',mode_first=self._mode_first,
-                                      intent_only=self._intent_only) if request.control_mode != 'plain' else None
+            spoken = self.uses_spoken_decisions and request.control_mode == 'decision'
+            native_spoken = spoken and self._spoken_token_grammar is not None
+            decoder = None
+            if spoken and not native_spoken:
+                decoder = SpokenDecisionDecoder()
+            elif not spoken and request.control_mode != 'plain':
+                decoder = DecisionDecoder(final_only=request.control_mode == 'final', mode_first=self._mode_first,
+                                          intent_only=self._intent_only)
+            static_prefill = self._gemma and getattr(self._model, 'supports_static_prefill', False)
             delegated = False
             yield ReplyStarted(request.turn_id)
             pieces: list[str] = []
             outcome: Literal["completed", "cancelled", "failed"] = "failed"
             try:
                 cancellation.raise_if_cancelled()
-                prompt, sources = self._assemble(request, history)
-                if decoder is not None:
+                if capture is None:
+                    prompt, sources = self._assemble(request, history)
+                else:
+                    capture.preparing = True
+                    try:
+                        prompt, sources = self._assemble(request, history, evidence=fit)
+                    finally:
+                        capture.preparing = False
+                if spoken:
+                    prompt = replace(prompt, raw_grammar=self._spoken_token_grammar or SPOKEN_DECISION_GRAMMAR)
+                elif decoder is not None:
                     initial_schema,final_schema = ((INTENT_ONLY_SCHEMA,INTENT_ONLY_FINAL_SCHEMA) if self._intent_only
                         else (MODE_FIRST_SCHEMA,MODE_FIRST_FINAL_SCHEMA) if self._mode_first
                         else (DECISION_SCHEMA,FINAL_SCHEMA))
                     prompt = replace(prompt, json_schema=final_schema if request.control_mode == 'final' else initial_schema)
+                projection = request.context.l3_projection
+                retain = not (request.context.attached_results or request.context.delegation_results
+                              or request.context.task_support)
+                ordinary = request.control_mode == 'plain' and retain and not request.acknowledge_work
+                if self._gemma and projection is not None and (ordinary or static_prefill):
+                    if not ordinary and not self._static_prefix:
+                        # Render the canonical system text through the same
+                        # template and tokenizer. This anchor is never sampled.
+                        self._static_prefix = self._model.prepare((ChatMessage('system', self._identity),
+                            ChatMessage('user', '')), max_tokens=1).tokens
+                    prompt = replace(prompt, reuse_scope=(projection.profile_id, projection.session_id,
+                                                         projection.session_created_at),
+                                     static_prefix=self._static_prefix, retain_prefix=retain)
                 self.last_prompt = prompt
-                with closing(self._model.stream(prompt, cancellation=cancellation)) as output:
+                if capture is not None:
+                    capture.prompt = prompt
+                    emit_prompt_diagnostic(request.turn_id, 'prompt_assembly',
+                                           lambda scope: self._prompt_evidence(request, prompt, fit, scope))
+                stream = self._model.stream_spoken if native_spoken else self._model.stream
+                with closing(stream(prompt, cancellation=cancellation)) as output:
                     for text in output:
                         cancellation.raise_if_cancelled()
+                        if native_spoken and isinstance(text, DelegateDecision):
+                            if pieces or self.last_decision is not None:
+                                raise ValueError('Native reply cannot mix public speech and a decision.')
+                            self.last_decision = text
+                            continue
+                        if native_spoken and self.last_decision is not None:
+                            raise ValueError('Unexpected public speech after native delegation.')
                         visible = decoder.feed(text) if decoder is not None else text
                         if visible:
                             if self.last_visible_seconds is None:
@@ -153,8 +219,16 @@ class InteractionModel:
                     self.last_decision = decoder.finish()
                     delegated = isinstance(self.last_decision, DelegateDecision)
                     self.last_control_status = 'delegate' if delegated else 'reply'
+                elif native_spoken and self.last_decision is not None:
+                    if metrics is None or metrics.finish_reason != 'stop':
+                        raise ValueError('Incomplete native delegation.')
+                    delegated = True
+                    self.last_control_status = 'delegate'
                 elif self._gemma and not ''.join(pieces).strip():
                     raise ValueError('Response generation stopped without reply text.')
+                elif native_spoken:
+                    self.last_decision = DirectDecision(''.join(pieces))
+                    self.last_control_status = 'reply'
                 outcome = "completed"
                 terminal: InteractionEvent = (ReplyDelegated(request.turn_id, self.last_decision)
                                                if delegated else ReplyCompleted(request.turn_id))
@@ -168,8 +242,17 @@ class InteractionModel:
                 raise
             except Exception as error:
                 self.last_control_status = "failed"
+                if capture is not None and self.last_prompt is None:
+                    reason = ('context_budget' if isinstance(error, ContextBudgetExceeded) else
+                              'validation' if isinstance(error, ValueError) else 'preparation_failed')
+                    emit_prompt_diagnostic(request.turn_id, 'prompt_rejected',
+                                           lambda _: {'reason': reason,
+                                                      'fit': {key: value for key, value in fit.items()
+                                                              if key != 'runtime_instruction'}})
                 terminal = ReplyFailed(request.turn_id, str(error))
             finally:
+                if static_prefill and outcome != 'completed':
+                    self._model.discard_prefix()
                 if decoder is not None:
                     self.last_control_raw = decoder.raw
                 if self.last_prompt is not None:
@@ -188,30 +271,134 @@ class InteractionModel:
                         HistoryEntry(request.turn_id, "assistant", "".join(pieces), outcome),
                     )
         finally:
+            if capture is not None:
+                capture.finish_pass()
             self._generation.release()
         yield terminal
 
+    def _prompt_evidence(self, request, prompt, fit, capture):
+        # Keep on-disk source evidence distinct from the identity loaded at startup.
+        try:
+            character, conversation = load_l1_instruction_sources()
+            packaged_revision = text_fingerprint(combine_l1_instructions(character, conversation))
+        except (OSError, ValueError):
+            character = conversation = packaged_revision = None
+        base = {'character_sha256': text_fingerprint(character) if character is not None else None,
+                'conversation_sha256': text_fingerprint(conversation) if conversation is not None else None,
+                'packaged_combined_sha256': packaged_revision,
+                'packaged_matches_loaded': packaged_revision == self.prompt_revision,
+                'prompt_revision': self.prompt_revision, 'identity_override': self._identity_override}
+        context, rendering = request.context, prompt.render_evidence or {}
+        projection = context.l3_projection
+        mode = ('acknowledgment' if request.acknowledge_work else 'finding_delivery' if context.attached_results
+                else request.control_mode)
+        instruction = fit.get('runtime_instruction', '')
+        native_configuration = getattr(self._model, 'prompt_configuration', None)
+        construction = fit.get('construction')
+        fitter = {'automatic': prepare_automatic, 'selected': prepare_selected}.get(construction)
+        character_only = request.acknowledge_work and self.uses_isolated_acknowledgment and not self.uses_spoken_decisions
+        configuration = {'active_base_sha256': text_fingerprint(self._ack_identity) if character_only else self.prompt_revision,
+                         'identity_override': self._identity_override, 'model_sha256': capture.model_sha256,
+                         'architecture': getattr(self._model, 'architecture', None),
+                         'native': native_configuration() if callable(native_configuration) else {
+                             'template_sha256': getattr(self._model, 'template_sha256', None),
+                             'renderer': implementation_identity(self._model.prepare),
+                         },
+                         'prompt_mode': mode, 'control_mode': request.control_mode,
+                         'routing_protocol': self._decision_protocol,
+                         'fictional_examples_enabled': self._voice_examples,
+                         'runtime_instruction_sha256': text_fingerprint(instruction),
+                         'constraint_sha256': (text_fingerprint(prompt.raw_grammar or prompt.json_schema)
+                                               if prompt.raw_grammar or prompt.json_schema else None),
+                         'construction': construction, 'context_capacity': self._model.context_size,
+                         'assembly': implementation_identity(self._assemble),
+                         'fitter': implementation_identity(fitter) if fitter else None,
+                         'memory_guidance_sha256': text_fingerprint(_MEMORY_GUIDANCE) if fitter is prepare_automatic else None,
+                         'output_reservation': prompt.max_tokens, 'attachment_allowance': self._attachment_tokens,
+                         'context_policy': {key: fit[key] for key in ('protected_exchanges', 'memory_budget',
+                                                                     'summary_budget', 'max_summary_segments') if key in fit},
+                         'stop_sha256': diagnostic_fingerprint(prompt.stops)}
+        capture.configuration_sha256 = diagnostic_fingerprint(configuration)
+        capture.prompt_mode = mode
+        fictional = ('included' if rendering.get('voice_examples_rendered') else 'context_fitting'
+                     if fit.get('voice_examples_removed') else 'disabled' if not self._voice_examples
+                     else 'render_suppressed' if rendering.get('voice_examples_requested') else 'not_applicable')
+        included = tuple(alias for alias, outcome in fit.get('memory_outcomes', {}).items() if outcome == 'included')
+        aliases = tuple(reference.alias for reference in projection.references
+                        if reference.alias.split('/', 1)[0] in included) if projection else ()
+        memory_state = 'included' if included else 'context_fitting' if fit.get('memory_outcomes') else 'not_selected'
+        row = {'base': base, 'effective_configuration': configuration,
+               'effective_configuration_sha256': capture.configuration_sha256, 'prompt_mode': mode,
+               'fit': {key: value for key, value in fit.items() if key != 'runtime_instruction'},
+               'fitted_prompt_sha256': text_fingerprint(prompt.text), 'fitted_input_tokens': len(prompt.tokens),
+               'render': rendering,
+               'components': {'character': {'source': 'override' if self._identity_override else 'app/ai/character.md',
+                                            'state': 'included'},
+                              'conversation': {'source': 'app/ai/conversation.md',
+                                               'state': 'disabled' if self._identity_override else
+                                               'not_applicable' if character_only else 'included'},
+                              'runtime_instructions': 'included' if instruction or rendering.get('runtime_instruction_sha256')
+                              else 'not_applicable',
+                              'routing': {'state': 'included' if prompt.raw_grammar or prompt.json_schema else 'not_applicable',
+                                          'constraint': 'grammar' if prompt.raw_grammar else 'json' if prompt.json_schema else None},
+                              'fictional_examples': {'source': 'app/ai/conversation/gemma.py:fictional_voice', 'state': fictional},
+                              'recent': 'included' if fit.get('recent', {}).get('count') else 'not_selected',
+                              'older_context': 'included' if fit.get('summary_id') or any(
+                                  part['status'] == 'included' for part in fit.get('segments', ())) else
+                              'context_fitting' if fit.get('summary_candidate_id') or fit.get('segments') else 'not_selected',
+                              'memory': {'state': memory_state, 'included_aliases': included, 'source_aliases': aliases,
+                                         'rendered_source_aliases': aliases if projection and projection.memory_date is None else ()},
+                              'task_state': {'state': 'included' if context.task_statuses and not character_only
+                                             and not request.acknowledge_work else 'not_applicable',
+                                             'carrier': 'state' if any(message.role == 'state' for message in prompt.messages)
+                                             else 'application_state' if context.task_statuses and not request.acknowledge_work else None,
+                                             'origin_turn_ids': tuple(str(status.origin_turn) for status in context.task_statuses
+                                                                      if status.origin_turn is not None and not request.acknowledge_work)},
+                              'background': {'state': 'included' if fit.get('background_included') else 'not_applicable',
+                                             'job_ids': tuple(str(item.job_id) for item in context.attached_results)},
+                              'current_user': {'state': 'included', 'request_sha256': text_fingerprint(request.text),
+                                               'carrier': 'accepted_request_quote' if request.acknowledge_work
+                                               and self.uses_spoken_decisions else 'acknowledgment_instruction'
+                                               if character_only else 'user'}},
+               }
+        if capture.include_exact:
+            row.update(synthetic_request=request.text, runtime_instruction=instruction)
+        return row
+
     def _assemble(
-        self, request: InteractionRequest, history: tuple[HistoryEntry, ...],
+        self, request: InteractionRequest, history: tuple[HistoryEntry, ...], *, evidence=None,
     ) -> tuple[PreparedPrompt, tuple[SourceAttribution, ...]]:
-        max_tokens = DECISION_OUTPUT_TOKENS if request.control_mode == 'decision' else self._max_tokens
+        spoken = self.uses_spoken_decisions and request.control_mode == 'decision'
+        max_tokens = DECISION_OUTPUT_TOKENS if request.control_mode == 'decision' and not spoken else self._max_tokens
         if request.acknowledge_work:
             max_tokens = min(max_tokens, 64)
             if self.uses_isolated_acknowledgment:
                 self.last_attachment_tokens = 0
-                prompt = self._model.prepare((
-                    ChatMessage('system', self._ack_identity),
-                    ChatMessage('user', _GEMMA_ACKNOWLEDGMENT),
-                ), max_tokens=max_tokens)
+                messages = (ChatMessage('system', self._ack_identity), ChatMessage('user', _GEMMA_ACKNOWLEDGMENT))
+                if self.uses_spoken_decisions:
+                    messages = (ChatMessage('system', self._identity), ChatMessage('user', _SPOKEN_ACKNOWLEDGMENT),
+                                data_message({'accepted_request_quote': request.text}))
+                    prompt = self._model.prepare(messages, max_tokens=max_tokens)
+                else:
+                    prompt = self._ack_prompt
+                    if prompt is None or prompt.messages != messages or prompt.max_tokens != max_tokens:
+                        prompt = self._model.prepare(messages, max_tokens=max_tokens)
+                        self._ack_prompt = prompt
                 if len(prompt.tokens) + max_tokens > self._model.context_size:
                     raise ContextBudgetExceeded('Acknowledgment prompt and output reservation do not fit.')
+                if evidence is not None:
+                    evidence.update(construction='isolated_acknowledgment', initial=initial_fit_evidence(prompt, ()),
+                                    runtime_instruction=messages[1].content)
                 return prompt, (request.source,)
         identity = self._identity
-        if request.control_mode == 'plain' and self._gemma:
+        if self._gemma and request.control_mode == 'plain':
             identity += '\n\n' + (_SELECTED_FINDING_GUIDANCE
-                                   if any(item.claim is not None for item in request.context.attached_results)
-                                   else _GEMMA_RUNTIME_FACT)
-        if request.control_mode != 'plain':
+                                 if any(item.claim is not None for item in request.context.attached_results)
+                                 else _GEMMA_RUNTIME_FACT)
+        if spoken:
+            guide = TOKEN_DECISION_GUIDANCE if self._spoken_token_grammar is not None else SPOKEN_DECISION_GUIDANCE
+            identity += '\n\n' + _GEMMA_RUNTIME_FACT + '\n\n' + guide
+        elif request.control_mode != 'plain':
             initial_text,final_text = ((INTENT_ONLY_TECHNICAL,INTENT_ONLY_FINAL_TECHNICAL) if self._intent_only
                 else (MODE_FIRST_TECHNICAL,MODE_FIRST_FINAL_TECHNICAL) if self._mode_first
                 else (TECHNICAL_DECISION,TECHNICAL_FINAL))
@@ -236,8 +423,10 @@ class InteractionModel:
                     'Omit drafts, commentary about the worker and repeated explanations.'
                 )
             identity += '\n\n' + (final_text if request.control_mode == 'final' else initial_text)
-        if request.context.task_statuses:
+        if request.context.task_statuses and not self._gemma:
             identity += '\n\n' + _TASK_STATUS_CONTEXT
+        if evidence is not None:
+            evidence['runtime_instruction'] = identity[len(self._identity):]
         snapshot = request.context.snapshot
         failure = request.context.delegation_failure
         if failure is not None and (request.control_mode != 'final' or request.context.attached_results):
@@ -249,6 +438,14 @@ class InteractionModel:
             if result.conversation_id == request.conversation_id
             and result.turn_id == request.turn_id and result.status == "completed"
         )
+        # An undelivered task's receipt supplies its current state. Replaying
+        # the old work request can make a status question look like a retry.
+        undelivered = {status.origin_turn for status in request.context.task_statuses
+                       if status.state != 'consumed' and status.origin_turn is not None}
+        if undelivered:
+            history = tuple(entry for entry in history if entry.turn_id not in undelivered)
+            if evidence is not None:
+                evidence['task_origin_replay_suppressed'] = tuple(sorted(map(str, undelivered)))
         attached = request.context.attached_results
         if len(attached) > 1:
             raise ValueError("Only one background attachment is permitted per turn.")
@@ -295,6 +492,7 @@ class InteractionModel:
                 prompt, sources, info, attachment_tokens = prepare_automatic(
                     self._model, identity, request, history, tool,
                     max_tokens=max_tokens, max_attachment_tokens=self._attachment_tokens,
+                    spoken=spoken, voice_examples=self._voice_examples, evidence=evidence,
                 )
                 self.last_automatic_info = info
                 self.last_attachment_tokens = attachment_tokens
@@ -302,7 +500,7 @@ class InteractionModel:
             else:
                 prompt, sources, budget, error = prepare_selected(
                     self._model, identity, request, history, tool,
-                    max_tokens=max_tokens, max_attachment_tokens=self._attachment_tokens,
+                    max_tokens=max_tokens, max_attachment_tokens=self._attachment_tokens, evidence=evidence,
                 )
                 self.last_context_budget = budget
                 self.last_attachment_tokens = budget.l2_contribution
@@ -326,8 +524,8 @@ class InteractionModel:
             "delegation_results": [],
         }
         with_context = snapshot is not None
-        task_status = (data_message({'task_status': task_status_data(request.context.task_statuses)})
-                       if request.context.task_statuses else None)
+        application = application_data(request.context, include_memory=self._gemma,
+                                       include_scope=self._gemma and request.control_mode == 'plain')
         self.last_attachment_tokens = 0
         retained = history
         while True:
@@ -355,10 +553,12 @@ class InteractionModel:
                 *((legacy,) if legacy is not None and with_context else ()),
                 *(ChatMessage(entry.role, entry.text) for entry in retained),
                 ChatMessage("user", request.text),
-                *((task_status,) if task_status is not None else ()),
+                *application,
             )
             baseline = self._model.prepare(messages, max_tokens=max_tokens)
             prompt = self._model.prepare((*messages, tool), max_tokens=max_tokens) if tool else baseline
+            if evidence is not None and 'initial' not in evidence:
+                evidence.update(construction='legacy', initial=initial_fit_evidence(prompt, history))
             if tool:
                 self.last_attachment_tokens = len(prompt.tokens) - len(baseline.tokens)
                 if (self.last_attachment_tokens > self._attachment_tokens
@@ -376,4 +576,7 @@ class InteractionModel:
         sources = [request.source, *(entry.source for entry in retained)]
         if with_context:
             sources.append(SourceAttribution("l3", f"{snapshot.conversation_id}:{snapshot.revision}"))
+        if evidence is not None:
+            evidence.update(recent=dialogue_evidence(retained), background_included=tool is not None,
+                            attachment_tokens=self.last_attachment_tokens)
         return prompt, (*sources, *background_sources)

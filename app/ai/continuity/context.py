@@ -1,9 +1,10 @@
-"""Explicit L3 context assembly; no model, selection heuristics or compaction."""
-from dataclasses import dataclass
+"""Capture validated L3 context and its source references under the profile lock."""
+from dataclasses import asdict, dataclass
 from typing import Literal
 from uuid import UUID
 
 from ..contracts import ContextSnapshot, ConversationContext, ConversationSession, HistoryEntry
+from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture
 from ..provenance import SourceAttribution
 from ..context_contracts import ContextReference, L3Projection, ProjectedMemory, ProjectedSegment
 from ..conversation.cancellation import CancellationToken
@@ -12,6 +13,7 @@ from .compaction_contracts import SummaryCheckpoint
 from .segment_contracts import SummarySegment
 from .json_store import JSONContinuityStore, _identifier
 from .memory import JSONMemoryStore
+from .retrieval import RecallFocus, relevant_groups
 from .memory_contracts import MemoryNotFound, MemoryRecord
 from .store import ContinuityConflict
 
@@ -32,8 +34,78 @@ def _dialogue(entries: tuple[HistoryEntry, ...]) -> tuple[HistoryEntry, ...]:
     return tuple(e for e in entries if e.role == 'user' or e.outcome == 'completed')
 
 
+def _memory_evidence(records, revision, archives, projection, groups, selected, requested_pins,
+                     user_exclusions, retrieval, limit, budget):
+    methods = retrieval.pop('group_methods', ())
+    lexical = retrieval.get('lexical_candidates', {})
+    retrieval['lexical_candidate_ids'] = tuple(lexical)
+    semantic_candidates = set(retrieval.get('semantic', {}).get('candidate_ids', ()))
+    source_revisions = {}
+
+    def record_evidence(record):
+        source = record.source
+        deletion = record.deletion.reason if record.deletion else None
+        result = {'memory_id': str(record.memory_id), 'status': record.status,
+                  'approved': record.approval.approved, 'approval_action': record.approval.action,
+                  'supersedes': str(record.supersedes) if record.supersedes else None,
+                  'superseded_by': str(record.superseded_by) if record.superseded_by else None,
+                  'relationship': record.details.relationship if record.details else None,
+                  'deletion_reason': deletion}
+        if source is not None:
+            if source.session_id not in source_revisions:
+                # Transcript validation enforces one user entry per append revision.
+                users = archives[source.session_id][1]
+                source_revisions[source.session_id] = {turn_id: index for index, turn_id in enumerate(users, 1)}
+            result['source'] = {'session_id': str(source.session_id), 'turn_id': str(source.turn_id),
+                                'revision': source_revisions[source.session_id][source.turn_id], 'role': source.role,
+                                'attribution_sha256': diagnostic_fingerprint(asdict(source.attribution))}
+        return result
+
+    selections, used = [], set()
+    for index, (record, projected) in enumerate(zip(selected, projection.memories if projection else ())):
+        category, supports = groups.get(record.memory_id, (None, ()))
+        method = methods[index] if methods else ('pin' if retrieval['method'] == 'recency'
+                                                 and record.memory_id in requested_pins else retrieval['method'])
+        selections.append({'alias': projected.reference, 'method': method, 'category': category,
+                           'correction': projected.correction, **record_evidence(record),
+                           'supports': tuple({'alias': alias, **record_evidence(support)}
+                                             for alias, support in zip(projected.supporting_refs, supports))})
+        used.update(item.memory_id for item in (record, *supports))
+
+    def exclusion(record):
+        identifier = str(record.memory_id)
+        if record.deletion and record.deletion.reason == 'source_unavailable':
+            return 'source_validation'
+        if record.status != 'active':
+            return record.status
+        if record.memory_id in user_exclusions:
+            return 'user_excluded'
+        if identifier in lexical:
+            return lexical[identifier]['outcome']
+        if identifier in semantic_candidates:
+            return 'semantic_not_selected'
+        if record.memory_id in requested_pins:
+            return 'pin_not_selected'
+        if retrieval['method'] == 'recency':
+            return 'selection_limit'
+        if retrieval['method'] == 'relevance' and retrieval['lexical_match_count'] == len(lexical):
+            return 'no_retrieval_match'
+        return 'not_selected'
+
+    stored_records = records if records is not None else ()
+    capped = stored_records[-128:]
+    return {'transcript_revision': projection.revision if projection else None,
+            'stored': {'observed': records is not None, 'revision': revision, 'count': len(stored_records),
+                       'records': tuple(record_evidence(record) for record in capped)},
+            'retrieval': retrieval, 'selection': {'limit': limit, 'token_budget': budget, 'groups': selections},
+            'pinned_ids': tuple(map(str, requested_pins)),
+            'excluded': tuple({'memory_id': str(record.memory_id), 'reason': exclusion(record)}
+                              for record in capped if record.memory_id not in used),
+            'stored_detail_omitted_count': len(stored_records) - len(capped)}
+
+
 class ContextAssembler:
-    """Borrow one profile store. Reader handles have no semantic/context cache.
+    """Borrow one profile store, including its derived recall index.
 
     Package-local unlocked validators are reused under one existing profile lock;
     public get() methods would recursively acquire that lock. No schema changes.
@@ -77,12 +149,19 @@ class ContextAssembler:
                  cancellation: CancellationToken, automatic: bool = False,
                  memory_token_budget: int = 256, protected_exchanges: int = 2,
                  segment_mode: bool = False, max_summary_segments: int = 4, summary_token_budget: int = 768,
-                 automatic_memory_exclusions: tuple[UUID, ...] | None = None) -> ContextAssembly:
+                 automatic_memory_exclusions: tuple[UUID, ...] | None = None,
+                 memory_query: str | None = None,
+                 memory_focus: RecallFocus | None = None) -> ContextAssembly:
         if session.profile_id != self.store.profile_id:
             raise ValueError('Context selection belongs to another profile.')
         if type(use_summary) is not bool or type(max_recent_turns) is not int or max_recent_turns < 1:
             raise ValueError('Invalid explicit summary/recent selection.')
         selected = self.memory_ids(memory_ids)
+        capture = get_prompt_capture(cancellation.turn_id, session_id=session.conversation_id,
+                                     profile_id=self.store.profile_id)
+        archives = {} if capture is not None else None
+        retrieval = {'method': 'disabled'} if capture is not None else None
+        records = memory_data = None
         cancellation.raise_if_cancelled()
         # Initialize only explicitly requested readers, outside the capture lock.
         if use_summary and self._summaries is None:
@@ -106,13 +185,43 @@ class ContextAssembler:
             segments = manifest.segments if manifest else ()
             if segments:
                 state = 'selected'
-            memories, lineages, references = [], [], []
+            memories, lineages, references, projected_memories = [], [], [], []
+            groups = {}
+            pinned = selected
             excluded_ids = ()
+            memory_date = None
             if selected or automatic_memory_exclusions is not None:
                 # Selection and provenance checks share the locked archive used for context.
-                _memory_data, records = self._memories._state(source_archive=(data, entries))
+                memory_data, records = self._memories._state(source_archive=(data, entries), archives=archives)
                 if automatic_memory_exclusions is not None:
-                    selected, excluded_ids = self._automatic_ids(records, selected, automatic_memory_exclusions)
+                    if memory_query is None:
+                        selected, excluded_ids = self._automatic_ids(records, selected, automatic_memory_exclusions)
+                        if retrieval is not None:
+                            candidates = (*selected, *excluded_ids[:128])
+                            retrieval.update(method='recency', candidate_ids=tuple(map(str, candidates)),
+                                             candidate_count=len(selected) + len(excluded_ids))
+                    else:
+                        if retrieval is not None:
+                            retrieval['method'] = 'relevance'
+                        active_ids = {record.memory_id for record in records if record.status == 'active'}
+                        pinned = tuple(identifier for identifier in selected if identifier in active_ids)
+                        previous_users = tuple(entry for entry in entries[-6:] if entry.role == 'user')
+                        exchange = entries[-2:]
+                        focus = (memory_focus if memory_focus and memory_focus.remaining > 0 and exchange
+                                 and exchange[-1].outcome == 'completed'
+                                 and exchange[-1].turn_id == memory_focus.turn_id else None)
+                        memory_date = self.store._clock().date()
+                        groups = {group[0].memory_id: (selection, group[1:]) for selection, group in relevant_groups(
+                            records, pinned, automatic_memory_exclusions, memory_query, previous_users, exchange, focus,
+                            limit=self.max_memories, today=memory_date, cancellation=cancellation,
+                            semantic=self.store._semantic_recall, evidence=retrieval,
+                        )}
+                        selected = tuple(groups)
+                        used = set(selected) | {record.memory_id for _, support in groups.values() for record in support}
+                        excluded_ids = tuple(record.memory_id for record in records
+                                             if record.status == 'active' and record.memory_id not in used)
+                elif retrieval is not None:
+                    retrieval.update(method='explicit', candidate_ids=tuple(map(str, selected)), candidate_count=len(selected))
             if selected:
                 by_id = {record.memory_id: record for record in records}
                 for index, identifier in enumerate(selected, 1):
@@ -120,8 +229,23 @@ class ContextAssembler:
                     if record is None or record.status != 'active':
                         raise MemoryNotFound('Selected memory is missing, deleted or superseded for this profile.')
                     memories.append(record)
-                    references.append(ContextReference(f'm{index}', record.source.session_id,
+                    alias = f'm{index}'
+                    references.append(ContextReference(alias, record.source.session_id,
                                                        record.source.turn_id, 'user', record.source.attribution))
+                    supporting_refs = []
+                    selection, supports = groups.get(identifier, (None, ()))
+                    for number, support in enumerate(supports, 2):
+                        reference = f'{alias}/{number}'
+                        supporting_refs.append(reference)
+                        references.append(ContextReference(reference, support.source.session_id,
+                                                           support.source.turn_id, 'user', support.source.attribution))
+                    correction = record.supersedes is not None and not (
+                        record.details and record.details.relationship == 'change')
+                    projected_memories.append(ProjectedMemory(
+                        alias, record.content, correction, record.details,
+                        record.source.turn_created_at if record.details or selection else None,
+                        tuple(supporting_refs), selection, bool(selection and identifier in pinned),
+                    ))
                     chain = [record]
                     while chain[-1].supersedes is not None:
                         chain.append(by_id[chain[-1].supersedes])
@@ -155,12 +279,17 @@ class ContextAssembler:
                     current.profile_id, current.conversation_id, current.created_at, current.revision,
                     summary.checkpoint_id if summary else None, summary.candidate.entries if summary and not segment_mode else (),
                     tuple(e.turn_id for e in entries[:2*manifest.frontier:2]) if manifest else (),
-                    tuple(ProjectedMemory(f'm{index}', record.content, record.supersedes is not None)
-                          for index, record in enumerate(memories, 1)), tuple(references), () if automatic else baseline, automatic, memory_token_budget,
+                    tuple(projected_memories), tuple(references), () if automatic else baseline, automatic, memory_token_budget,
                     protected_exchanges, tuple((entry.turn_id, entry.outcome) for entry in entries
                                                if entry.role == "assistant" and entry.outcome != "completed"),
-                    segment_mode, tuple(projected_segments), max_summary_segments, summary_token_budget,
+                    segment_mode, tuple(projected_segments), max_summary_segments, summary_token_budget, memory_date,
                 )
             cancellation.raise_if_cancelled()
-            return ContextAssembly(ConversationContext(snapshot, l3_projection=projection), state,
-                                   summary, tuple(memories), tuple(lineages), segments, excluded_ids)
+            assembly = ContextAssembly(ConversationContext(snapshot, l3_projection=projection), state,
+                                       summary, tuple(memories), tuple(lineages), segments, excluded_ids)
+        if capture is not None:
+            emit_prompt_diagnostic(cancellation.turn_id, 'memory', lambda _: _memory_evidence(
+                records, memory_data['revision'] if memory_data is not None else None, archives, projection, groups,
+                assembly.memories, memory_ids, set(automatic_memory_exclusions or ()), retrieval,
+                self.max_memories, memory_token_budget), session_id=current.conversation_id, profile_id=current.profile_id)
+        return assembly

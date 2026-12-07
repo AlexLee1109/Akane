@@ -22,8 +22,9 @@
       />
       <div class="avatar-hitbox" id="avatarHitbox" aria-hidden="true"></div>
       <div class="avatar-action-dock" aria-label="Akane actions">
-        <button class="avatar-action-btn avatar-action-btn-small avatar-action-btn-memory" id="memoryActionButton" type="button" aria-label="Show memory"></button>
+        <button class="avatar-action-btn avatar-action-btn-small avatar-action-btn-memory" id="memoryActionButton" type="button" aria-label="Show memory" aria-describedby="memoryReviewStatus" aria-controls="memoryPanel" aria-expanded="false" title="Review memories">M<span class="sr-only" id="memoryReviewStatus"></span></button>
         <button class="avatar-action-btn avatar-action-btn-message" id="messageActionButton" type="button" aria-label="Open chat input" title="Open chat input · Right-click to read responses (Option+↑)" aria-keyshortcuts="Alt+ArrowUp"></button>
+        <button class="avatar-action-btn avatar-action-btn-settings" id="runtimeSettingsOpen" type="button" aria-label="Runtime settings" title="Runtime settings">⚙</button>
         <button class="avatar-action-btn avatar-action-btn-small avatar-action-btn-minimize" id="minimizeButton" type="button" aria-label="Minimize"></button>
         <button class="avatar-action-btn avatar-action-btn-small avatar-action-btn-close" id="closeButton" type="button" aria-label="Close"></button>
       </div>
@@ -33,6 +34,7 @@
       <div class="dialogue-open" id="dialogueOpen" role="region" tabindex="0" aria-label="Akane's response, scroll to read; Enter opens complete response">
         <span class="dialogue-text" id="dialogueText" aria-live="polite" aria-atomic="true"></span>
       </div>
+      <div class="reply-inference" id="dialogueInference" hidden></div>
     </section>
 
     <!-- Composer bar -->
@@ -45,6 +47,9 @@
         placeholder="Talk to Akane…"
         autocomplete="off"
       ></textarea>
+      <select id="taskContext" class="composer-context" aria-label="Include an earlier message in local background work" hidden>
+        <option value="">Context</option>
+      </select>
       <button class="composer-send" id="sendButton" type="submit" aria-label="Send"></button>
     </form>
 
@@ -59,22 +64,71 @@
       <button id="responseClose" type="button" aria-label="Close complete response">×</button>
     </div>
     <div class="response-content" id="responseContent" tabindex="0"></div>
+    <div class="reply-inference" id="responseInference" hidden></div>
     <p class="response-hint">Close to resume</p>
   </section>
-  <div class="memory-panel" id="memoryPanel" hidden>
+  <div class="memory-panel" id="memoryPanel" role="dialog" aria-labelledby="memoryTitle" hidden>
     <div class="memory-header">
-      <h3>Model Memory</h3>
+      <h3 id="memoryTitle">Memory</h3>
       <button class="memory-close-btn" id="memoryCloseBtn" type="button" aria-label="Close memory panel">✕</button>
     </div>
     <div class="memory-content" id="memoryContent">
       <div class="memory-loading">Loading memory...</div>
     </div>
   </div>
+  <section class="runtime-settings" id="runtimeSettings" aria-labelledby="runtimeSettingsTitle" hidden>
+    <header>
+      <h2 id="runtimeSettingsTitle">Runtime settings</h2>
+      <button id="runtimeSettingsClose" type="button" aria-label="Close runtime settings">×</button>
+    </header>
+    <p id="runtimeSettingsStatus" class="runtime-status" role="status"></p>
+    <p id="runtimeSettingsNotice" role="status"></p>
+    <form id="runtimeSettingsForm" hidden>
+      <label for="runtimeMode">Runtime</label>
+      <select id="runtimeMode" name="NEXT_RUNTIME">
+        <option value="independent">Independent</option>
+        <option value="shared">Shared Qwen compatibility</option>
+      </select>
+      <label class="runtime-check"><input name="NEXT_AUTO_DELEGATION" type="checkbox"> Automatic delegation</label>
+      <label class="runtime-check"><input name="SHOW_INFERENCE_DETAILS" type="checkbox"> Show inference details</label>
+      <details>
+        <summary>Advanced model settings</summary>
+        <fieldset data-runtime="shared">
+          <legend>Shared model</legend>
+          <label>GGUF path <input name="MODEL_PATH" type="text" required></label>
+        </fieldset>
+        <fieldset data-runtime="independent">
+          <legend>Conversation · L1</legend>
+          <label>GGUF path <input name="NEXT_L1_MODEL_PATH" type="text" required></label>
+          <label>Context tokens <input name="NEXT_L1_CONTEXT_SIZE" type="number" min="2048" step="1" required></label>
+        </fieldset>
+        <fieldset data-runtime="independent">
+          <legend>Background intelligence · L2</legend>
+          <label>Remote worker URL <input name="NEXT_L2_REMOTE_URL" type="text" placeholder="Leave empty for local Qwen"></label>
+          <div data-local-l2>
+            <label>GGUF path <input name="NEXT_L2_MODEL_PATH" type="text" required></label>
+            <label>Context tokens <input name="NEXT_L2_CONTEXT_SIZE" type="number" min="2048" step="1" required></label>
+            <label class="runtime-check"><input name="NEXT_L2_LAZY_LOAD" type="checkbox"> Load L2 on demand</label>
+          </div>
+          <label class="runtime-check"><input name="NEXT_ASYNC_DELEGATION" type="checkbox"> Asynchronous delegation</label>
+          <p>For remote L2, set the worker token in the companion environment.</p>
+        </fieldset>
+        <p>Thinking off for L1 and L2. Fixed sampling uses temperature 0.8, top-k 40, top-p 0.95, min-p 0.05, repeat penalty 1.05.</p>
+        <p>Local Qwen requires memory admission. Lazy loading can still be blocked while Gemma is resident.</p>
+      </details>
+      <div class="runtime-actions">
+        <button type="submit">Save</button>
+        <button id="runtimeSettingsReset" type="button">Reset defaults</button>
+        <button id="runtimeSettingsRefresh" type="button">Refresh status</button>
+      </div>
+    </form>
+  </section>
   <template id="emptyState">
     <div class="empty-state" aria-hidden="true"></div>
   </template>
   <script src="subtitles.js" defer></script>
   <script src="background-tasks.js" defer></script>
+  <script src="runtime-settings.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

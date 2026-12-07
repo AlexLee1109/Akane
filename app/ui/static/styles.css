@@ -213,6 +213,15 @@ body[data-popup-role="companion"] .dialogue-open {
   tab-size: 2;
 }
 
+.reply-inference {
+  padding: 0 14px 8px;
+  color: #d9e7fb;
+  font: 10px/1.4 var(--font-ui);
+  overflow-wrap: anywhere;
+}
+
+.dialogue-open:has(+ .reply-inference:not([hidden])) { margin-bottom: 4px; }
+
 .dialogue-toolbar {
   position: absolute;
   left: 0;
@@ -353,7 +362,9 @@ body[data-composer-open="false"] .background-tasks {
 
 .background-tasks header { justify-content: space-between; }
 .background-tasks ul { list-style: none; margin: 5px 0 0; padding: 0; }
-.background-tasks li { min-height: 26px; border-top: 1px solid var(--color-panel-border); }
+.background-tasks li { min-height: 26px; flex-wrap: wrap; border-top: 1px solid var(--color-panel-border); }
+.task-inference { flex-basis: 100%; padding: 2px 0 4px; font-size: 0.68rem; overflow-wrap: anywhere; }
+.task-foreground { padding: 2px 0 4px; font-size: 0.75rem; }
 .task-label { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-status { color: var(--color-blue); white-space: nowrap; }
 
@@ -408,6 +419,7 @@ body[data-composer-open="false"] .background-tasks {
 
 /* Keep UI elements completely opaque */
 .composer textarea,
+.composer-context,
 .composer-send {
   position: relative;
   z-index: 1;
@@ -444,6 +456,13 @@ body[data-composer-open="false"] .composer,
   font-size: 0.7rem;
   line-height: 1.25;
   align-self: center;
+}
+
+.composer-context {
+  width: 4.5rem;
+  color: inherit;
+  font: inherit;
+  font-size: 0.72rem;
 }
 
 .composer textarea::placeholder {
@@ -504,8 +523,8 @@ body[data-popup-role="companion"] .avatar-action-dock {
   pointer-events: none;
 }
 
-body[data-popup-role="companion"] .avatar-action-dock[data-visible="true"],
-body[data-popup-role="companion"] .avatar-action-dock:has(:focus-visible) {
+.avatar-action-dock[data-visible="true"],
+.avatar-action-dock:has(:focus-visible) {
   opacity: 1;
   pointer-events: auto;
 }
@@ -580,10 +599,78 @@ body[data-popup-role="companion"] .avatar-action-dock:has(:focus-visible) .avata
   background-image: url("../../../images/akane-close.svg");
 }
 
-/* Memory button postponed; keep its HTML/JavaScript for future use. */
-.avatar-action-btn-memory,
-#memoryActionButton {
-  display: none !important;
+.avatar-action-btn-settings {
+  color: #fff;
+  font-size: 1rem;
+}
+
+.runtime-settings {
+  position: absolute;
+  z-index: 105;
+  top: 10px;
+  left: 10px;
+  width: min(420px, calc(100vw - 20px));
+  max-height: calc(100vh - 20px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid var(--color-panel-border);
+  border-radius: 12px;
+  color: #eef0ff;
+  background: #191f38;
+  box-shadow: var(--shadow-panel);
+  pointer-events: auto;
+  font-size: 0.8rem;
+}
+
+.runtime-settings header, .runtime-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.runtime-settings header { justify-content: space-between; }
+.runtime-settings h2 { font-size: 1rem; margin: 0; }
+.runtime-settings p { margin: 8px 0; white-space: pre-line; }
+.runtime-status { overflow-wrap: anywhere; }
+.runtime-settings label { display: block; margin: 7px 0; }
+.runtime-settings summary { cursor: pointer; }
+.runtime-settings fieldset { margin: 8px 0; border-color: #63739a; min-width: 0; }
+.runtime-settings input:not([type="checkbox"]), .runtime-settings select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 3px;
+}
+
+.runtime-settings button, .runtime-settings input, .runtime-settings select {
+  font: inherit;
+  color: inherit;
+  padding: 5px 7px;
+  background: #293654;
+  border: 1px solid #687ba6;
+  border-radius: 4px;
+}
+
+.runtime-settings button { cursor: pointer; }
+.runtime-settings :disabled { opacity: 0.68; cursor: default; }
+.runtime-actions { margin-top: 10px; }
+
+.avatar-action-btn-memory {
+  color: var(--color-text);
+  font: 600 14px/1 var(--font-ui);
+}
+
+.avatar-action-btn-memory[data-pending]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-gold);
 }
 
 /* Memory panel */
@@ -599,9 +686,9 @@ body[data-popup-role="companion"] .avatar-action-dock:has(:focus-visible) .avata
   display: flex;
   flex-direction: column;
   transform: translateX(-50%);
-  background: url("../../../images/Memory%20Bubble.png") center / 100% 100% no-repeat;
-  border: none;
-  border-radius: 0;
+  background: var(--color-panel);
+  border: 1px solid var(--color-panel-border);
+  border-radius: 12px;
   box-shadow: var(--shadow-panel);
   backdrop-filter: blur(12px);
   pointer-events: auto;
@@ -675,6 +762,69 @@ body[data-popup-role="companion"] .memory-panel {
   line-height: 1.5;
 }
 
+.memory-content button,
+.memory-content input,
+.memory-content select,
+.memory-content textarea {
+  max-width: 100%;
+  padding: 4px 6px;
+  color: inherit;
+  background: var(--color-panel);
+  border: 1px solid var(--color-panel-border);
+  border-radius: 5px;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+.memory-editor {
+  margin: 6px 0 12px;
+}
+
+.memory-content summary {
+  cursor: pointer;
+}
+
+.memory-editor[open] > summary {
+  margin-bottom: 6px;
+}
+
+.memory-feedback {
+  margin: 0 0 8px;
+}
+
+.memory-fields {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.memory-fields label:not([hidden]) {
+  display: grid;
+  gap: 2px;
+}
+
+.memory-fields textarea {
+  resize: vertical;
+  min-height: 3em;
+}
+
+.memory-item button {
+  margin: 3px 3px 0 0;
+}
+
+.memory-item p {
+  margin: 0 0 4px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.memory-source {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--color-muted);
+  font-size: 0.73rem;
+}
+
 .memory-section {
   margin-bottom: 14px;
 }
@@ -687,7 +837,7 @@ body[data-popup-role="companion"] .memory-panel {
   margin-bottom: 6px;
   padding-bottom: 4px;
   border-bottom: 1px solid var(--color-gold-soft);
-  color: var(--color-soft);
+  color: var(--color-muted);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.08em;

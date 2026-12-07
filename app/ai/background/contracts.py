@@ -6,7 +6,7 @@ from enum import Enum
 from uuid import UUID
 
 from ..contracts import DelegationRequest, DelegationResult, GenerationInfo
-from ..conversation.cancellation import CancellationToken
+from ..conversation.cancellation import CancellationCause, CancellationToken
 
 
 class TaskState(str, Enum):
@@ -17,6 +17,20 @@ class TaskState(str, Enum):
     COMPLETED = "COMPLETED"
     FAILED = "FAILED"
     CANCELLED = "CANCELLED"
+
+
+def validate_finding_text(text: object, limit: int) -> str:
+    """Validate the text field after each backend verifies its own envelope."""
+    if (not isinstance(text, str) or not text.strip() or len(text) > limit
+            or '<think>' in text or '</think>' in text):
+        raise ValueError('Automatic finding text is missing, invalid, or oversized.')
+    text.encode('utf-8')  # Reject non-scalar Unicode escapes before delivery or persistence.
+    return text
+
+
+def execution_deadline(cause: CancellationCause | None) -> bool:
+    return (cause is not None and cause.deadline_monotonic is not None
+            and cause.origin in ('background_lease', 'background_executor'))
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +69,15 @@ class BackgroundResult:
     error: str | None = None
     generation: GenerationInfo | None = None
     released_monotonic: float | None = None
+    cancellation_cause: CancellationCause | None = None
+
+    @property
+    def local_load_failed(self) -> bool:
+        return (self.error or '').startswith(('L2ResourceError:', 'L2LoadTimeout:'))
+
+    @property
+    def execution_timed_out(self) -> bool:
+        return self.status == TaskState.FAILED and execution_deadline(self.cancellation_cause)
 
     def __post_init__(self) -> None:
         if self.status not in (TaskState.COMPLETED, TaskState.FAILED, TaskState.CANCELLED):

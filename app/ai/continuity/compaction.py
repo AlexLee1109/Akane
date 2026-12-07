@@ -33,6 +33,22 @@ def _summary_dir(store: JSONContinuityStore, *, create=False):
         os.close(descriptor)
 
 
+def _publish_summary(store, name, encoded, cancellation):
+    cancellation.raise_if_cancelled()
+    with _summary_dir(store) as directory:
+        try:
+            _publish(directory, name, encoded, cancellation)
+        except GenerationCancelled as error:
+            # Atomic replacement is the commit point. Read back the exact
+            # document if cancellation was observed after publication.
+            try:
+                published = _read(directory, name)
+            except FileNotFoundError:
+                raise error
+            if published != json.loads(json.dumps(encoded)):
+                raise error
+
+
 def _delete_session_summary(store: JSONContinuityStore, session_id: UUID) -> None:
     """Under the profile lock, remove a private checkpoint before source unlink."""
     try:
@@ -233,19 +249,7 @@ class JSONSummaryStore:
             if (data['revision'] != prefix.session.revision
                     or (current.checkpoint_id if current else None) != prefix.prior_checkpoint_id):
                 raise ContinuityConflict('Session or checkpoint changed during compaction; submit a new explicit request.')
-            cancellation.raise_if_cancelled()
-            with _summary_dir(self._store) as directory:
-                try:
-                    _publish(directory, str(checkpoint.session_id) + '.json', encoded, cancellation)
-                except GenerationCancelled as error:
-                    # Atomic replacement is the commit point. A cancellation
-                    # observed only after durable publication cannot undo it.
-                    try:
-                        published = _read(directory, str(checkpoint.session_id) + '.json')
-                    except FileNotFoundError:
-                        raise error
-                    if published != json.loads(json.dumps(encoded)):
-                        raise error
+            _publish_summary(self._store, str(checkpoint.session_id) + '.json', encoded, cancellation)
             return checkpoint
 
     def _segments(self, data, entries, legacy):

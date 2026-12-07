@@ -21,11 +21,16 @@ class AutoDelegationLimits:
     wait_seconds: float | None = None
     drain_seconds: float = 5.0
     min_task_tokens: int = 0
+    detached_queue_seconds: float | None = None
 
     def __post_init__(self):
         from math import isfinite
         if type(self.min_task_tokens) is not int or not 0 <= self.min_task_tokens <= self.task_tokens:
             raise ValueError('Invalid automatic task admission floor.')
+        if self.detached_queue_seconds is not None and (
+            not isfinite(self.detached_queue_seconds) or self.detached_queue_seconds <= 0
+        ):
+            raise ValueError('Detached task queue time must be finite and positive.')
         if any(type(value) is not int or value<1 for value in (
             self.task_tokens,self.source_tokens,self.source_characters,self.output_tokens,
             self.prompt_tokens,self.result_characters)) or any(

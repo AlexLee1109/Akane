@@ -1,9 +1,11 @@
 """The local dialogue model boundary; no backend is imported or loaded here."""
 
 from collections.abc import Generator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Literal, Protocol
+from uuid import UUID
 
 from .cancellation import CancellationToken
 
@@ -12,8 +14,8 @@ INITIAL_MODEL_FILENAME = "Qwen3.5-9B-Q4_K_M.gguf"
 
 @dataclass(frozen=True, slots=True)
 class ChatMessage:
-    # "reference" is host-supplied past context for the Gemma chat formatter.
-    role: Literal["system", "user", "assistant", "tool", "reference"]
+    # Gemma can place per-turn recall and state after the live history.
+    role: Literal["system", "user", "assistant", "tool", "reference", "recall", "state"]
     content: str
 
 
@@ -25,6 +27,18 @@ class PreparedPrompt:
     max_tokens: int
     stops: tuple[str, ...] = ()
     json_schema: str | None = None
+    # Only L1 attaches the validated L3 profile, session, and creation time.
+    reuse_scope: tuple[UUID, UUID, datetime] | None = None
+    # Actual tokens rendered from fixed application text. Mode changes can
+    # reuse only an exact prefix of these IDs. An attachment cannot donate state.
+    static_prefix: tuple[int, ...] = ()
+    retain_prefix: bool = True
+    raw_grammar: str | None = None
+    # Optional renderer observations travel with the candidate they describe.
+    render_evidence: dict | None = field(default=None, compare=False, repr=False)
+    reasoning_tokens: int = 0
+    reasoning_seconds: float = 0.0
+    bounded_reasoning: bool = False
 
 
 class ContextBudgetExceeded(ValueError):
@@ -59,7 +73,7 @@ class DialogueModel(Protocol):
     def stream(
         self, prompt: PreparedPrompt, *, cancellation: CancellationToken
     ) -> Generator[str, None, None]:
-        """Yield visible reply text without retaining the supplied context."""
+        """Yield visible reply text. Any reused native state must match the current prompt."""
         ...
 
     def close(self) -> None:

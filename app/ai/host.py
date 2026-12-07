@@ -5,7 +5,7 @@ inference; no host command parses the meaning of conversational text.
 """
 
 from collections.abc import Iterator
-from contextlib import closing, nullcontext
+from contextlib import closing, nullcontext, suppress
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from hashlib import sha256
@@ -20,11 +20,14 @@ from .background.scheduler import InferenceScheduler, JobConflict, JobNotFound, 
 from .background.worker import BackgroundIntelligence
 from .contracts import (
     AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession,
-    DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, TaskReference, TaskStatus,
+    DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation,
+    ReasoningContext, ReasoningMemory, TaskReference, TaskStatus,
 )
 from .continuity.store import ContinuityConflict, ContinuityStore, SessionNotFound
 from .continuity.context import ContextAssembler, ContextAssembly
 from .continuity.json_store import JSONContinuityStore
+from .continuity.memory import credential_bearing
+from .continuity.retrieval import RecallFocus, related_exchanges
 from .continuity.task_findings import delivery_uri, recover_findings
 from .context_contracts import ContextSelectionStatus
 from .conversation.cancellation import CancellationToken, TurnCancellationOwner
@@ -39,6 +42,10 @@ from .conversation.interaction import InteractionModel
 
 class CommitPending(RuntimeError):
     """Retry the exact accepted exchange, without generating again."""
+
+    def __init__(self, message: str, *, generation_id: UUID | None = None):
+        super().__init__(message)
+        self.generation_id = generation_id
 
 
 class InferenceDraining(RuntimeError):
@@ -89,7 +96,7 @@ class ConversationHost:
         background_scheduler: InferenceScheduler | None = None,
         maintenance_model: DialogueModel | LazyL2 | None = None,
         maintenance_scheduler: InferenceScheduler | None = None,
-        asynchronous_delegation: bool = False, overlap_safe: bool = False,
+        asynchronous_delegation: bool = False, overlap_safe: bool = False, foreground_guard=None,
     ) -> None:
         if store is not None and store.profile_id != profile_id:
             raise ValueError("Store belongs to another profile.")
@@ -110,6 +117,7 @@ class ConversationHost:
         self._context_assembler: ContextAssembler | None = None
         self._use_summary = False
         self._memory_ids: tuple[UUID, ...] = ()
+        self._memory_focus: RecallFocus | None = None
         self.last_context_assembly: ContextAssembly | None = None
         self._automatic_policy = automatic_context
         if automatic_context is not None and not isinstance(store, JSONContinuityStore):
@@ -139,7 +147,7 @@ class ConversationHost:
             raise ValueError('Asynchronous delegation requires independent schedulers, JSON storage and intent-only routing.')
         self._async = asynchronous_delegation
         self._overlap_safe = asynchronous_delegation and overlap_safe
-        self._experimental_native_overlap = False
+        self._foreground_guard = foreground_guard
         self.runtime_epoch = uuid4()
         self._recovered_sessions = {}
         self._uncertain_admission: _Admission | None = None
@@ -331,6 +339,7 @@ class ConversationHost:
         self.session = session
         self._use_summary = False
         self._memory_ids = ()
+        self._memory_focus = None
         self.last_context_assembly = None
         self._auto_job_id = self._auto_pin = self._authorized_task = None
         self._delegation_audit = {'enabled':self._delegate_enabled,'state':'idle','passes':[]}
@@ -376,6 +385,7 @@ class ConversationHost:
                 {'mode': item['mode'], 'prompt_tokens': item['prompt_tokens'],
                  'first_visible_seconds': item['first_visible_seconds'],
                  'foreground_wait_seconds': item['foreground_wait_seconds'],
+                 'reused_prompt_tokens': getattr(item['metrics'], 'reused_prompt_tokens', None),
                  'sampled_tokens': getattr(item['metrics'], 'sampled_tokens', None),
                  'model_seconds': getattr(item['metrics'], 'total_seconds', None)}
                 for item in audit['passes']
@@ -399,6 +409,15 @@ class ConversationHost:
             self.background_scheduler.invalidate_result(self.profile_id, result.job_id)
         self._draining_job_id = None
 
+    @property
+    def pending_commit_generation(self) -> UUID | None:
+        """The pending exchange supported by the detached-work recovery action."""
+        if self._uncertain_admission is not None:
+            return self._uncertain_admission.request.turn_id
+        if self._pending is not None and self._pending.delivery is not None:
+            return self._pending.delivery.target_turn_id
+        return None
+
     def cancel_turn(self, turn_id: UUID) -> bool:
         """Wake scheduler waits after the interaction owner signals its token."""
         changed = self.scheduler.cancel_foreground(self.profile_id, turn_id)
@@ -408,7 +427,6 @@ class ConversationHost:
         return changed
 
     def _refresh_request(self, request, token, *, skip_memory=False):
-        attached = request.context.attached_results
         if self.automatic is not None:
             self.last_context_assembly = self._assembler().assemble(
                 self.session, use_summary=self._summary_override is not False,
@@ -420,23 +438,24 @@ class ConversationHost:
                 max_summary_segments=self._automatic_policy.max_summary_segments,
                 summary_token_budget=self._automatic_policy.summary_tokens,
                 automatic_memory_exclusions=None if skip_memory else tuple(self._removed_memory_ids),
+                memory_query=request.text if self._automatic_policy.advanced_memory else None,
+                memory_focus=self._memory_focus,
             )
             self._excluded_memory_ids = self.last_context_assembly.excluded_memory_ids
-            context = replace(self.last_context_assembly.context, attached_results=attached,
-                                      delegation_failure=request.context.delegation_failure)
-            request = replace(request, context=context)
         elif self._use_summary or self._memory_ids:
             self.last_context_assembly = self._selected_context(
                 token, use_summary=self._use_summary, memory_ids=() if skip_memory else self._memory_ids,
             )
-            context = replace(self.last_context_assembly.context, attached_results=attached,
-                                      delegation_failure=request.context.delegation_failure)
-            request = replace(request, context=context)
         else:
             # A foreground lease may have waited behind native cleanup. Ordinary
             # and manual-attachment turns need the same fresh source boundary.
-            request = replace(request, context=replace(request.context, snapshot=self._snapshot(token)))
-        return request
+            return replace(request, context=replace(request.context, snapshot=self._snapshot(token)))
+        context = replace(self.last_context_assembly.context,
+                          attached_results=request.context.attached_results,
+                          delegation_failure=request.context.delegation_failure,
+                          memory_operation=request.context.memory_operation,
+                          task_support=request.context.task_support)
+        return replace(request, context=context)
 
     def _check_authorized(self, authorized, cancellation):
         cancellation.raise_if_cancelled()
@@ -480,24 +499,73 @@ class ConversationHost:
         # L2 needs the source revision for delivery checks. L1 owns the snapshot contents.
         anchor = (ContextSnapshot(snapshot.conversation_id, snapshot.revision, profile_id=snapshot.profile_id)
                   if snapshot is not None else None)
+        sources = (ContextRecord(request.text, (request.source,)),)
+        support = request.context.task_support
+        if support is not None:
+            if not self._async or getattr(self.executor, 'independent_resources', False):
+                raise JobConflict('Earlier-message context is only authorized for local asynchronous work.')
+            tokens = self.interaction._model.prepare((ChatMessage('user', support.text),), max_tokens=1).tokens
+            if len(tokens) > 400:
+                raise _DelegationBudgetExceeded('The attached message exceeds its background context allowance.')
+            sources += (support,)
+        context = (self._reasoning_context(request, cancellation)
+                   if self._async and self.interaction.uses_spoken_decisions
+                   and not getattr(self.executor, 'independent_resources', False) else ReasoningContext())
         delegated = DelegationRequest(request.turn_id, current.conversation_id, request.turn_id, task, anchor,
-                        source_context=(ContextRecord(request.text,(request.source,)),),
-                        session_created_at=current.created_at, delivery_turn_id=request.turn_id)
+                        source_context=sources,
+                        session_created_at=current.created_at, delivery_turn_id=request.turn_id,
+                        reasoning_context=context)
         authorized = AuthorizedTask(self.profile_id,current.conversation_id,current.created_at,request.turn_id,
                                     snapshot.revision if snapshot else None,delegated,task_tokens,source_tokens)
         self._check_authorized(authorized,cancellation)
         return authorized
 
+    def _reasoning_context(self, request, cancellation):
+        snapshot = request.context.snapshot
+        support = request.context.task_support
+        budget = 1000
+        recent, memories = [], []
+        # Keep intact exchanges in chronological order. Explicit user selection
+        # supplies its own prior message. An unselected finding stays private.
+        if snapshot is not None and support is None:
+            groups = {}
+            for entry in snapshot.recent[-8:]:
+                if entry.outcome == 'completed':
+                    groups.setdefault(entry.turn_id, []).append(entry)
+            exchanges = tuple(tuple(group) for group in groups.values() if len(group) == 2
+                              and all(entry.text.strip() and not credential_bearing(entry.text, None) for entry in group))
+            for exchange in reversed(related_exchanges(request.text, exchanges)[-2:]):
+                size = sum(len(entry.text) for entry in exchange)
+                if size <= budget:
+                    recent[:0] = [ContextRecord(entry.text, (entry.source,)) for entry in exchange]
+                    budget -= size
+        used = {source for record in recent for source in record.sources}
+        if support is not None:
+            used.update(support.sources)
+        if self.last_context_assembly is not None:
+            for memory in self.last_context_assembly.memories:
+                cancellation.raise_if_cancelled()
+                source = memory.source.attribution
+                if (source not in used and len(memory.content) <= budget
+                        and not credential_bearing(memory.content, memory.details)):
+                    record = ContextRecord(memory.content, (source,))
+                    memories.append(ReasoningMemory(memory.memory_id, record,
+                                                    memory.details.framing if memory.details else None))
+                    used.add(source)
+                    budget -= len(memory.content)
+                    if len(memories) == 2:
+                        break
+        return ReasoningContext(tuple(recent), tuple(memories))
+
     def _foreground_events(self, request, cancellation, *, automatic=False, skip_memory=False):
         waiting = monotonic()
-        # Native overlap is scoped by the guarded experiment to a single turn.
-        # The L2 scheduler still blocks new dispatch, construction and eviction.
-        pause_options = ({'drain_active': False, 'drain_loading': True} if self._experimental_native_overlap
-                         else {'drain_active': False} if self._overlap_safe else {})
+        pause_options = {'drain_active': False} if self._overlap_safe else {}
         with (self.scheduler.foreground(self.profile_id, request.turn_id, cancellation=cancellation) as token,
               self.background_scheduler.pause_background(cancellation=token, **pause_options)
               if (self.background_scheduler is not self.scheduler
-                  and not getattr(self.executor, 'independent_resources', False)) else nullcontext()):
+                  and (self.background_scheduler.native_handoff is None or self._overlap_safe)
+                  and not getattr(self.executor, 'independent_resources', False)) else nullcontext(),
+              self._foreground_guard(token) if self._foreground_guard is not None else nullcontext()):
             self.last_foreground_wait_seconds = monotonic()-waiting
             # The status-only pass uses the already authorized request as its
             # source anchor and needs no new transcript or memory projection.
@@ -506,7 +574,7 @@ class ConversationHost:
                            else self._refresh_request(request, token))
             source_tokens = None
             if (request.control_mode == 'decision' and self.interaction._intent_only
-                    and self._delegate_limits.min_task_tokens):
+                    and not self.interaction.uses_spoken_decisions and self._delegate_limits.min_task_tokens):
                 source = self.interaction._model.prepare((ChatMessage('user', request.text),), max_tokens=1)
                 source_tokens = len(source.tokens)
                 if source_tokens < self._delegate_limits.min_task_tokens:
@@ -514,13 +582,28 @@ class ConversationHost:
             if self._async and request.control_mode in ('decision', 'plain') and not request.context.attached_results:
                 jobs = self.background_scheduler.detached_jobs(self.profile_id, self.session.conversation_id,
                                                                 self.session.created_at)
-                statuses = tuple(TaskStatus('ready' if receipt.status == 'completed' else receipt.status,
-                                            ' '.join(job.request.task.split())[:96],
-                                            ('while queued' if job.acquired_monotonic is None else
-                                             'after worker dispatch began') if receipt.status == 'cancelled' else None)
-                                 for job in jobs if (receipt := self._receipt(job)).status not in ('consumed', 'invalidated'))
+                visible_jobs = [(job, state) for job in jobs if (state := self._receipt(job).status) != 'invalidated']
+                statuses = []
+                for job, state in visible_jobs[-4:]:
+                    cause = None
+                    if state == 'failed':
+                        cause = 'unknown'
+                        if not getattr(self.executor, 'independent_resources', False):
+                            # Terminal receipts can expire between the snapshot and this lookup.
+                            with suppress(JobNotFound):
+                                result = self.background_scheduler.get_result(self.profile_id, job.job_id)
+                                if result is not None and result.local_load_failed:
+                                    cause = 'local worker unavailable'
+                                elif result is not None and result.execution_timed_out:
+                                    cause = 'execution deadline elapsed'
+                    stage = None
+                    if state == 'cancelled':
+                        stage = 'while queued' if job.acquired_monotonic is None else 'after worker dispatch began'
+                    statuses.append(TaskStatus('ready' if state == 'completed' else state,
+                                               ' '.join(job.request.task.split())[:96], stage,
+                                               origin_turn=job.request.turn_id, failure_cause=cause))
                 if statuses:
-                    request = replace(request, context=replace(request.context, task_statuses=statuses[-4:]))
+                    request = replace(request, context=replace(request.context, task_statuses=tuple(statuses)))
             if automatic and self._authorized_task is not None:
                 # Final ownership may have waited behind another caller. A fresh
                 # snapshot must not legitimize findings bound to an older revision.
@@ -701,7 +784,8 @@ class ConversationHost:
     def _acknowledge(self, authorized, cancellation, *, skip_memory):
         request = authorized.request
         request = replace(request, delivery_turn_id=None, source_turn_id=request.turn_id,
-                          detached=DetachedBinding(self.runtime_epoch, sha256(request.task.encode()).hexdigest()))
+                          detached=DetachedBinding(self.runtime_epoch, sha256(request.task.encode()).hexdigest(),
+                                                   request.reasoning_context.sources))
         self._delegation_audit['authorized'] = replace(authorized, request=request)
         job = self.background_scheduler.submit_background(self.profile_id, request, self._detached_executor,
             budget_seconds=self._delegate_limits.seconds, reserve=True,
@@ -733,8 +817,11 @@ class ConversationHost:
 
     def _publish_admission(self, admission):
         request = admission.request
-        job = self.background_scheduler.publish_reserved(self.profile_id, request.request_id,
-            queue_seconds=self._delegate_limits.wait_seconds or self._delegate_limits.seconds)
+        limits = self._delegate_limits
+        job = self.background_scheduler.publish_reserved(
+            self.profile_id, request.request_id,
+            queue_seconds=limits.detached_queue_seconds or limits.wait_seconds or limits.seconds,
+        )
         self.accepted_turn = request.turn_id
         self._delegation_audit['state'] = 'accepted'
         return self._receipt(job)
@@ -840,14 +927,16 @@ class ConversationHost:
             try:
                 confirmed = confirm()
             except Exception as read_error:
-                raise CommitPending('Result exchange commit is uncertain. Retry commit to verify it.') from read_error
+                raise CommitPending('Result exchange commit is uncertain. Retry commit to verify it.',
+                                    generation_id=claim.target_turn_id) from read_error
             if not confirmed:
                 if isinstance(error, (ContinuityConflict, SessionNotFound, GenerationCancelled, JobConflict, JobNotFound)):
                     self._pending = None
                     if cancellation is None:
                         self.background_scheduler.unpin_result(self.profile_id, claim.task.task_id, claim.pin_id)
                     raise
-                raise CommitPending('Could not save the result exchange. Retry commit without generating again.') from error
+                raise CommitPending('Could not save the result exchange. Retry commit without generating again.',
+                                    generation_id=claim.target_turn_id) from error
         job = self.background_scheduler.consume_result(self.profile_id, claim.task.task_id, pin_id=claim.pin_id,
                                                        turn_id=claim.target_turn_id, release_pin=True)
         self._pending = None
@@ -903,7 +992,8 @@ class ConversationHost:
                 confirmed = self._confirm_admission(admission)
             except Exception as error:
                 self._uncertain_admission = admission
-                raise CommitPending('Acknowledgment commit is uncertain; retry commit to check the saved exchange.') from error
+                raise CommitPending('Acknowledgment commit is uncertain; retry commit to check the saved exchange.',
+                                    generation_id=request.turn_id) from error
             if not confirmed:
                 raise
         receipt = self._publish_admission(admission)
@@ -913,7 +1003,9 @@ class ConversationHost:
         return receipt
 
     def stream(self, text: str, *, cancellation: CancellationToken, skip_memory: bool = False,
-               use_task: TaskReference | None = None) -> Iterator[InteractionEvent]:
+               use_task: TaskReference | None = None,
+               memory_operation: MemoryOperation | None = None,
+               task_support: ContextRecord | None = None) -> Iterator[InteractionEvent]:
         self._idle()
         self.require_inference_ready()
         self._busy = True
@@ -949,7 +1041,9 @@ class ConversationHost:
                                           job.created_at,result.completed_at,cancellation.turn_id),)
                 selection.armed = False
             request = InteractionRequest(self.session.conversation_id,cancellation.turn_id,text,
-                                         ConversationContext(attached_results=attached))
+                                         ConversationContext(attached_results=attached,
+                                                             memory_operation=None if skip_memory else memory_operation,
+                                                             task_support=task_support))
             output = self._turn_events(request,cancellation,skip_memory=skip_memory)
             try:
                 for event in output:
@@ -1029,25 +1123,30 @@ class ConversationHost:
                 finally:
                     self._delegation_audit['total_seconds'] = monotonic()-interaction_started
 
-    def retry_commit(self) -> None:
+    def retry_commit(self) -> TaskReceipt | None:
         if self._busy:
             raise RuntimeError("A conversation turn is active.")
         if self._uncertain_admission is not None:
             admission = self._uncertain_admission
             if self.session.conversation_id != admission.request.conversation_id:
                 raise CommitPending('Retry the originating session before continuing.')
-            if self._confirm_admission(admission):
-                self._publish_admission(admission)
+            receipt = None
+            try:
+                confirmed = self._confirm_admission(admission)
+            except Exception as error:
+                raise CommitPending('Acknowledgment commit is still uncertain. Retry commit to verify it.',
+                                    generation_id=admission.request.turn_id) from error
+            if confirmed:
+                receipt = self._publish_admission(admission)
             else:
                 self.background_scheduler.discard_reserved(self.profile_id, admission.request.request_id)
             self._uncertain_admission = None
-            return
+            return receipt
         exchange = self._pending
         if exchange is None:
             raise CommitPending("No exchange commit is pending.")
         if exchange.delivery is not None:
-            self._commit_delivery(exchange)
-            return
+            return self._commit_delivery(exchange)
         try:
             self._current()
             if self.store:
@@ -1077,9 +1176,32 @@ class ConversationHost:
             self.background_scheduler.invalidate_result(self.profile_id,selection.job_id)
             self._selection = None
         self._pending = None
+        self._update_memory_focus(exchange)
         if self.automatic is not None and exchange.reply.outcome == 'completed':
             self.automatic.observe(self.session.conversation_id, self.interaction.last_automatic_info,
                                    context_size=self.interaction._model.context_size)
+
+    def _update_memory_focus(self, exchange):
+        previous = self._memory_focus
+        self._memory_focus = None
+        assembly, info = self.last_context_assembly, self.interaction.last_automatic_info
+        request = self.last_request
+        if (self._automatic_policy is None or not self._automatic_policy.advanced_memory
+                or exchange.reply.outcome != 'completed' or assembly is None or info is None
+                or request is None or request.turn_id != exchange.user.turn_id or request.context.attached_results):
+            return
+        for record, quote in zip(assembly.memories, assembly.context.l3_projection.memories):
+            if quote.reference not in info.included_memories:
+                continue
+            if quote.retrieval == 'related':
+                remaining = 2
+            elif quote.retrieval == 'followup' and previous is not None:
+                remaining = previous.remaining - 1
+            else:
+                continue
+            if remaining:
+                self._memory_focus = RecallFocus(exchange.user.turn_id, record.memory_id, remaining)
+            break
 
     def automatic_status(self):
         if self.automatic is None:

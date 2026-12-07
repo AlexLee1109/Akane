@@ -13,6 +13,7 @@ from uuid import UUID
 from ..contracts import ContextRecord, DelegationResult
 from ..delegation import PRODUCTION_AUTODELEGATION_LIMITS
 from ..provenance import SourceAttribution
+from .contracts import validate_finding_text
 
 
 MAX_WIRE_BYTES = 32 * 1024
@@ -89,8 +90,7 @@ def read_finding(data, task_id, digest):
     message = read_object(data, {'task_id', 'source_sha256', 'text'})
     if message['task_id'] != str(task_id) or message['source_sha256'] != digest:
         raise ValueError('Remote L2 returned a different task or source.')
-    from .native import _finding_text
-    return _finding_text(wire_json({'text': message['text']}).decode(), LIMITS.result_characters)
+    return validate_finding_text(message['text'], LIMITS.result_characters)
 
 
 class RemoteL2:
@@ -125,6 +125,8 @@ class RemoteL2:
     def execute(self, request, *, cancellation):
         if request.detached is None or not request.automatic:
             raise ValueError('Remote L2 accepts only an authorized detached task.')
+        if len(request.source_context) != 1 or request.detached.context_sources:
+            raise ValueError('Remote L2 does not receive earlier-message context.')
         source, = request.source_context
         if (source.text != request.task or len(source.sources) != 1 or source.sources[0].owner != 'user'
                 or sha256(request.task.encode()).hexdigest() != request.detached.source_sha256):

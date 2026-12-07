@@ -1,30 +1,44 @@
-"""Manual, verbatim user memory, sharing the transcript store's profile lock/I/O.
-
-Only this explicit API reads memories.json. Conversation snapshots do not use it.
-Source validation and memory publication hold the same lock as session deletion.
-"""
+"""Approved verbatim memories and source-backed drafts in the profile archive."""
 
 from dataclasses import replace
-from uuid import UUID, uuid4
+from datetime import date
+from hashlib import sha256
+import re
+from uuid import UUID, uuid4, uuid5
 
 from ..conversation.cancellation import CancellationToken
 from ..provenance import SourceAttribution
+from . import semantic
 from .json_store import (
     JSONContinuityStore, _date, _expected_revision, _identifier, _keys, _publish,
     _read, _stored_uuid, _timestamp,
 )
 from .memory_contracts import (
-    InvalidMemorySource, MemoryApproval, MemoryDeletion, MemoryNotFound,
+    InvalidMemorySource, MemoryApproval, MemoryDeletion, MemoryDetails, MemoryDraft, MemoryNotFound,
     MemoryProposal, MemoryRecord, MemorySnapshot, MemorySource,
 )
+from .retrieval import semantic_candidates
 from .store import ContinuityConflict, SessionNotFound
 
 MAX_MEMORY_CHARACTERS = 2048
+MAX_PENDING_DRAFTS = 32
+MAX_REJECTED_DRAFTS = 128
 _FILE = "memories.json"
 _FIELDS = {"memory_id", "content", "source", "created_at", "approval", "status",
            "supersedes", "superseded_by", "deletion"}
 _SOURCE_FIELDS = {"session_id", "session_created_at", "turn_id", "turn_created_at",
                   "start", "end", "attribution", "role"}
+_CREDENTIAL = re.compile(
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    r"|\b(?:api[ _-]?key|access[ _-]?token|secret[ _-]?key|password)\s*(?:[:=]|\bis\b)\s*['\"]?[^\s'\"]{4,}"
+    r"|\bbearer\s+[a-z0-9._~+/=-]{12,}|\b(?:sk-|gh[pousr]_)[a-z0-9_-]{20,}",
+    re.IGNORECASE,
+)
+
+
+def credential_bearing(text: str, details: MemoryDetails | None) -> bool:
+    """Recognize credential syntax in evidence or proposed search labels."""
+    return bool(_CREDENTIAL.search(text) or (details and any(_CREDENTIAL.search(topic) for topic in details.topics)))
 
 
 def _content(value: str) -> None:
@@ -69,18 +83,57 @@ def _parse_approval(data: dict, profile_id: UUID, memory_id: UUID, action: str) 
     return approval
 
 
+def memory_details(value) -> MemoryDetails | None:
+    if value is None:
+        return None
+    if not isinstance(value, dict) or not {"kind"} <= value.keys() <= {
+        "kind", "framing", "event_date", "topics", "relationship",
+    }:
+        raise ValueError("Invalid memory details.")
+    topics = value.get("topics", [])
+    event_date = value.get("event_date")
+    if not isinstance(topics, list) or (event_date is not None and (
+            not isinstance(event_date, str) or date.fromisoformat(event_date).isoformat() != event_date)):
+        raise ValueError("Use a list of topics and an ISO calendar date.")
+    return MemoryDetails(value["kind"], value.get("framing", "statement"),
+                         date.fromisoformat(event_date) if event_date is not None else None,
+                         tuple(topics), value.get("relationship"))
+
+
+def details_json(details: MemoryDetails) -> dict:
+    return {
+        "kind": details.kind, "framing": details.framing,
+        "event_date": details.event_date.isoformat() if details.event_date else None,
+        "topics": list(details.topics), "relationship": details.relationship,
+    }
+
+
+def _source_json(source: MemorySource) -> dict:
+    return {
+        "session_id": str(source.session_id), "session_created_at": _timestamp(source.session_created_at),
+        "turn_id": str(source.turn_id), "turn_created_at": _timestamp(source.turn_created_at),
+        "start": source.start, "end": source.end, "role": source.role,
+        "attribution": {"owner": source.attribution.owner, "source_id": source.attribution.source_id,
+                        "uri": source.attribution.uri},
+    }
+
+
+def _parse_source(item) -> MemorySource:
+    _keys(item, _SOURCE_FIELDS)
+    _keys(item["attribution"], {"owner", "source_id", "uri"})
+    return MemorySource(
+        _stored_uuid(item["session_id"]), _date(item["session_created_at"]), _stored_uuid(item["turn_id"]),
+        _date(item["turn_created_at"]), item["start"], item["end"],
+        SourceAttribution(**item["attribution"]), item["role"],
+    )
+
+
 def _encode(record: MemoryRecord) -> dict:
-    source = record.source
     deletion = record.deletion
     return {
         "memory_id": str(record.memory_id), "content": record.content,
-        "source": {
-            "session_id": str(source.session_id), "session_created_at": _timestamp(source.session_created_at),
-            "turn_id": str(source.turn_id), "turn_created_at": _timestamp(source.turn_created_at),
-            "start": source.start, "end": source.end, "role": source.role,
-            "attribution": {"owner": source.attribution.owner, "source_id": source.attribution.source_id,
-                            "uri": source.attribution.uri},
-        } if source else None,
+        "source": _source_json(record.source) if record.source else None,
+        **({"details": details_json(record.details)} if record.details else {}),
         "created_at": _timestamp(record.created_at), "approval": _approval_json(record.approval),
         "status": record.status, "supersedes": str(record.supersedes) if record.supersedes else None,
         "superseded_by": str(record.superseded_by) if record.superseded_by else None,
@@ -89,15 +142,24 @@ def _encode(record: MemoryRecord) -> dict:
     }
 
 
-def _parse_record(data: dict, profile_id: UUID) -> MemoryRecord:
-    _keys(data, _FIELDS)
+def _parse_record(data: dict, profile_id: UUID, *, extended: bool) -> MemoryRecord:
+    details = None
+    if extended and isinstance(data, dict) and "details" in data:
+        _keys(data, _FIELDS | {"details"})
+        details = memory_details(data["details"])
+        if details is None:
+            raise ValueError("Stored memory details must be an object.")
+    else:
+        _keys(data, _FIELDS)
     memory_id = _stored_uuid(data["memory_id"])
     previous = _stored_uuid(data["supersedes"]) if data["supersedes"] is not None else None
     following = _stored_uuid(data["superseded_by"]) if data["superseded_by"] is not None else None
     approval = _parse_approval(data["approval"], profile_id, memory_id, "supersede" if previous else "admit")
+    if details and details.relationship and not previous:
+        raise ValueError("A relationship requires a superseded memory.")
     source, deletion = None, None
     if data["status"] == "deleted":
-        if data["content"] is not None or data["source"] is not None:
+        if data["content"] is not None or data["source"] is not None or details is not None:
             raise ValueError("Deleted memory must have its content and source erased.")
         item = data["deletion"]
         _keys(item, {"reason", "deleted_at", "approval"})
@@ -112,31 +174,65 @@ def _parse_record(data: dict, profile_id: UUID) -> MemoryRecord:
         _content(data["content"])
         if data["deletion"] is not None:
             raise ValueError("Live memory cannot have deletion metadata.")
-        item = data["source"]
-        _keys(item, _SOURCE_FIELDS)
-        _keys(item["attribution"], {"owner", "source_id", "uri"})
-        source = MemorySource(
-            _stored_uuid(item["session_id"]), _date(item["session_created_at"]),
-            _stored_uuid(item["turn_id"]), _date(item["turn_created_at"]), item["start"], item["end"],
-            SourceAttribution(**item["attribution"]), item["role"],
-        )
+        source = _parse_source(data["source"])
         _source_shape(source, data["content"])
         if (data["status"] == "superseded") != (following is not None):
             raise ValueError("Active/superseded status must match the correction lineage.")
     else:
         raise ValueError("Unknown memory status.")
     return MemoryRecord(memory_id, profile_id, data["content"], source, _date(data["created_at"]),
-                        approval, data["status"], previous, following, deletion)
+                        approval, data["status"], previous, following, deletion, details)
+
+
+def _draft_json(draft: MemoryDraft) -> dict:
+    return {
+        "id": str(draft.memory_id), "created_at": _timestamp(draft.created_at), "origin": draft.origin,
+        "source": _source_json(draft.source) if draft.source else None, "digest": draft.digest,
+        "details": details_json(draft.details) if draft.details else None,
+    }
+
+
+def _drafts(data: dict) -> tuple[MemoryDraft, ...]:
+    rows = data.get("proposals", [])
+    if not isinstance(rows, list) or len(rows) > MAX_PENDING_DRAFTS + MAX_REJECTED_DRAFTS:
+        raise ValueError("Invalid memory proposal collection.")
+    drafts = []
+    for row in rows:
+        _keys(row, {"id", "created_at", "origin", "source", "digest", "details"})
+        source = _parse_source(row["source"]) if row["source"] is not None else None
+        details = memory_details(row["details"])
+        digest = row["digest"]
+        if row["origin"] not in ("editor", "maintenance") or (details and details.relationship):
+            raise ValueError("Invalid memory proposal origin or details.")
+        if source:
+            if (source.role != "user" or source.attribution.owner != "user"
+                    or type(source.start) is not int or type(source.end) is not int
+                    or not 0 < source.end - source.start <= MAX_MEMORY_CHARACTERS or source.start < 0
+                    or not isinstance(digest, str) or len(digest) != 64
+                    or any(ch not in "0123456789abcdef" for ch in digest)):
+                raise ValueError("Invalid proposal source span.")
+        elif digest is not None or details is not None:
+            raise ValueError("Rejected memory proposals retain no source payload.")
+        drafts.append(MemoryDraft(_stored_uuid(row["id"]), _date(row["created_at"]), row["origin"],
+                                  source, digest, details))
+    if (len({draft.memory_id for draft in drafts}) != len(drafts)
+            or sum(draft.source is not None for draft in drafts) > MAX_PENDING_DRAFTS):
+        raise ValueError("Duplicate or oversized pending memory proposal collection.")
+    return tuple(drafts)
 
 
 def _validate(data: dict, profile_id: UUID) -> tuple[MemoryRecord, ...]:
-    _keys(data, {"schema_version", "profile_id", "revision", "records"})
-    if (type(data["schema_version"]) is not int or data["schema_version"] != 1
+    fields = {"schema_version", "profile_id", "revision", "records"}
+    extended = isinstance(data, dict) and data.get("schema_version") == 2
+    _keys(data, fields | {"proposals"} if extended else fields)
+    if (type(data["schema_version"]) is not int or data["schema_version"] not in (1, 2)
             or _stored_uuid(data["profile_id"]) != profile_id
             or type(data["revision"]) is not int or data["revision"] < 0
             or not isinstance(data["records"], list)):
         raise ValueError("Invalid memory schema, profile or revision.")
-    records = tuple(_parse_record(item, profile_id) for item in data["records"])
+    records = tuple(_parse_record(item, profile_id, extended=extended) for item in data["records"])
+    if extended and {draft.memory_id for draft in _drafts(data)} & {record.memory_id for record in records}:
+        raise ValueError("A resolved proposal cannot also be an approved memory.")
     by_id = {record.memory_id: record for record in records}
     if len(by_id) != len(records):
         raise ValueError("Duplicate memory ID.")
@@ -168,14 +264,18 @@ def _load(store: JSONContinuityStore) -> tuple[dict, tuple[MemoryRecord, ...]]:
 
 def _save(store: JSONContinuityStore, data: dict, records: tuple[MemoryRecord, ...],
           cancellation: CancellationToken | None = None) -> None:
+    if "proposals" in data or any(record.details for record in records):
+        data["schema_version"] = 2
+        data.setdefault("proposals", [])
     data["records"] = [_encode(record) for record in records]
     data["revision"] += 1
     _validate(data, store.profile_id)
     _publish(store._profile_dir, _FILE, data, cancellation)
+    store._semantic_recall.retain(records)
 
 
 def _redact(record: MemoryRecord, deletion: MemoryDeletion) -> MemoryRecord:
-    return replace(record, status="deleted", content=None, source=None, deletion=deletion)
+    return replace(record, status="deleted", content=None, source=None, details=None, deletion=deletion)
 
 
 def _delete_source_memories(store: JSONContinuityStore, session_id: UUID,
@@ -192,7 +292,11 @@ def _delete_source_memories(store: JSONContinuityStore, session_id: UUID,
     deletion = MemoryDeletion("source_deletion", store._clock())
     updated = tuple(_redact(record, deletion) if record.source is not None
                     and record.source.session_id == session_id else record for record in records)
-    if updated != records:
+    drafts = _drafts(data)
+    kept = [draft for draft in drafts if not draft.source or draft.source.session_id != session_id]
+    if len(kept) != len(drafts):
+        data["proposals"] = [_draft_json(draft) for draft in kept]
+    if updated != records or len(kept) != len(drafts):
         _save(store, data, updated, cancellation)
 
 
@@ -217,38 +321,76 @@ class JSONMemoryStore:
     def profile_id(self) -> UUID:
         return self._store.profile_id
 
-    def _source(self, proposal: MemoryProposal, source_archive=None) -> None:
+    def _user(self, source: MemorySource, archives):
+        archive = archives.get(source.session_id)
+        if archive is None:
+            data, entries = self._store._load(source.session_id)
+            archive = archives[source.session_id] = (
+                self._store._session(data).created_at, {entry.turn_id: entry for entry in entries if entry.role == "user"},
+            )
+        created_at, users = archive
+        user = users.get(source.turn_id)
+        if (user is None or created_at != source.session_created_at or user.created_at != source.turn_created_at
+                or user.source != source.attribution or user.outcome != "completed"):
+            raise InvalidMemorySource("Memory span does not match its original durable user statement.")
+        return user
+
+    def _source(self, proposal: MemoryProposal, archives=None) -> None:
         _identifier(proposal.memory_id)
         if proposal.profile_id != self.profile_id:
             raise InvalidMemorySource("Memory proposal belongs to another profile.")
         _content(proposal.content)
         source = proposal.source
         _source_shape(source, proposal.content)
-        if source_archive is not None and source_archive[0]['conversation_id'] == str(source.session_id):
-            data, entries = source_archive
-        else:
-            data, entries = self._store._load(source.session_id)
-        user = next((entry for entry in entries if entry.turn_id == source.turn_id and entry.role == "user"), None)
-        if (user is None or self._store._session(data).created_at != source.session_created_at
-                or user.created_at != source.turn_created_at or user.source != source.attribution
-                or user.outcome != "completed" or user.text[source.start:source.end] != proposal.content):
+        if self._user(source, {} if archives is None else archives).text[source.start:source.end] != proposal.content:
             raise InvalidMemorySource("Memory span does not match its original durable user statement.")
 
-    def _state(self, *, source_archive=None) -> tuple[dict, tuple[MemoryRecord, ...]]:
+    def _record_source(self, record, archives):
+        self._source(MemoryProposal(record.memory_id, self.profile_id, record.content, record.source), archives)
+
+    def _state(self, *, source_archive=None, archives=None) -> tuple[dict, tuple[MemoryRecord, ...]]:
         data, records = _load(self._store)
+        archives = {} if archives is None else archives
+        if source_archive is not None:
+            session_data, entries = source_archive
+            session = self._store._session(session_data)
+            archives[session.conversation_id] = (
+                session.created_at, {entry.turn_id: entry for entry in entries if entry.role == "user"},
+            )
         updated = []
         for record in records:
             if record.source is not None:
                 try:
-                    self._source(MemoryProposal(record.memory_id, self.profile_id, record.content, record.source),
-                                 source_archive)
+                    self._record_source(record, archives)
                 except (SessionNotFound, InvalidMemorySource):
                     record = _redact(record, MemoryDeletion("source_unavailable", self._store._clock()))
             updated.append(record)
         result = tuple(updated)
         if result != records:
             _save(self._store, data, result)
+        else:
+            self._store._semantic_recall.retain(result)
         return data, result
+
+    def warm_semantic(self, cancellation: CancellationToken) -> bool:
+        """Fill one bounded batch from this profile's current approved evidence."""
+        cancellation.raise_if_cancelled()
+        # Opening the system encoder can take longer than a batch. Keep it
+        # outside the store lock so reads and writes can still proceed.
+        encoder = semantic._encoder()
+        if encoder is None:
+            return False
+        with self._store._locked(cancellation):
+            _, records = _load(self._store)
+            candidates, archives = [], {}
+            for record in semantic_candidates(records):
+                cancellation.raise_if_cancelled()
+                try:
+                    self._record_source(record, archives)
+                except (SessionNotFound, InvalidMemorySource):
+                    continue
+                candidates.append(record)
+            return self._store._semantic_recall.warm(candidates, encoder, cancellation)
 
     @staticmethod
     def _revision(expected_revision: int) -> None:
@@ -261,11 +403,29 @@ class JSONMemoryStore:
         if data["revision"] != expected_revision:
             raise ContinuityConflict("Memory revision changed; read a fresh memory snapshot.")
 
-    def propose(self, session_id: UUID, turn_id: UUID, quote: str, *,
-                start: int | None = None, memory_id: UUID | None = None) -> MemoryProposal:
+    def _proposal(self, session, user, quote, start, memory_id, details):
+        _content(quote)
+        if details is not None and not isinstance(details, MemoryDetails):
+            raise ValueError("Invalid memory details.")
+        if credential_bearing(user.text, details):
+            raise InvalidMemorySource("Choose memory evidence that contains no credentials.")
+        if start is None:
+            start = user.text.find(quote)
+            if start >= 0 and user.text.find(quote, start + 1) >= 0:
+                raise InvalidMemorySource("Quote is ambiguous; supply an exact character start offset.")
+        if type(start) is not int or start < 0 or user.text[start:start + len(quote)] != quote:
+            raise InvalidMemorySource("Exact quote is absent or span offset is invalid.")
+        source = MemorySource(session.conversation_id, session.created_at, user.turn_id, user.created_at,
+                              start, start + len(quote), user.source)
+        _source_shape(source, quote)
+        if user.outcome != "completed":
+            raise InvalidMemorySource("Use an original, durable user statement.")
+        return MemoryProposal(memory_id, self.profile_id, quote, source, details)
+
+    def propose(self, session_id: UUID, turn_id: UUID, quote: str, *, start: int | None = None,
+                memory_id: UUID | None = None, details: MemoryDetails | None = None) -> MemoryProposal:
         _identifier(session_id)
         _identifier(turn_id)
-        _content(quote)
         memory_id = uuid4() if memory_id is None else memory_id
         _identifier(memory_id)
         with self._store._locked():
@@ -273,18 +433,125 @@ class JSONMemoryStore:
             user = next((entry for entry in entries if entry.turn_id == turn_id and entry.role == "user"), None)
             if user is None:
                 raise InvalidMemorySource("Source user turn does not exist.")
-            if start is None:
-                start = user.text.find(quote)
-                if start >= 0 and user.text.find(quote, start + 1) >= 0:
-                    raise InvalidMemorySource("Quote is ambiguous; supply an exact character start offset.")
-            if type(start) is not int or start < 0:
-                raise InvalidMemorySource("Exact quote is absent or span offset is invalid.")
-            proposal = MemoryProposal(memory_id, self.profile_id, quote, MemorySource(
-                session_id, self._store._session(data).created_at, turn_id, user.created_at,
-                start, start + len(quote), user.source,
-            ))
-            self._source(proposal, source_archive=(data, entries))
-            return proposal
+            return self._proposal(self._store._session(data), user, quote, start, memory_id, details)
+
+    def stage(self, session_id: UUID, candidates, *, origin="editor", expected_session=None,
+              cancellation: CancellationToken | None = None) -> None:
+        """Publish bounded review stubs. Text stays in the original transcript."""
+        if origin not in ("editor", "maintenance"):
+            raise ValueError("Invalid memory proposal origin.")
+        with self._store._locked(cancellation):
+            archive = self._store._load(session_id)
+            session = self._store._session(archive[0])
+            if expected_session is not None and session.created_at != expected_session:
+                raise ContinuityConflict("Memory proposal session was replaced.")
+            users = {entry.turn_id: entry for entry in archive[1] if entry.role == "user"}
+            data, records = self._state(source_archive=archive)
+            drafts = list(_drafts(data))
+            known = {draft.memory_id for draft in drafts} | {record.memory_id for record in records}
+            recorded = {record.source for record in records if record.source is not None}
+            pending = sum(draft.source is not None for draft in drafts)
+            size = len(drafts)
+            for turn_id, quote, details in candidates:
+                user = users.get(turn_id)
+                if user is None:
+                    raise InvalidMemorySource("Source user turn does not exist.")
+                candidate = self._proposal(session, user, quote, None, session_id, details)
+                if candidate.details and candidate.details.relationship:
+                    raise ValueError("A pending proposal requires a fresh memory.")
+                source = candidate.source
+                digest = sha256(quote.encode()).hexdigest()
+                identifier = uuid5(session_id, f'{session.created_at.isoformat()}:{turn_id}:{source.start}:{digest}')
+                if identifier in known or source in recorded:
+                    continue
+                if pending >= MAX_PENDING_DRAFTS:
+                    if origin == "editor":
+                        raise ValueError("Review pending memory proposals before adding more.")
+                    break
+                drafts.append(MemoryDraft(identifier, self._store._clock(), origin, source, digest, details))
+                known.add(identifier)
+                pending += 1
+            if len(drafts) != size:
+                data["proposals"] = [_draft_json(draft) for draft in drafts]
+                _save(self._store, data, records, cancellation)
+
+    def _from_draft(self, draft, archives=None):
+        source = draft.source
+        user = self._user(source, {} if archives is None else archives)
+        if credential_bearing(user.text, draft.details):
+            raise InvalidMemorySource("Memory evidence contains credentials.")
+        quote = user.text[source.start:source.end]
+        if sha256(quote.encode()).hexdigest() != draft.digest:
+            raise InvalidMemorySource("The proposed source text changed.")
+        _content(quote)
+        _source_shape(source, quote)
+        return MemoryProposal(draft.memory_id, self.profile_id, quote, source, draft.details)
+
+    @staticmethod
+    def pending_count(continuity: JSONContinuityStore) -> int:
+        """Count queued drafts without reading their original transcripts."""
+        with continuity._locked():
+            try:
+                data, _records = _load(continuity)
+            except FileNotFoundError:
+                return 0
+            return sum(row['source'] is not None for row in data.get('proposals', ()))
+
+    def list_proposals(self):
+        with self._store._locked():
+            data, records = _load(self._store)
+            drafts = _drafts(data)
+            visible, kept = [], []
+            archives = {}
+            for draft in drafts:
+                if draft.source:
+                    try:
+                        proposal = self._from_draft(draft, archives)
+                    except (SessionNotFound, InvalidMemorySource):
+                        continue
+                    visible.append((proposal, draft.origin))
+                kept.append(draft)
+            if len(kept) != len(drafts):
+                data["proposals"] = [_draft_json(draft) for draft in kept]
+                _save(self._store, data, records)
+            return tuple(visible)
+
+    def reject_proposal(self, memory_id: UUID):
+        _identifier(memory_id)
+        with self._store._locked():
+            data, records = _load(self._store)
+            drafts = _drafts(data)
+            draft = next((draft for draft in drafts if draft.memory_id == memory_id), None)
+            if draft is None:
+                raise MemoryNotFound("Memory proposal is unavailable.")
+            if draft.source is None:
+                return
+            pending = [item for item in drafts if item.source and item != draft]
+            rejected = [item for item in drafts if item.source is None]
+            rejected.append(replace(draft, source=None, digest=None, details=None))
+            data["proposals"] = [_draft_json(item) for item in (*pending, *rejected[-MAX_REJECTED_DRAFTS:])]
+            _save(self._store, data, records)
+
+    def approve_proposal(self, memory_id: UUID, *, approval: MemoryApproval, expected_revision: int,
+                         details: MemoryDetails | None = None):
+        self._revision(expected_revision)
+        _authorization(approval, self.profile_id, memory_id, "admit")
+        if details is not None and (not isinstance(details, MemoryDetails) or details.relationship):
+            raise ValueError("Review details must describe a new memory.")
+        with self._store._locked():
+            data, records = self._state()
+            existing = next((record for record in records if record.memory_id == memory_id), None)
+            if existing is not None:
+                if details is not None and existing.details != details:
+                    raise ContinuityConflict("That proposal was already reviewed with different details.")
+                return existing
+            drafts = _drafts(data)
+            draft = next((draft for draft in drafts if draft.memory_id == memory_id and draft.source), None)
+            if draft is None:
+                raise MemoryNotFound("Memory proposal is unavailable.")
+            proposal = self._from_draft(replace(draft, details=details) if details is not None else draft)
+            data["proposals"] = [_draft_json(item) for item in drafts if item != draft]
+            return self._commit(data, records, proposal, approval, expected_revision, None)
 
     def _admit(self, proposal: MemoryProposal, approval: MemoryApproval, expected_revision: int,
                previous: UUID | None) -> MemoryRecord:
@@ -293,27 +560,35 @@ class JSONMemoryStore:
         with self._store._locked():
             self._source(proposal)  # Recheck at approval, not merely at proposal time.
             data, records = self._state()
-            by_id = {record.memory_id: record for record in records}
-            existing = by_id.get(proposal.memory_id)
-            if existing is not None:
-                if (existing.content, existing.source, existing.approval, existing.supersedes) == (
-                    proposal.content, proposal.source, approval, previous,
-                ):
-                    return existing  # Exact retry, even after a subsequent correction.
-                raise ContinuityConflict("Memory ID already exists with different content or approval.")
-            self._compare(data, expected_revision)
-            if previous is not None:
-                old = by_id.get(previous)
-                if old is None or old.status != "active":
-                    raise MemoryNotFound("Only an active memory can be superseded.")
-                if (old.source.session_id, old.source.turn_id) == (proposal.source.session_id, proposal.source.turn_id):
-                    raise InvalidMemorySource("Correction requires a different explicit source user turn.")
-                records = tuple(replace(record, status="superseded", superseded_by=proposal.memory_id)
-                                if record.memory_id == previous else record for record in records)
-            record = MemoryRecord(proposal.memory_id, self.profile_id, proposal.content, proposal.source,
-                                  self._store._clock(), approval, supersedes=previous)
-            _save(self._store, data, (*records, record))
-            return record
+            return self._commit(data, records, proposal, approval, expected_revision, previous)
+
+    def _commit(self, data, records, proposal, approval, expected_revision, previous):
+        by_id = {record.memory_id: record for record in records}
+        existing = by_id.get(proposal.memory_id)
+        if existing is not None:
+            if (existing.content, existing.source, existing.approval, existing.supersedes, existing.details) == (
+                proposal.content, proposal.source, approval, previous, proposal.details,
+            ):
+                return existing  # Exact retry, even after a subsequent correction.
+            raise ContinuityConflict("Memory ID already exists with different content or approval.")
+        self._compare(data, expected_revision)
+        if proposal.details is not None and not isinstance(proposal.details, MemoryDetails):
+            raise ValueError("Invalid memory details.")
+        if previous is not None:
+            old = by_id.get(previous)
+            if old is None or old.status != "active":
+                raise MemoryNotFound("Only an active memory can be superseded.")
+            if (old.source.session_id, old.source.turn_id) == (proposal.source.session_id, proposal.source.turn_id):
+                raise InvalidMemorySource("Correction requires a different explicit source user turn.")
+            records = tuple(replace(record, status="superseded", superseded_by=proposal.memory_id)
+                            if record.memory_id == previous else record for record in records)
+        record = MemoryRecord(proposal.memory_id, self.profile_id, proposal.content, proposal.source,
+                              self._store._clock(), approval, supersedes=previous, details=proposal.details)
+        if "proposals" in data:
+            data["proposals"] = [_draft_json(draft) for draft in _drafts(data)
+                                 if draft.source != proposal.source]
+        _save(self._store, data, (*records, record))
+        return record
 
     def approve(self, proposal: MemoryProposal, *, approval: MemoryApproval, expected_revision: int) -> MemoryRecord:
         return self._admit(proposal, approval, expected_revision, None)

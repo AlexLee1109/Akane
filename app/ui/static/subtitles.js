@@ -20,8 +20,8 @@
       this.readTimer = null;
     }
 
-    begin(id) {
-      if (!this._reply(id)) this.replies.push({ id, text: "", complete: false, dismissed: false });
+    begin(id, { foreground = false } = {}) {
+      if (!this._reply(id)) this.replies.push({ id, text: "", complete: false, dismissed: false, foreground });
       return id;
     }
 
@@ -33,17 +33,20 @@
       const previous = this._readableText(reply);
       reply.text += text;
       if (!this.visible) this._showNext();
+      else if (!previous && this._showForeground(reply)) return;
       else if (previous !== this._readableText(reply)) this._emit();
     }
 
-    finish(id, finalText) {
+    finish(id, finalText, turn) {
       this.begin(id);
       const reply = this._reply(id);
       if (reply.complete) return;
       // Final-only transports may supply a suffix, but cannot erase streamed text.
       if (typeof finalText === "string" && finalText.startsWith(reply.text)) reply.text = finalText;
       reply.complete = true;
+      reply.turn = turn;
       if (!this.visible) this._showNext();
+      else if (this._showForeground(reply)) return;
       else if (this.replies[this.cursor] === reply) {
         this._startReading();
         this._emit();
@@ -104,7 +107,8 @@
         manual: this.pauses.has("manual"),
         streaming: Boolean(reply && !reply.complete),
         fullText: reply?.text || "",
-        replies: this.replies.map(item => ({ id: item.id, text: item.text, complete: item.complete })),
+        turn: reply?.turn,
+        replies: this.replies.map(({ id, text, complete, turn }) => ({ id, text, complete, ...(turn && { turn }) })),
       };
     }
 
@@ -162,6 +166,16 @@
       this.visible = Boolean(this.replies[index].text.trim());
       if (this.replies[index].complete) this._startReading();
       this._emit();
+    }
+
+    _showForeground(reply) {
+      // Starting another chat turn can replace a finished auto-advancing
+      // caption. Pinned, paused, or still-streaming replies keep their slot.
+      if (!reply.foreground || this._paused() || !this.replies[this.cursor]?.complete || !reply.text.trim()) return false;
+      const index = this.replies.indexOf(reply);
+      if (index <= this.cursor) return false;
+      this._show(index);
+      return true;
     }
 
     _showNext() {

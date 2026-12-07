@@ -2,18 +2,54 @@
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass, field
 from math import isfinite
 from pathlib import Path
+from stat import S_ISREG
+from tempfile import NamedTemporaryFile
 from urllib.parse import urlsplit
 
 from app.ai.background.remote import remote_worker_url, validate_worker_token
+from app.core.gguf import gguf_architecture
 
 try:
     from app.secrets import local_secrets as _local_secrets  # type: ignore
 except ImportError:  # pragma: no cover - optional local file
     _local_secrets = None
+
+
+_GEMMA_PATH = 'models/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf'
+_QWEN_PATH = 'models/Qwen3.5-9B-Q4_K_M.gguf'
+_MODEL_ROLES = {
+    'L1': (('gemma4',), 'AKANE_NEXT_L1_MODEL_PATH'),
+    'L2': (('qwen35',), 'AKANE_NEXT_L2_MODEL_PATH'),
+    'Shared': (('gemma4', 'qwen35'), 'AKANE_MODEL_PATH'),
+}
+_LOCAL_L2_EXECUTION_SECONDS = 75.0
+_QUALIFIED_L2_EXECUTION_SECONDS = 120.0
+_PREFERENCE_FILE = 'runtime-settings.json'
+_RUNTIME_DEFAULTS = {
+    'NEXT_RUNTIME': 'independent',
+    'MODEL_PATH': _QWEN_PATH,
+    'NEXT_L1_MODEL_PATH': _GEMMA_PATH,
+    'NEXT_L2_MODEL_PATH': _QWEN_PATH,
+    'NEXT_L1_CONTEXT_SIZE': 4096,
+    'NEXT_L2_CONTEXT_SIZE': 2048,
+    'NEXT_L2_THINKING': False,
+    'NEXT_AUTO_DELEGATION': True,
+    'NEXT_ASYNC_DELEGATION': True,
+    'NEXT_L2_LAZY_LOAD': True,
+    'NEXT_L2_CONCURRENT': True,
+    'NEXT_L2_REMOTE_URL': '',
+    'SHOW_INFERENCE_DETAILS': True,
+}
+
+
+def _override(name):
+    return (f'AKANE_{name}' in os.environ or name in os.environ
+            or getattr(_local_secrets, name, None) is not None)
 
 
 def _raw(name: str, default: str = "") -> str:
@@ -48,9 +84,9 @@ def _path(root: Path, value: str) -> Path:
     return root / Path(value).expanduser()
 
 
-def _context_size(name: str) -> int:
+def _context_size(name: str, value) -> int:
     try:
-        return int(_raw(name, '4096'))
+        return int(value)
     except ValueError as error:
         raise ValueError(f'AKANE_{name} must be an integer.') from error
 
@@ -69,17 +105,41 @@ class Settings:
     max_input_chars: int
     timing_enabled: bool
     next_auto_delegation: bool = True
-    next_runtime: str = 'shared'
+    next_runtime: str = 'independent'
     next_l1_model_path: Path | None = None
     next_l2_model_path: Path | None = None
     next_l1_context_size: int = 4096
-    next_l2_context_size: int = 4096
-    next_async_delegation: bool = False
-    next_l2_lazy_load: bool = False
+    next_l2_context_size: int = 2048
+    next_async_delegation: bool = True
+    next_l2_lazy_load: bool = True
+    next_l2_concurrent: bool = True
     next_l2_idle_unload_seconds: float = 60.0
     next_l2_remote_url: str = ''
     next_l2_remote_token: str = field(default='', repr=False)
     next_l2_remote_timeout: float = 20.0
+    next_l2_execution_seconds: float | None = None
+    next_l2_thinking: bool | None = None
+
+    @property
+    def deliberate_l2(self) -> bool:
+        enabled = self.qualified_local_l2 if self.next_l2_thinking is None else self.next_l2_thinking
+        return (enabled and self.next_runtime == 'independent'
+                and not self.next_l2_remote_url and self.next_auto_delegation and self.next_async_delegation)
+
+    @property
+    def l2_execution_seconds(self) -> float:
+        if self.next_l2_execution_seconds is not None:
+            return self.next_l2_execution_seconds
+        return (_QUALIFIED_L2_EXECUTION_SECONDS if self.qualified_local_l2 and self.deliberate_l2
+                else _LOCAL_L2_EXECUTION_SECONDS)
+
+    @property
+    def qualified_local_l2(self) -> bool:
+        return (self.next_runtime == 'independent' and not self.next_l2_remote_url
+                and self.next_l2_lazy_load
+                and self.next_l1_model_path == self.project_root / _GEMMA_PATH
+                and self.next_l2_model_path == self.project_root / _QWEN_PATH
+                and (self.next_l1_context_size, self.next_l2_context_size) == (4096, 2048))
 
     def validate(self) -> None:
         if not 1 <= self.server_port <= 65535:
@@ -97,6 +157,11 @@ class Settings:
             timeout = self.next_l2_remote_timeout
             if type(timeout) not in (int, float) or not isfinite(timeout) or not 0 < timeout <= 120:
                 raise ValueError('Remote L2 timeout must be positive and at most 120 seconds.')
+        elif self.next_runtime == 'independent' and self.next_auto_delegation and self.next_async_delegation:
+            timeout = self.l2_execution_seconds
+            ceiling = _QUALIFIED_L2_EXECUTION_SECONDS if self.qualified_local_l2 and self.deliberate_l2 else 90
+            if type(timeout) not in (int, float) or not isfinite(timeout) or not 0 < timeout <= ceiling:
+                raise ValueError(f'AKANE_NEXT_L2_EXECUTION_SECONDS must be positive and at most {ceiling:g} seconds.')
         if self.next_runtime == 'independent':
             for role, path, context in (
                 ('L1', self.next_l1_model_path, self.next_l1_context_size),
@@ -113,38 +178,181 @@ class Settings:
                 if type(timeout) not in (int, float) or not isfinite(timeout) or timeout <= 0:
                     raise ValueError('AKANE_NEXT_L2_IDLE_UNLOAD_SECONDS must be finite and positive.')
 
+    def model_files(self):
+        if self.next_runtime == 'shared':
+            return (('Shared', Path(self.model_path)),)
+        primary = (('L1', self.next_l1_model_path),)
+        if self.next_l2_remote_url:
+            return primary
+        return (*primary, ('L2', self.next_l2_model_path))
 
-def load_settings() -> Settings:
+    def validate_model_files(self, *, headers=False) -> None:
+        """Check local model roles before construction, including for legacy headers callers."""
+        checks = []
+        identities = {}
+        for role, path in self.model_files():
+            architectures, setting = _MODEL_ROLES[role]
+            label = f'{role} model file {path} (expected {" or ".join(architectures)})'
+            hint = f'Set {setting} or the corresponding model path in Runtime Settings.'
+            try:
+                status = path.stat()
+            except (FileNotFoundError, NotADirectoryError):
+                raise FileNotFoundError(f'{label} does not exist. {hint}') from None
+            except OSError as error:
+                raise OSError(f'{label} could not be accessed. {hint}') from error
+            if not S_ISREG(status.st_mode):
+                raise ValueError(f'{label} is not a regular file. {hint}')
+            identity = (status.st_dev, status.st_ino)
+            if identity in identities:
+                raise ValueError(f'Independent L1 and L2 require distinct GGUF files. '
+                                 f'{identities[identity]} and {label} resolve to the same file. {hint}')
+            identities[identity] = label
+            checks.append((path, label, architectures, hint))
+
+        for path, label, architectures, hint in checks:
+            try:
+                architecture = gguf_architecture(path)
+            except OSError as error:
+                raise OSError(f'{label} could not be read. {hint}') from error
+            except ValueError as error:
+                raise ValueError(f'{label} has {error}. {hint}') from error
+            if architecture not in architectures:
+                reason = ('wrong-role' if architecture in _MODEL_ROLES['Shared'][0]
+                          else 'unsupported')
+                raise ValueError(f'{label} has {reason} architecture {architecture!r}. {hint}')
+
+    def runtime_configuration(self):
+        independent = self.next_runtime == 'independent'
+        remote = bool(self.next_l2_remote_url)
+        return {
+            'mode': self.next_runtime,
+            'l1_model_path': str(self.next_l1_model_path) if independent else self.model_path,
+            'l2_model_path': None if remote else str(self.next_l2_model_path) if independent else self.model_path,
+            'l1_context_size': self.next_l1_context_size if independent else 4096,
+            'l2_context_size': None if remote else self.next_l2_context_size if independent else 4096,
+            'l1_thinking': False,
+            'l2_thinking': self.deliberate_l2,
+            'automatic': self.next_auto_delegation,
+            'asynchronous': independent and self.next_auto_delegation and self.next_async_delegation,
+            'lazy': independent and self.next_l2_lazy_load,
+            'concurrent': independent and self.next_l2_lazy_load and self.next_l2_concurrent and not remote,
+            'l2_backend': 'remote' if remote else 'local',
+            'remote_url': self.next_l2_remote_url,
+        }
+
+
+def next_data_directory(root: Path) -> Path:
+    return _path(root, os.environ.get('AKANE_NEXT_DATA_DIR', 'akane_next/data'))
+
+
+def _validate_preferences(values) -> None:
+    if not isinstance(values, dict):
+        raise ValueError('Runtime preferences must be an object.')
+    for key, value in values.items():
+        if key not in _RUNTIME_DEFAULTS or type(value) is not type(_RUNTIME_DEFAULTS[key]):
+            raise ValueError('Unknown runtime preference or incorrect value type.')
+        if isinstance(value, str) and (len(value) > 4096 or '\0' in value):
+            raise ValueError('Invalid runtime preference text.')
+        if key == 'NEXT_RUNTIME' and value not in ('independent', 'shared'):
+            raise ValueError('Select independent or shared runtime.')
+        if key.endswith('_CONTEXT_SIZE') and value < 2048:
+            raise ValueError('Context size must be at least 2048 tokens.')
+        if key in ('MODEL_PATH', 'NEXT_L1_MODEL_PATH', 'NEXT_L2_MODEL_PATH') and not value.strip():
+            raise ValueError('Model paths cannot be empty.')
+        if key == 'NEXT_L2_REMOTE_URL' and value.strip():
+            remote_worker_url(value.strip())
+
+
+def read_runtime_preferences(directory: Path) -> dict:
+    try:
+        with (directory / _PREFERENCE_FILE).open() as stream:
+            content = stream.read(32769)
+    except FileNotFoundError:
+        return {}
+    if len(content) > 32768:
+        raise ValueError('Runtime preferences file is too large.')
+    values = json.loads(content)
+    _validate_preferences(values)
+    return values
+
+
+def write_runtime_preferences(directory: Path, values: dict) -> None:
+    _validate_preferences(values)
+    content = json.dumps(values, indent=2, ensure_ascii=False) + '\n'
+    if len(content) > 32768:
+        raise ValueError('Runtime preferences are too large.')
+    with NamedTemporaryFile(mode='w', encoding='utf-8', dir=directory, delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+            os.replace(temporary, directory / _PREFERENCE_FILE)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def runtime_preference_view(preferences: dict) -> tuple[dict, list[str]]:
+    overrides = [name for name in _RUNTIME_DEFAULTS if _override(name)]
+    values = {
+        name: _raw(name, str(default)) if name in overrides else preferences.get(name, default)
+        for name, default in _RUNTIME_DEFAULTS.items()
+    }
+    for name, default in _RUNTIME_DEFAULTS.items():
+        if isinstance(default, bool) and isinstance(values[name], str):
+            raw = values[name].casefold()
+            if raw not in {'', '1', '0', 'true', 'false', 'yes', 'no', 'on', 'off'}:
+                raise ValueError(f'AKANE_{name} must be true or false.')
+            values[name] = coerce_bool(raw)
+    lazy = 'NEXT_L2_LAZY_LOAD'
+    if lazy not in preferences and lazy not in overrides:
+        # Existing remote and synchronous profiles have no implicit lazy owner.
+        values[lazy] = not (values['NEXT_L2_REMOTE_URL'] or
+                            (values['NEXT_AUTO_DELEGATION'] and not values['NEXT_ASYNC_DELEGATION']))
+    return values, overrides
+
+
+def load_settings(preferences: dict | None = None) -> Settings:
     root = Path(__file__).resolve().parents[2]
-    configured_data = Path(_raw("DATA_DIR", "data") or "data").expanduser()
-    data_dir = configured_data if configured_data.is_absolute() else root / configured_data
-    configured_model = Path(
-        _raw("MODEL_PATH", "models/Qwen3.5-9B-Q4_K_M.gguf")
-        or "models/Qwen3.5-9B-Q4_K_M.gguf"
-    ).expanduser()
-    model_path = configured_model if configured_model.is_absolute() else root / configured_model
-    runtime = _raw('NEXT_RUNTIME', 'shared').casefold()
-    independent = {}
-    remote = _raw('NEXT_L2_REMOTE_URL')
+    data_dir = _path(root, _raw("DATA_DIR", "data") or "data")
+    if preferences is None:
+        preferences = read_runtime_preferences(next_data_directory(root))
+    else:
+        _validate_preferences(preferences)
+    values, overrides = runtime_preference_view(preferences)
+    model_path = str(_path(root, values['MODEL_PATH'].strip() or _QWEN_PATH))
+    runtime = values['NEXT_RUNTIME'].strip().casefold()
+    next_options = {}
+    remote = (values['NEXT_L2_REMOTE_URL'].strip()
+              if runtime == 'independent' or _override('NEXT_L2_REMOTE_URL') else '')
     if remote:
         try:
             timeout = float(_raw('NEXT_L2_REMOTE_TIMEOUT', '20'))
         except ValueError as error:
             raise ValueError('Invalid remote L2 timeout.') from error
-        independent.update(next_l2_remote_url=remote, next_l2_remote_token=_raw('NEXT_L2_REMOTE_TOKEN'),
-                           next_l2_remote_timeout=timeout)
+        next_options.update(next_l2_remote_url=remote, next_l2_remote_token=_raw('NEXT_L2_REMOTE_TOKEN'),
+                            next_l2_remote_timeout=timeout)
     if runtime == 'independent':
-        l1_path, l2_path = _raw('NEXT_L1_MODEL_PATH'), _raw('NEXT_L2_MODEL_PATH')
-        independent.update(next_l1_model_path=_path(root, l1_path) if l1_path else None,
-                           next_l2_model_path=_path(root, l2_path) if l2_path else None,
-                           next_l1_context_size=_context_size('NEXT_L1_CONTEXT_SIZE'),
-                           next_l2_context_size=_context_size('NEXT_L2_CONTEXT_SIZE'))
-        if coerce_bool(_raw('NEXT_L2_LAZY_LOAD', 'false')):
+        l1_path, l2_path = (values[name].strip() for name in ('NEXT_L1_MODEL_PATH', 'NEXT_L2_MODEL_PATH'))
+        next_options.update(next_l1_model_path=_path(root, l1_path) if l1_path else None,
+                            next_l2_model_path=_path(root, l2_path) if l2_path and not remote else None,
+                            next_l1_context_size=_context_size('NEXT_L1_CONTEXT_SIZE', values['NEXT_L1_CONTEXT_SIZE']),
+                            next_l2_context_size=_context_size('NEXT_L2_CONTEXT_SIZE', values['NEXT_L2_CONTEXT_SIZE']))
+        if (not remote and values['NEXT_AUTO_DELEGATION'] and values['NEXT_ASYNC_DELEGATION']
+                and _override('NEXT_L2_EXECUTION_SECONDS')):
+            try:
+                next_options['next_l2_execution_seconds'] = float(
+                    _raw('NEXT_L2_EXECUTION_SECONDS', str(_LOCAL_L2_EXECUTION_SECONDS)))
+            except ValueError as error:
+                raise ValueError('AKANE_NEXT_L2_EXECUTION_SECONDS must be a number.') from error
+        if values['NEXT_L2_LAZY_LOAD'] and (not remote or _override('NEXT_L2_LAZY_LOAD')):
             try:
                 idle_seconds = float(_raw('NEXT_L2_IDLE_UNLOAD_SECONDS', '60'))
             except ValueError as error:
                 raise ValueError('AKANE_NEXT_L2_IDLE_UNLOAD_SECONDS must be finite and positive.') from error
-            independent.update(next_l2_lazy_load=True, next_l2_idle_unload_seconds=idle_seconds)
+            next_options.update(next_l2_lazy_load=True, next_l2_idle_unload_seconds=idle_seconds)
+    next_options.setdefault('next_l2_lazy_load', False)
+    thinking_key = 'NEXT_L2_THINKING'
     server_port = _integer("SERVER_PORT", 8000)
     settings = Settings(
         project_root=root,
@@ -155,13 +363,15 @@ def load_settings() -> Settings:
         server_api_token=_raw("SERVER_API_TOKEN"),
         cors_allowed_origins=_strings("CORS_ALLOWED_ORIGINS", f"http://127.0.0.1:{server_port},http://localhost:{server_port},null"),
         popup_backend_url=_raw("POPUP_BACKEND_URL", f"http://127.0.0.1:{server_port}").rstrip("/"),
-        model_path=str(model_path),
+        model_path=model_path,
         max_input_chars=max(256, _integer("MAX_INPUT_CHARS", 8000)),
         timing_enabled=coerce_bool(_raw("TIMING"), False),
-        next_auto_delegation=coerce_bool(_raw("NEXT_AUTO_DELEGATION", "true")),
+        next_auto_delegation=values['NEXT_AUTO_DELEGATION'],
         next_runtime=runtime,
-        next_async_delegation=coerce_bool(_raw('NEXT_ASYNC_DELEGATION', 'false')),
-        **independent,
+        next_async_delegation=runtime == 'independent' and values['NEXT_ASYNC_DELEGATION'],
+        next_l2_concurrent=values['NEXT_L2_CONCURRENT'],
+        next_l2_thinking=values[thinking_key] if thinking_key in preferences or thinking_key in overrides else None,
+        **next_options,
     )
     settings.validate()
     return settings

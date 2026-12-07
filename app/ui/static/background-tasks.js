@@ -4,10 +4,11 @@ class BackgroundTasks {
     clearTimer = (timer) => clearTimeout(timer) }) {
     Object.assign(this, { list, changed, active, setTimer, clearTimer });
     this.scope = null;
+    this.worker = null;
     this.tasks = new Map();
     this.timer = null;
     this.loading = null;
-    this.remaining = 0;
+    this.pollAttempts = 0;
     this.selection = null;
   }
 
@@ -16,11 +17,12 @@ class BackgroundTasks {
     this.stop();
     const sameSession = session === this.scope?.session;
     this.scope = epoch ? { session, epoch } : null;
+    this.worker = null;
     this.selection = null;
     this.loading = null;
     if (!sameSession || !epoch) this.tasks.clear();
     else for (const [id, task] of this.tasks) this.tasks.set(id, { ...task, status: "expired" });
-    this.remaining = 24;
+    this.pollAttempts = 0;
     this.changed();
     if (this.scope) void this.refresh();
   }
@@ -32,14 +34,16 @@ class BackgroundTasks {
 
   remember(task) {
     if (!this.scope || !task?.task_id || task.runtime_epoch !== this.scope.epoch) return false;
-    const prior = this.tasks.get(task.task_id);
+    const known = this.tasks.get(task.task_id);
+    const prior = known?.runtime_epoch === task.runtime_epoch ? known : null;
     const status = task.status === "completed" ? "ready" : task.status;
     const version = Number(task.status_version || 1);
     if (prior && (prior.status === "expired" || version < prior.status_version)) return false;
-    if (prior?.status === status && prior.status_version === version && (!task.label || prior.label === task.label)) {
-      return false;
-    }
-    if (!prior && ["queued", "loading", "running", "cancelling"].includes(status)) this.remaining = 24;
+    if (prior?.status === status && prior.status_version === version && (!task.label || prior.label === task.label)
+        && (!task.execution || prior.execution && task.execution.backend === prior.execution.backend
+          && task.execution.dispatched === prior.execution.dispatched
+          && task.execution.inference_started === prior.execution.inference_started)) return false;
+    if (!prior && ["queued", "loading", "running", "cancelling"].includes(status)) this.pollAttempts = 0;
     this.tasks.set(task.task_id, { ...prior, ...task, status, status_version: version });
     while (this.tasks.size > 32) this.tasks.delete(this.tasks.keys().next().value);
     if (this.selection && this.tasks.get(this.selection)?.status !== "ready") this.selection = null;
@@ -62,12 +66,17 @@ class BackgroundTasks {
   }
 
   schedule() {
-    if (this.timer !== null || this.loading || !this.scope || !this.active() || !this.remaining
-        || ![...this.tasks.values()].some((row) => ["queued", "loading", "running", "cancelling"].includes(row.status))) return;
+    // Local work can queue, load Qwen, execute, and then restore Gemma.
+    const pollLimit = this.worker?.backend === "local" ? 80 : 24;
+    const foregroundChanging = this.worker?.backend === "local"
+      && ["releasing", "background", "restoring"].includes(this.worker.foreground);
+    if (this.timer !== null || this.loading || !this.scope || !this.active() || this.pollAttempts >= pollLimit
+        || (!foregroundChanging && ![...this.tasks.values()].some((row) =>
+          ["queued", "loading", "running", "cancelling"].includes(row.status)))) return;
     this.timer = this.setTimer(() => {
       this.timer = null;
       if (!this.active()) return;
-      this.remaining--;
+      this.pollAttempts++;
       void this.refresh();
     }, 2500);
   }
@@ -85,8 +94,11 @@ class BackgroundTasks {
         this.configure(scope.session, payload.runtime_epoch);
         return;
       }
+      const worker = payload.worker || null;
+      let changed = worker?.backend !== this.worker?.backend || worker?.residency !== this.worker?.residency
+        || worker?.configured_model !== this.worker?.configured_model || worker?.foreground !== this.worker?.foreground;
+      this.worker = worker;
       const received = new Set();
-      let changed = false;
       for (const task of payload.tasks || []) {
         received.add(task.task_id);
         changed = this.remember(task) || changed;

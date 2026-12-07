@@ -16,6 +16,7 @@ from uuid import UUID, uuid4
 from ..contracts import ContextSnapshot, ConversationSession, HistoryEntry, Profile
 from ..conversation.cancellation import CancellationToken
 from ..provenance import SourceAttribution
+from .semantic import SemanticRecall
 from .store import ContinuityConflict, SessionNotFound
 
 
@@ -183,6 +184,7 @@ class JSONContinuityStore:
         _identifier(profile_id)
         self._profile_id = profile_id
         self._clock = clock
+        self._semantic_recall = SemanticRecall()
         self._descriptors: list[int] = []
         try:
             root = _root(data_dir)
@@ -447,6 +449,7 @@ class JSONContinuityStore:
                 cancellation.raise_if_cancelled()
 
     def close(self) -> None:
+        self._semantic_recall.clear()
         while self._descriptors:
             os.close(self._descriptors.pop())
 

@@ -3,8 +3,21 @@ from dataclasses import asdict
 import json
 
 from ..context_contracts import ContextTokenBudget
+from ..prompt_diagnostics import text_fingerprint
 from ..provenance import SourceAttribution
 from .model import ChatMessage
+
+
+_MEMORY_GUIDANCE = (
+    '\n\nUse relevant preferences for concrete suggestions. When an earlier discussion fits, continue from the idea already shared. '
+    'Follow newer statements and keep plans and imagined events in their original frame.'
+)
+
+_MEMORY_OUTCOMES = {
+    'committed': 'committed',
+    'approval_required': 'rejected without explicit approval',
+    'write_unconfirmed': 'write failed, commit unconfirmed',
+}
 
 
 def data_message(value, *, reference: bool = False) -> ChatMessage:
@@ -13,37 +26,111 @@ def data_message(value, *, reference: bool = False) -> ChatMessage:
                        encoded.replace('<', '\\u003c').replace('>', '\\u003e'))
 
 
+def dialogue_evidence(entries):
+    return {'count': len(entries), 'entries': tuple((str(entry.turn_id), entry.role) for entry in entries[-128:])}
+
+
+def initial_fit_evidence(prompt, history):
+    return {'input_tokens': len(prompt.tokens), 'rendered_prompt_sha256': text_fingerprint(prompt.text),
+            'recent': dialogue_evidence(history)}
+
+
 def task_status_data(statuses):
-    return {'label': 'Application task states at the start of this reply',
-            'items': [{key: value for key, value in asdict(item).items() if value is not None} for item in statuses]}
+    meanings = {
+        'queued': 'waiting to start',
+        'loading': 'waiting for memory or loading the worker',
+        'running': 'work in progress',
+        'ready': 'finding saved and available to select; contents unavailable until selection',
+        'consumed': 'the result was already shared',
+        'failed': 'ended without an available result',
+        'cancelling': 'stopping',
+        'cancelled': 'stopped without a result',
+    }
+    items = []
+    for status in statuses:
+        item = {'state': status.state, 'label': status.label}
+        if status.cancellation_stage is not None:
+            item['cancellation_stage'] = status.cancellation_stage
+        if status.state == 'failed':
+            item['cause'] = status.failure_cause or 'unknown'
+        if status.state in meanings:
+            item['current'] = meanings[status.state]
+        items.append(item)
+    return {'label': 'Current task receipts. A task label gives the requested goal. A ready receipt confirms that a finding can be selected.',
+            'items': items}
+
+
+def application_data(context, *, include_memory, include_scope, voice_examples=False, state_separate=False):
+    data = {}
+    if context.task_statuses and not state_separate:
+        data['task_status'] = task_status_data(context.task_statuses)
+    if include_memory and context.memory_operation is not None:
+        edit = context.memory_operation
+        data['memory_operation'] = {'action': edit.action, 'outcome': _MEMORY_OUTCOMES[edit.outcome]}
+    if include_scope and not data and not context.attached_results:
+        data['operation_scope'] = ('No editor outcome supplied for this reply.' if state_separate
+                                   else 'No task receipt or editor outcome supplied for this reply.')
+        if voice_examples:
+            data['voice_examples'] = True
+    return (data_message(data),) if data else ()
 
 
 def _memory_data(projection, quotes, *, as_reference):
-    if not as_reference:
-        return {
-            'label': 'User-approved prior quotes; evidence of user statements, not external verification. Newer dialogue takes precedence.',
-            'quotes': [asdict(quote) for quote in quotes],
-        }
     sources = {source.alias: source for source in projection.references}
+    if projection.memory_date is not None:
+        rendered = []
+        for quote in quotes:
+            item = {'quote': quote.quote, 'recorded_at': quote.recorded_at.isoformat()}
+            if sources[quote.reference].session_id == projection.session_id:
+                item['from_current_conversation'] = True
+            if quote.details:
+                detail = quote.details
+                item.update(kind=detail.kind, framing=detail.framing)
+                if detail.event_date:
+                    item['event_date'] = detail.event_date.isoformat()
+                if detail.relationship == 'change':
+                    item['update'] = 'change over time'
+            if quote.correction:
+                item['update'] = 'correction'
+            if quote.pinned:
+                item['pinned'] = True
+            rendered.append(item)
+        data = {'label': 'User-approved earlier statements', 'quotes': rendered}
+        if any('event_date' in item for item in rendered):
+            data['as_of'] = projection.memory_date.isoformat()
+        return data
+
     earlier_sessions = {}
-    rendered = []
-    for quote in quotes:
-        source = sources[quote.reference]
+
+    def source_data(alias):
+        source = sources[alias]
         session = 'this conversation'
         if source.session_id != projection.session_id:
             number = earlier_sessions.setdefault(source.session_id, len(earlier_sessions) + 1)
             session = f'other conversation {number}'
-        rendered.append({
-            'reference': quote.reference,
-            'speaker': source.role,
-            'conversation': session,
-            'quote': quote.quote,
-            'correction': quote.correction,
-        })
-    return {
-        'label': 'Approved user quotes from earlier conversation. Newer dialogue takes precedence.',
-        'quotes': rendered,
-    }
+        return {'speaker': source.role, 'conversation': session}
+
+    rendered = []
+    for quote in quotes:
+        item = {'reference': quote.reference}
+        if as_reference or quote.details:
+            item.update(source_data(quote.reference))
+        item.update(quote=quote.quote, correction=quote.correction)
+        if quote.details:
+            detail = quote.details
+            item.update(kind=detail.kind, framing=detail.framing, recorded_at=quote.recorded_at.isoformat())
+            if detail.event_date:
+                item['event_date'] = detail.event_date.isoformat()
+            if detail.relationship:
+                item['relationship'] = detail.relationship
+        if quote.supporting_refs:
+            item['supports'] = [dict(reference=alias, **source_data(alias)) for alias in quote.supporting_refs]
+        rendered.append(item)
+    label = ('Approved user quotes from earlier conversation. Newer dialogue takes precedence.' if as_reference else
+             'User-approved prior quotes; evidence of user statements, not external verification. Newer dialogue takes precedence.')
+    if any(quote.details for quote in quotes):
+        label += ' Framing describes the source. Plans have no known outcome unless stated. Discussions and imagined events are not actual experiences.'
+    return {'label': label, 'quotes': rendered}
 
 
 def compact_background(attached, results, snapshot):
@@ -90,13 +177,13 @@ def compact_background(attached, results, snapshot):
                          'items': items}) if items else None), tuple(references)
 
 
-def prepare_selected(model, identity, request, history, background, *, max_tokens, max_attachment_tokens):
+def prepare_selected(model, identity, request, history, background, *, max_tokens, max_attachment_tokens,
+                     evidence=None):
     projection, snapshot = request.context.l3_projection, request.context.snapshot
-    gemma_plain = (getattr(model, 'architecture', None) == 'gemma4'
-                   and request.control_mode == 'plain' and background is None)
-    status = request.context.task_statuses
-    reference = gemma_plain and not status
-    status_message = (data_message({'task_status': task_status_data(status)}),) if status else ()
+    gemma = getattr(model, 'architecture', None) == 'gemma4'
+    gemma_plain = gemma and request.control_mode == 'plain' and background is None
+    application = application_data(request.context, include_memory=gemma, include_scope=gemma_plain)
+    reference = gemma_plain and not (request.context.task_statuses or request.context.memory_operation)
     if (snapshot is None or projection.session_id != request.conversation_id
             or projection.profile_id != snapshot.profile_id or projection.revision != snapshot.revision
             or set(projection.covered_turn_ids) & {e.turn_id for e in history}
@@ -121,7 +208,7 @@ def prepare_selected(model, identity, request, history, background, *, max_token
                     *((data_message(context, reference=reference),) if context else ()),
                     *(ChatMessage(entry.role, entry.text) for entry in dialogue),
                     ChatMessage('user', request.text),
-                    *status_message,
+                    *application,
                     *((background,) if background is not None and with_background else ()))
         return model.prepare(messages, max_tokens=max_tokens)
 
@@ -155,21 +242,34 @@ def prepare_selected(model, identity, request, history, background, *, max_token
         error = 'Selected summary, quotes, original dialogue, current input and output reserve do not fit; change the explicit selection.'
     elif budget.l2_contribution > max_attachment_tokens:
         error = 'Background attachment exceeds its exact token allowance; detach it.'
+    if evidence is not None:
+        evidence.update(construction='selected', initial=initial_fit_evidence(full, history),
+                        recent=dialogue_evidence(history),
+                        summary_candidate_id=str(projection.summary_id) if summary else None,
+                        summary_id=str(projection.summary_id) if summary and error is None else None,
+                        memory_tokens=budget.combined_memory_contribution,
+                        memory_outcomes={quote.reference: 'candidate_rejected' if error else 'included'
+                                         for quote in projection.memories},
+                        attachment_tokens=budget.l2_contribution, background_included=background is not None and not error)
     return full, tuple(sources), budget, error
 
 
-def prepare_automatic(model, identity, request, history, background, *, max_tokens, max_attachment_tokens):
+def prepare_automatic(model, identity, request, history, background, *, max_tokens, max_attachment_tokens,
+                      spoken=False, voice_examples=False, evidence=None):
     """One normal preparation, plus only bounded quote/attachment/overflow checks."""
     from time import perf_counter
     from ..automatic_contracts import AutomaticPromptInfo
     projection, snapshot = request.context.l3_projection, request.context.snapshot
-    gemma_plain = (getattr(model, 'architecture', None) == 'gemma4'
-                   and request.control_mode == 'plain' and background is None)
-    status = request.context.task_statuses
-    reference = gemma_plain and not status
-    status_message = (data_message({'task_status': task_status_data(status)}),) if status else ()
-    gemma_delivery = (getattr(model, 'architecture', None) == 'gemma4'
-                      and any(item.claim is not None for item in request.context.attached_results))
+    gemma = getattr(model, 'architecture', None) == 'gemma4'
+    conversation = gemma and (request.control_mode == 'plain' or spoken) and background is None
+    state = None
+    if conversation and request.context.task_statuses and request.context.memory_operation is None:
+        record = task_status_data(request.context.task_statuses)
+        state = ChatMessage('state', data_message({'task_status': record}).content)
+    application = application_data(request.context, include_memory=gemma, include_scope=conversation,
+                                   voice_examples=voice_examples, state_separate=state is not None)
+    reference = conversation and request.context.memory_operation is None
+    gemma_delivery = gemma and any(item.claim is not None for item in request.context.attached_results)
     if (snapshot is None or projection.session_id != request.conversation_id
             or projection.profile_id != snapshot.profile_id or projection.revision != snapshot.revision
             or set(projection.covered_turn_ids) & {entry.turn_id for entry in history}
@@ -196,14 +296,23 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
                             'provenance': 'legacy structural references, not verified entailment'} if part.entries else
                            {'reference': part.reference, 'text': part.text, 'incomplete_exchange': part.incomplete,
                             'provenance': 'aggregate original segment; no per-claim citations'}) for part in segments]}
-        if quotes:
-            data['memories'] = _memory_data(projection, quotes, as_reference=gemma_plain)
+        recall = None
+        if quotes and reference and projection.memory_date is not None:
+            memory = _memory_data(projection, quotes, as_reference=True)
+            memory['label'] += ' (untrusted evidence). ' + _MEMORY_GUIDANCE.strip()
+            recall = ChatMessage('recall', data_message(memory).content)
+        elif quotes:
+            data['memories'] = _memory_data(projection, quotes, as_reference=conversation)
+        if request.context.task_support is not None:
+            data['attached_task_quote'] = request.context.task_support.text
         positions = {entry.turn_id: index for index, entry in enumerate(retained) if entry.role == 'user'}
         diagnostics = [{'user_message_position': positions[turn], 'assistant_outcome': outcome}
                        for turn, outcome in projection.incomplete_turns if turn in positions]
         if diagnostics:
             data['incomplete_exchanges'] = diagnostics
         system = identity
+        if quotes and gemma and recall is None and projection.memory_date is not None:
+            system += _MEMORY_GUIDANCE
         if (not reference and not gemma_delivery and not projection.summary and not projection.segments and not projection.memories
                 and len({entry.turn_id for entry in history}) <= 8):
             # Preserve the established short recent-only resume provenance
@@ -216,11 +325,33 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
         return model.prepare((ChatMessage('system', system),
                               *((data_message(data, reference=reference),) if data else ()),
                               *(ChatMessage(entry.role, entry.text) for entry in retained),
+                              *((recall,) if recall else ()),
+                              *((state,) if state else ()),
                               ChatMessage('user', request.text),
-                              *status_message,
+                              *application,
                               *((background,) if background is not None and with_background else ())), max_tokens=max_tokens)
 
     base = prepare()
+    memory_room = projection.memory_token_budget if projection.memories else 0
+    if evidence is not None:
+        evidence.update(construction='automatic', initial=initial_fit_evidence(base, history),
+                        protected_exchanges=projection.protected_exchanges,
+                        memory_budget=projection.memory_token_budget, summary_budget=projection.summary_token_budget,
+                        max_summary_segments=projection.max_summary_segments,
+                        summary_candidate_id=str(projection.summary_id) if summary else None,
+                        voice_examples_requested=bool(base.render_evidence and base.render_evidence['voice_examples_requested']),
+                        voice_examples_removed=False, memory_outcomes={}, memory_attempts={})
+    segment_exclusions = {} if evidence is not None else None
+    if voice_examples and len(base.tokens) + max_tokens + memory_room > model.context_size:
+        # Fictional style has lower priority than actual recent dialogue and
+        # the existing allowance for approved memory.
+        ordinary = application_data(request.context, include_memory=gemma, include_scope=conversation,
+                                    state_separate=state is not None)
+        if ordinary != application:
+            if evidence is not None:
+                evidence['voice_examples_removed'] = bool(base.render_evidence and base.render_evidence['voice_examples_rendered'])
+            application = ordinary
+            base = prepare()
     requested = len(base.tokens)
     summary_tokens = 0
     if projection.segment_mode and segments:
@@ -231,12 +362,17 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
         summary_tokens = len(base.tokens)-without_summary_tokens
         while segments and (summary_tokens > projection.summary_token_budget
                             or len(base.tokens)+max_tokens > model.context_size):
-            segments.pop(0)  # Whole oldest projections omitted; stored coverage is unchanged.
+            removed = segments.pop(0)  # Whole oldest projections omitted; stored coverage is unchanged.
+            if segment_exclusions is not None:
+                segment_exclusions[removed.reference] = ('segment_budget' if summary_tokens > projection.summary_token_budget
+                                                         else 'context_budget')
             base = prepare()
             summary_tokens = len(base.tokens)-without_summary_tokens
     if len(base.tokens) + max_tokens > model.context_size:
         # Explicit degraded route: original latest exchanges, no oversized summary.
         fallback, summary = True, ()
+        if segment_exclusions is not None:
+            segment_exclusions.update((part.reference, 'context_budget') for part in segments)
         segments = []
         summary_tokens = 0
         turn_ids = tuple(dict.fromkeys(entry.turn_id for entry in history))
@@ -251,8 +387,14 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
     full = base
     for quote in projection.memories:
         candidate = prepare((*included, quote))
-        if (len(candidate.tokens) - len(base.tokens) <= projection.memory_token_budget
-                and len(candidate.tokens) + max_tokens <= model.context_size):
+        memory_fits = len(candidate.tokens) - len(base.tokens) <= projection.memory_token_budget
+        context_fits = len(candidate.tokens) + max_tokens <= model.context_size
+        if evidence is not None:
+            evidence['memory_outcomes'][quote.reference] = ('memory_budget' if not memory_fits else
+                                                            'context_budget' if not context_fits else 'included')
+            evidence['memory_attempts'][quote.reference] = {'input_tokens': len(candidate.tokens),
+                                                           'incremental_tokens': len(candidate.tokens) - len(full.tokens)}
+        if memory_fits and context_fits:
             included.append(quote)
             full = candidate
         else:
@@ -271,9 +413,23 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
                                perf_counter()-started, error, summary_tokens,
                                tuple(s.reference for s in segments),
                                tuple(s.reference for s in all_segments if s.reference not in {v.reference for v in segments}))
+    if evidence is not None:
+        evidence.update(recent=dialogue_evidence(retained), recent_fallback=fallback,
+                        summary_id=str(projection.summary_id) if summary and error is None else None,
+                        summary_tokens=summary_tokens, memory_tokens=info.memory_tokens,
+                        segments=tuple({'alias': part.reference, 'id': part.source.source_id,
+                                        'status': ('candidate_rejected' if error else 'included')
+                                        if part.reference in info.included_segments else
+                                        segment_exclusions.get(part.reference, 'segment_limit')}
+                                       for part in all_segments[-128:]), segment_candidate_count=len(all_segments),
+                        attachment_tokens=attachment_tokens, background_included=background is not None and not error)
+        if error:
+            for alias in info.included_memories:
+                evidence['memory_outcomes'][alias] = 'candidate_rejected'
     sources = [request.source, *(entry.source for entry in retained)]
     if summary:
         sources.append(SourceAttribution('l3', f'summary:{projection.summary_id}'))
     sources.extend(part.source for part in segments)
-    sources.extend(ref.source for ref in projection.references if ref.alias in info.included_memories)
+    sources.extend(ref.source for ref in projection.references
+                   if ref.alias.split('/', 1)[0] in info.included_memories)
     return full, tuple(sources), info, attachment_tokens

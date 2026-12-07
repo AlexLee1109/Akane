@@ -1,9 +1,11 @@
 import json
 import math
+import os
+import re
 import socket
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import quote, urlencode, urljoin, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit
 from urllib.error import HTTPError, URLError
 import urllib.request
 import threading
@@ -34,6 +36,15 @@ _TIMING_ENABLED = SETTINGS.timing_enabled
 SHUTDOWN_RUNNING = "running"
 SHUTDOWN_CLOSING = "closing"
 SHUTDOWN_CLOSED = "closed"
+_MEMORY_ROUTE = re.compile(r'/api/memory(?:/(?:[a-f0-9-]{36}|proposals(?:/[a-f0-9-]{36}(?:/approve)?)?))?')
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_LOOPBACK_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
 
 def _log_popup_timing(**values: float | int) -> None:
@@ -101,11 +112,13 @@ class WindowApi:
         self.app.minimize_all_windows()
 
     def send_message_stream(self, message: str, request_id: str = "", trace_ttft: bool = False,
-                            use_task: dict | None = None, session_id: str = DEFAULT_SESSION_ID) -> None:
-        self.app.send_message_stream(message, request_id, trace_ttft, use_task, session_id)
+                            use_task: dict | None = None, session_id: str = DEFAULT_SESSION_ID,
+                            context_turn_id: str | None = None) -> None:
+        options = {'context_turn_id': context_turn_id} if context_turn_id is not None else {}
+        self.app.send_message_stream(message, request_id, trace_ttft, use_task, session_id, **options)
 
-    def send_command(self, message: str) -> dict:
-        return self.app.send_command(message)
+    def send_command(self, message: str, session_id: str = DEFAULT_SESSION_ID) -> dict:
+        return self.app.send_command(message, session_id)
 
     def request_headers(self) -> dict[str, str]:
         return (
@@ -113,6 +126,67 @@ class WindowApi:
             if SETTINGS.server_api_token
             else {}
         )
+
+    def runtime_preferences(self, data: dict | None = None) -> dict:
+        if not popup_backend_is_local() or urlsplit(self.app.backend_url).scheme != 'http':
+            return {'error': 'Runtime preferences are available on the local companion.'}
+        headers = {**self.request_headers(), 'X-Akane-Settings': '1'}
+        if data is not None:
+            headers['Content-Type'] = 'application/json'
+        request = urllib.request.Request(
+            urljoin(f'{self.app.backend_url}/', 'api/runtime-settings'),
+            headers=headers, data=json.dumps(data).encode() if data is not None else None,
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return json.load(response)
+        except HTTPError as error:
+            with error:
+                return json.load(error)
+        except (OSError, URLError):
+            return {'error': 'Could not reach the local companion.'}
+
+    def memory_request(self, method: str, target: str, data: dict | None = None) -> dict:
+        endpoint = urlsplit(target)
+        if (method not in ('GET', 'POST', 'PATCH', 'DELETE') or endpoint.scheme or endpoint.netloc
+                or endpoint.fragment or not _MEMORY_ROUTE.fullmatch(endpoint.path)
+                or (endpoint.query and (method != 'GET' or endpoint.path != '/api/memory'
+                    or set(parse_qs(endpoint.query, keep_blank_values=True)) != {'session_id'}))
+                or (data is not None and (not isinstance(data, dict) or method not in ('POST', 'PATCH')))):
+            return {'error': 'Invalid memory request.'}
+        return self._loopback_json(method, endpoint.geturl(), data=data)
+
+    def chat_state(self, session_id: str, include_messages: bool = True) -> dict:
+        if not isinstance(session_id, str) or len(session_id) > 200 or type(include_messages) is not bool:
+            return {'error': 'Invalid chat state request.'}
+        query = urlencode({'session_id': session_id, 'include_messages': int(include_messages)})
+        return self._loopback_json('GET', f'/api/state?{query}')
+
+    def _loopback_json(self, method: str, target: str, *, data: dict | None = None) -> dict:
+        # Only the fixed or validated editor and history routes can call this.
+        backend = urlsplit(self.app.backend_url)
+        if (backend.scheme != 'http' or backend.hostname not in ('127.0.0.1', 'localhost', '::1')
+                or backend.username is not None or backend.password is not None):
+            return {'error': 'This request is available on the local companion.'}
+        url = f'{backend.scheme}://{backend.netloc}{target}'
+        headers = self.request_headers()
+        if data is not None:
+            headers['Content-Type'] = 'application/json'
+        request = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None,
+                                         headers=headers, method=method)
+        try:
+            with _LOOPBACK_OPENER.open(request, timeout=5) as response:
+                return json.load(response)
+        except HTTPError as error:
+            with error:
+                try:
+                    detail = json.load(error)
+                except (OSError, ValueError):
+                    detail = None
+                message = detail.get('error') if isinstance(detail, dict) else None
+                return {'error': message or 'The local companion could not complete that request.'}
+        except (OSError, ValueError):
+            return {'error': 'Could not reach the local companion.'}
 
     def toggle_composer(self) -> None:
         self.app.toggle_composer()
@@ -174,20 +248,25 @@ class PopupApp:
 
     def _run_message_stream(self, message: str, request_id: str = "",
                             trace_ttft: bool = False, started_at: float = 0.0,
-                            use_task: dict | None = None, session_id: str = DEFAULT_SESSION_ID) -> None:
+                            use_task: dict | None = None, session_id: str = DEFAULT_SESSION_ID,
+                            context_turn_id: str | None = None) -> None:
         started_at = started_at or time.perf_counter()
         first_line_at = None
         first_delta_at = None
         trace_metrics = {} if trace_ttft else None
         line_count = 0
+        generation_id = ''
+        terminal = False
         message = str(message or "").strip()
         if self._shutdown_started():
             return
         if not message:
-            self._emit_stream_event({"type": "error", "error": "Message is empty."})
+            self._emit_stream_event({"type": "error", "error": "Message is empty.", "request_id": request_id})
             return
         try:
             selection = {'use_task': use_task} if use_task is not None else {}
+            if context_turn_id is not None:
+                selection['context_turn_id'] = context_turn_id
             for line in self._remote_stream_lines(message, session_id, request_id, trace_ttft, **selection):
                 if self._shutdown_started():
                     break
@@ -196,6 +275,10 @@ class PopupApp:
                 if first_line_at is None:
                     first_line_at = line_at
                 event = self._emit_stream_line(line, trace_metrics, started_at, line_at)
+                if event and event.get('type') == 'start':
+                    generation_id = event.get('generation_id', '')
+                if event and event.get('type') in ('done', 'error', 'cancelled'):
+                    terminal = True
                 if (first_delta_at is None and event and event.get("type") == "delta"
                         and str(event.get("content", "")).strip()):
                     first_delta_at = line_at
@@ -206,6 +289,9 @@ class PopupApp:
                 total=done_at - started_at,
                 lines=line_count,
             )
+            if not terminal and not self._shutdown_started():
+                self._emit_stream_event({"type": "error", "error": "The reply connection closed before completion.",
+                                         "request_id": request_id, "generation_id": generation_id})
         except Exception as exc:
             done_at = time.perf_counter()
             _log_popup_timing(
@@ -214,8 +300,9 @@ class PopupApp:
                 total=done_at - started_at,
                 lines=line_count,
             )
-            if not self._shutdown_started():
-                self._emit_stream_event({"type": "error", "error": str(exc)})
+            if not terminal and not self._shutdown_started():
+                self._emit_stream_event({"type": "error", "error": str(exc), "request_id": request_id,
+                                         "generation_id": generation_id})
         finally:
             with self._stream_lock:
                 if self._stream_thread is threading.current_thread():
@@ -246,7 +333,8 @@ class PopupApp:
         return event
 
     def _remote_stream_lines(self, message: str, session_id: str,
-                             request_id: str = "", trace_ttft: bool = False, *, use_task: dict | None = None):
+                             request_id: str = "", trace_ttft: bool = False, *, use_task: dict | None = None,
+                             context_turn_id: str | None = None):
         stream_cancelled = getattr(self, "_stream_cancelled", threading.Event())
         stream_lock = getattr(self, "_stream_lock", threading.Lock())
         payload = json.dumps(
@@ -258,6 +346,7 @@ class PopupApp:
                 "request_id": request_id,
                 "trace_ttft": trace_ttft,
                 **({'use_task': use_task} if use_task is not None else {}),
+                **({'context_turn_id': context_turn_id} if context_turn_id is not None else {}),
             },
             ensure_ascii=False,
         ).encode("utf-8")
@@ -313,7 +402,8 @@ class PopupApp:
                     self._stream_response = None
 
     def send_message_stream(self, message: str, request_id: str = "", trace_ttft: bool = False,
-                            use_task: dict | None = None, session_id: str = DEFAULT_SESSION_ID) -> None:
+                            use_task: dict | None = None, session_id: str = DEFAULT_SESSION_ID,
+                            context_turn_id: str | None = None) -> None:
         started_at = time.perf_counter()
         with self._shutdown_lock:
             if self._shutdown_state != SHUTDOWN_RUNNING:
@@ -324,16 +414,17 @@ class PopupApp:
                 thread = threading.Thread(
                     target=self._run_message_stream,
                     args=(message, request_id, trace_ttft, started_at, use_task, session_id),
+                    kwargs={'context_turn_id': context_turn_id} if context_turn_id is not None else {},
                     daemon=True,
                     name="AkanePopupStream",
                 )
                 self._stream_thread = thread
                 thread.start()
 
-    def send_command(self, message: str) -> dict:
+    def send_command(self, message: str, session_id: str = DEFAULT_SESSION_ID) -> dict:
         payload = json.dumps({
             "message": str(message or "").strip(),
-            "session_id": DEFAULT_SESSION_ID,
+            "session_id": session_id,
             "source": "popup",
         }, ensure_ascii=False).encode("utf-8")
         headers = {"Content-Type": "application/json"}
@@ -586,7 +677,7 @@ class PopupApp:
                         "The configured backend is not running Akane Next. "
                         "Stop it, then start the popup again."
                     )
-                if health.get("status") == "ok" and health.get("model_loaded") is True:
+                if health.get("status") in ("ok", "degraded") and health.get("model_loaded") is True:
                     return
             except HTTPError as error:
                 raise RuntimeError(
@@ -607,14 +698,13 @@ class PopupApp:
     def _build_start_url(self) -> str:
         # Load companion UI from this checkout even if the backend was started
         # before a new UI asset was added to its in-memory route manifest.
-        query = urlencode(
-            {
-                "api_base": self.backend_url,
-                "popup_role": "companion",
-            },
-            quote_via=quote,
-            safe=":/",
-        )
+        params = {"api_base": self.backend_url, "popup_role": "companion"}
+        session = os.environ.get("AKANE_POPUP_SESSION_ID", "").strip()
+        if session:
+            if len(session) > 200:
+                raise ValueError("AKANE_POPUP_SESSION_ID must be at most 200 characters.")
+            params["session_id"] = session
+        query = urlencode(params, quote_via=quote, safe=":/")
         return f"file://{self.static_index}?{query}"
 
     _layout_cache = None

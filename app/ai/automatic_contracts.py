@@ -21,8 +21,11 @@ class AutomaticContextPolicy:
     summary_tokens: int = 768
     compaction: CompactionLimits = field(default_factory=CompactionLimits)
     periodic_interval_seconds: float | None = 300.0
+    advanced_memory: bool = False
 
     def __post_init__(self):
+        if type(self.advanced_memory) is not bool:
+            raise ValueError('Advanced memory policy must be Boolean.')
         if not (isfinite(self.low_water) and isfinite(self.high_water)
                 and 0 < self.low_water < self.high_water < 1):
             raise ValueError('Pressure thresholds must satisfy 0 < low < high < 1.')

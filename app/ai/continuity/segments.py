@@ -5,10 +5,9 @@ import json
 
 from ..contracts import GenerationInfo
 from ..provenance import SourceAttribution
-from ..conversation.cancellation import GenerationCancelled
-from .compaction import _summary_dir, _encode as encode_legacy, _compression
+from .compaction import _summary_dir, _encode as encode_legacy, _compression, _publish_summary
 from .compaction_contracts import CompactionLimits, SummarySource
-from .json_store import _date, _identifier, _keys, _publish, _read, _stored_uuid, _timestamp, _unique_object
+from .json_store import _date, _identifier, _keys, _read, _stored_uuid, _timestamp, _unique_object
 from .segment_contracts import SEGMENT_LABEL, SegmentCapture, SegmentCandidate, SummarySegment, SegmentManifest
 from .store import ContinuityConflict
 from .summary_data import data_json, sources_for
@@ -194,13 +193,5 @@ def commit(summaries, captured, candidate, *, checkpoint_id, limits, cancellatio
                                 manifest.base_checkpoint_id,manifest.base_checkpoint_digest,manifest.base_exchanges,
                                 (*manifest.segments,segment))
         encoded=encode(updated)
-        cancellation.raise_if_cancelled()
-        with _summary_dir(summaries._store) as directory:
-            name=str(session.conversation_id)+'.segments.json'
-            try:
-                _publish(directory,name,encoded,cancellation)
-            except GenerationCancelled as error:
-                try: published=_read(directory,name)
-                except FileNotFoundError: raise error
-                if published != json.loads(json.dumps(encoded)): raise error
+        _publish_summary(summaries._store, str(session.conversation_id) + '.segments.json', encoded, cancellation)
         return segment

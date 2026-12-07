@@ -3,30 +3,41 @@
 from __future__ import annotations
 
 from collections import OrderedDict
-from contextlib import ExitStack, closing, suppress
+from contextlib import ExitStack, closing, contextmanager, suppress
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 import fcntl
+from functools import partial
+from hashlib import sha256
 import os
 from pathlib import Path
-from threading import Condition
+from threading import Condition, Event, Lock, Timer
+from time import monotonic
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
-from app.core.config import SETTINGS
+from app.core.config import (
+    SETTINGS, load_settings, next_data_directory, read_runtime_preferences,
+    runtime_preference_view, write_runtime_preferences,
+)
 
 from app.ai.automatic_contracts import AutomaticContextPolicy
 from app.ai.background.contracts import TaskState
-from app.ai.background.l2_memory import guarded_l2_load
-from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor
+from app.ai.background.l2_memory import (
+    _VM_RESERVE, L2CapacityError, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work,
+    guarded_l2_load, local_native_memory, mac_memory,
+)
+from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor, QUALIFIED_FINDING_TOKENS
 from app.ai.background.remote import RemoteL2
 from app.ai.background.residency import LazyL2
 from app.ai.background.scheduler import InferenceScheduler, JobConflict, JobNotFound
 from app.ai.continuity.json_store import JSONContinuityStore
-from app.ai.continuity.memory import JSONMemoryStore
+from app.ai.continuity.memory import JSONMemoryStore, credential_bearing, details_json, memory_details
 from app.ai.continuity.memory_contracts import MemoryApproval
 from app.ai.continuity.store import ContinuityConflict, SessionNotFound
-from app.ai.contracts import ContextRecord, TaskReference
+from app.ai.continuity.task_findings import check_reasoning_context, earlier_task_source
+from app.ai.contracts import ContextRecord, MemoryOperation, TaskReference
 from app.ai.conversation.cancellation import CancellationToken, GenerationCancelled, TurnCancellationOwner
+from app.ai.conversation.character import load_l1_prompt
 from app.ai.conversation.interaction import InteractionModel
 from app.ai.conversation.model import DialogueModel
 from app.ai.conversation.native import NativeModel
@@ -41,6 +52,10 @@ class ApplicationBusy(RuntimeError):
     """The host is in use or closing."""
 
 
+class ForegroundParked(ApplicationBusy):
+    """The local foreground model is releasing, parked or recovering."""
+
+
 @dataclass(frozen=True)
 class ActiveTurn:
     session: str
@@ -48,6 +63,8 @@ class ActiveTurn:
     token: CancellationToken
     previous: list[dict] | None
     use_task: TaskReference | None = None
+    memory_operation: MemoryOperation | None = None
+    task_support: ContextRecord | None = None
 
     @property
     def turn_id(self):
@@ -65,6 +82,7 @@ class ReplayedTurn:
 class _RequestRecord:
     turn_id: UUID
     use_task: TaskReference | None
+    context_turn_id: UUID | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,14 +91,23 @@ class _ModelRuntime:
     scheduler: InferenceScheduler
 
 
-def _open_runtime(startup, path: Path, *, role: str = 'shared', context_size: int = 4096) -> _ModelRuntime:
+def _open_runtime(startup, path: Path, *, role: str = 'shared', context_size: int = 4096,
+                  native_stop=None, native_memory_policy=None) -> _ModelRuntime:
     if role == 'shared':
         model = NativeModel(path)
         startup.callback(model.close)
     else:
         family = {'l1': 'gemma4', 'l2': 'qwen35'}[role]
         try:
-            model = NativeModel(path, context_size=context_size)
+            if role == 'l2':
+                model = guarded_l2_load(
+                    lambda cancelled: NativeModel(path, context_size=context_size, load_cancelled=cancelled),
+                    CancellationToken(uuid4(), Event()), lambda: None, model_path=path,
+                )
+            elif native_stop is not None:
+                model = _load_gemma(path, context_size, native_stop, memory_policy=native_memory_policy)
+            else:
+                model = NativeModel(path, context_size=context_size)
             startup.callback(model.close)
             if model.architecture != family:
                 raise ValueError(f'Expected {family} metadata, found {model.architecture!r}.')
@@ -91,14 +118,18 @@ def _open_runtime(startup, path: Path, *, role: str = 'shared', context_size: in
     return _ModelRuntime(model, scheduler)
 
 
-def _validate_lazy_file(path):
-    with path.open('rb') as stream:
-        header = stream.read(8)
-    if len(header) != 8 or header[:4] != b'GGUF' or int.from_bytes(header[4:], 'little') not in (2, 3):
-        raise ValueError('Configured L2 file must have a supported GGUF header.')
+def _load_gemma(path, context_size, stop, *, memory_policy=None, wait_for_reclaim=False):
+    memory = ({} if memory_policy is None else
+              {'allocation_bytes': memory_policy.gemma_allocation_bytes, 'memory_policy': memory_policy})
+    return guarded_l2_load(
+        lambda cancelled: NativeModel(path, context_size=context_size, load_cancelled=cancelled),
+        CancellationToken(uuid4(), stop), lambda: None, model_path=path, name='Gemma L1',
+        wait_for_reclaim=wait_for_reclaim, **memory,
+    )
 
 
-def _open_lazy_runtime(startup, path, *, context_size, idle_seconds):
+def _open_lazy_runtime(startup, path, *, context_size, idle_seconds, native_handoff=None, native_memory_policy=None,
+                       idle_health_check=None, reclaim_after_release=None):
     model_factory, guard = NativeModel, guarded_l2_load
 
     def factory(cancelled):
@@ -109,10 +140,15 @@ def _open_lazy_runtime(startup, path, *, context_size, idle_seconds):
         return model
 
     def load(cancellation, on_abort):
-        return guard(factory, cancellation, on_abort, model_path=path)
+        options = {}
+        if native_memory_policy is not None:
+            options.update(allocation_bytes=native_memory_policy.qwen_allocation_bytes,
+                           memory_policy=native_memory_policy,
+                           wait_for_reclaim=reclaim_after_release())
+        return guard(factory, cancellation, on_abort, model_path=path, **options)
 
-    owner = LazyL2(path, context_size, idle_seconds, load)
-    scheduler = InferenceScheduler(prioritize_tasks=True, lazy_l2=owner)
+    owner = LazyL2(path, context_size, idle_seconds, load, idle_health_check=idle_health_check)
+    scheduler = InferenceScheduler(prioritize_tasks=True, lazy_l2=owner, native_handoff=native_handoff)
     startup.callback(scheduler.shutdown)
     return _ModelRuntime(owner, scheduler)
 
@@ -122,16 +158,27 @@ class NextCompanion:
 
     runtime_name = "akane_next"
 
-    def __init__(self, *, policy: AutomaticContextPolicy | None = None) -> None:
-        configured = Path(os.environ.get("AKANE_NEXT_DATA_DIR", "akane_next/data")).expanduser()
-        self.root = configured if configured.is_absolute() else SETTINGS.project_root / configured
+    def __init__(self, *, policy: AutomaticContextPolicy | None = None,
+                 native_memory_policy: NativeMemoryPolicy | None = None) -> None:
+        self.root = next_data_directory(SETTINGS.project_root)
         if policy is None:
-            policy = AutomaticContextPolicy(segment_exchanges=4, periodic_interval_seconds=float(
+            policy = AutomaticContextPolicy(segment_exchanges=4, advanced_memory=True, periodic_interval_seconds=float(
                 os.environ.get("AKANE_NEXT_REFRESH_SECONDS", "300")))
         self.policy = policy
+        self._native_memory_policy = native_memory_policy
+        self._local_overlap = False
+        self._pair_baseline = None  # Only the L2 lease owner accesses this reading.
         self._lock = Condition()
+        self._close_lock = Lock()
+        self._native_stop = Event()
+        self._l1_lifecycle = 'ready'
+        self._l1_retry_after = 0.0
         self._owner = TurnCancellationOwner()
         self._active: ActiveTurn | None = None
+        self._recall_pending = False
+        self._recall_timer: Timer | None = None
+        self._recall_stop: Event | None = None
+        self._recall_store: JSONMemoryStore | None = None
         self._closing = False
         self._store = self._l1 = self._l2 = self._host = None
         self._remote = None
@@ -141,6 +188,9 @@ class NextCompanion:
         self._async = (self._settings.next_runtime == 'independent' and self._auto_delegation
                        and self._settings.next_async_delegation)
         self._request_ids: OrderedDict[tuple[UUID, datetime], OrderedDict[str, _RequestRecord]] = OrderedDict()
+        self._memory_edit: tuple[tuple[UUID, datetime], MemoryOperation] | None = None
+        # Route observations belong to this companion, not the durable dialogue or worker archive.
+        self._inference: OrderedDict[tuple[UUID, datetime, UUID], dict] = OrderedDict()
 
     @staticmethod
     def _session_uuid(session: str) -> UUID:
@@ -180,6 +230,63 @@ class NextCompanion:
             self._store.close()
             self._store = None
 
+    def _interaction(self, model):
+        protocol = 'union'
+        if self._auto_delegation:
+            protocol = 'spoken' if getattr(model, 'supports_spoken_decisions', False) else 'intent-only'
+        return InteractionModel(model, decision_protocol=protocol)
+
+    def _schedule_recall_warm(self, *, requested=False):
+        # All callers hold the companion condition. A single timer handles one
+        # batch and yields another quiet window before continuing.
+        if requested and self.policy.advanced_memory:
+            self._recall_pending = True
+        if (not self._recall_pending or self._recall_timer is not None or self._closing
+                or self._host is None or self._active is not None or self._l1_lifecycle != 'ready'):
+            return
+        self._recall_stop = Event()
+        token = CancellationToken(uuid4(), self._recall_stop)
+        timer = Timer(0.5, self._warm_recall, args=(token,))
+        timer.daemon = True
+        self._recall_timer = timer
+        try:
+            timer.start()
+        except RuntimeError:
+            self._recall_timer = self._recall_stop = None
+
+    def _warm_recall(self, token):
+        remaining = False
+        defer = False
+        try:
+            with self._lock:
+                token.raise_if_cancelled()
+                if (self._active is not None or self._l1_lifecycle != 'ready'
+                        or any(any(runtime.scheduler.background_activity().values()) for runtime in self._runtimes())):
+                    defer = True
+                    return
+                self._recall_pending = False
+            reading = mac_memory()
+            if self._native_memory_policy is not None:
+                self._native_memory_policy.check(reading, reading)
+            elif (reading.pressure not in (0, 1) or reading.available < 6
+                    or (reading.available_vm_bytes or 0) < _VM_RESERVE):
+                defer = True
+                return
+            token.raise_if_cancelled()
+            remaining = self._recall_store.warm_semantic(token)
+        except GenerationCancelled:
+            remaining = True
+        except L2ResourceError:
+            defer = True
+        except (OSError, RuntimeError, ValueError, AttributeError):
+            return  # The foreground keeps its existing retrieval path.
+        finally:
+            with self._lock:
+                self._recall_pending |= remaining or defer
+                self._recall_timer = self._recall_stop = None
+                if not defer:
+                    self._schedule_recall_warm()
+
     def start(self):
         with self._lock, ExitStack() as startup:
             self._available()
@@ -187,6 +294,7 @@ class NextCompanion:
                 return
             settings = self._settings
             settings.validate()
+            settings.validate_model_files()
             store = self._ensure_store()
             startup.callback(self._close_store)
             lease = os.open(".server.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW,
@@ -197,64 +305,248 @@ class NextCompanion:
             except BlockingIOError as error:
                 raise RuntimeError("Another Akane Next server already owns this data directory.") from error
             session = self._session("popup")
-            JSONMemoryStore(store).list_active()
+            memory_store = JSONMemoryStore(store)
+            memories = memory_store.list_active()
             remote = None
+            local_overlap = False
+            native_memory_policy = self._native_memory_policy
+            handoff = None
             if settings.next_runtime == 'independent':
                 l1_path, l2_path = settings.next_l1_model_path, settings.next_l2_model_path
                 remote = (RemoteL2(settings.next_l2_remote_url, settings.next_l2_remote_token,
                                    timeout=settings.next_l2_remote_timeout) if settings.next_l2_remote_url else None)
-                paths = (('L1', l1_path),) if remote else (('L1', l1_path), ('L2', l2_path))
-                for role, path in paths:
-                    if not path.is_file():
-                        raise FileNotFoundError(f'{role} model file does not exist: {path}')
-                if remote is None and l1_path.samefile(l2_path):
-                    raise ValueError('Independent L1 and L2 require distinct GGUF files.')
-                if settings.next_l2_lazy_load:
-                    _validate_lazy_file(l2_path)
                 if remote:
                     remote.check_ready()
                     if remote.colocated:
                         raise ValueError('Remote L2 must have a separate native resource host.')
-                l1 = _open_runtime(startup, l1_path, role='l1', context_size=settings.next_l1_context_size)
+                exclusive = getattr(NativeModel, 'requires_exclusive_local_memory', False) is True
+                if exclusive and not remote and not settings.next_l2_lazy_load:
+                    raise ValueError('Local independent Metal models require a lazy L2 worker.')
+                handoff = self._local_worker_lease if exclusive and not remote else None
+                if handoff is not None and native_memory_policy is None:
+                    native_memory_policy = local_native_memory(l1_path, l2_path, settings.next_l1_context_size,
+                                                               settings.next_l2_context_size)
+                local_overlap = (handoff is not None and settings.next_l2_concurrent
+                                 and getattr(NativeModel, 'supports_independent_overlap', False) is True
+                                 and settings.next_l1_context_size <= 4096 and settings.next_l2_context_size <= 2048)
+                if handoff is not None:
+                    check_model_holders(l2_path)
+                l1 = _open_runtime(startup, l1_path, role='l1', context_size=settings.next_l1_context_size,
+                                   native_stop=self._native_stop if handoff else None,
+                                   native_memory_policy=native_memory_policy)
                 if remote:
                     l2 = _ModelRuntime(None, InferenceScheduler())
                     startup.callback(l2.scheduler.shutdown)
                 elif settings.next_l2_lazy_load:
                     l2 = _open_lazy_runtime(startup, l2_path, context_size=settings.next_l2_context_size,
-                                            idle_seconds=settings.next_l2_idle_unload_seconds)
+                                            idle_seconds=settings.next_l2_idle_unload_seconds, native_handoff=handoff,
+                                            native_memory_policy=native_memory_policy if handoff else None,
+                                            idle_health_check=self._pair_healthy if local_overlap else None,
+                                            reclaim_after_release=self._foreground_parked_for_worker)
                 else:
                     l2 = _open_runtime(startup, l2_path, role='l2', context_size=settings.next_l2_context_size)
             else:
                 l1 = l2 = _open_runtime(startup, Path(settings.model_path))
             limits = PRODUCTION_AUTODELEGATION_LIMITS
+            bounded_reasoning = settings.qualified_local_l2 and settings.deliberate_l2
+            if bounded_reasoning:
+                limits = replace(limits, output_tokens=QUALIFIED_FINDING_TOKENS)
             if remote:
                 # Leave a short cleanup window outside the transport deadline.
                 seconds = remote.timeout + 2
                 limits = replace(limits, seconds=seconds, wait_seconds=max(limits.wait_seconds, seconds))
+            elif self._async:
+                seconds = settings.l2_execution_seconds
+                limits = replace(limits, seconds=seconds, wait_seconds=max(limits.wait_seconds, seconds),
+                                 detached_queue_seconds=limits.wait_seconds)
             worker_limits = BackgroundLimits(limits.prompt_tokens, limits.output_tokens,
                                              limits.result_characters, limits.seconds)
             executor = remote or NativeBackgroundExecutor(_PROFILE_ID, l2.model, l2.scheduler,
-                automatic_limits=worker_limits if self._auto_delegation else None)
+                automatic_limits=worker_limits if self._auto_delegation else None,
+                deliberate=settings.deliberate_l2,
+                bounded_reasoning=bounded_reasoning,
+                validate_context=partial(check_reasoning_context, store, memory_store))
             host = ConversationHost(
-                _PROFILE_ID, session.conversation_id,
-                InteractionModel(l1.model, decision_protocol='intent-only' if self._auto_delegation else 'union'),
+                _PROFILE_ID, session.conversation_id, self._interaction(l1.model),
                 l1.scheduler, executor, store=store,
                 automatic_context=self.policy,
                 automatic_delegation=self._auto_delegation, delegation_limits=limits,
                 background_scheduler=l2.scheduler, maintenance_model=l1.model if remote else l2.model,
                 maintenance_scheduler=l1.scheduler if remote else None,
                 asynchronous_delegation=self._async,
-                overlap_safe=all(getattr(runtime.model, 'supports_independent_overlap', False)
-                                 for runtime in (l1, l2)),
+                overlap_safe=(local_overlap if handoff else all(
+                    getattr(runtime.model, 'supports_independent_overlap', False) for runtime in (l1, l2))),
+                foreground_guard=self._guard_foreground if handoff else None,
             )
             self._l1, self._l2, self._host, self._server_lock = l1, l2, host, lease
             self._remote = remote
+            self._local_overlap, self._native_memory_policy = local_overlap, native_memory_policy
+            self._recall_store = memory_store
             startup.pop_all()
+            self._schedule_recall_warm(requested=bool(memories.records))
 
     @property
     def ready(self):
         with self._lock:
             return self._host is not None and not self._closing
+
+    @property
+    def foreground_ready(self):
+        with self._lock:
+            return self.ready and self._l1_lifecycle == 'ready'
+
+    def _guard_foreground(self, token):
+        return guard_sequential_work(token, read=mac_memory, memory_policy=self._native_memory_policy)
+
+    def _foreground_parked_for_worker(self):
+        with self._lock:
+            return self._l1_lifecycle == 'background'
+
+    def _restore_foreground(self):
+        settings = self._settings
+        model = None
+        try:
+            check_model_holders(settings.next_l2_model_path)
+            model = _load_gemma(settings.next_l1_model_path, settings.next_l1_context_size, self._native_stop,
+                                memory_policy=self._native_memory_policy, wait_for_reclaim=True)
+            if model.architecture != 'gemma4' or model.context_size != settings.next_l1_context_size:
+                raise ValueError('Reconstructed Gemma does not match the configured foreground owner.')
+            interaction = self._interaction(model)
+            with self._lock:
+                if not self._closing:
+                    self._l1 = replace(self._l1, model=model)
+                    self._host.interaction = interaction
+                    self._l1_lifecycle = 'ready'
+                    self._schedule_recall_warm()
+                    model = None
+        except Exception:
+            with self._lock:
+                self._l1_lifecycle = 'restore_failed'
+                self._l1_retry_after = monotonic() + 5.0
+        finally:
+            try:
+                if model is not None:
+                    model.close()
+            except Exception:
+                with self._lock:
+                    self._l1_lifecycle = 'release_failed'
+                raise
+            finally:
+                with self._lock:
+                    if self._closing and self._l1_lifecycle == 'restoring':
+                        self._l1_lifecycle = 'stopped'
+                    self._lock.notify_all()
+
+    @contextmanager
+    def _local_worker_lease(self, cancellation):
+        """Admit two owners when safe, with the established single-slot fallback."""
+        owner = self._l2.model
+        owner.require_cold_start_available()
+        cancellation.raise_if_cancelled()
+        policy = self._native_memory_policy
+        if self._local_overlap:
+            with ExitStack() as guards:
+                cold = not owner.ready
+                try:
+                    reading = mac_memory()
+                    baseline = reading if cold else self._pair_baseline
+                    policy.check(reading, baseline, entry=cold,
+                                 allocation_bytes=policy.qwen_allocation_bytes if cold else 0)
+                    guards.enter_context(guard_sequential_work(cancellation, read=mac_memory, memory_policy=policy,
+                                                               baseline=baseline))
+                except L2CapacityError:
+                    # This worker owns Qwen and has not started this task's inference.
+                    owner.unload('resource_pressure')
+                    self._pair_baseline = None
+                    # A capacity-only refusal can use the single slot. Keep the
+                    # current foreground owner under unsafe host pressure.
+                    fallback = mac_memory()
+                    policy.check(fallback, baseline)
+                except L2ResourceError:
+                    owner.unload('resource_pressure')
+                    self._pair_baseline = None
+                    raise
+                else:
+                    self._pair_baseline = baseline
+                    try:
+                        yield
+                        guards.close()
+                    except L2ResourceError:
+                        owner.unload('resource_pressure')
+                        raise
+                    finally:
+                        if cancellation.cause and cancellation.cause.origin == 'native_resource_guard':
+                            owner.unload('resource_pressure')
+                    return
+        else:
+            reading = mac_memory()
+            policy.check(reading, reading)
+        with self._sequential_worker_lease(cancellation):
+            yield
+
+    def _pair_healthy(self):
+        try:
+            self._native_memory_policy.check(mac_memory(), self._pair_baseline)
+        except L2ResourceError:
+            return False
+        return True
+
+    @contextmanager
+    def _sequential_worker_lease(self, cancellation):
+        """The existing L2 scheduler borrows the only local native slot."""
+        deadline = monotonic() + 20.0
+        cancellation.raise_if_cancelled()
+        check_model_holders(self._settings.next_l2_model_path)
+        with self._lock:
+            owner = self._l2.model
+            owner.require_cold_start_available()
+            while self._active is not None:
+                cancellation.raise_if_cancelled()
+                if monotonic() >= deadline:
+                    raise L2ResourceError('Foreground is still active; the local task could not start.')
+                self._lock.wait(0.05)
+            cancellation.raise_if_cancelled()
+            if self._closing or self._l1_lifecycle != 'ready':
+                raise L2ResourceError('The local native slot is unavailable.')
+            model = self._l1.model
+            self._l1_lifecycle = 'releasing'
+            if self._recall_stop is not None:
+                self._recall_stop.set()
+        try:
+            model.close()
+            with self._lock:
+                self._l1 = replace(self._l1, model=None)
+            check_model_holders(self._settings.next_l1_model_path, name='Gemma L1')
+        except BaseException:
+            with self._lock:
+                self._l1_lifecycle = 'release_failed'
+            raise
+        with self._lock:
+            self._l1_lifecycle = 'background'
+        try:
+            with guard_sequential_work(cancellation, read=mac_memory, memory_policy=self._native_memory_policy):
+                yield
+        finally:
+            try:
+                owner.unload('foreground_handoff')
+            except BaseException:
+                with self._lock:
+                    self._l1_lifecycle = 'release_failed'
+                raise
+            with self._lock:
+                restore = not self._closing
+                self._l1_lifecycle = 'restoring' if restore else 'stopped'
+            if restore:
+                self._restore_foreground()
+
+    def _retry_foreground(self):
+        with self._lock:
+            restore = (not self._closing and self._l1_lifecycle == 'restore_failed'
+                       and monotonic() >= self._l1_retry_after)
+            if restore:
+                self._l1_lifecycle = 'restoring'
+        if restore:
+            self._restore_foreground()
 
     @property
     def _native_model(self):
@@ -283,12 +575,67 @@ class NextCompanion:
             l2 = describe('l2', self._l2)
             if self._remote is not None:
                 l2.update(backend='remote', ready=ready and self._remote.ready,
+                          loaded=None, lifecycle_state='remote',
                           architecture='qwen35' if self._remote.ready else None)
-            if self._l2 is not None and isinstance(self._l2.model, LazyL2):
+            elif self._l2 is not None and isinstance(self._l2.model, LazyL2):
                 l2.update(self._l2.model.snapshot(), lazy=True, **self._l2.scheduler.background_activity())
                 l2['ready'] = ready and l2['lifecycle_state'] == 'ready'
+            l1 = describe('l1', self._l1)
+            if self._l2 is not None and self._l2.scheduler.native_handoff is not None:
+                l1.update(ready=self.foreground_ready, loaded=self._l1.model is not None,
+                          model=self._settings.next_l1_model_path.name,
+                          architecture='gemma4', context_size=self._settings.next_l1_context_size,
+                          lifecycle_state=self._l1_lifecycle)
+                l2['execution_policy'] = 'concurrent_when_admitted' if self._local_overlap else 'sequential'
+            if mode == 'shared':
+                # Both roles describe the very same native owner.
+                l1 = l2 = {**l2, 'loaded': ready, 'lifecycle_state': 'ready' if ready else 'unavailable'}
+            elif self._l2 is None or self._remote is None and not isinstance(self._l2.model, LazyL2):
+                l2.update(loaded=ready, lifecycle_state='ready' if ready else 'unavailable')
             maintenance = 'l1' if self._remote else ('l2' if mode == 'independent' else 'shared')
-            return {'mode': mode, 'l1': describe('l1', self._l1), 'l2': l2, 'maintenance_owner': maintenance}
+            if not ready:
+                background = 'unavailable'
+            elif l2.get('lifecycle_state') in ('loading', 'aborting'):
+                background = 'admission_pending'
+            elif l2.get('last_load_failure'):
+                background = 'load_failed'
+            elif l2.get('lazy') and l2['lifecycle_state'] == 'unloaded':
+                background = 'admission_required'
+            else:
+                background = 'available' if l2['ready'] else 'unavailable'
+            return {'mode': mode, 'l1': l1, 'l2': l2, 'maintenance_owner': maintenance,
+                    'background': background,
+                    'instance_id': str(self._host.runtime_epoch) if self._host else None,
+                    'prompt_revision': self._host.interaction.prompt_revision if self._host else None}
+
+    def runtime_configuration(self):
+        return self._settings.runtime_configuration()
+
+    def runtime_preferences(self, changes=None, *, reset=False):
+        with self._lock:
+            saved = read_runtime_preferences(self.root)
+            _, overrides = runtime_preference_view(saved)
+            if changes is not None and set(changes).intersection(overrides):
+                raise ValueError('An environment or local configuration override owns that setting.')
+            candidate = {} if reset else {**saved, **(changes or {})}
+            configured = load_settings(candidate)
+            values, _ = runtime_preference_view(candidate)
+            if reset or changes is not None:
+                if reset or set(changes) - {'SHOW_INFERENCE_DETAILS'}:
+                    try:
+                        configured.validate_model_files(headers=True)
+                    except OSError as error:
+                        raise ValueError(str(error)) from error
+                write_runtime_preferences(self.root, candidate)
+            active = self.runtime_configuration()
+            pending = configured.runtime_configuration()
+            loaded = self._host.interaction.prompt_revision if self._host else None
+            on_disk = None
+            with suppress(OSError, ValueError):
+                on_disk = sha256(load_l1_prompt().encode()).hexdigest()
+            return {'values': values, 'overrides': overrides, 'configured': pending, 'effective': active,
+                    'restart_required': active != pending,
+                    'prompt': {'active': loaded, 'on_disk': on_disk}}
 
     def check_remote_readiness(self):
         with self._lock:
@@ -296,10 +643,11 @@ class NextCompanion:
         if worker is not None:
             worker.check_ready()
 
-    def _select(self, session):
+    def _select(self, session, *, current=None):
         if self._host is None:
             raise ApplicationBusy("Akane is not ready.")
-        current = self._session(session)
+        if current is None:
+            current = self._session(session)
         if current.conversation_id != self._host.session.conversation_id:
             self._host.switch_session(current.conversation_id)
         elif current.created_at != self._host.session.created_at:
@@ -311,27 +659,43 @@ class NextCompanion:
             self._idle()
             return self._select(session)
 
-    def snapshot(self, session="popup"):
+    def _capture_session(self, session):
+        store = self._ensure_store()
+        identifier = self._session_uuid(session)
+        try:
+            with store._locked():
+                data, entries = store._load(identifier)
+        except SessionNotFound:
+            self._session(session)
+            with store._locked():
+                data, entries = store._load(identifier)
+        return store._session(data), entries
+
+    def _message_rows(self, current, entries):
+        turns = []
+        for entry in entries:
+            message = {"id": str(entry.turn_id), "role": entry.role, "content": entry.text,
+                       "timestamp": entry.created_at.isoformat(), "outcome": entry.outcome}
+            if entry.role == 'assistant' and entry.outcome == 'completed':
+                details = self._inference.get((current.conversation_id, current.created_at, entry.turn_id))
+                if details is not None:
+                    message['inference'] = details.copy()
+            turns.append(message)
+        return turns
+
+    def snapshot(self, session="popup", *, include_messages=True):
         with self._lock:
             self._available()
-            store = self._ensure_store()
-            identifier = self._session_uuid(session)
-            # An existing session needs one validated archive read.
-            try:
-                with store._locked():
-                    data, entries = store._load(identifier)
-            except SessionNotFound:
-                self._session(session)
-                with store._locked():
-                    data, entries = store._load(identifier)
-            return {
-                "revision": data["revision"], "session_id": str(identifier),
-                "turns": [
-                    {"id": str(entry.turn_id), "role": entry.role, "content": entry.text,
-                     "timestamp": entry.created_at.isoformat(), "outcome": entry.outcome}
-                    for entry in entries
-                ],
-            }
+            current, entries = self._capture_session(session)
+            view = {"revision": current.revision, "session_id": str(current.conversation_id)}
+            if include_messages:
+                view["turns"] = self._message_rows(current, entries)
+            if (self._active is None and self._host is not None
+                    and self._host.session.conversation_id == current.conversation_id
+                    and self._host.session.created_at == current.created_at
+                    and (pending := self._host.pending_commit_generation) is not None):
+                view['pending_commit'] = str(pending)
+            return view
 
     def messages(self, session="popup"):
         return self.snapshot(session)["turns"]
@@ -342,7 +706,12 @@ class NextCompanion:
 
     def task_capability(self):
         with self._lock:
-            return {'runtime_epoch': str(self._host.runtime_epoch)} if self._async and self.ready else None
+            if not self._async or not self.ready:
+                return None
+            value = {'runtime_epoch': str(self._host.runtime_epoch)}
+            if self._remote is None:
+                value['local_task_context'] = True
+            return value
 
     def _task_session(self, session):
         self._available()
@@ -357,13 +726,44 @@ class NextCompanion:
         if data['status'] == 'completed':
             data['status'] = 'ready'
         data['label'] = ' '.join(job.request.task.split())[:96]
+        result = None
+        if job.status in (TaskState.COMPLETED, TaskState.FAILED, TaskState.CANCELLED):
+            with suppress(JobNotFound):
+                result = self._l2.scheduler.get_result(_PROFILE_ID, job.job_id)
+        generation = result.generation if result is not None else None
+        dispatched = job.acquired_monotonic is not None
+        # Restoring an archive does not recover its original execution telemetry.
+        if job.status == TaskState.COMPLETED and not dispatched:
+            dispatched = None
+        if result and result.local_load_failed:
+            data['failure'] = 'l2_load'
+        elif result and result.execution_timed_out:
+            data['failure'] = 'execution_timeout'
+        elif data['status'] == 'failed':
+            data['failure'] = 'execution' if dispatched else 'queue'
+        backend = ('remote' if self._remote else 'local') if dispatched else None
+        sampled = generation.sampled_tokens if generation is not None and backend == 'local' else None
+        started = sampled > 0 if sampled is not None else None
+        if dispatched is False or job.status == TaskState.LOADING or data.get('failure') == 'l2_load':
+            started = False
+        cause = result.cancellation_cause if result is not None else job.cancellation.cause
+        if cause and cause.origin == 'native_resource_guard':
+            data['failure'] = 'l2_resources'
+        data['execution'] = {'backend': backend, 'dispatched': dispatched, 'inference_started': started}
         return data
 
     def list_tasks(self, session):
         with self._lock:
             current = self._task_session(session)
             jobs = self._l2.scheduler.detached_jobs(_PROFILE_ID, current.conversation_id, current.created_at)
-            return {'runtime_epoch': str(self._host.runtime_epoch), 'tasks': [self._task_status(job) for job in jobs]}
+            owner = self.runtime_status()['l2']
+            worker = {'backend': 'remote'} if self._remote else {
+                'backend': 'local', 'configured_model': owner['model'], 'residency': owner['lifecycle_state'],
+            }
+            if self._l2.scheduler.native_handoff is not None:
+                worker.update(execution_policy=owner['execution_policy'], foreground=self._l1_lifecycle)
+            return {'runtime_epoch': str(self._host.runtime_epoch), 'worker': worker,
+                    'tasks': [self._task_status(job) for job in jobs]}
 
     def task(self, session, identifier, *, cancel=False):
         with self._lock:
@@ -393,7 +793,9 @@ class NextCompanion:
             raise JobConflict('This request ID has already been admitted for this session.') from error
         if text != user.text:
             raise JobConflict('This request ID was admitted with different text.')
-        result = {'reply': reply.text, 'outcome': 'completed', 'task': self._task_data(receipt)}
+        details = self._remember_inference(current, turn_id,
+            'selected_finding' if record.use_task is not None else 'delegated', receipt.task_id)
+        result = {'reply': reply.text, 'outcome': 'completed', 'task': self._task_data(receipt), 'inference': details}
         previous = None
         if include_messages:
             snapshot = self.snapshot(session)
@@ -402,10 +804,62 @@ class NextCompanion:
             previous = snapshot['turns'][:first]
         return ReplayedTurn(turn_id, previous, result)
 
-    def reserve(self, session, request_id, *, include_messages, text=None, use_task=None):
+    def _remember_inference(self, session, turn_id, route, task_id=None):
+        details = {'route': route, 'l1_model': self._l1.model.model_path.name}
+        if task_id is not None:
+            details['task_id'] = str(task_id)
+        key = (session.conversation_id, session.created_at, turn_id)
+        self._inference[key] = details
+        self._inference.move_to_end(key)
+        if len(self._inference) > 256:
+            self._inference.popitem(last=False)
+        return details.copy()
+
+    def _completed_inference(self, active, receipt):
+        host = self._host
+        request = host.last_request
+        if request is None or request.turn_id != active.turn_id:
+            return None
+        if receipt is not None:
+            route = 'selected_finding' if active.use_task is not None else 'delegated'
+            task_id = receipt.task_id
+        elif host._auto_job_id is not None:
+            route, task_id = 'delegated', host._auto_job_id
+        elif request.context.attached_results:
+            route, task_id = 'selected_finding', request.context.attached_results[0].job_id
+        elif request.control_mode in ('plain', 'decision'):
+            route = 'direct' if request.control_mode == 'plain' else 'structured_reply'
+            task_id = None
+        else:
+            return None
+        return self._remember_inference(host.session, active.turn_id, route, task_id)
+
+    def reserve(self, session, request_id, *, include_messages, text=None, use_task=None, context_turn_id=None):
+        self._retry_foreground()
         with self._lock:
             self._idle()
-            current = self._select(session)
+            if self._recall_stop is not None:
+                self._recall_stop.set()
+            if self._l1_lifecycle != 'ready':
+                if self._l1_lifecycle in ('releasing', 'background'):
+                    self._l2.scheduler.preempt_maintenance()
+                if self._l1_lifecycle in ('release_failed', 'restore_failed'):
+                    raise ForegroundParked('Gemma is unavailable after local analysis. Your message is still a draft.')
+                raise ForegroundParked('Gemma pauses during local analysis. Send your draft when Gemma is ready.')
+            if context_turn_id is not None and (not self._async or self._remote is not None or use_task is not None):
+                raise ValueError('Earlier-message context is available for new local asynchronous work.')
+            current, entries = (self._capture_session(session)
+                                if (include_messages or context_turn_id is not None) and self._host is not None
+                                else (None, ()))
+            current = self._select(session, current=current)
+            support = None
+            if context_turn_id is not None:
+                try:
+                    support = earlier_task_source(entries, context_turn_id)
+                except ContinuityConflict as error:
+                    raise ValueError(str(error)) from error
+            if support is not None and credential_bearing(support.text, None):
+                raise ValueError('Choose an earlier message that contains no credentials.')
             try:
                 self._host.require_inference_ready()
             except InferenceDraining as error:
@@ -416,8 +870,9 @@ class NextCompanion:
                 requests = self._request_ids.get(key, OrderedDict())
                 if request_id in requests:
                     if self._async and text is not None:
-                        if requests[request_id].use_task != use_task:
-                            raise JobConflict('This request ID used a different task selection.')
+                        previous_request = requests[request_id]
+                        if previous_request.use_task != use_task or previous_request.context_turn_id != context_turn_id:
+                            raise JobConflict('This request ID used a different task selection or attachment.')
                         return self._replay(session, current, requests[request_id], text, include_messages)
                     raise JobConflict('This request ID has already been admitted for this session.')
             if use_task is not None:
@@ -427,11 +882,12 @@ class NextCompanion:
                 job = self._host.scoped_task(current, use_task.task_id)
                 if job.status != TaskState.COMPLETED or job.invalidated or job.delivered_turn_id is not None:
                     raise JobConflict('The selected task is unavailable for delivery.')
-            previous = self.messages(session) if include_messages else None
-            active = ActiveTurn(session, request_id, self._owner.begin(uuid4()), previous, use_task)
+            previous = self._message_rows(current, entries) if include_messages else None
+            operation = self._memory_edit[1] if self._memory_edit and self._memory_edit[0] == key else None
+            active = ActiveTurn(session, request_id, self._owner.begin(uuid4()), previous, use_task, operation, support)
             self._active = active
             if requests is not None:
-                requests[request_id] = _RequestRecord(active.turn_id, use_task)
+                requests[request_id] = _RequestRecord(active.turn_id, use_task, context_turn_id)
                 if len(requests) > 128:
                     requests.popitem(last=False)
                 self._request_ids[key] = requests
@@ -449,7 +905,8 @@ class NextCompanion:
         receipt = None
         try:
             with closing(self._host.stream(text, cancellation=active.token, skip_memory=skip_memory,
-                                           use_task=active.use_task)) as events:
+                                           use_task=active.use_task, memory_operation=active.memory_operation,
+                                           **({'task_support': active.task_support} if active.task_support else {}))) as events:
                 for event in events:
                     if event.kind == "reply_text_delta":
                         pieces.append(event.text)
@@ -467,6 +924,10 @@ class NextCompanion:
             if error:
                 result["error"] = error
             with self._lock:
+                if outcome == 'completed':
+                    details = self._completed_inference(active, receipt)
+                    if details is not None:
+                        result['inference'] = details
                 if active.previous is not None and not self._closing:
                     snapshot = self.snapshot(active.session)
                     result.update(messages=snapshot["turns"], revision=snapshot["revision"])
@@ -476,10 +937,15 @@ class NextCompanion:
         finally:
             with self._lock:
                 try:
+                    # An editor action during streaming may have replaced the observation.
+                    if (outcome == 'completed' and not skip_memory and self._memory_edit
+                            and active.memory_operation is self._memory_edit[1]):
+                        self._memory_edit = None
                     metrics = self._host.delegation_metrics() if self._auto_delegation and SETTINGS.timing_enabled else None
                 finally:
                     self._owner.finish(active.token.turn_id)
                     self._active = None
+                    self._schedule_recall_warm()
                     self._lock.notify_all()
             if metrics is not None:
                 with suppress(OSError):
@@ -502,6 +968,10 @@ class NextCompanion:
             if self._closing:
                 return
             self._closing = True
+            self._native_stop.set()
+            if self._recall_stop is not None:
+                self._recall_stop.set()
+            self._lock.notify_all()
             if self._active is not None:
                 self.cancel(self._active.session, origin="shutdown")
             for runtime in self._runtimes():
@@ -523,11 +993,18 @@ class NextCompanion:
             if forget:
                 self.edit_memory(clear=True)
 
-    def retry_commit(self, session):
+    def retry_commit(self, session, *, generation_id=''):
         with self._lock:
             self._idle()
-            self._select(session)
-            self._host.retry_commit()
+            if generation_id and (self._host is None
+                    or self._host.session.conversation_id != self._session_uuid(session)
+                    or str(self._host.pending_commit_generation or '') != generation_id):
+                raise JobConflict('No matching exchange commit is pending for this session.')
+            current = self._select(session)
+            receipt = self._host.retry_commit()
+            if receipt is not None:
+                route = 'selected_finding' if receipt.status == 'consumed' else 'delegated'
+                self._remember_inference(current, self._host.accepted_turn, route, receipt.task_id)
             return self.snapshot(session)
 
     def optional_context_status(self, session):
@@ -590,13 +1067,66 @@ class NextCompanion:
             self._select(session)
             self._host.unattach()
 
-    def memories(self):
+    @staticmethod
+    def _memory_evidence(item):
+        source = item.source
+        return {
+            "details": details_json(item.details) if item.details else None,
+            "source": {"session_id": str(source.session_id), "turn_id": str(source.turn_id),
+                       "recorded_at": source.turn_created_at.isoformat()},
+        }
+
+    def memories(self, *, include_evidence=False):
         with self._lock:
             self._available()
             return [
-                {"id": str(record.memory_id), "text": record.content, "status": record.status}
+                {"id": str(record.memory_id), "text": record.content, "status": record.status,
+                 **(self._memory_evidence(record) if include_evidence else {})}
                 for record in JSONMemoryStore(self._ensure_store()).list_active().records
             ]
+
+    def pending_memory_count(self):
+        with self._lock:
+            self._available()
+            return JSONMemoryStore.pending_count(self._ensure_store())
+
+    def memory_proposals(self):
+        with self._lock:
+            self._available()
+            return [
+                {"id": str(proposal.memory_id), "text": proposal.content, "origin": origin,
+                 **self._memory_evidence(proposal)}
+                for proposal, origin in JSONMemoryStore(self._ensure_store()).list_proposals()
+            ]
+
+    def stage_memory(self, draft):
+        with self._lock:
+            self._available()
+            store = JSONMemoryStore(self._ensure_store())
+            session_id = self._session_uuid(draft.get('session_id') or 'popup')
+            store.stage(session_id, ((UUID(str(draft["source_turn_id"])), draft.get("text", ""),
+                                      memory_details(draft.get("details"))),))
+            return self.memory_proposals()
+
+    def review_memory(self, memory_id, *, approved=None, reject=False, details=None):
+        with self._lock:
+            self._available()
+            store = JSONMemoryStore(self._ensure_store())
+            identifier = UUID(str(memory_id))
+            if reject:
+                store.reject_proposal(identifier)
+            else:
+                if approved is not True:
+                    raise PermissionError("Explicit memory approval is required.")
+                record = store.approve_proposal(identifier, approval=MemoryApproval(
+                    _PROFILE_ID, identifier, "admit", datetime.now(timezone.utc), True,
+                ), expected_revision=store.list_active().revision, details=memory_details(details))
+                if record.source and record.status == 'active':
+                    source = record.source
+                    self._memory_edit = ((source.session_id, source.session_created_at),
+                                         MemoryOperation('save', 'committed'))
+                    self._schedule_recall_warm(requested=True)
+            return self.memory_proposals()
 
     def edit_memory(self, memory_id=None, proposal=None, delete=False, clear=False):
         with self._lock:
@@ -607,6 +1137,7 @@ class NextCompanion:
                 return MemoryApproval(_PROFILE_ID, identifier, action, datetime.now(timezone.utc), True)
 
             if clear or delete:
+                self._memory_edit = None
                 snapshot = store.list_active()
                 ids = [row.memory_id for row in snapshot.records] if clear else [UUID(str(memory_id))]
                 revision = snapshot.revision
@@ -614,36 +1145,66 @@ class NextCompanion:
                     revision = store.delete(identifier, approval=approval(identifier, "delete"),
                                             expected_revision=revision)
             elif proposal is not None:
+                action = 'save' if memory_id is None else 'correct'
+                session_id = self._session_uuid(proposal.get('session_id') or 'popup')
                 if proposal.get("confirmed") is not True:
+                    try:
+                        session = self._store.get_session(session_id)
+                    except (SessionNotFound, OSError):
+                        pass
+                    else:
+                        self._memory_edit = ((session_id, session.created_at), MemoryOperation(action, 'approval_required'))
                     raise PermissionError("Explicit memory approval is required.")
                 candidate = store.propose(
-                    self._session_uuid(proposal.get("session_id") or "popup"),
+                    session_id,
                     UUID(str(proposal["source_turn_id"])), proposal.get("text", ""),
+                    details=memory_details(proposal.get("details")),
                 )
-                revision = store.list_active().revision
-                if memory_id is None:
-                    store.approve(candidate, approval=approval(candidate.memory_id, "admit"),
-                                  expected_revision=revision)
-                else:
-                    store.supersede(UUID(memory_id), candidate,
-                                    approval=approval(candidate.memory_id, "supersede"), expected_revision=revision)
+                key = (session_id, candidate.source.session_created_at)
+                try:
+                    revision = store.list_active().revision
+                    if memory_id is None:
+                        store.approve(candidate, approval=approval(candidate.memory_id, "admit"),
+                                      expected_revision=revision)
+                    else:
+                        store.supersede(UUID(memory_id), candidate,
+                                        approval=approval(candidate.memory_id, "supersede"), expected_revision=revision)
+                except (OSError, ContinuityConflict):
+                    self._memory_edit = (key, MemoryOperation(action, 'write_unconfirmed'))
+                    raise
+                self._memory_edit = (key, MemoryOperation(action, 'committed'))
+            if clear or delete or proposal is not None:
+                self._schedule_recall_warm(requested=True)
             return self.memories()
 
     def close(self):
         self.begin_shutdown()
-        with self._lock, ExitStack() as cleanup:
-            self._lock.wait_for(lambda: self._active is None)
-            if self._server_lock is not None:
-                cleanup.callback(os.close, self._server_lock)
-                self._server_lock = None
-            cleanup.callback(self._close_store)
-            runtimes = self._runtimes()
-            for runtime in runtimes:
+        with self._close_lock, ExitStack() as cleanup:
+            cleanup.callback(self._clear_runtime)
+            with self._lock:
+                self._lock.wait_for(lambda: self._active is None and self._l1_lifecycle != 'restoring')
+                if self._server_lock is not None:
+                    cleanup.callback(os.close, self._server_lock)
+                    self._server_lock = None
+                cleanup.callback(self._close_store)
+                if self._recall_timer is not None:
+                    self._recall_timer.cancel()
+                    cleanup.callback(self._recall_timer.join)
+                cleanup.callback(self._close_native_models)
+                for runtime in self._runtimes():
+                    cleanup.callback(runtime.scheduler.shutdown)
+                if self._host is not None:
+                    cleanup.callback(self._host.close)
+            # Release the application lock before joining the L2 worker.
+
+    def _close_native_models(self):
+        with ExitStack() as models:
+            for runtime in self._runtimes():
                 if runtime.model is not None and not isinstance(runtime.model, LazyL2):
-                    cleanup.callback(runtime.model.close)
-            for runtime in runtimes:
-                cleanup.callback(runtime.scheduler.shutdown)
-            if self._host is not None:
-                cleanup.callback(self._host.close)
+                    models.callback(runtime.model.close)
+
+    def _clear_runtime(self):
+        with self._lock:
             self._host = self._l1 = self._l2 = None
             self._remote = None
+            self._recall_store = None

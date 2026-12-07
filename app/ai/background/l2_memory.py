@@ -1,6 +1,9 @@
-"""Host pressure checks for an opt-in cold L2 load on macOS."""
+"""Host pressure checks for local native loading and execution."""
 
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from contextlib import contextmanager
+from dataclasses import dataclass, field, replace
+from math import isfinite
 import re
 import subprocess
 from threading import Event, Thread
@@ -13,6 +16,10 @@ _COLD_LOAD_HEADROOM = 2**30
 
 
 class L2ResourceError(RuntimeError):
+    pass
+
+
+class L2CapacityError(L2ResourceError):
     pass
 
 
@@ -29,6 +36,92 @@ class MemoryReading:
     swap_mib: float
     pageout_mib: float
     available_vm_bytes: int | None = field(default=None, kw_only=True)
+
+
+@dataclass(frozen=True, slots=True)
+class NativeMemoryPolicy:
+    gemma_allocation_bytes: int
+    qwen_allocation_bytes: int
+    running_reserve_bytes: int
+    cold_load_allowance_bytes: int
+    entry_available_percent: int
+    running_available_percent: int
+    swap_limit_mib: int
+    pageout_limit_mib: int
+
+    @property
+    def gemma_entry_bytes(self):
+        return self.required_bytes(self.gemma_allocation_bytes)
+
+    @property
+    def qwen_entry_bytes(self):
+        return self.required_bytes(self.qwen_allocation_bytes)
+
+    def required_bytes(self, *allocations):
+        return self.running_reserve_bytes + sum(allocations)
+
+    def check(self, reading, baseline, *, allocation_bytes=0, minimum_vm_bytes=None, entry=False):
+        pool = reading.available_vm_bytes
+        counters = (reading.swap_mib, reading.pageout_mib, baseline.swap_mib, baseline.pageout_mib)
+        if (type(reading.available) is not int or not 0 <= reading.available <= 100
+                or type(reading.pressure) is not int or type(pool) is not int or pool <= 0
+                or any(type(n) not in (int, float) or not isfinite(n) or n < 0 for n in counters)
+                or reading.pageout_mib < baseline.pageout_mib):
+            raise L2ResourceError('Required macOS memory counters are invalid or reset.')
+        if reading.pressure != 1:
+            raise L2ResourceError('The recalibrated native memory policy requires normal macOS memory pressure (1).')
+        floor = self.entry_available_percent if entry else self.running_available_percent
+        check_memory(reading, baseline, floor=floor, swap_limit=self.swap_limit_mib,
+                     pageout_limit=self.pageout_limit_mib)
+        minimum = max(minimum_vm_bytes or 0, self.required_bytes(allocation_bytes))
+        if pool < minimum:
+            raise L2CapacityError(f'Native memory policy requires {minimum} bytes in the VM pool. Observed {pool} bytes.')
+
+
+UNIFIED_NATIVE_MEMORY = NativeMemoryPolicy(
+    gemma_allocation_bytes=5632 * 2**20,
+    qwen_allocation_bytes=7680 * 2**20,
+    running_reserve_bytes=1536 * 2**20,
+    # Remaining native buffers at the post-weights checkpoint. This is
+    # covered by each cold allocation estimate, not added to cold entry.
+    cold_load_allowance_bytes=512 * 2**20,
+    entry_available_percent=10,
+    running_available_percent=10,
+    swap_limit_mib=0,
+    pageout_limit_mib=8,
+)
+
+
+def local_native_memory(gemma_path, qwen_path, gemma_context, qwen_context):
+    """Resolve the incremental allocations for the effective native artifacts."""
+    sizes = (gemma_path.stat().st_size, qwen_path.stat().st_size)
+    try:
+        host = subprocess.check_output(
+            ['/usr/sbin/sysctl', '-n', 'hw.memsize', 'machdep.cpu.brand_string'],
+            text=True, stderr=subprocess.DEVNULL, timeout=2,
+        ).splitlines()
+    except (OSError, subprocess.SubprocessError):
+        host = []
+    policy = UNIFIED_NATIVE_MEMORY
+    calibrated = host == ['19327352832', 'Apple M3 Pro']
+    gemma = policy.gemma_allocation_bytes
+    qwen = policy.qwen_allocation_bytes
+    if not calibrated or (sizes[0], gemma_context) != (4_215_695_776, 4096):
+        gemma = max(gemma, sizes[0] + _COLD_LOAD_HEADROOM)
+    if not calibrated or (sizes[1], qwen_context) != (5_680_522_464, 2048):
+        qwen = max(qwen, sizes[1] + _COLD_LOAD_HEADROOM)
+    if (gemma, qwen) == (policy.gemma_allocation_bytes, policy.qwen_allocation_bytes):
+        return policy
+    return replace(policy, gemma_allocation_bytes=gemma, qwen_allocation_bytes=qwen)
+
+
+@dataclass(frozen=True, slots=True)
+class _LoadCancellation:
+    cancelled: Callable[[], bool]
+    checkpoint: Callable[[str], None]
+
+    def __call__(self):
+        return self.cancelled()
 
 
 def mac_memory() -> MemoryReading:
@@ -52,26 +145,27 @@ def mac_memory() -> MemoryReading:
         raise L2ResourceError('Required macOS memory counters are unavailable.') from error
 
 
-def check_memory(reading, baseline, *, floor, swap_limit):
+def check_memory(reading, baseline, *, floor, swap_limit, pageout_limit=128):
     if reading.pressure not in (0, 1) or reading.available < floor:
         raise L2ResourceError(f'Memory admission requires normal OS pressure and at least {floor}% available.')
     if reading.swap_mib - baseline.swap_mib > swap_limit:
         raise L2ResourceError(f'Host swap increased by more than {swap_limit} MiB.')
-    if reading.pageout_mib - baseline.pageout_mib > 128:
-        raise L2ResourceError('Host pageouts increased by more than 128 MiB.')
+    if reading.pageout_mib - baseline.pageout_mib > pageout_limit:
+        raise L2ResourceError(f'Host pageouts increased by more than {pageout_limit} MiB.')
 
 
-def check_model_holders(path):
+def check_model_holders(path, *, name='Qwen'):
     try:
         result = subprocess.run(['/usr/sbin/lsof', '-t', str(path.resolve())], capture_output=True, timeout=2)
     except (OSError, subprocess.SubprocessError) as error:
-        raise L2ResourceError('Could not check the Qwen GGUF for existing holders.') from error
+        raise L2ResourceError(f'Could not check the {name} GGUF for existing holders.') from error
     if result.returncode != 1 or result.stdout.strip() or result.stderr.strip():
-        raise L2ResourceError('The Qwen GGUF is in use or exclusive cold-load access is uncertain.')
+        raise L2ResourceError(f'The {name} GGUF is in use or exclusive cold-load access is uncertain.')
 
 
 def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=mac_memory, clock=monotonic, seconds=20.0,
-                    quiet_seconds=1.5, interval=0.4, admit=None):
+                    quiet_seconds=1.5, interval=0.4, admit=None, solo_floor=None, name='Qwen L2',
+                    memory_policy=None, allocation_bytes=None, wait_for_reclaim=False):
     """The native constructor observes the stop flag at its supported checkpoints."""
     finished, resource_stop = Event(), Event()
     deadline = clock() + seconds
@@ -86,38 +180,71 @@ def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=ma
             raise L2LoadTimeout(deadline)
 
     def check_quiet(first, reading):
-        check_memory(reading, first, floor=31 if admit is None else 6, swap_limit=64)
+        if memory_policy is None:
+            check_memory(reading, first, floor=31 if admit is None else 6, swap_limit=64)
+        else:
+            memory_policy.check(reading, first, minimum_vm_bytes=entry_bytes,
+                                allocation_bytes=allocation_bytes or 0, entry=True)
         if admit is not None:
             admit(first, reading)
-        if entry_bytes is not None:
+        if memory_policy is None and entry_bytes is not None:
             check_pool(reading, entry_bytes)
 
     def check_pool(reading, required):
         available = reading.available_vm_bytes
-        if type(available) is not int or available < required:
-            raise L2ResourceError(f'Qwen L2 requires {required} bytes in the VM pool. Observed {available} bytes.')
+        if type(available) is not int:
+            raise L2ResourceError(f'{name} could not read the VM pool.')
+        if available < required:
+            raise L2CapacityError(f'{name} requires {required} bytes in the VM pool. Observed {available} bytes.')
 
     def check_loading(reading):
+        if memory_policy is not None:
+            memory_policy.check(reading, first)
+            return
         check_memory(reading, baseline, floor=6, swap_limit=256)
         if entry_bytes is not None:
             check_pool(reading, _VM_RESERVE)
 
     check_attempt()
     if model_path is not None:
-        check_model_holders(model_path)
-        if admit is None:
+        if name == 'Qwen L2':
+            check_model_holders(model_path)
+        else:
+            check_model_holders(model_path, name=name)
+        if allocation_bytes is None and (admit is None or memory_policy is not None):
             try:
-                entry_bytes = model_path.stat().st_size + _COLD_LOAD_HEADROOM + _VM_RESERVE
+                weight_bytes = model_path.stat().st_size
             except OSError as error:
                 raise L2ResourceError('Could not size the Qwen GGUF for memory admission.') from error
-    first = read()
-    check_quiet(first, first)
-    until = clock() + quiet_seconds
-    while clock() < until:
+            if memory_policy is None:
+                entry_bytes = weight_bytes + _COLD_LOAD_HEADROOM + _VM_RESERVE
+            else:
+                entry_bytes = weight_bytes + memory_policy.cold_load_allowance_bytes + memory_policy.running_reserve_bytes
+    if solo_floor is not None:
+        entry_bytes = max(entry_bytes or 0, solo_floor)
+    reclaim_deadline = clock() + quiet_seconds if wait_for_reclaim else clock()
+    first = reading = read()
+    while True:
         check_attempt()
-        finished.wait(min(0.05, max(0, until - clock())))
-    baseline = read()
-    check_quiet(first, baseline)
+        try:
+            check_quiet(first, reading)
+        except L2CapacityError:
+            remaining = reclaim_deadline - clock()
+            if remaining <= 0:
+                raise
+            finished.wait(min(0.1, remaining))
+            check_attempt()
+            reading = read()
+        else:
+            break
+    baseline = reading
+    if allocation_bytes is None:
+        until = clock() + quiet_seconds
+        while clock() < until:
+            check_attempt()
+            finished.wait(min(0.05, max(0, until - clock())))
+        baseline = read()
+        check_quiet(first, baseline)
     check_attempt()
 
     def monitor():
@@ -132,12 +259,28 @@ def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=ma
                 on_abort()
                 return
 
+    def cancelled():
+        return resource_stop.is_set() or cancellation.cancelled or clock() >= deadline
+
+    def checkpoint(boundary):
+        check_attempt()
+        reading = read()
+        if boundary == 'model_params':
+            check_quiet(first, reading)
+        elif boundary == '_model':
+            # The context, KV cache, and compute buffers have yet to be allocated.
+            memory_policy.check(reading, first, allocation_bytes=memory_policy.cold_load_allowance_bytes)
+        else:
+            check_loading(reading)
+        check_attempt()
+
+    stop = cancelled if memory_policy is None else _LoadCancellation(cancelled, checkpoint)
     watcher = Thread(target=monitor, name='akane-l2-load-guard', daemon=True)
     watcher.start()
     model = None
     try:
         try:
-            model = factory(lambda: resource_stop.is_set() or cancellation.cancelled or clock() >= deadline)
+            model = factory(stop)
         except Exception:
             check_attempt()  # A native abort can be reported as a constructor error.
             raise
@@ -156,3 +299,40 @@ def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=ma
         model.close()
         raise
     return model
+
+
+@contextmanager
+def guard_sequential_work(cancellation, *, read=mac_memory, interval=0.4, memory_policy=None,
+                          minimum_vm_bytes=None, baseline=None):
+    """Stop the worker cooperatively if the local running envelope is crossed."""
+    if baseline is None:
+        baseline = read()
+    finished = Event()
+
+    def inspect():
+        reading = read()
+        if memory_policy is not None:
+            memory_policy.check(reading, baseline, minimum_vm_bytes=minimum_vm_bytes)
+            return
+        check_memory(reading, baseline, floor=6, swap_limit=256)
+        if reading.available_vm_bytes is None or reading.available_vm_bytes < _VM_RESERVE:
+            raise L2ResourceError('Local work crossed the native running reserve.')
+
+    def monitor():
+        while not finished.wait(interval):
+            try:
+                inspect()
+            except L2ResourceError:
+                cancellation._signal.set('native_resource_guard')
+                return
+
+    inspect()
+    watcher = Thread(target=monitor, name='akane-inference-memory-guard', daemon=True)
+    watcher.start()
+    try:
+        yield
+        cancellation.raise_if_cancelled()
+        inspect()
+    finally:
+        finished.set()
+        watcher.join()

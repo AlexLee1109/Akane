@@ -10,7 +10,7 @@ from .conversation.model import INITIAL_MODEL_FILENAME
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Akane Next text interaction model")
     parser.add_argument("command", nargs="?", choices=["chat", "sessions", "delete-session"])
-    parser.add_argument("--model", type=Path, help="Existing Qwen3.5-9B-Q4_K_M GGUF")
+    parser.add_argument("--model", type=Path, help="Existing local GGUF for single-model diagnostic chat")
     parser.add_argument("--context-size", type=int, default=4096)
     parser.add_argument("--max-tokens", type=int, default=256)
     parser.add_argument("--data-dir", type=Path, help="Private directory for JSON session files")
@@ -19,7 +19,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--auto-delegation", action=argparse.BooleanOptionalAction, default=None,
                         help="Enable/disable model-driven informational delegation")
     parser.add_argument('--decision-protocol',choices=('union','mode-first','intent-only'),default='union',
-                        help='Experimental control format; automatic delegation remains opt-in')
+                        help='Control format for single-model diagnostic chat')
     arguments = parser.parse_args(argv)
     if (arguments.data_dir is None) != (arguments.profile is None):
         parser.error("--data-dir and --profile must be supplied together")

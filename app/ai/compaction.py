@@ -8,6 +8,7 @@ from .background.scheduler import InferenceScheduler
 from .background.residency import LazyL2
 from .contracts import ConversationSession, DelegationRequest
 from .continuity.compaction import JSONSummaryStore
+from .continuity.memory import JSONMemoryStore
 from .continuity.compaction_contracts import CompactionLimits, CompactionPrefix, SummaryCheckpoint
 from .continuity.segment_contracts import SegmentCapture, SummarySegment
 from .continuity.store import ContinuityConflict
@@ -26,8 +27,9 @@ class CompactionOperation:
 class Compactor:
     """Use the configured maintenance model and scheduler to compute summaries."""
     def __init__(self, summaries: JSONSummaryStore, model: DialogueModel | LazyL2, scheduler: InferenceScheduler, *,
-                 limits: CompactionLimits = CompactionLimits()):
+                 limits: CompactionLimits = CompactionLimits(), suggest_memories: bool = False):
         self.summaries, self.model, self.scheduler, self.limits = summaries, model, scheduler, limits
+        self.suggest_memories = suggest_memories
 
     def start(self, session_id: UUID, through_turn_id: UUID, *, cancellation: CancellationToken,
               include_diagnostics: bool = False) -> CompactionOperation:
@@ -50,7 +52,8 @@ class Compactor:
         # maintenance task, not a conversational L1 decision or result attachment.
         request = DelegationRequest(uuid4(), session_id, cancellation.turn_id, 'L3 context compaction',
                                     session_created_at=prefix.session.created_at, source_turn_id=through_turn_id)
-        executor = CompactionExecutor(self.summaries.profile_id, self.model, self.scheduler, request, prefix, self.limits)
+        executor = CompactionExecutor(self.summaries.profile_id, self.model, self.scheduler, request, prefix, self.limits,
+                                      suggest_memories=self.suggest_memories)
         job = self.scheduler.submit_background(self.summaries.profile_id, request, executor,
                                                budget_seconds=self.limits.max_seconds, cancellation=cancellation,
                                                maintenance=True)
@@ -70,8 +73,15 @@ class Compactor:
             raise ValueError(result.error or 'Compaction produced no valid candidate.')
         # wait_result returns only after actual native unwind/lease release.
         commit = self.summaries.commit_segment if isinstance(operation.prefix, SegmentCapture) else self.summaries.commit
-        return commit(operation.prefix, operation.executor.candidate, checkpoint_id=operation.job_id,
-                                     limits=operation.executor.limits, cancellation=operation.cancellation)
+        checkpoint = commit(operation.prefix, operation.executor.candidate, checkpoint_id=operation.job_id,
+                            limits=operation.executor.limits, cancellation=operation.cancellation)
+        if operation.executor.suggestions:
+            session = operation.prefix.session
+            JSONMemoryStore(self.summaries._store).stage(
+                session.conversation_id, operation.executor.suggestions, origin="maintenance",
+                expected_session=session.created_at, cancellation=operation.cancellation,
+            )
+        return checkpoint
 
     def compact(self, session_id: UUID, through_turn_id: UUID, *, cancellation: CancellationToken) -> SummaryCheckpoint:
         return self.finish(self.start(session_id, through_turn_id, cancellation=cancellation))

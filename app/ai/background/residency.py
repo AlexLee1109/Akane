@@ -20,11 +20,13 @@ class Residency(str, Enum):
 class LazyL2:
     architecture = 'qwen35'
 
-    def __init__(self, path, context_size, idle_seconds, load, *, clock=monotonic, retry_seconds=60):
+    def __init__(self, path, context_size, idle_seconds, load, *, clock=monotonic, retry_seconds=60,
+                 idle_health_check=None):
         self.model_path = path
         self.context_size = context_size
         self.idle_seconds = idle_seconds
         self._load, self._clock, self._retry_seconds = load, clock, retry_seconds
+        self.idle_health_check = idle_health_check
         self._lock = Lock()
         self._model = None
         self._state = Residency.UNLOADED
@@ -37,6 +39,13 @@ class LazyL2:
     def ready(self):
         with self._lock:
             return self._state == Residency.READY
+
+    def require_cold_start_available(self):
+        with self._lock:
+            if self._state not in (Residency.UNLOADED, Residency.READY):
+                raise L2ResourceError('L2 has an incomplete native lifecycle operation.')
+            if self._retry_after is not None and self._clock() < self._retry_after:
+                raise L2ResourceError('L2 is cooling down after a failed cold start.')
 
     def acquire(self, cancellation, mark_aborting):
         cancellation.raise_if_cancelled()

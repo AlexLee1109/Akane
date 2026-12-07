@@ -9,9 +9,11 @@ const elements = {
     document.getElementById("dialogueText"),
   dialoguePanel: document.getElementById("dialoguePanel"),
   dialogueText: document.getElementById("dialogueText"),
+  dialogueInference: document.getElementById("dialogueInference"),
   dialogueOpen: document.getElementById("dialogueOpen"),
   responsePanel: document.getElementById("responsePanel"),
   responseContent: document.getElementById("responseContent"),
+  responseInference: document.getElementById("responseInference"),
   responsePrevious: document.getElementById("responsePrevious"),
   responseNext: document.getElementById("responseNext"),
   responseClose: document.getElementById("responseClose"),
@@ -21,8 +23,10 @@ const elements = {
     document.getElementById("composerWrapper"),
   input: document.getElementById("messageInput"),
   send: document.getElementById("sendButton"),
+  taskContext: document.getElementById("taskContext"),
   notice: document.getElementById("notice"),
   backgroundTasks: document.getElementById("backgroundTasks"),
+  runtimeSettings: document.getElementById("runtimeSettings"),
   minimizeButton: document.getElementById("minimizeButton"),
   closeButton: document.getElementById("closeButton"),
   messageActionButton: document.getElementById("messageActionButton"),
@@ -45,7 +49,11 @@ let preservePreview = false;
 let lastRenderedMessagesKey = "";
 let lastKnownStateVersion = -1;
 let stateRequestSequence = 0;
-let retryTaskCommit = false;
+let pendingCommitGenerationId = "";
+let retryingCommit = false;
+let activeTurn = null;
+let showInferenceDetails = false;
+let localTaskContext = false;
 const taskSessionQuery = `session_id=${encodeURIComponent(SESSION_ID)}`;
 const backgroundTasks = new BackgroundTasks({
   async list() {
@@ -432,7 +440,10 @@ function layoutDialogue() {
     }
   }
 
-  const bottom = Math.min(rect.top - gap, visibleViewport?.bottom ?? window.innerHeight, window.innerHeight);
+  const tasks = elements.backgroundTasks?.getBoundingClientRect();
+  const anchor = tasks?.height && left < tasks.right && left + width > tasks.left
+    ? Math.min(rect.top, tasks.top) : rect.top;
+  const bottom = Math.min(anchor - gap, visibleViewport?.bottom ?? window.innerHeight, window.innerHeight);
   root.style.setProperty("--dialogue-left", `${left}px`);
   root.style.setProperty("--dialogue-width", `${width}px`);
   root.style.setProperty("--dialogue-bottom", `${window.innerHeight - bottom}px`);
@@ -496,14 +507,30 @@ function scheduleSubtitleScroll() {
 
 function availableReplies() {
   const live = subtitles?.snapshot().replies || [];
-  const liveTexts = new Set(live.map(reply => reply.text));
+  const liveIds = new Set(live.map(reply => reply.turn?.id).filter(Boolean));
+  const liveTexts = new Set(live.filter(reply => !reply.turn?.id).map(reply => reply.text));
   return [
     ...currentMessages.filter(message => message.role === "assistant" && message.content &&
-      !liveTexts.has(message.content)).map((message, index) => ({
-        id: `history-${index}`, text: message.content, complete: true,
+      !liveIds.has(message.id) && !liveTexts.has(message.content)).map((message, index) => ({
+        id: `history-${message.id || index}`, text: message.content, complete: true, turn: message,
       })),
     ...live.filter(reply => reply.text.trim()),
   ];
+}
+
+function renderInference(element, details) {
+  const text = showInferenceDetails ? inferenceDetailsText(details) : "";
+  element.hidden = !text;
+  if (element.textContent !== text) element.textContent = text;
+  element.title = text && details?.task_id ? `Task ${details.task_id}` : text;
+}
+
+function showDetails(enabled) {
+  if (showInferenceDetails === enabled) return;
+  showInferenceDetails = enabled;
+  if (subtitles) renderSubtitle(subtitles.snapshot());
+  else if (currentMessages.length) renderMessages(currentMessages);
+  renderBackgroundTasks();
 }
 
 function renderCompleteResponse() {
@@ -523,6 +550,7 @@ function renderCompleteResponse() {
     else elements.responseContent.textContent = reply.text;
     elements.responseContent.scrollTop = scroll;
   }
+  renderInference(elements.responseInference, reply.turn?.inference);
   elements.responsePosition.textContent = `${index + 1} / ${replies.length}`;
   elements.responsePrevious.disabled = index <= 0;
   elements.responseNext.disabled = index >= replies.length - 1;
@@ -555,6 +583,7 @@ function renderSubtitle(snapshot) {
       // A layout flush establishes the start of the inexpensive opacity fade.
       panel.getBoundingClientRect();
     }
+    renderInference(elements.dialogueInference, snapshot.turn?.inference);
     panel.dataset.visible = "true";
   } else {
     panel.dataset.visible = "false";
@@ -598,24 +627,24 @@ function closeCompleteResponse() {
 function beginSubtitle() {
   if (!subtitles || activeSubtitleId !== null) return;
   activeSubtitleId = `reply-${++subtitleSequence}`;
-  subtitles.begin(activeSubtitleId);
+  subtitles.begin(activeSubtitleId, { foreground: true });
 }
 
-function finishSubtitle(finalText) {
+function finishSubtitle(finalText, turn) {
   if (activeSubtitleId !== null) {
-    subtitles?.finish(activeSubtitleId, finalText);
+    subtitles?.finish(activeSubtitleId, finalText, turn);
     activeSubtitleId = null;
   }
 }
 
 // Kept for native integrations; complete replies use the same reading lifecycle.
-function setBubbleText(text) {
+function setBubbleText(text, turn) {
   const value = String(text || "");
   if (!value.trim() || !subtitles) return;
   const id = `reply-${++subtitleSequence}`;
   subtitles.begin(id);
   subtitles.append(id, value);
-  subtitles.finish(id);
+  subtitles.finish(id, undefined, turn);
 }
 
 function showBubbleNow() {
@@ -712,6 +741,7 @@ function initializeSubtitles() {
   if (window.ResizeObserver) {
     const observer = new ResizeObserver(scheduleDialogueLayout);
     observer.observe(elements.composer);
+    if (elements.backgroundTasks) observer.observe(elements.backgroundTasks);
     observer.observe(document.querySelector(".shell"));
     observer.observe(elements.dialoguePanel);
     observer.observe(elements.responsePanel);
@@ -724,25 +754,9 @@ function initializeSubtitles() {
 
 window.__akaneSetBubbleText = setBubbleText;
 
-window.__akanePendingMessage = "";
-
 window.__akaneStreamEvent = (event) => {
-  if (isQuitting) {
-    return;
-  }
-  if (
-    event.type === "done" ||
-    event.type === "error" ||
-    event.type === "cancelled"
-  ) {
-    setSendingState(false);
-  }
-
   try {
-    handleStreamEvent(
-      event,
-      window.__akanePendingMessage,
-    );
+    handleStreamEvent(event, activeTurn);
   } catch (error) {
     showNotice(
       error?.message ||
@@ -895,6 +909,12 @@ function makeBubbleRow(message, index) {
   }
 
   article.append(body, meta);
+  if (message.role === "assistant" && message.inference) {
+    const details = document.createElement("div");
+    details.className = "bubble-meta reply-inference";
+    renderInference(details, message.inference);
+    article.append(details);
+  }
   row.append(article);
 
   return row;
@@ -907,6 +927,22 @@ function rememberMessages(messages) {
 
   lastRenderedMessagesKey =
     JSON.stringify(currentMessages);
+  renderTaskContext();
+}
+
+function renderTaskContext() {
+  const select = elements.taskContext;
+  if (!select) return;
+  const previous = select.value;
+  const messages = currentMessages.filter(message => message.role === "user" && message.id).slice(-6).reverse();
+  select.hidden = !localTaskContext || !messages.length;
+  if (select.hidden) return;
+  select.replaceChildren(new Option("Context", ""), ...messages.map(message => {
+    const option = new Option(String(message.content).replace(/\s+/g, " ").slice(0, 100), message.id);
+    option.title = message.content;
+    return option;
+  }));
+  if (messages.some(message => message.id === previous)) select.value = previous;
 }
 
 function renderMessages(messages) {
@@ -917,9 +953,9 @@ function renderMessages(messages) {
   if (subtitles) {
     const latest = currentMessages.at(-1);
     if (initialized && !isSending && latest?.role === "assistant" && latest.content &&
-        (previous?.role !== "assistant" || previous.content !== latest.content) &&
-        !subtitles.snapshot().replies.some(reply => reply.text === latest.content)) {
-      setBubbleText(latest.content);
+        (latest.id ? latest.id !== previous?.id : previous?.content !== latest.content) &&
+        !subtitles.snapshot().replies.some(reply => latest.id ? reply.turn?.id === latest.id : reply.text === latest.content)) {
+      setBubbleText(latest.content, latest);
     }
     renderSubtitle(subtitles.snapshot());
     return;
@@ -939,7 +975,7 @@ function renderMessages(messages) {
       lastMessage?.role === "assistant" &&
       lastMessage.content
     ) {
-      setBubbleText(lastMessage.content);
+      setBubbleText(lastMessage.content, lastMessage);
     }
 
     return;
@@ -1072,31 +1108,45 @@ function setSendingState(sending) {
   renderBackgroundTasks();
 }
 
-async function saveTaskReply() {
-  const response = await apiFetch("/api/chat/retry-commit", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ session_id: SESSION_ID }),
-  });
-  const payload = await response.json();
-  if (!response.ok) throw new Error(payload.error || "Could not save the reply.");
-  retryTaskCommit = false;
-  if (Array.isArray(payload.turns)) renderMessages(payload.turns);
-  await backgroundTasks.refresh();
+async function saveTaskReply(generationId) {
+  if (!generationId || generationId !== pendingCommitGenerationId || isSending || retryingCommit) return;
+  retryingCommit = true;
+  ++stateRequestSequence;
   renderBackgroundTasks();
+  try {
+    const response = await apiFetch("/api/chat/retry-commit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: SESSION_ID, generation_id: generationId }),
+    });
+    const payload = await response.json();
+    if (isQuitting || generationId !== pendingCommitGenerationId) return;
+    if (!response.ok || !Array.isArray(payload.turns)) {
+      throw new Error(payload.error || "Could not save the reply.");
+    }
+    pendingCommitGenerationId = payload.pending_commit || "";
+    lastKnownStateVersion = Number(payload.revision || 0);
+    renderMessages(payload.turns);
+    void backgroundTasks.refresh();
+  } finally {
+    retryingCommit = false;
+    renderBackgroundTasks();
+  }
 }
 
 function renderBackgroundTasks() {
   const panel = elements.backgroundTasks;
   if (!panel) return;
-  panel.hidden = !backgroundTasks.scope || (!backgroundTasks.tasks.size && !retryTaskCommit);
+  const generationId = pendingCommitGenerationId;
+  const foreground = foregroundAvailabilityText(backgroundTasks.worker);
+  panel.hidden = !generationId && (!backgroundTasks.scope || (!backgroundTasks.tasks.size && !foreground));
   if (panel.hidden) {
     panel.replaceChildren();
     syncInteractiveRegions();
     return;
   }
   const labels = {
-    queued: "Queued", loading: "Loading model", running: "Working", cancelling: "Stopping", ready: "Ready",
+    queued: "Queued", loading: "Checking admission / loading", running: "Running", cancelling: "Stopping", ready: "Ready",
     failed: "Analysis failed", cancelled: "Cancelled", expired: "Expired", invalidated: "Unavailable",
     consumed: "Discussed",
   };
@@ -1123,7 +1173,12 @@ function renderBackgroundTasks() {
     title.title = title.textContent;
     const status = document.createElement("span");
     status.className = "task-status";
-    status.textContent = labels[task.status] || "Accepted";
+    if (task.status === "failed" && task.failure === "execution_timeout") {
+      status.textContent = "Analysis timed out";
+    } else {
+      status.textContent = showInferenceDetails && task.failure === "l2_load" && task.status === "failed"
+        ? "L2 load blocked or failed" : labels[task.status] || "Accepted";
+    }
     row.append(title, status);
     if (["queued", "loading", "running"].includes(task.status)) {
       row.append(action("Cancel", async () => {
@@ -1145,17 +1200,42 @@ function renderBackgroundTasks() {
         focusComposerInput();
       }, isSending));
     }
+    const execution = showInferenceDetails && task.status !== "expired"
+      ? taskExecutionText(task.execution) : "";
+    if (execution) {
+      const details = document.createElement("small");
+      details.className = "task-inference";
+      details.textContent = execution;
+      row.append(details);
+    }
     rows.append(row);
   }
   panel.replaceChildren(header, rows);
-  if (retryTaskCommit) panel.append(action("Retry saving reply", saveTaskReply, isSending));
+  if (foreground) {
+    const status = document.createElement("div");
+    status.className = "task-foreground";
+    status.setAttribute("role", "status");
+    status.textContent = foreground;
+    header.after(status);
+  }
+  const worker = showInferenceDetails ? backgroundWorkerText(backgroundTasks.worker) : "";
+  if (worker) {
+    const details = document.createElement("div");
+    details.className = "task-inference";
+    details.textContent = worker;
+    header.after(details);
+  }
+  if (generationId) {
+    panel.append(action("Retry saving reply", () => saveTaskReply(generationId), isSending || retryingCommit));
+  }
   syncInteractiveRegions();
 }
 
 async function fetchState() {
   const payload = await loadStatePayload();
+  if (!payload) return;
 
-  renderMessages(payload.messages || []);
+  renderMessages(payload.messages);
 
   lastKnownStateVersion = Number(
     payload.version || 0,
@@ -1167,75 +1247,79 @@ async function loadStatePayload(
   includeMessages = true,
 ) {
   const sequence = ++stateRequestSequence;
-  const response = await apiFetch(
-    `/api/state?session_id=${encodeURIComponent(
-        SESSION_ID,
-      )}&include_messages=${
-        includeMessages ? "1" : "0"
-      }`,
-    {
-      cache: "no-store",
-    },
-  );
-
-  if (!response.ok) {
-    throw new Error(
-      "Could not load chat state.",
+  let payload;
+  if (POPUP_ROLE === "companion" && window.pywebview?.api?.chat_state) {
+    payload = await window.pywebview.api.chat_state(SESSION_ID, includeMessages);
+  } else {
+    const response = await apiFetch(
+      `/api/state?session_id=${encodeURIComponent(SESSION_ID)}&include_messages=${includeMessages ? "1" : "0"}`,
+      { cache: "no-store" },
     );
+    if (!response.ok) throw new Error("Could not load chat state.");
+    payload = await response.json();
   }
-
-  const payload = await response.json();
-  if (sequence === stateRequestSequence) {
-    const previousScope = backgroundTasks.scope;
-    const epoch = payload.background_tasks?.runtime_epoch;
-    if (previousScope?.session !== payload.session_id || previousScope?.epoch !== epoch) retryTaskCommit = false;
-    backgroundTasks.configure(payload.session_id, epoch);
-    if (backgroundTasks.scope && backgroundTasks.scope === previousScope
-        && Number(payload.version || 0) !== lastKnownStateVersion) void backgroundTasks.refresh();
+  if (!payload || payload.error || (includeMessages && !Array.isArray(payload.messages))) {
+    throw new Error(payload?.error || "Could not load chat state.");
   }
+  if (sequence !== stateRequestSequence || isSending || retryingCommit) return null;
+  const previousScope = backgroundTasks.scope;
+  const epoch = payload.background_tasks?.runtime_epoch;
+  localTaskContext = payload.background_tasks?.local_task_context === true;
+  if (previousScope?.session !== payload.session_id || previousScope?.epoch !== epoch) {
+    if (elements.taskContext) elements.taskContext.value = "";
+  }
+  renderTaskContext();
+  backgroundTasks.configure(payload.session_id, epoch);
+  const pending = payload.pending_commit || "";
+  if (pending !== pendingCommitGenerationId) {
+    pendingCommitGenerationId = pending;
+    renderBackgroundTasks();
+  }
+  if (backgroundTasks.scope && backgroundTasks.scope === previousScope
+      && Number(payload.version || 0) !== lastKnownStateVersion) void backgroundTasks.refresh();
   return payload;
 }
 
-async function sendMessage(message) {
+async function sendMessage(message, draft) {
   const traceId = message.startsWith("/") ? "" : beginTTFT();
   const useTask = backgroundTasks.selected();
-  const requestId = traceId || (backgroundTasks.scope && !message.startsWith("/")
-    ? (window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`) : "");
+  const contextTurnId = !useTask && localTaskContext ? elements.taskContext?.value : "";
   preservePreview = false;
 
   if (message.startsWith("/")) {
     return sendCommand(message);
   }
 
+  const requestId = traceId || window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+  const turn = { message, draft, requestId, generationId: "", cancelOnStart: false };
+  activeTurn = turn;
+  ++stateRequestSequence;
   setSendingState(true);
 
   streamingAssistantText = "";
-  beginSubtitle();
-
-  upsertStreamingMessages(message, "");
 
   if (
     window.pywebview?.api
       ?.send_message_stream
   ) {
-    window.__akanePendingMessage = message;
-
     try {
       const bridge = window.pywebview.api;
-      if (useTask || SESSION_ID !== "popup") {
+      if (contextTurnId) {
+        await bridge.send_message_stream(message, requestId, Boolean(traceId), null, SESSION_ID, contextTurnId);
+      } else if (useTask || SESSION_ID !== "popup") {
         await bridge.send_message_stream(message, requestId, Boolean(traceId), useTask || null, SESSION_ID);
       } else {
         await bridge.send_message_stream(message, requestId, Boolean(traceId));
       }
     } catch (error) {
+      if (activeTurn !== turn) return;
       showNotice(
         error?.message ||
           "Could not start streaming.",
         "error",
       );
 
-      finishSubtitle();
-      setSendingState(false);
+      finishActiveTurn(turn);
     }
 
     return;
@@ -1256,6 +1340,7 @@ async function sendMessage(message) {
           request_id: requestId,
           trace_ttft: Boolean(traceId),
           ...(useTask ? { use_task: useTask } : {}),
+          ...(contextTurnId ? { context_turn_id: contextTurnId } : {}),
         }),
       },
     );
@@ -1311,10 +1396,7 @@ async function sendMessage(message) {
           );
 
           if (line) {
-            handleStreamEvent(
-              JSON.parse(line),
-              message,
-            );
+            handleStreamEvent(JSON.parse(line), turn);
           }
 
           newlineIndex =
@@ -1328,18 +1410,17 @@ async function sendMessage(message) {
       const finalLine = buffer.trim();
 
       if (finalLine) {
-        handleStreamEvent(
-          JSON.parse(finalLine),
-          message,
-        );
+        handleStreamEvent(JSON.parse(finalLine), turn);
       }
+      if (activeTurn === turn) throw new Error("The reply connection closed before completion.");
     } finally {
       await reader.cancel().catch(() => {});
       reader.releaseLock();
     }
+  } catch (error) {
+    if (activeTurn === turn) throw error;
   } finally {
-    finishSubtitle();
-    setSendingState(false);
+    finishActiveTurn(turn);
   }
 }
 
@@ -1398,15 +1479,41 @@ async function sendCommand(message) {
   }
 }
 
-function handleStreamEvent(
-  event,
-  userMessage,
-) {
+function finishActiveTurn(turn) {
+  if (activeTurn !== turn) return;
+  activeTurn = null;
+  finishSubtitle();
+  setSendingState(false);
+}
+
+function handleStreamEvent(event, turn) {
+  if (isQuitting || !turn || activeTurn !== turn || event.request_id !== turn.requestId) return;
+  const generationId = event.generation_id || "";
+  if (event.type === "start") {
+    if (!generationId || turn.generationId) return;
+    turn.generationId = generationId;
+    if (elements.input && elements.input.value === turn.draft) {
+      elements.input.value = "";
+      autosizeInput();
+    }
+    if (turn.cancelOnStart) void cancelReply(turn);
+  } else if (generationId !== turn.generationId || (!generationId && event.type !== "error")) {
+    return;
+  }
+  try {
+    presentStreamEvent(event, turn.message);
+  } finally {
+    if (["done", "error", "cancelled"].includes(event.type)) finishActiveTurn(turn);
+  }
+}
+
+function presentStreamEvent(event, userMessage) {
   const receivedAt = activeTTFT ? performance.now() : 0;
   if (event.type !== "delta") {
     recordTTFT(event, receivedAt);
   }
   if (event.type === "start") {
+    if (elements.taskContext) elements.taskContext.value = "";
     streamingAssistantText = "";
     beginSubtitle();
 
@@ -1418,6 +1525,8 @@ function handleStreamEvent(
           content: "",
         },
       ]);
+    } else {
+      upsertStreamingMessages(userMessage);
     }
 
     return;
@@ -1468,19 +1577,10 @@ function handleStreamEvent(
       const lastMessage =
         next[next.length - 1];
 
-      if (
-        lastMessage?.role === "assistant"
-      ) {
-        next[next.length - 1] = {
-          ...lastMessage,
-          content: finalizedAssistantText,
-        };
-      } else {
-        next.push({
-          role: "assistant",
-          content: finalizedAssistantText,
-        });
-      }
+      const assistant = { id: event.generation_id, role: "assistant",
+        content: finalizedAssistantText, inference: event.inference };
+      if (lastMessage?.role === "assistant") next[next.length - 1] = assistant;
+      else next.push(assistant);
 
       if (POPUP_ROLE === "companion") {
         rememberMessages(next);
@@ -1492,25 +1592,28 @@ function handleStreamEvent(
     // Only the visible reply is queued; history and semantic sidecars never enter playback.
     const finalReply = event.reply || (Array.isArray(event.messages)
       ? event.messages.at(-1)?.role === "assistant" && event.messages.at(-1).content : "");
-    finishSubtitle(finalReply || streamingAssistantText);
+    finishSubtitle(finalReply || streamingAssistantText, event.generation_id && {
+      id: event.generation_id, inference: event.inference,
+    });
 
     return;
   }
 
   if (event.type === "error") {
-    if (event.retry_commit) {
-      retryTaskCommit = true;
-      renderBackgroundTasks();
+    if (event.retry_commit && event.generation_id) {
+      pendingCommitGenerationId = event.generation_id;
     }
     if (backgroundTasks.scope) void backgroundTasks.refresh();
     finishSubtitle();
     streamingAssistantText = "";
 
-    throw new Error(
+    showNotice(
       event.error ||
         event.detail ||
       "Streaming failed.",
+      event.retry_input ? "neutral" : "error",
     );
+    return;
   }
 
   if (event.type === "cancelled") {
@@ -1520,13 +1623,15 @@ function handleStreamEvent(
 }
 
 async function refreshStatus() {
-  if (isQuitting || isSending) {
+  if (isQuitting || isSending || retryingCommit) {
     return;
   }
 
+  void refreshMemoryReview();
   try {
     const payload =
       await loadStatePayload(false);
+    if (!payload) return;
 
     const nextVersion = Number(
       payload.version || 0,
@@ -1538,6 +1643,7 @@ async function refreshStatus() {
     ) {
       const fullPayload =
         await loadStatePayload(true);
+      if (!fullPayload) return;
 
       lastKnownStateVersion = Number(
         fullPayload.version ||
@@ -1578,22 +1684,20 @@ async function handleComposerSubmit(event) {
     return;
   }
 
-  if (elements.send) {
-    elements.send.disabled = false;
-  }
+  const draft = elements.input?.value || "";
+  const message = draft.trim();
 
-  const message =
-    elements.input?.value?.trim() || "";
-
-  if (!message || isSending) {
+  if (!message || isSending || retryingCommit) {
     return;
   }
 
-  elements.input.value = "";
-  autosizeInput();
+  if (message.startsWith("/")) {
+    elements.input.value = "";
+    autosizeInput();
+  }
 
   try {
-    await sendMessage(message);
+    await sendMessage(message, draft);
   } catch (error) {
     showNotice(
       error?.message ||
@@ -1601,10 +1705,6 @@ async function handleComposerSubmit(event) {
       "error",
     );
   } finally {
-    if (elements.send) {
-      elements.send.disabled = false;
-    }
-
     focusComposerInput();
   }
 }
@@ -1614,23 +1714,28 @@ elements.composer?.addEventListener(
   handleComposerSubmit,
 );
 
-async function cancelReply() {
+async function cancelReply(turn) {
+  if (!turn || turn !== activeTurn) return;
+  if (!turn.generationId) {
+    turn.cancelOnStart = true;
+    return;
+  }
   try {
     const response = await apiFetch("/api/chat/cancel", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: SESSION_ID }),
+      body: JSON.stringify({ session_id: SESSION_ID, request_id: turn.requestId, generation_id: turn.generationId }),
     });
     if (!response.ok) throw new Error("Could not cancel the reply.");
   } catch (error) {
-    showNotice(error.message, "error");
+    if (activeTurn === turn) showNotice(error.message, "error");
   }
 }
 
 window.addEventListener("keydown", event => {
-  if (event.key !== "Escape" || !isSending || event.defaultPrevented) return;
+  if (event.key !== "Escape" || !activeTurn || event.defaultPrevented) return;
   event.preventDefault();
-  void cancelReply();
+  void cancelReply(activeTurn);
 });
 
 elements.input?.addEventListener(
@@ -1792,6 +1897,7 @@ function syncInteractiveRegions() {
     elements.composer,
     elements.backgroundTasks,
     elements.memoryPanel,
+    elements.runtimeSettings,
   ];
   const clippedRect = (element) => {
     if (!element || element.hidden || element.closest?.("[hidden]")) return null;
@@ -1836,104 +1942,314 @@ function syncInteractiveRegions() {
   });
 }
 
-async function openMemoryPanel() {
-  if (
-    !elements.memoryPanel ||
-    !elements.memoryContent ||
-    memoryPanelVisible
-  ) {
-    return;
+const memoryPath = `/api/memory?session_id=${encodeURIComponent(SESSION_ID)}`;
+let memoryPanelVisit = 0;
+let lastMemoryReviewCheck = -Infinity;
+let memoryUpdatePending = false;
+
+function showPendingMemoryCount(count) {
+  if (!Number.isInteger(count) || !elements.memoryActionButton) return;
+  const message = count === 1 ? "1 suggestion to review" : `${count} suggestions to review`;
+  elements.memoryActionButton.toggleAttribute("data-pending", count > 0);
+  elements.memoryActionButton.title = count ? message : "Review memories";
+  document.getElementById("memoryReviewStatus").textContent = count ? message : "";
+}
+
+async function memoryRequest(method, path, data) {
+  if (POPUP_ROLE === "companion" && window.pywebview?.api?.memory_request) {
+    const result = await window.pywebview.api.memory_request(method, path, data ?? null);
+    if (result.error) throw new Error(result.error);
+    return result;
   }
+  const response = await apiFetch(path, {
+    method, cache: "no-store",
+    ...(data ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) } : {}),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Could not update memory.");
+  return result;
+}
 
-  memoryPanelVisible = true;
-
-  elements.memoryPanel.removeAttribute(
-    "hidden",
-  );
-  syncInteractiveRegions();
-
-  elements.memoryContent.innerHTML =
-    '<div class="memory-loading">Loading memory...</div>';
-
+async function refreshMemoryReview() {
+  const checkedAt = performance.now();
+  if (isQuitting || (POPUP_ROLE !== "companion" && document.hidden)
+      || checkedAt - lastMemoryReviewCheck < 15000) return;
+  lastMemoryReviewCheck = checkedAt;
   try {
-    const response = await apiFetch("/api/memory");
+    const result = await memoryRequest("GET", "/api/memory/proposals");
+    if (lastMemoryReviewCheck === checkedAt) showPendingMemoryCount(result.pending);
+  } catch {
+    // The memory panel reports errors when opened.
+  }
+}
 
-    if (!response.ok) {
-      throw new Error(
-        "Failed to load memory.",
-      );
-    }
+async function openMemoryPanel() {
+  if (!elements.memoryPanel || !elements.memoryContent || memoryPanelVisible) return;
 
-    const memory =
-      await response.json();
-
+  const visit = ++memoryPanelVisit;
+  memoryPanelVisible = true;
+  elements.memoryPanel.hidden = false;
+  elements.memoryActionButton?.setAttribute("aria-expanded", "true");
+  elements.memoryCloseBtn?.focus();
+  syncInteractiveRegions();
+  elements.memoryContent.innerHTML = '<div class="memory-loading">Loading memory...</div>';
+  try {
+    const memory = await memoryRequest("GET", memoryPath);
+    if (!memoryPanelVisible || visit !== memoryPanelVisit) return;
     if (Array.isArray(memory.source_turns)) {
       renderManagedMemory(memory);
     } else {
       elements.memoryContent.innerHTML = formatMemoryForDisplay(memory);
     }
   } catch {
-    elements.memoryContent.innerHTML =
-      '<div class="memory-empty">Could not load memory.</div>';
+    if (memoryPanelVisible && visit === memoryPanelVisit) elements.memoryContent.textContent = "Could not load memory.";
   }
 }
 
-function renderManagedMemory(memory) {
+function renderManagedMemory(memory, { searchTerm = "", memoryType = "", notice = "" } = {}) {
   const panel = elements.memoryContent;
   panel.replaceChildren();
-  const note = document.createElement("p");
-  note.textContent = "Select a statement to save it or use it to correct a memory.";
-  panel.append(note);
-  const select = document.createElement("select");
-  select.setAttribute("aria-label", "Statement to remember");
-  for (const source of memory.source_turns) {
-    const option = document.createElement("option");
-    option.value = source.id;
-    option.textContent = source.content;
-    select.append(option);
-  }
-  panel.append(select);
-  const proposal = () => {
-    const source = memory.source_turns.find(turn => turn.id === select.value);
-    if (!source) throw new Error("Send a statement before saving a memory.");
-    return { text: source.content, evidence: source.content, source_turn_id: source.id, confirmed: true };
+  lastMemoryReviewCheck = performance.now();
+  showPendingMemoryCount(memory.proposals?.length);
+  const tag = (name, value) => {
+    const node = document.createElement(name);
+    if (value !== undefined) node.textContent = value;
+    return node;
   };
-  const action = (parent, label, method, path, body) => {
-    const button = document.createElement("button");
+  const field = (parent, label, node) => {
+    const container = tag("label", label);
+    node.setAttribute("aria-label", label);
+    container.append(node);
+    parent.append(container);
+    return node;
+  };
+  const options = (rows) => {
+    const select = tag("select");
+    for (const [value, label] of rows) {
+      const option = tag("option", label);
+      option.value = value;
+      select.append(option);
+    }
+    return select;
+  };
+  const feedback = tag("p", notice);
+  feedback.className = "memory-feedback";
+  feedback.setAttribute("role", "status");
+  feedback.tabIndex = -1;
+  feedback.hidden = !notice;
+  panel.append(feedback);
+  const search = tag("input");
+  search.type = "search";
+  search.placeholder = "Search approved memories";
+  search.setAttribute("aria-label", "Search approved memories");
+  search.value = searchTerm;
+  const filter = options([["", "All types"], ["episode", "Episodic"], ["semantic", "Semantic"], ["legacy", "Approved quotes"]]);
+  filter.setAttribute("aria-label", "Filter by memory type");
+  filter.value = memoryType;
+  const buttonIn = (parent, label, run) => {
+    const button = tag("button", label);
     button.type = "button";
-    button.textContent = label;
-    button.addEventListener("click", async () => {
-      button.disabled = true;
-      try {
-        const response = await apiFetch(path, {
-          method,
-          headers: { "Content-Type": "application/json" },
-          ...(body ? { body: JSON.stringify(body()) } : {}),
-        });
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || "Could not update memory.");
-        const refreshed = await apiFetch("/api/memory");
-        if (!refreshed.ok) throw new Error("Could not reload memory.");
-        renderManagedMemory(await refreshed.json());
-      } catch (error) {
-        showNotice(error.message, "error");
-        button.disabled = false;
-      }
-    });
+    button.addEventListener("click", run);
     parent.append(button);
+    return button;
   };
-  action(panel, "Save selected statement", "POST", "/api/memory", proposal);
-  for (const fact of memory.facts) {
-    const item = document.createElement("div");
-    item.className = "memory-item";
-    const text = document.createElement("p");
-    text.textContent = fact.content;
-    item.append(text);
-    action(item, "Use selected correction", "PATCH", `/api/memory/${encodeURIComponent(fact.id)}`, proposal);
-    action(item, "Remove", "DELETE", `/api/memory/${encodeURIComponent(fact.id)}`);
-    panel.append(item);
+  const action = (parent, label, notice, method, path, body) => buttonIn(parent, label, async event => {
+    if (memoryUpdatePending) return;
+    const button = event.currentTarget;
+    const visit = memoryPanelVisit;
+    memoryUpdatePending = true;
+    button.disabled = true;
+    try {
+      const result = await memoryRequest(method, typeof path === "function" ? path() : path, body?.());
+      if (Array.isArray(result.proposals)) {
+        lastMemoryReviewCheck = performance.now();
+        showPendingMemoryCount(result.proposals.length);
+      }
+      const view = visit === memoryPanelVisit ? { searchTerm: search.value, memoryType: filter.value } : {};
+      if (memoryPanelVisible) {
+        const refresh = ++memoryPanelVisit;
+        try {
+          const refreshed = await memoryRequest("GET", memoryPath);
+          if (memoryPanelVisible && refresh === memoryPanelVisit) renderManagedMemory(refreshed, { ...view, notice });
+        } catch {
+          if (memoryPanelVisible && refresh === memoryPanelVisit) {
+            panel.textContent = `${notice} Reopen Memory to refresh the list.`;
+          }
+        }
+      }
+    } catch (error) {
+      feedback.hidden = false;
+      feedback.textContent = error.message;
+      feedback.focus();
+    } finally {
+      button.disabled = false;
+      memoryUpdatePending = false;
+    }
+  });
+  const title = (value) => {
+    const heading = tag("h4", value);
+    heading.className = "memory-section-title";
+    return heading;
+  };
+
+  const detailFields = (parent, initial) => {
+    const kind = field(parent, "Memory type", options([
+      ["semantic", "Semantic · fact or preference"], ["episode", "Episodic · event or discussion"],
+    ]));
+    const framing = field(parent, "Framing", options([
+      ["statement", "Statement"], ["discussion", "Discussion"], ["imagined", "Imagined"],
+      ["planned", "Plan"], ["reported", "Reported event"], ["cancelled", "Cancelled plan"],
+    ]));
+    const defaultFraming = () => kind.value === "episode" ? "discussion" : "statement";
+    kind.addEventListener("change", () => { framing.value = defaultFraming(); });
+    const date = field(parent, "Event date, if known", tag("input"));
+    date.type = "date";
+    const topics = field(parent, "Search topics, comma separated", tag("input"));
+    topics.maxLength = 245;
+    const load = (details) => {
+      kind.value = details?.kind || "semantic";
+      framing.value = details?.framing || defaultFraming();
+      date.value = details?.event_date || "";
+      topics.value = details?.topics?.join(", ") || "";
+    };
+    load(initial);
+    return { load, read: () => ({
+      kind: kind.value, framing: framing.value, event_date: date.value || null,
+      topics: topics.value.split(",").map(value => value.trim()).filter(Boolean),
+    }) };
+  };
+
+  const disclosure = tag("details");
+  disclosure.className = "memory-editor";
+  const summary = tag("summary", "Save from this conversation");
+  const editor = tag("div");
+  editor.className = "memory-fields";
+  disclosure.append(summary, editor);
+  const sources = memory.source_turns.slice().reverse();
+  const select = field(editor, "Source statement", options([
+    ["", "Choose a statement"],
+    ...sources.map(turn => [turn.id, turn.content.replace(/\s+/g, " ").slice(0, 96)]),
+  ]));
+  const quote = field(editor, "Exact quote", tag("textarea"));
+  quote.rows = 3;
+  const fields = detailFields(editor, null);
+  const previous = tag("p");
+  previous.className = "memory-feedback";
+  const relationship = field(editor, "Update type", options([
+    ["correction", "Correct an error"], ["change", "Record a change over time"],
+  ]));
+  let target = null;
+  const proposal = () => {
+    if (!select.value || !quote.value.trim()) throw new Error("Choose an exact quote from a source statement.");
+    const details = fields.read();
+    if (target) details.relationship = relationship.value;
+    return { session_id: SESSION_ID, source_turn_id: select.value, text: quote.value, details, confirmed: true };
+  };
+  const save = action(editor, "Save and approve", "Memory saved.", "POST", "/api/memory", proposal);
+  const stage = Array.isArray(memory.proposals)
+    ? action(editor, "Add to review", "Review list refreshed.", "POST", "/api/memory/proposals", proposal)
+    : null;
+  const saveUpdate = action(editor, "Save update", "Memory updated.", "PATCH",
+    () => `/api/memory/${encodeURIComponent(target.id)}`, proposal);
+  const cancel = buttonIn(editor, "Cancel update", () => edit(null));
+  editor.prepend(previous);
+  const updateButtons = () => {
+    for (const button of [save, stage, saveUpdate]) {
+      if (button) button.disabled = !select.value;
+    }
+  };
+  select.addEventListener("change", () => {
+    quote.value = sources.find(turn => turn.id === select.value)?.content || "";
+    updateButtons();
+  });
+  function edit(record) {
+    target = record;
+    summary.textContent = record ? "Update approved memory" : "Save from this conversation";
+    previous.hidden = !record;
+    previous.textContent = record ? record.text || record.content : "";
+    select.value = quote.value = "";
+    fields.load({ kind: record?.details?.kind });
+    relationship.value = "correction";
+    save.hidden = Boolean(record);
+    if (stage) stage.hidden = Boolean(record);
+    saveUpdate.hidden = cancel.hidden = relationship.parentElement.hidden = !record;
+    updateButtons();
+    if (record) {
+      disclosure.open = true;
+      select.focus();
+    }
   }
-  if (memory.facts.length) action(panel, "Clear stored memories", "DELETE", "/api/memory");
+  edit(null);
+  if (!sources.length) editor.prepend(tag("p", "Say something in this conversation to choose a source."));
+
+  const memoryCard = (record, pending) => {
+    const item = tag("section");
+    item.className = "memory-item";
+    const details = record.details;
+    const label = details ? [details.kind === "episode" ? "Episodic" : "Semantic", details.framing,
+      details.event_date, details.relationship].filter(Boolean).join(" · ") : "Approved quote";
+    item.append(tag("strong", label), tag("p", record.text || record.content));
+    if (record.source) {
+      const evidence = tag("details");
+      evidence.className = "memory-source";
+      evidence.append(tag("summary", record.source.session_id === memory.session_id ? "Source in this conversation" : "Source in an earlier conversation"),
+        tag("div", `Recorded ${new Date(record.source.recorded_at).toLocaleString()}`),
+        tag("div", `Conversation ${record.source.session_id}`), tag("div", `Turn ${record.source.turn_id}`));
+      item.append(evidence);
+    }
+    if (details?.topics?.length) {
+      const list = tag("small", details.topics.join(", "));
+      list.className = "memory-source";
+      item.append(list);
+    }
+    const id = encodeURIComponent(record.id);
+    if (pending) {
+      const origin = tag("small", record.origin === "maintenance" ? "Suggested from conversation" : "Selected for review");
+      origin.className = "memory-source";
+      const editDetails = tag("details");
+      editDetails.className = "memory-editor";
+      const editFields = tag("div");
+      editFields.className = "memory-fields";
+      editDetails.append(tag("summary", "Edit details"), editFields);
+      const fields = detailFields(editFields, details);
+      const defaults = JSON.stringify(fields.read());
+      item.append(origin, editDetails);
+      action(item, "Approve", "Memory approved.", "POST", `/api/memory/proposals/${id}/approve`, () => {
+        const edited = fields.read();
+        return { confirmed: true, ...(JSON.stringify(edited) !== defaults ? { details: edited } : {}) };
+      });
+      action(item, "Reject", "Suggestion dismissed.", "DELETE", `/api/memory/proposals/${id}`);
+    } else {
+      buttonIn(item, "Correct or update", () => edit(record)).disabled = !sources.length;
+      action(item, "Remove", "Memory removed.", "DELETE", `/api/memory/${id}`);
+    }
+    return item;
+  };
+
+  if (memory.proposals?.length) {
+    panel.append(title(`Pending review (${memory.proposals.length})`));
+    for (const draft of memory.proposals) panel.append(memoryCard(draft, true));
+  }
+
+  panel.append(disclosure, title("Approved memories"));
+  const browse = tag("div");
+  panel.append(search, filter, browse);
+  const refresh = () => {
+    const needle = search.value.trim().toLowerCase();
+    const rows = memory.facts.filter(record => {
+      const detail = record.details;
+      return (!filter.value || filter.value === (detail?.kind || "legacy"))
+        && [record.content, detail?.framing, detail?.event_date, ...(detail?.topics || [])]
+          .some(value => typeof value === "string" && value.toLowerCase().includes(needle));
+    });
+    browse.replaceChildren(...(rows.length ? rows.map(record => memoryCard(record, false)) :
+      [tag("p", "No approved memories match.")]));
+  };
+  search.addEventListener("input", refresh);
+  filter.addEventListener("change", refresh);
+  refresh();
+  if (memory.facts.length) action(panel, "Clear stored memories", "Stored memories cleared.", "DELETE", "/api/memory");
+  if (notice) feedback.focus();
   syncInteractiveRegions();
 }
 
@@ -1946,11 +2262,10 @@ function closeMemoryPanel() {
   }
 
   memoryPanelVisible = false;
-
-  elements.memoryPanel.setAttribute(
-    "hidden",
-    "",
-  );
+  const focusInside = elements.memoryPanel.contains(document.activeElement);
+  elements.memoryPanel.hidden = true;
+  elements.memoryActionButton?.setAttribute("aria-expanded", "false");
+  if (focusInside) elements.memoryActionButton?.focus();
   syncInteractiveRegions();
 }
 
@@ -2039,6 +2354,13 @@ async function boot() {
       },
     );
 
+  elements.memoryPanel?.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      closeMemoryPanel();
+    }
+  });
+
   elements.memoryPanel
     ?.addEventListener(
       "click",
@@ -2056,6 +2378,26 @@ async function boot() {
   if (isQuitting) {
     return;
   }
+  void refreshMemoryReview();
+  mountRuntimeSettings({
+    async request(data) {
+      if (POPUP_ROLE === "companion" && window.pywebview?.api?.runtime_preferences) {
+        return window.pywebview.api.runtime_preferences(data ?? null);
+      }
+      const options = { cache: "no-store", headers: { "X-Akane-Settings": "1" } };
+      if (data) {
+        options.method = "POST";
+        options.headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify(data);
+      }
+      return (await apiFetch("/api/runtime-settings", options)).json();
+    },
+    async health() {
+      return (await apiFetch("/health", { cache: "no-store" })).json();
+    },
+    changed: syncInteractiveRegions,
+    showDetails,
+  });
 
   try {
     await fetchState();

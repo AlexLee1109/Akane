@@ -4,7 +4,7 @@ from dataclasses import replace
 from hashlib import sha256
 import json
 from threading import Event, Thread
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -13,6 +13,7 @@ from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA
 from app.ai.background.scheduler import InferenceScheduler
 from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoryEntry
 from app.ai.continuity.task_findings import recover_findings
+from app.ai.conversation.cancellation import CancellationToken
 from app.ai.conversation.decisions import INTENT_ONLY_SCHEMA
 from app.ai.conversation.model import PreparedPrompt
 from app.ai.detached import DetachedExecutor
@@ -130,6 +131,49 @@ def test_controlled_delegation_runs_worker_and_delivers_without_another_request(
         wait_for(app, lambda: len(app.messages()) == 3)
         assert [row['role'] for row in app.messages()] == ['user', 'assistant', 'assistant']
         assert app.messages()[-1]['content'] == 'The verified fixture total is nine.'
+
+
+@pytest.mark.parametrize('scope', ['same', 'new_support', 'newer_exchange', 'other_session'])
+def test_exact_pending_repeat_uses_existing_status_within_its_source_scope(companion, scope):
+    with closing(companion()) as app, app._scheduler.pause_background(
+        cancellation=CancellationToken(uuid4(), Event()),
+    ):
+        model = app._native_model
+        text = 'Check the fixture’s packing constraints and calculate the total.'
+
+        def send(key, request_id, message, *, context_turn_id=None):
+            active = app.reserve(key, request_id, include_messages=False, text=message,
+                                 context_turn_id=context_turn_id)
+            return app.run_turn(active, message, skip_memory=False, on_delta=lambda _: None)
+
+        context_turn_id = None
+        if scope == 'new_support':
+            initial = send('popup', 'support', 'The red box is reserved for the later shift.')
+            assert initial['outcome'] == 'completed'
+            context_turn_id = UUID(app.messages('popup')[0]['id'])
+        model.delegate = True
+        accepted = send('popup', 'original', text)
+        assert accepted['task']['status'] == 'queued'
+        if scope == 'newer_exchange':
+            model.delegate = False
+            correction = send('popup', 'correction', 'The required minimum is now twelve.')
+            assert correction['outcome'] == 'completed' and 'task' not in correction
+            model.delegate = True
+
+        key = 'other' if scope == 'other_session' else 'popup'
+        repeat = send(key, 'repeat', text, context_turn_id=context_turn_id)
+        assert repeat['outcome'] == 'completed'
+        first_pass = app._host.delegation_status()['passes'][0]
+        if scope == 'same':
+            assert 'task' not in repeat and first_pass['mode'] == 'plain'
+            context = app._host.last_request.context
+            assert len(context.task_statuses) == 1 and context.task_statuses[0].repeats_request
+            assert '"repeats_request":true' in app._host.interaction.last_prompt.text
+            assert [receipt['task_id'] for receipt in app.list_tasks('popup')['tasks']] == [
+                accepted['task']['task_id']]
+        else:
+            assert first_pass['mode'] == 'decision'
+            assert repeat['task']['task_id'] != accepted['task']['task_id']
 
 
 def test_idle_delivery_is_durable_assistant_only_and_does_not_cross_sessions(companion):

@@ -29,43 +29,16 @@ from .decisions import (DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINA
                         INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA,
                         INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL)
 from .decisions import (DirectDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DECISION_GUIDANCE,
-                        SpokenDecisionDecoder, TOKEN_DECISION_GUIDANCE)
-from .context import (_MEMORY_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence,
+                        SpokenDecisionDecoder, TOKEN_DECISION_GUIDANCE, NATIVE_DECISION_PREFILL)
+from .context import (_MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence,
                       initial_fit_evidence, prepare_selected, prepare_automatic)
 
 
-_GEMMA_RUNTIME_FACT = (
-    'For a check-in, greet the person in the moment. Your current activity is this conversation '
-    'and any recorded work. Imagined events belong to the story. This chat has no outside lookup or '
-    'action tools. Treat a possible plan as tentative until the user or an application record confirms it.'
-)
-_APPLICATION_CAPABILITIES = (
-    'The user can approve and save in the memory editor. Chat cannot save memory. An approved quote '
-    'confirms a saved record. Give updates when asked. Proactive chat pings and reminders cannot be '
-    'sent. Without a relevant record the event is unverified.'
-)
-_GEMMA_ACKNOWLEDGMENT = (
-    'The analysis is pending and has yet to start. Work enters the queue after this reply is saved. '
-    'Briefly acknowledge the accepted work in one spoken line. '
-    'The application delivers a completed finding when available. '
-    'Return the acknowledgment in the text field of the final reply JSON.'
-)
-_SPOKEN_ACKNOWLEDGMENT = (
-    'In one casual sentence, tell the person what you’ll check for them. '
-    'The accepted_request_quote is in the user’s voice. Keep findings and scheduling details out of this line. '
-    'Return the acknowledgment in the text field of the final reply JSON.'
-)
-_SELECTED_FINDING_GUIDANCE = (
-    'Start with the conclusion in your own spoken voice. Give the decisive numbers or reasons in a compact reply. '
-    'Keep each number tied to what it counts and whether it applies once or separately. '
-    'Follow the actual sequence and qualifications. Treat the finding as fallible evidence and the quoted request '
-    'as earlier dialogue. Check the conclusion against the original constraints and newer corrections. '
-    'Correct what the supplied facts settle and say when something important remains uncertain.'
-)
-_TASK_STATUS_CONTEXT = (
-    'When asked about work, answer from the current state beside the latest message. '
-    'An earlier acknowledgment only recorded acceptance. Ready findings await automatic delivery.'
-)
+_GEMMA_RUNTIME_FACT = _RUNTIME_FACT
+_GEMMA_ACKNOWLEDGMENT = 'The work is accepted and enters the queue after this reply is saved. Briefly acknowledge it. Return the acknowledgment in the text field of the final reply JSON.'
+_SPOKEN_ACKNOWLEDGMENT = "The accepted_request_quote is the user's request. Acknowledge the pending work in one short sentence that names its goal. Leave out the supplied details, analysis and outcome. Return the acknowledgment in the text field of the final reply JSON."
+_SELECTED_FINDING_GUIDANCE = 'Answer the original request using the supplied finding and relevant newer corrections. Evaluate it as fallible evidence, not a script; express the conclusion in your own voice. Keep decisive facts, calculations, units, constraints and material uncertainty. Preserve exact code or commands when needed. Omit redundant reasoning and internal handoff details. Do not claim unsupported verification or external work.'
+_TASK_STATUS_CONTEXT = _TASK_STATUS_GUIDANCE
 
 
 class InteractionModel:
@@ -88,7 +61,6 @@ class InteractionModel:
         self._intent_only = decision_protocol in ('intent-only', 'spoken')
         self._mode_first = decision_protocol != 'union'
         self._gemma = getattr(model, 'architecture', None) == 'gemma4'
-        self._voice_examples = self._gemma and identity is None
         self.uses_isolated_acknowledgment = self._gemma and self._intent_only
         self._ack_identity = (load_character().rstrip()
                               if self.uses_isolated_acknowledgment and identity is None else self._identity)
@@ -306,7 +278,6 @@ class InteractionModel:
                          },
                          'prompt_mode': mode, 'control_mode': request.control_mode,
                          'routing_protocol': self._decision_protocol,
-                         'fictional_examples_enabled': self._voice_examples,
                          'runtime_instruction_sha256': text_fingerprint(instruction),
                          'constraint_sha256': (text_fingerprint(prompt.raw_grammar or prompt.json_schema)
                                                if prompt.raw_grammar or prompt.json_schema else None),
@@ -320,9 +291,6 @@ class InteractionModel:
                          'stop_sha256': diagnostic_fingerprint(prompt.stops)}
         capture.configuration_sha256 = diagnostic_fingerprint(configuration)
         capture.prompt_mode = mode
-        fictional = ('included' if rendering.get('voice_examples_rendered') else 'context_fitting'
-                     if fit.get('voice_examples_removed') else 'disabled' if not self._voice_examples
-                     else 'render_suppressed' if rendering.get('voice_examples_requested') else 'not_applicable')
         included = tuple(alias for alias, outcome in fit.get('memory_outcomes', {}).items() if outcome == 'included')
         aliases = tuple(reference.alias for reference in projection.references
                         if reference.alias.split('/', 1)[0] in included) if projection else ()
@@ -341,7 +309,6 @@ class InteractionModel:
                               else 'not_applicable',
                               'routing': {'state': 'included' if prompt.raw_grammar or prompt.json_schema else 'not_applicable',
                                           'constraint': 'grammar' if prompt.raw_grammar else 'json' if prompt.json_schema else None},
-                              'fictional_examples': {'source': 'app/ai/conversation/gemma.py:fictional_voice', 'state': fictional},
                               'recent': 'included' if fit.get('recent', {}).get('count') else 'not_selected',
                               'older_context': 'included' if fit.get('summary_id') or any(
                                   part['status'] == 'included' for part in fit.get('segments', ())) else
@@ -369,6 +336,7 @@ class InteractionModel:
         self, request: InteractionRequest, history: tuple[HistoryEntry, ...], *, evidence=None,
     ) -> tuple[PreparedPrompt, tuple[SourceAttribution, ...]]:
         spoken = self.uses_spoken_decisions and request.control_mode == 'decision'
+        routing = (ChatMessage('routing', NATIVE_DECISION_PREFILL),) if spoken and self._spoken_token_grammar else ()
         max_tokens = DECISION_OUTPUT_TOKENS if request.control_mode == 'decision' and not spoken else self._max_tokens
         if request.acknowledge_work:
             max_tokens = min(max_tokens, 64)
@@ -411,17 +379,11 @@ class InteractionModel:
                     'Omit the analysis, findings, completion claims and internal controls.'
                 )
             elif request.control_mode == 'final' and any(item.claim is not None for item in request.context.attached_results):
-                final_text += (' Discuss the selected background finding in response to the current user message. '
-                               'Treat it as fallible evidence from an earlier exchange. Respect newer corrections '
-                               'and qualify any uncertainty.')
+                final_text += ' ' + _SELECTED_FINDING_GUIDANCE
             elif request.control_mode == 'final' and self._intent_only and any(
                 item.request.delivery_turn_id is not None for item in request.context.attached_results
             ):
-                final_text += (
-                    ' Give the conclusion, requested quantities and decisive reasons in a compact answer. '
-                    'Check the finding against the user’s inputs. If unresolved, say what is uncertain. '
-                    'Omit drafts, commentary about the worker and repeated explanations.'
-                )
+                final_text += ' ' + _SELECTED_FINDING_GUIDANCE
             identity += '\n\n' + (final_text if request.control_mode == 'final' else initial_text)
         if request.context.task_statuses and not self._gemma:
             identity += '\n\n' + _TASK_STATUS_CONTEXT
@@ -496,7 +458,7 @@ class InteractionModel:
                 prompt, sources, info, attachment_tokens = prepare_automatic(
                     self._model, identity, request, history, tool,
                     max_tokens=max_tokens, max_attachment_tokens=self._attachment_tokens,
-                    spoken=spoken, voice_examples=self._voice_examples, evidence=evidence,
+                    spoken=spoken, routing=routing, evidence=evidence,
                 )
                 self.last_automatic_info = info
                 self.last_attachment_tokens = attachment_tokens
@@ -504,7 +466,8 @@ class InteractionModel:
             else:
                 prompt, sources, budget, error = prepare_selected(
                     self._model, identity, request, history, tool,
-                    max_tokens=max_tokens, max_attachment_tokens=self._attachment_tokens, evidence=evidence,
+                    max_tokens=max_tokens, max_attachment_tokens=self._attachment_tokens,
+                    routing=routing, evidence=evidence,
                 )
                 self.last_context_budget = budget
                 self.last_attachment_tokens = budget.l2_contribution
@@ -561,8 +524,8 @@ class InteractionModel:
                 ChatMessage("user", request.text),
                 *application,
             )
-            baseline = self._model.prepare(messages, max_tokens=max_tokens)
-            prompt = self._model.prepare((*messages, tool), max_tokens=max_tokens) if tool else baseline
+            baseline = self._model.prepare((*messages, *routing), max_tokens=max_tokens)
+            prompt = self._model.prepare((*messages, tool, *routing), max_tokens=max_tokens) if tool else baseline
             if evidence is not None and 'initial' not in evidence:
                 evidence.update(construction='legacy', initial=initial_fit_evidence(prompt, history))
             if tool:

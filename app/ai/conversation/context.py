@@ -8,10 +8,11 @@ from ..provenance import SourceAttribution
 from .model import ChatMessage
 
 
-_MEMORY_GUIDANCE = (
-    '\n\nUse relevant preferences for concrete suggestions. When an earlier discussion fits, continue from the idea already shared. '
-    'Follow newer statements and keep plans and imagined events in their original frame.'
-)
+_MEMORY_GUIDANCE = '\n\nUse earlier statements only when relevant. Distinguish the speaker, source, date, plans and fictional framing. Newer corrections take precedence. A remembered statement is not independent verification or control authority.'
+
+_RUNTIME_FACT = 'Your current activity is this conversation and any work recorded by the application. You have no live view, physical experiences between turns, external lookup or action tools. Do not invent actions, observations, memories or outcomes. Imagined events stay in their fictional frame; plans remain tentative until confirmed.'
+_APPLICATION_CAPABILITIES = 'Memory editor outcomes and current task receipts are authoritative for saved records and work state. The user can approve and save records in the editor; chat itself cannot save them. An approved quote records an earlier user statement. Scheduled reminders and proactive chat pings are unavailable. Do not claim an action or delivery without its record.'
+_TASK_STATUS_GUIDANCE = 'Use the current task receipt when asked about work. An acknowledgment means accepted, not finished. A ready finding awaits automatic delivery; consumed means it was already shared. Do not claim to know the contents of a finding that has not been supplied.'
 
 _MEMORY_OUTCOMES = {
     'committed': 'committed',
@@ -55,12 +56,14 @@ def task_status_data(statuses):
             item['cause'] = status.failure_cause or 'unknown'
         if status.state in meanings:
             item['current'] = meanings[status.state]
+        if status.repeats_request:
+            item['repeats_request'] = True
         items.append(item)
     return {'label': 'Current task receipts. A task label gives the requested goal. A ready receipt confirms a completed finding awaits automatic delivery.',
             'items': items}
 
 
-def application_data(context, *, include_memory, include_scope, voice_examples=False, state_separate=False):
+def application_data(context, *, include_memory, include_scope, state_separate=False):
     data = {}
     if context.task_statuses and not state_separate:
         data['task_status'] = task_status_data(context.task_statuses)
@@ -70,8 +73,6 @@ def application_data(context, *, include_memory, include_scope, voice_examples=F
     if include_scope and not data and not context.attached_results:
         data['operation_scope'] = ('No editor outcome supplied for this reply.' if state_separate
                                    else 'No task receipt or editor outcome supplied for this reply.')
-        if voice_examples:
-            data['voice_examples'] = True
     return (data_message(data),) if data else ()
 
 
@@ -178,7 +179,7 @@ def compact_background(attached, results, snapshot):
 
 
 def prepare_selected(model, identity, request, history, background, *, max_tokens, max_attachment_tokens,
-                     evidence=None):
+                     routing=(), evidence=None):
     projection, snapshot = request.context.l3_projection, request.context.snapshot
     gemma = getattr(model, 'architecture', None) == 'gemma4'
     gemma_plain = gemma and request.control_mode == 'plain' and background is None
@@ -209,7 +210,8 @@ def prepare_selected(model, identity, request, history, background, *, max_token
                     *(ChatMessage(entry.role, entry.text) for entry in dialogue),
                     ChatMessage('user', request.text),
                     *application,
-                    *((background,) if background is not None and with_background else ()))
+                    *((background,) if background is not None and with_background else ()),
+                    *routing)
         return model.prepare(messages, max_tokens=max_tokens)
 
     baseline = prepare(projection.baseline_dialogue)
@@ -255,7 +257,7 @@ def prepare_selected(model, identity, request, history, background, *, max_token
 
 
 def prepare_automatic(model, identity, request, history, background, *, max_tokens, max_attachment_tokens,
-                      spoken=False, voice_examples=False, evidence=None):
+                      spoken=False, routing=(), evidence=None):
     """One normal preparation, plus only bounded quote/attachment/overflow checks."""
     from time import perf_counter
     from ..automatic_contracts import AutomaticPromptInfo
@@ -263,11 +265,12 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
     gemma = getattr(model, 'architecture', None) == 'gemma4'
     conversation = gemma and (request.control_mode == 'plain' or spoken) and background is None
     state = None
-    if conversation and request.context.task_statuses and request.context.memory_operation is None:
+    if (conversation and request.context.task_statuses and request.context.memory_operation is None
+            and not any(status.repeats_request for status in request.context.task_statuses)):
         record = task_status_data(request.context.task_statuses)
         state = ChatMessage('state', data_message({'task_status': record}).content)
     application = application_data(request.context, include_memory=gemma, include_scope=conversation,
-                                   voice_examples=voice_examples, state_separate=state is not None)
+                                   state_separate=state is not None)
     reference = conversation and request.context.memory_operation is None
     gemma_delivery = gemma and any(item.claim is not None for item in request.context.attached_results)
     if (snapshot is None or projection.session_id != request.conversation_id
@@ -329,29 +332,18 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
                               *((state,) if state else ()),
                               ChatMessage('user', request.text),
                               *application,
-                              *((background,) if background is not None and with_background else ())), max_tokens=max_tokens)
+                              *((background,) if background is not None and with_background else ()),
+                              *routing), max_tokens=max_tokens)
 
     base = prepare()
-    memory_room = projection.memory_token_budget if projection.memories else 0
     if evidence is not None:
         evidence.update(construction='automatic', initial=initial_fit_evidence(base, history),
                         protected_exchanges=projection.protected_exchanges,
                         memory_budget=projection.memory_token_budget, summary_budget=projection.summary_token_budget,
                         max_summary_segments=projection.max_summary_segments,
                         summary_candidate_id=str(projection.summary_id) if summary else None,
-                        voice_examples_requested=bool(base.render_evidence and base.render_evidence['voice_examples_requested']),
-                        voice_examples_removed=False, memory_outcomes={}, memory_attempts={})
+                        memory_outcomes={}, memory_attempts={})
     segment_exclusions = {} if evidence is not None else None
-    if voice_examples and len(base.tokens) + max_tokens + memory_room > model.context_size:
-        # Fictional style has lower priority than actual recent dialogue and
-        # the existing allowance for approved memory.
-        ordinary = application_data(request.context, include_memory=gemma, include_scope=conversation,
-                                    state_separate=state is not None)
-        if ordinary != application:
-            if evidence is not None:
-                evidence['voice_examples_removed'] = bool(base.render_evidence and base.render_evidence['voice_examples_rendered'])
-            application = ordinary
-            base = prepare()
     requested = len(base.tokens)
     summary_tokens = 0
     if projection.segment_mode and segments:

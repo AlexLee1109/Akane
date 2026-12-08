@@ -15,7 +15,7 @@ INITIAL_MODEL_FILENAME = "Qwen3.5-9B-Q4_K_M.gguf"
 @dataclass(frozen=True, slots=True)
 class ChatMessage:
     # Gemma can place per-turn recall and state after the live history.
-    role: Literal["system", "user", "assistant", "tool", "reference", "recall", "state"]
+    role: Literal["system", "user", "assistant", "tool", "reference", "recall", "state", "routing"]
     content: str
 
 

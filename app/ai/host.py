@@ -608,11 +608,25 @@ class ConversationHost:
                     stage = None
                     if state == 'cancelled':
                         stage = 'while queued' if job.acquired_monotonic is None else 'after worker dispatch began'
+                    origin = job.request
+                    # An exact repeat of the latest accepted request needs no
+                    # second task. New intervening evidence or support can
+                    # change the meaning, so leave those choices to L1.
+                    repeats_request = (
+                        request.control_mode == 'decision' and state in ('queued', 'loading', 'running', 'completed')
+                        and request.context.snapshot is not None
+                        and origin.snapshot.revision + 1 == request.context.snapshot.revision
+                        and origin.task == request.text and origin.supporting_source == request.context.task_support
+                    )
                     statuses.append(TaskStatus('ready' if state == 'completed' else state,
-                                               ' '.join(job.request.task.split())[:96], stage,
-                                               origin_turn=job.request.turn_id, failure_cause=cause))
+                                               ' '.join(origin.task.split())[:96], stage,
+                                               origin_turn=origin.turn_id, failure_cause=cause,
+                                               repeats_request=repeats_request))
                 if statuses:
-                    request = replace(request, context=replace(request.context, task_statuses=tuple(statuses)))
+                    request = replace(
+                        request, context=replace(request.context, task_statuses=tuple(statuses)),
+                        control_mode='plain' if any(status.repeats_request for status in statuses) else request.control_mode,
+                    )
             if automatic and self._authorized_task is not None:
                 # Final ownership may have waited behind another caller. A fresh
                 # snapshot must not legitimize findings bound to an older revision.

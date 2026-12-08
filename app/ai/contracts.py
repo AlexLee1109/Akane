@@ -293,6 +293,7 @@ class TaskStatus:
     cancellation_stage: Literal['while queued', 'after worker dispatch began'] | None = None
     origin_turn: UUID | None = None
     failure_cause: Literal['local worker unavailable', 'execution deadline elapsed', 'unknown'] | None = None
+    repeats_request: bool = False
 
 
 @dataclass(frozen=True, slots=True)

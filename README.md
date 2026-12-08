@@ -1,209 +1,155 @@
 # Akane
 
-Akane is a local-first AI companion built around one persistent character, one
-canonical state store, and one local language-model runtime. The desktop popup,
-Discord adapter, private web chat, public demo, and optional VS Code bridge are
-interfaces around the same conversation core.
+Akane is a local-first AI companion built to combine natural conversation,
+on-demand analytical reasoning and persistent memory. The current application
+runs local GGUF models through llama.cpp and provides a streaming macOS desktop
+popup and a loopback server. Akane is currently text-based; speech, avatar
+animation, vision, gaming and autonomous tool use are future work.
 
-Akane currently communicates through text. Speech, physical sensing, Live2D
-control, and avatar animation are not implemented. Those are possible external
-interfaces; her established visible form is already her body and does not depend
-on a renderer or sensor.
+[Project website](https://alexlee1109.github.io/Akane/)
 
-## What v2 owns
+## Architecture
 
-- `Character` owns Akane's compact starting identity and seed interests.
-- `SelfItem` owns developed curiosities, interests, preferences, opinions,
-  goals, and tendencies, including strength, confidence, reasons, lifecycle,
-  and provenance.
-- `Memory` stores only grounded user, Akane, or shared facts and events.
-- `Mood` is the one decaying emotional state.
-- `Relationship` is the one per-profile relationship record.
-- `InnerLife` stores thoughts that may continue between conversations.
-- `Store` is the only persistence authority, and one canonical JSON document
-  is the only source of truth.
-- `InferenceRuntime` serializes llama.cpp inference and prioritizes visible work
-  over reflection and autonomy.
-
-The visible dialogue model writes only Akane's reply. A separate, low-priority
-reflection pass may later propose memory, Self, mood, or relationship changes.
-Deterministic validation checks ownership, exact source provenance, ranges,
-references, lifecycle direction, and canonical shape before `Store.commit()`
-applies a transaction. Natural-language grounding remains a prompt/model task,
-not a keyword classifier.
-
-## Requirements
-
-- Python 3.10 or newer
-- An instruction-tuned GGUF with an embedded chat template
-- `llama-cpp-python` built for the target machine
-
-The default model path is:
+| Layer | Responsibility | Default implementation |
+| --- | --- | --- |
+| L1 | Personality, dialogue, routing and finding synthesis | Gemma 4 E4B QAT UD-Q4_K_XL |
+| L2 | On-demand analytical reasoning | Qwen3.5-9B Q4_K_M |
+| L3 | Persistent conversation history, approved memories, summaries and attributed findings | Application-owned JSON storage and contextual retrieval |
 
 ```text
-models/gemma-4-E4B-it-Q4_K_M.gguf
+User ↔ L1 (Gemma)
+        ↕       ↘
+        L3  ←  L2 (Qwen, on demand)
 ```
 
-Override it with `AKANE_MODEL_PATH`, or copy
-`app/secrets/local_secrets.py.example` to `app/secrets/local_secrets.py`.
-Never commit the populated secrets file.
+The application mediates every layer interaction. L1 can answer directly or
+request authorized analytical work. L2 receives the actual current user request
+and permitted contextual evidence; it cannot independently alter personal
+memory or conversation history. Validated findings are archived and automatically
+delivered through L1 as assistant-only continuations, not synthetic user turns.
+The status indicator reflects the actual task lifecycle. Native model ownership,
+resource admission, authorization and persistence are application responsibilities.
 
-## Running Akane
+## Running locally
 
-```bash
-python -m app [server|popup|discord]
-```
-
-Server and web chat:
-
-```bash
-python -m app server
-```
-
-Desktop popup:
-
-```bash
-python -m app popup
-```
-
-Discord adapter:
-
-```bash
-AKANE_DISCORD_BOT_TOKEN=... python -m app discord
-```
-
-The Discord process is a thin HTTP adapter and does not load a second model or
-maintain companion state. Start the standalone server first when popup and
-Discord should share one process.
-
-The permanent static website is hosted at
-`https://alexlee1109.github.io/Akane/`. See
-[public demo deployment](docs/public-demo-deployment.md) for Raspberry Pi,
-ngrok, and GitHub Pages configuration.
-
-## Conversation flow
+Use Python 3.10 or newer, a compatible `llama-cpp-python` build (the qualified
+Apple Silicon setup uses Metal and version 0.3.36), and the following local
+GGUF files. Model files are not bundled with the repository.
 
 ```text
-interface input
-→ authorized profile and conversation
-→ one immutable context snapshot
-→ optional private deliberation for a hard turn
-→ compact dialogue prompt
-→ foreground model reservation
-→ caller-selected complete reply or token stream
-→ atomic completed-turn commit
-→ mark or extend one coalesced reflection range
+models/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf
+models/Qwen3.5-9B-Q4_K_M.gguf
 ```
 
-Popup and web clients retain incremental streaming. Discord uses the complete
-JSON chat endpoint and sends the finished reply without placeholder messages or
-message edits.
+From the repository root, with the project's dependencies installed in `.venv`:
 
-Recent raw dialogue has priority over retrieved history. The context builder
-selects only relevant Self items, memories, mood, relationship notes, active
-thoughts, time, and bounded context supplied by connected integrations.
-
-Reflection is deliberately outside visible generation and waits for the configured
-foreground idle grace period:
-
-```text
-bounded batch of unreflected exchanges
-→ one compact reflection JSON proposal
-→ deterministic validation
-→ Store.commit()
-→ one atomic JSON replacement
+```bash
+.venv/bin/python -m app popup
+# Or start the standalone loopback server:
+.venv/bin/python -m app server
 ```
 
-Most reflection proposals should be empty or small. A user statement about
-Akane does not become Akane's preference; Self evidence must come from what
-Akane chose to express. Subjective choices are allowed without fake physical
-history.
+On a memory-constrained Mac, use the protected sequential mode:
 
-## InnerLife and autonomy
-
-One low-duty-cycle coordinator performs at most one model call per wake: one
-idle, coalesced reflection first, otherwise one due InnerLife tick. InnerLife can
-remain quiet, continue an existing thought, form a
-related curiosity, or create/revise/complete/abandon a lightweight goal through
-the canonical Self. It cannot fabricate external activities.
-
-Only an important, active, explicitly share-worthy thought can enter the
-proactive delivery queue. Popup and Discord delivery use legacy endpoint names
-for wire compatibility, but do not contain a second initiative system.
-
-Foreground reservations outrank reflection and autonomy. Optional background
-failures are recorded and retried without invalidating conversation history.
-
-## Persistence
-
-State lives in `data/akane_state.json` by default. This one schema-versioned
-document contains:
-
-```text
-profiles
-  self                opinions, preferences, interests, curiosities,
-                      goals, tendencies, revisions
-  mood                relationship            memories
-  inner_life          thoughts
-  conversations       turns
-reflection_jobs       proactive_queue         change_log
+```bash
+AKANE_NEXT_L2_CONCURRENT=false .venv/bin/python -m app popup
 ```
 
-`Store` copies the current document, validates the candidate, writes a temporary
-file in the same directory, flushes and syncs it, and atomically replaces the
-canonical file before publishing the new in-memory revision. A failed load or
-write never silently resets state. Set `AKANE_DATA_DIR` to move the state file.
-Legacy split state files are not read or recreated.
-
-## Commands
-
-- `/reset_chat` resets only the active recent conversation.
-- `/clear` does the same with a shorter notice.
-- `/forget_me` removes the active profile's conversation and durable state.
-- `/debug_state` shows a compact state, selection, prompt-size, timing, and
-  revision snapshot without exposing prompt contents.
+Apply the setting to the backend process and restart an existing backend before
+changing modes. The popup may reuse an already-running compatible server.
+The qualified 18 GiB M3 Pro configuration is protected sequential execution:
+Gemma is parked during Qwen inference, then restored. A new foreground turn can
+request cooperative worker reclaim. The default guarded concurrent mode retains
+Gemma if Qwen admission fails; it does not guarantee that both models fit.
+Qwen loads lazily and an idle retained worker is unloaded after 60 seconds.
 
 ## Configuration
 
-All settings are loaded in `app/core/config.py` from `AKANE_*` environment
-variables or the optional local secrets file.
+See [`app/core/config.py`](app/core/config.py) for the authoritative settings and
+validation. Environment settings override saved runtime preferences. Configure
+role-specific model paths instead of the legacy shared model path when using
+independent model ownership.
 
-| Area | Important settings |
+| Setting | Purpose |
 | --- | --- |
-| Server | `AKANE_SERVER_HOST`, `AKANE_SERVER_PORT`, `AKANE_SERVER_API_TOKEN` |
-| Public API | `AKANE_PUBLIC_API_ENABLED`, `AKANE_PUBLIC_ALLOWED_ORIGINS`, guest limits and timeouts |
-| Clients | `AKANE_POPUP_BACKEND_URL`, `AKANE_DISCORD_SERVER_URL` |
-| Model | `AKANE_MODEL_PATH`, `AKANE_LLAMA_CONTEXT_WINDOW`, batch, thread, and offload settings |
-| Generation | `AKANE_MAX_TOKENS`, sampling settings, queue size, queue timeout |
-| State | `AKANE_DATA_DIR`, recent-turn and retrieval limits |
-| Background | `AKANE_AUTONOMY_INTERVAL_SECONDS`, `AKANE_BACKGROUND_IDLE_GRACE_SECONDS`, reflection/InnerLife token limits and intervals |
-| Diagnostics | `AKANE_PROMPT_DEBUG`, `AKANE_TIMING` |
+| `AKANE_NEXT_L1_MODEL_PATH` | Foreground GGUF path |
+| `AKANE_NEXT_L2_MODEL_PATH` | Reasoning GGUF path |
+| `AKANE_NEXT_L1_CONTEXT_SIZE` | L1 context capacity (qualified: 4096) |
+| `AKANE_NEXT_L2_CONTEXT_SIZE` | L2 context capacity (qualified: 2048) |
+| `AKANE_NEXT_AUTO_DELEGATION=false` | Disable automatic delegation |
+| `AKANE_NEXT_L2_CONCURRENT=false` | Select protected sequential operation |
+| `AKANE_NEXT_L2_IDLE_UNLOAD_SECONDS` | Idle retained-worker eviction interval |
+| `AKANE_NEXT_DATA_DIR` | Override the L3 storage directory |
 
-With `AKANE_PROMPT_DEBUG=1`, startup reports the resolved character paths,
-hashes, and exact model-token counts. The first dialogue turn in that process
-also logs one exact rendered chat-template prompt, its SHA-256, and section
-token counts. This development output contains conversation text; do not enable
-it for untrusted or secret-bearing traffic. Restart the process to capture a
-different requested turn.
+The qualified Gemma configuration has thinking disabled and a 256-token ordinary
+reply cap. Qwen thinking is enabled, with a 1024-position private reasoning
+budget, a 256-token final answer cap and a 120-second execution limit. These
+are the qualified settings, not the proposed larger reasoning budgets.
+Do not commit local secrets, models, logs or private runtime data.
 
-Public mode binds to loopback and requires exact HTTPS CORS origins outside
-localhost. Public clients receive isolated, expiring `public:guest:<uuid>`
-profiles and can never select `local:owner`.
+## Persistence
+
+The default single-profile store is `app/memory/`. The application validates
+profile and session bindings, preserves source attribution and commits findings
+and consumption markers durably. Runtime preferences are separate.
+
+```text
+app/memory/
+  profile.json
+  memories.json
+  sessions/popup.json
+  findings/popup.json
+  summaries/
+app/runtime/runtime-settings.json
+```
+
+Other sessions and explicitly selected multi-profile stores use their scoped
+filenames and directories. For older `akane_next/data/` or `app/memory/data/`
+stores, stop Akane and use the documented offline migration before restarting:
+
+```bash
+.venv/bin/python -m app.companion.migrate_storage
+```
+
+See the [L3 migration handoff](docs/STEP7S4A_HANDOFF.md) for preconditions and
+interruption recovery. Do not delete your memory directory to resolve a startup
+failure.
 
 ## Repository structure
 
 ```text
-app/core/
-  state.py           canonical value objects and proposals
-  store.py           canonical JSON validation and atomic persistence
-  character.py       static starting foundation
-  mind.py            deterministic psychological-state operations
-  context.py         state selection and model-context presentation
-  prompt.py          prompt-only compilation
-  reflection.py      post-turn extraction and validation
-  session.py         foreground turn and deliberation orchestration
-  autonomy.py        background reflection, InnerLife, and delivery coordinator
-  inference.py       shared priority-aware llama.cpp runtime
-  config.py          typed centralized configuration
-  utils.py           shared text and profile helpers
+app/
+  ai/             L1 conversation, L2 background reasoning, L3 continuity
+  companion/      Runtime integration, task delivery and loopback server
+  core/           Typed configuration
+  ui/             Desktop popup and streaming frontend
+  memory/         Private runtime continuity data (ignored)
+  runtime/        Private preferences (ignored)
+docs/             Implementation and qualification handoffs
+scripts/          Development and verification helpers
+website/          Public project website
+models/           Local GGUF files (ignored)
 ```
+
+## Development status
+
+Phase 7S4 qualified the protected sequential pipeline, including actual-model
+reasoning, automatic finding delivery, restart recovery and synthesis with newer
+user corrections. Independent scheduling exists, but simultaneous native
+inference on the 18 GiB Mac remains hardware-qualification deferred. Automatic
+routing accuracy is the next intelligence milestone; controlled routing used
+for infrastructure tests is not evidence of unforced delegation accuracy.
+
+| Phase | Planned work |
+| --- | --- |
+| 7S5 | Routing accuracy, contextual retrieval, reasoning and analytical memory |
+| 7S6 | Deletion-first codebase consolidation |
+| 7S7 | Natural conversation and personality |
+| 7S8 | Memory efficiency and heterogeneous inference qualification |
+| 8 | Local streaming speech, full-duplex interaction, voice and avatar |
+| 7C | Authorized tool use, including read-only repository intelligence |
+| 9 | Visual perception, gaming, proactive behavior and autonomy |
+
+Qualification evidence: [L3 reliability](docs/STEP7S4A_HANDOFF.md),
+[automatic delivery](docs/STEP7S4BE_HANDOFF.md), and
+[native inference and synthesis](docs/STEP7S4CD_HANDOFF.md).

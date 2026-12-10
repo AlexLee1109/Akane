@@ -42,6 +42,8 @@ const elements = {
 let currentMessages = [];
 let isSending = false;
 let isQuitting = false;
+// A Ready label requires a successful state response, not just a loaded UI.
+let aetherConnection = "connecting";
 let refreshStatusIntervalId = null;
 const activeFetchControllers = new Set();
 let preservePreview = false;
@@ -454,10 +456,9 @@ function layoutDialogue() {
   const visibleLeft = Math.max(0, visibleViewport?.left ?? 0);
   const visibleRight = Math.min(window.innerWidth, visibleViewport?.right ?? window.innerWidth);
 
-  // The existing composer/memory-panel geometry must NOT change.
   const composerLeft = Math.max(0, visibleLeft, rect.left);
   const composerRight = Math.min(window.innerWidth, visibleRight, rect.right);
-  // The memory panel is absolutely positioned within .shell, not the viewport.
+  // Keep memory controls anchored to the input, not the wider dialogue.
   const shellLeft = elements.composer.closest(".shell")?.getBoundingClientRect().left ?? 0;
   root.style.setProperty("--composer-panel-left", `${composerLeft - shellLeft}px`);
   root.style.setProperty("--composer-panel-width", `${Math.max(1, composerRight - composerLeft)}px`);
@@ -465,26 +466,14 @@ function layoutDialogue() {
   let left = composerLeft;
   let width = Math.max(1, composerRight - composerLeft);
   if (POPUP_ROLE === "companion") {
-    // The output bubble is independent of the avatar and input dimensions.
-    // Align its right edge with the unchanged composer, so the narrower bubble
-    // sits above the lower torso rather than far left of the character.
+    // Match the combined status + gap + input span. The avatar geometry is
+    // untouched. Keep the response on the visible display if it is clipped.
     const theme = getComputedStyle(document.body);
-    const desiredWidth = parseFloat(theme.getPropertyValue("--dialogue-target-width")) || 500;
-    const screenMargin = parseFloat(theme.getPropertyValue("--dialogue-screen-margin")) || 16;
-    const screenLeft = Math.max(0, visibleLeft + screenMargin);
-    const screenRight = Math.max(screenLeft, Math.min(window.innerWidth, visibleRight - screenMargin));
-    const preferredRight = Math.max(screenLeft, Math.min(screenRight, rect.right));
-    const availableToLeft = Math.max(0, preferredRight - screenLeft);
-
-    if (availableToLeft >= Math.min(220, desiredWidth)) {
-      width = Math.min(desiredWidth, availableToLeft);
-      left = preferredRight - width;
-    } else {
-      // Keep the bubble visible on smaller/clipped displays, without moving
-      // the character, input bar, or memory panel.
-      width = Math.max(1, Math.min(desiredWidth, screenRight - screenLeft));
-      left = Math.max(screenLeft, screenRight - width);
-    }
+    const statusWidth = parseFloat(theme.getPropertyValue("--af-status-width")) || 116;
+    const rowGap = parseFloat(theme.getPropertyValue("--af-row-gap")) || 6;
+    const right = Math.max(visibleLeft, composerRight);
+    left = Math.min(right, Math.max(visibleLeft, rect.left - statusWidth - rowGap));
+    width = Math.max(1, right - left);
   }
 
   const tasks = elements.backgroundTasks?.getBoundingClientRect();
@@ -1168,12 +1157,38 @@ async function saveTaskReply(generationId) {
 function renderBackgroundTasks() {
   const panel = elements.backgroundTasks;
   if (!panel) return;
-  const state = pendingCommitGenerationId ? { label: "Save pending", warning: true } : backgroundTasks.indicator();
+  const worker = backgroundTasks.indicator();
+  let state = pendingCommitGenerationId ? { label: "Save pending", warning: true } : worker;
+  let tone = state?.warning ? "warning" : "worker";
+  if (POPUP_ROLE === "companion") {
+    const live = [...backgroundTasks.tasks.values()].some(task =>
+      ["queued", "loading", "running", "cancelling"].includes(task.status));
+    const replying = isSending || Boolean(backgroundTasks.worker?.delivering_task) ||
+      Boolean(backgroundTasks.worker?.foreground_busy);
+    if (!state?.warning && aetherConnection === "offline" && !isSending) {
+      state = { label: "Offline" };
+      tone = "offline";
+    } else if (!state?.warning && replying) {
+      state = { label: live ? "L1 + L2" : "Replying", detail: live ? `L1 replying; L2 ${worker?.label || "working"}` : "L1 generating a response" };
+      tone = "replying";
+    } else if (!state?.warning && live) {
+      state = { label: "L2 working", detail: [worker?.label, worker?.detail].filter(Boolean).join(" · ") };
+      tone = "worker";
+    } else if (!state && aetherConnection !== "ready") {
+      state = { label: aetherConnection === "offline" ? "Offline" : "Connecting" };
+      tone = aetherConnection === "offline" ? "offline" : "waiting";
+    } else if (!state) {
+      state = { label: "Ready" };
+      tone = "ready";
+    }
+  } else {
+    tone = state?.warning ? "warning" : "active";
+  }
   panel.hidden = !state;
   panel.replaceChildren();
   if (state) {
     panel.title = state.detail || state.label;
-    panel.dataset.tone = state.warning ? "warning" : "active";
+    panel.dataset.tone = tone;
     const dot = document.createElement("span");
     dot.className = "background-status-dot";
     dot.setAttribute("aria-hidden", "true");
@@ -1231,10 +1246,10 @@ async function loadStatePayload(
   const epoch = payload.background_tasks?.runtime_epoch;
   backgroundTasks.configure(payload.session_id, epoch);
   const pending = payload.pending_commit || "";
-  if (pending !== pendingCommitGenerationId) {
-    pendingCommitGenerationId = pending;
-    renderBackgroundTasks();
-  }
+  const statusChanged = aetherConnection !== "ready" || pending !== pendingCommitGenerationId;
+  aetherConnection = "ready";
+  pendingCommitGenerationId = pending;
+  if (statusChanged) renderBackgroundTasks();
   if (backgroundTasks.scope && backgroundTasks.scope === previousScope
       && Number(payload.version || 0) !== lastKnownStateVersion) void backgroundTasks.refresh();
   return payload;
@@ -1627,6 +1642,10 @@ async function refreshStatus() {
       nextVersion;
 
   } catch {
+    if (aetherConnection !== "offline") {
+      aetherConnection = "offline";
+      renderBackgroundTasks();
+    }
     return;
   }
 }
@@ -2238,6 +2257,7 @@ async function boot() {
     POPUP_ROLE;
 
   initializeSubtitles();
+  renderBackgroundTasks();
   autosizeInput();
   focusComposerInput();
   syncInteractiveRegions();
@@ -2256,12 +2276,16 @@ async function boot() {
     );
   };
 
-  // Reveal only in the right-side button column, including over the subtitle,
-  // without placing an invisible hitbox over text.
+  // Reveal controls when the pointer is over Akane or the controls themselves.
+  // Native hit regions still use the existing avatar and visible dock bounds.
   document.addEventListener("pointermove", event => {
-    const rect = elements.actionDock?.getBoundingClientRect();
-    const visible = rect && event.clientX >= rect.left && event.clientX <= rect.right &&
-      event.clientY >= rect.top && event.clientY <= rect.bottom;
+    const contains = (element) => {
+      const rect = element?.getBoundingClientRect();
+      return rect && event.clientX >= rect.left && event.clientX <= rect.right &&
+        event.clientY >= rect.top && event.clientY <= rect.bottom;
+    };
+    const visible = contains(elements.actionDock) ||
+      (POPUP_ROLE === "companion" && contains(elements.avatarHitbox));
     const value = visible ? "true" : "false";
     if (elements.actionDock && elements.actionDock.dataset.visible !== value) {
       elements.actionDock.dataset.visible = value;
@@ -2355,6 +2379,8 @@ async function boot() {
   try {
     await fetchState();
   } catch (error) {
+    aetherConnection = "offline";
+    renderBackgroundTasks();
     showNotice(
       error?.message ||
         "Could not load chat state.",

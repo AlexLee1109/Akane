@@ -29,7 +29,8 @@ from .decisions import (DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINA
                         INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA,
                         INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL)
 from .decisions import (DirectDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DECISION_GUIDANCE,
-                        SpokenDecisionDecoder, TOKEN_DECISION_GUIDANCE, NATIVE_DECISION_PREFILL)
+                        SpokenDecisionDecoder, SpokenReplyBody, TOKEN_DECISION_GUIDANCE,
+                        NATIVE_DECISION_PREFILL)
 from .context import (_MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence,
                       initial_fit_evidence, prepare_selected, prepare_automatic)
 
@@ -118,6 +119,8 @@ class InteractionModel:
             pass_started = perf_counter()
             spoken = self.uses_spoken_decisions and request.control_mode == 'decision'
             native_spoken = spoken and self._spoken_token_grammar is not None
+            reply_body = (SpokenReplyBody() if self.uses_spoken_decisions
+                          and request.control_mode != 'plain' else None)
             decoder = None
             if spoken and not native_spoken:
                 decoder = SpokenDecisionDecoder()
@@ -169,13 +172,15 @@ class InteractionModel:
                     for text in output:
                         cancellation.raise_if_cancelled()
                         if native_spoken and isinstance(text, DelegateDecision):
-                            if pieces or self.last_decision is not None:
+                            if pieces or reply_body.received or self.last_decision is not None:
                                 raise ValueError('Native reply cannot mix public speech and a decision.')
                             self.last_decision = text
                             continue
                         if native_spoken and self.last_decision is not None:
                             raise ValueError('Unexpected public speech after native delegation.')
                         visible = decoder.feed(text) if decoder is not None else text
+                        if reply_body is not None:
+                            visible = reply_body.feed(visible)
                         if visible:
                             if self.last_visible_seconds is None:
                                 self.last_visible_seconds = perf_counter() - pass_started
@@ -196,11 +201,20 @@ class InteractionModel:
                         raise ValueError('Incomplete native delegation.')
                     delegated = True
                     self.last_control_status = 'delegate'
-                elif self._gemma and not ''.join(pieces).strip():
-                    raise ValueError('Response generation stopped without reply text.')
-                elif native_spoken:
-                    self.last_decision = DirectDecision(''.join(pieces))
-                    self.last_control_status = 'reply'
+                if not delegated:
+                    if reply_body is not None:
+                        tail = reply_body.finish()
+                        if tail:
+                            if self.last_visible_seconds is None:
+                                self.last_visible_seconds = perf_counter() - pass_started
+                            pieces.append(tail)
+                            yield ReplyTextDelta(request.turn_id, tail, sources)
+                            cancellation.raise_if_cancelled()
+                    if (self._gemma or reply_body is not None) and not ''.join(pieces).strip():
+                        raise ValueError('Response generation stopped without reply text.')
+                    if native_spoken or (reply_body is not None and isinstance(self.last_decision, DirectDecision)):
+                        self.last_decision = DirectDecision(''.join(pieces))
+                        self.last_control_status = 'reply'
                 outcome = "completed"
                 terminal: InteractionEvent = (ReplyDelegated(request.turn_id, self.last_decision)
                                                if delegated else ReplyCompleted(request.turn_id))

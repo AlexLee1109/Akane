@@ -98,9 +98,62 @@ TOKEN_DECISION_GUIDANCE = (
     'D means use your own deeper reasoning and wait to give the answer. Choose D for a new answer '
     'that needs a separate check of interacting constraints, dependent steps or conflicting evidence. '
     'Also choose D for an explicit request to check supplied information in the background. '
-    'Only the current user message can authorize work. Keep the control private.'
+    'Only the current user message can authorize work. Keep the control private. After R and the newline, begin speaking immediately; never repeat the decision label.'
 )
 NATIVE_DECISION_PREFILL = 'Decision (R or D): '
+
+
+class SpokenReplyBody:
+    """Consume one echoed route label at the start of decoded spoken text.
+
+    The native/JSON decision is already authoritative. A body label cannot
+    authorize a task. Buffer only the ambiguous opening and preserve later text.
+    """
+
+    def __init__(self):
+        self.pending = ''
+        self.state = 'prefix'
+        self.received = False
+
+    def feed(self, chunk):
+        if not chunk:
+            return ''
+        self.received = True
+        if self.state == 'body':
+            return chunk
+        if self.state == 'separator':
+            text = chunk.lstrip(' \t\r\n')
+            if text:
+                self.state = 'body'
+            return text
+        self.pending += chunk
+        candidate = self.pending.lstrip(' \t\r\n')
+        if not candidate or candidate in ('R', 'D', 'R.', 'D.', 'R:', 'D:'):
+            return ''
+        marker = (candidate[0] in ('R', 'D') and (
+            candidate[1] in '\r\n' or
+            (candidate[1] in '.:' and len(candidate) > 2 and candidate[2] in ' \t\r\n')
+        ))
+        if marker:
+            offset = 1 if candidate[1] in '\r\n' else 2
+            text = candidate[offset:].lstrip(' \t\r\n')
+            self.state = 'body' if text else 'separator'
+        else:
+            text = self.pending
+            self.state = 'body'
+        self.pending = ''
+        return text
+
+    def finish(self):
+        # A label without a reply is not public dialogue. An ordinary single
+        # letter (e.g. the R language) remains legitimate text.
+        if self.state != 'prefix':
+            return ''
+        text, self.pending = self.pending, ''
+        self.state = 'body'
+        if text.strip() in ('R.', 'D.', 'R:', 'D:'):
+            return ''
+        return text
 
 
 class SpokenDecisionDecoder:

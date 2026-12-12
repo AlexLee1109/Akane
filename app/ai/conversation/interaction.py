@@ -38,7 +38,12 @@ from .context import (_MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES
 _GEMMA_RUNTIME_FACT = _RUNTIME_FACT
 _GEMMA_ACKNOWLEDGMENT = 'The work is accepted and enters the queue after this reply is saved. Briefly acknowledge it. Return the acknowledgment in the text field of the final reply JSON.'
 _SPOKEN_ACKNOWLEDGMENT = "The accepted_request_quote is the user's request. Acknowledge the pending work in one short sentence that names its goal. Leave out the supplied details, analysis and outcome. Return the acknowledgment in the text field of the final reply JSON."
-_SELECTED_FINDING_GUIDANCE = 'Answer the original request using the supplied finding and relevant newer corrections. Evaluate it as fallible evidence, not a script; express the conclusion in your own voice. Keep decisive facts, calculations, units, constraints and material uncertainty. Preserve exact code or commands when needed. Omit redundant reasoning and internal handoff details. Do not claim unsupported verification or external work.'
+_SELECTED_FINDING_GUIDANCE = (
+    'Check the fallible finding against every user constraint and correction. '
+    'Give your conclusion in your own voice, usually in a few sentences. '
+    'Include decisive facts, requested calculations, units, uncertainty and any necessary exact code or commands. '
+    'Skip the handoff details. Do not claim unsupported verification or external work.'
+)
 _TASK_STATUS_CONTEXT = _TASK_STATUS_GUIDANCE
 
 

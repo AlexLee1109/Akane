@@ -15,8 +15,7 @@ _DATA_LABEL = (
 )
 _FINDING_DELIVERY_LABEL = (
     'Deliver the result of the earlier user task described in context. Read context as attributed evidence. '
-    'Keep the conclusion, requested calculations, constraints and uncertainty. Use latest_user_quote for '
-    'factual corrections to the earlier task. That message has already been answered.\n'
+    'Use latest_user_quote for factual corrections to the earlier task. That message has already been answered.\n'
 )
 # Quote the reserved prefixes used by both prompt versions.
 _DATA_PREFIXES = ('Read user_message as the current user message.', 'user_message is the current request.',

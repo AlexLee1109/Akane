@@ -32,8 +32,15 @@ resource admission, authorization and persistence are application responsibiliti
 
 ## Running locally
 
-Use Python 3.10 or newer, a compatible `llama-cpp-python` build (the qualified
-Apple Silicon setup uses Metal and version 0.3.36), and the following local
+Use Python 3.11 or newer and the pinned Metal build of `llama-cpp-python`
+0.3.38 on Apple Silicon. Install the local extras in an isolated environment.
+
+```bash
+python3 -m venv .venv
+CMAKE_ARGS="-DGGML_METAL=ON" .venv/bin/python -m pip install --no-binary llama-cpp-python -e '.[native,popup,test]'
+```
+
+Akane looks for the following local
 GGUF files. Model files are not bundled with the repository.
 
 ```text
@@ -82,9 +89,11 @@ independent model ownership.
 | `AKANE_NEXT_DATA_DIR` | Override the L3 storage directory |
 
 The qualified Gemma configuration has thinking disabled and a 256-token ordinary
-reply cap. Qwen thinking is enabled, with a 1024-position private reasoning
-budget, a 256-token final answer cap and a 120-second execution limit. These
-are the qualified settings, not the proposed larger reasoning budgets.
+reply cap. The isolated acknowledgment has 64 positions and automatic finding
+delivery has 384. Qwen has 1024 private positions including closure, 256 final
+positions including termination, a 72-second private deadline and a 120-second
+execution deadline. See the [7S5C qualification](docs/STEP7S5C_ANALYTICAL_REASONING_HANDOFF.md)
+for measured reasoning limits.
 Do not commit local secrets, models, logs or private runtime data.
 
 ## Persistence

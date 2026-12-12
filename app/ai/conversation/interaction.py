@@ -50,7 +50,7 @@ _TASK_STATUS_CONTEXT = _TASK_STATUS_GUIDANCE
 class InteractionModel:
     def __init__(
         self, model: DialogueModel, *, identity: str | None = None,
-        max_tokens: int = 256, max_recent_turns: int = 8,
+        max_tokens: int | None = None, max_recent_turns: int = 8,
         max_attachment_tokens: int = 1024,
         decision_protocol: Literal['union', 'mode-first', 'intent-only', 'spoken'] = 'union',
     ) -> None:
@@ -357,6 +357,8 @@ class InteractionModel:
         spoken = self.uses_spoken_decisions and request.control_mode == 'decision'
         routing = (ChatMessage('routing', NATIVE_DECISION_PREFILL),) if spoken and self._spoken_token_grammar else ()
         max_tokens = DECISION_OUTPUT_TOKENS if request.control_mode == 'decision' and not spoken else self._max_tokens
+        if max_tokens is None:
+            max_tokens = 384 if self._gemma and request.continuation else 256
         if request.acknowledge_work:
             max_tokens = min(max_tokens, 64)
             if self.uses_isolated_acknowledgment:

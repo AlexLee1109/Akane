@@ -639,7 +639,7 @@ class NativeModel:
         return False
 
     def _release_sampler(self) -> None:
-        # llama-cpp-python 0.3.36 leaves the sampler on Llama after iteration.
+        # llama-cpp-python leaves the sampler on Llama after iteration.
         # Its cleanup callback references the sampler itself, so dropping the
         # reference alone can defer freeing the chain (and its grammar) to GC.
         sampler = getattr(self._llm, '_sampler', None)

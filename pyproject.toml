@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "akane-companion"
+version = "0.1.0"
+description = "Local text companion with configurable conversation and background models"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.141.1,<1",
+    "uvicorn>=0.52.1,<1",
+]
+
+[project.optional-dependencies]
+popup = ["pywebview>=6.2.1,<7"]
+native = ["llama-cpp-python==0.3.38"]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+akane-next = "app.ai.__main__:main"
+
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.packages.find]
+include = ["app", "app.ai*", "app.companion", "app.core", "app.ui"]
+exclude = ["app.tests*", "app.secrets*"]
+
+[tool.setuptools.package-data]
+"app.ai" = ["character.md", "conversation.md"]
+"app.ui" = ["static/*.html", "static/*.css", "static/*.js", "static/*.icns"]

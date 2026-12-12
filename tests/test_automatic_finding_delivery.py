@@ -131,6 +131,7 @@ def test_controlled_delegation_runs_worker_and_delivers_without_another_request(
         wait_for(app, lambda: len(app.messages()) == 3)
         assert [row['role'] for row in app.messages()] == ['user', 'assistant', 'assistant']
         assert app.messages()[-1]['content'] == 'The verified fixture total is nine.'
+        assert app._native_model.deliveries[0].max_tokens == 384
 
 
 @pytest.mark.parametrize('scope', ['same', 'new_support', 'newer_exchange', 'other_session'])

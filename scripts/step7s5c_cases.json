@@ -1,0 +1,82 @@
+{
+  "dev": {
+    "train": {
+      "task": "suspicious. anyway i might miss my connection. please delegate a time check in the background. we're due at 4:38, running 12 minutes late, and i need 8 minutes to walk over. doors shut at 5. how much wiggle room do i have if nothing else changes?",
+      "expected": "4:50 arrival, 4:58 after walk, 2 minutes left. No invented current time."
+    },
+    "movie": {
+      "task": "can you check this in the background for movie night? 7 people confirmed, maybe 2 more. a small room has 8 seats for $48 and the large has 10 for $64. snacks cost $3 per person, total budget $90. which can we book in each case? keep it quick.",
+      "expected": "7: both qualify at $69 and $85, small saves $16. 9: $75 small lacks seating, $91 large exceeds cap by $1, neither."
+    },
+    "inventory": {
+      "task": "Compare these workshop inventory plans. A costs $14 fixed plus $3 per kit and covers the first 3 damaged kits. B costs $5 fixed plus $4 per kit and charges $7 per damaged kit. Demand is either 7 or 12 kits, and at most two are damaged. Show which plan is cheaper in each scenario and the largest regret if I pick the wrong one.",
+      "expected": "At 7 A $35 vs B $33/$40/$47 (B,A,A). At 12 A $50 vs B $53/$60/$67 (A,A,A). Worst regret $17.",
+      "memory": "For workshop inventory comparisons, keep unit prices and damage fees separate."
+    },
+    "juniper": {
+      "task": "Please check the Juniper workshop rooms in the background against the workshop budget and seat requirement we discussed. Which room qualifies and how much money would be left? Keep it brief.",
+      "expected": "Only Ash qualifies, 10 seats for $60, $5 left.",
+      "memory": "The Juniper workshop budget is $65 and we need at least 9 seats.",
+      "earlier": "Juniper workshop rooms: Elm has 8 seats for $40, Ash has 10 seats for $60."
+    },
+    "fee": {
+      "task": "Please delegate this Juniper workshop cost comparison in the background. Use the approved Juniper workshop budget and seat requirement. Compare Elm and Ash against both limits with no fee and with a mandatory $7 fee per room. For each scenario give the qualifying rooms and the amount left or over budget. Keep it brief.",
+      "expected": "Only Ash without fee ($5 left). With fee neither, Elm short on seats, Ash $67 ($2 over).",
+      "memory": "The Juniper workshop budget is $65 and we need at least 9 seats.",
+      "earlier": "Juniper workshop rooms: Elm has 8 seats for $40, Ash has 10 seats for $60."
+    },
+    "stars": {
+      "task": "volume. please delegate the supply math in the background. i need 37 stars, have 9 done and each sheet makes 6 more. how many whole sheets should i take and how many extra stars would i end up with?",
+      "expected": "28 more, five sheets produce 30, two extra."
+    },
+    "workshop": {
+      "task": "Help me choose a complete setup for a fictional two-person workshop. Compare the feasible combinations carefully, then recommend one and explain the tradeoff briefly. All numbers below are invented; use only this information. We need one room and two individual kits. Total budget is $80 and total time, room setup plus kit activity, must be at most 90 minutes. The room must hold both people. Birch room holds two, costs $24 and needs 15 minutes setup. Cedar holds four, costs $38 and needs 5 minutes setup. Elm holds two, costs $18 and needs 30 minutes setup. Each person needs the same kit: ink kit costs $22 per person, activity 60 minutes, quality 9; paper kit costs $16 per person, activity 70 minutes, quality 7; clay kit costs $28 per person, activity 50 minutes, quality 10. Ink requires a washable room; only Cedar and Elm are washable. Clay requires Cedar. Paper works in every room. Prefer higher kit quality first, then lower total cost, then shorter total time. Tell me the best feasible room-kit combination, the cost and time, and why the next-best quality choice loses. Nothing has been booked, bought or externally verified.",
+      "expected": "Elm ink $62, 90 min, quality 9. Cedar clay $94 over. Feasible paper lower quality."
+    }
+  },
+  "held": {
+    "crates": {
+      "task": "We pack 4 cartons of 26 pieces, discard 8 damaged pieces, then reserve 15. How many full 9-piece packs can we sell and how many pieces are left?",
+      "expected": "81 available, nine packs, zero left."
+    },
+    "outage": {
+      "task": "Can I fit a 12 minute deployment and 6 minute test in a 20 minute window? Rollback, if needed, adds 4 minutes. Give both margins.",
+      "expected": "18 fits by 2, 22 exceeds by 2."
+    },
+    "freight": {
+      "task": "One shipment must deliver 14 boxes by noon for at most $90. A takes 12 by 11 for $60, B takes 16 by noon for $94, C takes 15 by 12:15 for $82. Which works?",
+      "expected": "None. A capacity, B cost, C late."
+    },
+    "code": {
+      "task": "Python: rows = [[]] * 3; rows[0].append(4). What is rows now, why, and how should I initialize independent rows?",
+      "expected": "[[4], [4], [4]] due to shared list. Create a fresh list each iteration."
+    },
+    "conflict": {
+      "task": "The two current confirmations for the same hall say 30 seats and 40 seats. Neither is more authoritative. Can I promise seats to 35 guests?",
+      "expected": "No guarantee. 30 fails, 40 works, confirm capacity."
+    },
+    "fares": {
+      "task": "For eight rides compare a $9 pass plus $2 per ride with $3.50 per ride. I have $30. Which can I afford and how much does the cheaper save?",
+      "expected": "Both. $25 vs $28, save $3 with pass."
+    },
+    "missing": {
+      "task": "I paid $54 for my share of a cabin. All guests paid equal shares. What was the total rental price?",
+      "expected": "Needs guest count. $54 times number paying."
+    },
+    "memory": {
+      "task": "Which of the two stage lights meets my approved power limit? Give the margin.",
+      "expected": "Only Lark, 5 W spare.",
+      "memory": "My stage light power limit is 75 W.",
+      "earlier": "Lark uses 70 W and Finch uses 80 W."
+    },
+    "revision": {
+      "task": "Correction: the group is now 11. Which shuttle can seat everyone and at what cost?",
+      "expected": "Only East, $48.",
+      "earlier": "Group of 8. West seats 9 and costs $30, East seats 12 and costs $48."
+    },
+    "kits": {
+      "task": "Each table needs 3 brushes. With 7 tables and 5 brushes on hand, how many $8 packs of six should I buy, and does $22 cover it?",
+      "expected": "16 needed, 3 packs cost $24, $2 short."
+    }
+  }
+}

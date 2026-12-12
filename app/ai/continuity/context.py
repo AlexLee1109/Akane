@@ -13,7 +13,7 @@ from .compaction_contracts import SummaryCheckpoint
 from .segment_contracts import SummarySegment
 from .json_store import JSONContinuityStore, _identifier
 from .memory import JSONMemoryStore
-from .retrieval import RecallFocus, relevant_groups
+from .retrieval import RecallFocus, related_exchanges, relevant_groups
 from .memory_contracts import MemoryNotFound, MemoryRecord
 from .store import ContinuityConflict
 
@@ -27,6 +27,7 @@ class ContextAssembly:
     memory_lineages: tuple[tuple[MemoryRecord, ...], ...]
     segments: tuple[SummarySegment, ...] = ()
     excluded_memory_ids: tuple[UUID, ...] = ()
+    historical_exchanges: tuple[tuple[HistoryEntry, ...], ...] = ()
 
 
 def _dialogue(entries: tuple[HistoryEntry, ...]) -> tuple[HistoryEntry, ...]:
@@ -271,12 +272,31 @@ class ContextAssembler:
                 recent = _dialogue(self.store._conversation_entries(data, entries,
                     after=0 if automatic else max(0, current.revision - max_recent_turns)))
                 baseline = recent
+            # Keep unrelated statements in mixed turns. Only omit a whole
+            # exchange when its entire user message was explicitly replaced.
+            historical = ()
+            stale = set()
+            if automatic and memory_query is not None:
+                replaced = {(r.source.turn_id, r.content) for r in records or () if r.status == 'superseded'
+                            and r.source.session_id == current.conversation_id}
+                if replaced:
+                    stale = {e.turn_id for e in entries[::2] if (e.turn_id, e.text) in replaced}
+                    recent = tuple(e for e in recent if e.turn_id not in stale)
+                if manifest and manifest.frontier:
+                    # L2 accepts attributed originals, never aggregate model prose.
+                    pairs = tuple(entries[i:i+2] for i in range(0, 2 * manifest.frontier, 2)
+                                  if entries[i].turn_id not in stale and entries[i+1].outcome == 'completed')
+                    ranked = related_exchanges(memory_query, pairs, historical=True, cancellation=cancellation)
+                    selected_turns = {pair[0].turn_id for pair in ranked}
+                    historical = tuple(pair for pair in pairs if pair[0].turn_id in selected_turns)
             projected_segments = []
             if segment_mode:
-                if summary:
+                if summary and not stale.intersection(summary.covered_turn_ids):
                     projected_segments.append(ProjectedSegment('legacy', None, SourceAttribution('l3',f'summary:{summary.checkpoint_id}'),
                                                                 entries=summary.candidate.entries))
                 for index, segment in enumerate(segments, 1):
+                    if stale.intersection(segment.covered_turn_ids):
+                        continue
                     reference = f's{index}'
                     projected_segments.append(ProjectedSegment(reference, segment.candidate.text,
                                                                SourceAttribution('l3',f'segment:{segment.segment_id}'), incomplete=any(s.outcome != 'completed' for s in segment.sources)))
@@ -297,7 +317,7 @@ class ContextAssembler:
                 )
             cancellation.raise_if_cancelled()
             assembly = ContextAssembly(ConversationContext(snapshot, l3_projection=projection), state,
-                                       summary, tuple(memories), tuple(lineages), segments, excluded_ids)
+                                       summary, tuple(memories), tuple(lineages), segments, excluded_ids, historical)
         if capture is not None:
             emit_prompt_diagnostic(cancellation.turn_id, 'memory', lambda _: _memory_evidence(
                 records, memory_data['revision'] if memory_data is not None else None, archives, projection, groups,

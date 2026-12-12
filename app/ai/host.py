@@ -526,38 +526,53 @@ class ConversationHost:
         support = request.context.task_support
         budget = 1000
         recent, memories = [], []
-        # Keep intact exchanges in chronological order. Explicit user selection
-        # supplies its own prior message. An unselected finding stays private.
-        if snapshot is not None and support is None:
+        assembly = self.last_context_assembly
+        approved = assembly.memories if assembly else ()
+        # Never replay the explicit attachment or a pending work request.
+        if snapshot is not None:
+            suppressed = {status.origin_turn for status in request.context.task_statuses
+                          if status.state != 'consumed'}
+            # Route exact approved duplicates through the worker's approval
+            # recheck, including changes made while the worker is loading.
+            quotes = {(m.source.attribution, m.content) for m in approved}
             groups = {}
-            for entry in snapshot.recent[-8:]:
+            if assembly is not None:
+                for pair in assembly.historical_exchanges:
+                    groups[pair[0].turn_id] = pair
+            for entry in snapshot.recent:
                 if entry.outcome == 'completed':
                     groups.setdefault(entry.turn_id, []).append(entry)
-            exchanges = tuple(tuple(group) for group in groups.values() if len(group) == 2
+            exchanges = tuple(group for turn, group in groups.items() if turn not in suppressed
+                              and len(group) == 2 and group[0].role == 'user' and group[1].role == 'assistant'
+                              and (support is None or group[0].source not in support.sources)
+                              and (group[0].source, group[0].text) not in quotes
+                              and sum(len(e.text) for e in group) <= budget
                               and all(entry.text.strip() and not credential_bearing(entry.text, None) for entry in group))
-            for exchange in reversed(related_exchanges(request.text, exchanges)[-2:]):
+            chosen = set()
+            for exchange in related_exchanges(request.text, exchanges, cancellation=cancellation):
                 size = sum(len(entry.text) for entry in exchange)
                 if size <= budget:
-                    recent[:0] = [ContextRecord(entry.text, (entry.source,)) for entry in exchange]
+                    chosen.add(exchange[0].turn_id)
                     budget -= size
+            recent = [ContextRecord(entry.text, (entry.source,)) for exchange in exchanges
+                      if exchange[0].turn_id in chosen for entry in exchange]
         used = {source for record in recent for source in record.sources}
         if support is not None:
             used.update(support.sources)
-        if self.last_context_assembly is not None:
-            for memory in self.last_context_assembly.memories:
-                cancellation.raise_if_cancelled()
-                source = memory.source.attribution
-                if (source not in used and len(memory.content) <= budget
-                        and not credential_bearing(memory.content, memory.details)):
-                    record = ContextRecord(memory.content, (source,))
-                    memories.append(ReasoningMemory(memory.memory_id, record,
-                                                    memory.details.framing if memory.details else None,
-                                                    memory.source.turn_created_at.date(),
-                                                    memory.details.event_date if memory.details else None))
-                    used.add(source)
-                    budget -= len(memory.content)
-                    if len(memories) == 2:
-                        break
+        for memory in approved:
+            cancellation.raise_if_cancelled()
+            source = memory.source.attribution
+            if (source not in used and len(memory.content) <= budget
+                    and not credential_bearing(memory.content, memory.details)):
+                record = ContextRecord(memory.content, (source,))
+                memories.append(ReasoningMemory(memory.memory_id, record,
+                                                memory.details.framing if memory.details else None,
+                                                memory.source.turn_created_at.date(),
+                                                memory.details.event_date if memory.details else None))
+                used.add(source)
+                budget -= len(memory.content)
+                if len(memories) == 2:
+                    break
         return ReasoningContext(tuple(recent), tuple(memories))
 
     @contextmanager

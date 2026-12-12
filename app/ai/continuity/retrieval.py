@@ -14,7 +14,7 @@ _STOP_TERMS = frozenset("""
 a about again all am an and any are as at be been but by can could do does for from
 had has have here how i if in is it its just like looking may me my need new of on one or our out
 please really said say she should some something still than that the their them then
-there these they think this time to too up use very was we were what when where
+there these those they think this time to too up use very was we were what when where
 why tell want which who will with would yes you your
 hello hey hi good morning evening afternoon thanks thank though now today tomorrow yesterday
 re ve ll don didn doesn isn wasn shouldn won
@@ -51,7 +51,8 @@ def _term(word):
 
 
 def _terms(words):
-    return tuple(_term(word) for word in words if len(word) >= 2 and word not in _STOP_TERMS)
+    return tuple(stem for word in words if len(word) >= 2 and word not in _STOP_TERMS
+                 and (stem := _term(word)) not in _STOP_TERMS)
 
 
 def _continues(words, current, exchange):
@@ -67,15 +68,36 @@ def _continues(words, current, exchange):
             or words[0] == 'the' and len(words) > 1 and _term(words[1]) in previous)
 
 
-def related_exchanges(query, exchanges):
-    """Find relevant recent evidence without changing the model's routing decision."""
+def subject_terms(text):
+    return set(_terms(_words(text)))
+
+
+def related_exchanges(query, exchanges, *, historical=False, cancellation=None):
+    """Select up to two whole exchanges, strongest first, breaking ties by recency."""
     words = _words(query)
     terms = set(_terms(words))
-    matches = tuple(exchange for exchange in exchanges if any(
-        terms.intersection(_terms(_words(entry.text))) for entry in exchange))
-    if not matches and exchanges and _continues(words, terms, exchanges[-1]):
-        return (exchanges[-1],)
-    return matches
+    if historical and len(terms) < 2:
+        return ()
+    ranked = []
+    for age, exchange in enumerate(reversed(exchanges)):
+        if cancellation is not None:
+            cancellation.raise_if_cancelled()
+        user_hits = terms & subject_terms(exchange[0].text)
+        # A passing mention is insufficient to reopen an older exchange.
+        if len(user_hits) < 2 and (historical or age >= 4):
+            continue
+        hits = user_hits | (terms & subject_terms(exchange[-1].text))
+        if hits:
+            ranked.append((len(user_hits), len(hits), -age, exchange))
+    if ranked:
+        return tuple(row[-1] for row in sorted(ranked, reverse=True)[:2])
+    if not historical and exchanges:
+        if (len(exchanges) >= 2 and len(terms) <= 3 and {'those', 'these', 'they', 'them'}.intersection(words)
+                and subject_terms(exchanges[-1][0].text) & subject_terms(exchanges[-2][0].text)):
+            return exchanges[-2:][::-1]
+        if _continues(words, terms, exchanges[-1]):
+            return (exchanges[-1],)
+    return ()
 
 
 def _key(record):
@@ -108,6 +130,9 @@ def relevant_groups(records, pinned_ids, excluded_ids, query, recent, exchange, 
     words = _words(query)
     ordered_terms = _terms(words)
     current = set(ordered_terms)
+    # A shared proper name or acronym can identify a project on its own.
+    names = {word for index, word in enumerate(_WORD.findall(normalize('NFKC', query)))
+             if (word.isupper() or index and word.istitle()) and _term(word.casefold()) in current}
     current_phrase = ' ' + ' '.join(ordered_terms) + ' '
 
     nearby = set()
@@ -120,21 +145,33 @@ def relevant_groups(records, pinned_ids, excluded_ids, query, recent, exchange, 
     matches = []
     lexical_scores = {} if evidence is not None else None
     if current:
+        # A short replacement may omit the subject. Use validated ancestors
+        # as search keys only, never as quotes or supporting provenance.
+        ancestors = {r.memory_id: r for r in records if r.status == 'superseded' and r.memory_id not in excluded}
         for record in eligible.values():
             cancellation.raise_if_cancelled()
             phrases = [_terms(_words(topic)) for topic in record.details.topics] if record.details else []
             topics = {term for phrase in phrases for term in phrase}
-            quote_terms = set(_terms(_words(record.content)))
+            quote_terms = subject_terms(record.content)
             terms = topics | quote_terms
+            prior = ancestors.get(record.supersedes)
+            while prior is not None:
+                cancellation.raise_if_cancelled()
+                terms.update(subject_terms(prior.content))
+                prior = ancestors.get(prior.supersedes)
             hits = current & terms
             if hits:
                 frequencies.update(hits)
                 phrase_match = max((len(phrase) for phrase in phrases if len(phrase) > 1
                                     and ' ' + ' '.join(phrase) + ' ' in current_phrase), default=0)
-                matches.append((record, hits, phrase_match, len(quote_terms & current), len(terms & nearby)))
+                weak = (len(current) >= 3 and len(hits) == 1 and not (terms & nearby or hits & topics)
+                        and not record.supersedes and record.memory_id not in pinned
+                        and not names.intersection(_WORD.findall(normalize('NFKC', record.content)))
+                        and max(len(query), len(record.content)) <= MAX_EMBEDDED_CHARACTERS)
+                matches.append((record, hits, phrase_match, len(quote_terms & current), len(terms & nearby), weak))
 
     def score(item):
-        record, hits, phrase_match, quote_matches, recent_matches = item
+        record, hits, phrase_match, quote_matches, recent_matches, _ = item
         event = record.details.event_date if record.details else None
         temporal = -abs((event - today).days) if event else float('-inf')
         relevance = sum(log1p(len(eligible) / frequencies[term]) for term in sorted(hits))
@@ -153,11 +190,15 @@ def relevant_groups(records, pinned_ids, excluded_ids, query, recent, exchange, 
         evidence.update(lexical_match_count=len(ranked), eligible_count=len(eligible),
                         lexical_candidates={str(record.memory_id): lexical_scores[record.memory_id]
                                             for record, *_ in ranked[:128]}, group_methods=[])
-    for index, (record, hits, *_) in enumerate(ranked):
+    for index, (record, hits, *_, weak) in enumerate(ranked):
         key = _key(record)
         group = by_content.get(key)
         outcome = 'overlapping_terms'
-        if group is not None:
+        # A single incidental word in a larger query must not short-circuit
+        # sentence recall. Keep explicit search labels and contextual support.
+        if weak:
+            outcome = 'weak_overlap'
+        elif group is not None:
             # Keep provenance for identical evidence while charging its words once.
             if len(group) < 3 and all(item.source != record.source for item in group):
                 group.append(record)

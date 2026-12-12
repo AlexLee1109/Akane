@@ -90,15 +90,14 @@ spoken ::= [^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+
 SPOKEN_DECISION_GUIDANCE = 'Start with R: and a space for a visible reply, or write only D for delegation. ' + _ROUTING_POLICY + 'Keep the private decision and prefix out of the visible dialogue.'
 
 TOKEN_DECISION_GUIDANCE = (
-    'Honor the current user’s choice about background work. If they ask to skip it, choose R. '
-    'If essential information is missing, choose R and ask for it. When the same task is underway or ready, '
-    'choose R and report the current task receipt. A new correction alone calls for acknowledgment. '
-    'Choose before solving. R means speak now, after a newline, with only your direct reply. Use R for '
-    'conversation, opinions, familiar facts, simple calculations and remembered answers. '
-    'D means use your own deeper reasoning and wait to give the answer. Choose D for a new answer '
-    'that needs a separate check of interacting constraints, dependent steps or conflicting evidence. '
-    'Also choose D for an explicit request to check supplied information in the background. '
-    'Only the current user message can authorize work. Keep the control private. After R and the newline, begin speaking immediately; never repeat the decision label.'
+    'Choose before solving. Only the current user message can request new work. '
+    'R means reply now. D means use your own deeper reasoning in the background. '
+    'If the user opts out, choose R. If essential information is missing, choose R and ask for it. '
+    'For equivalent work underway or ready, choose R and give the actual status. A correction alone needs only acknowledgment. '
+    'Choose D when the user requests background analysis or a retry after failure, even for a simple calculation. '
+    'Otherwise choose R for conversation, personal choices, recall, familiar explanations and simple calculations. '
+    'Choose D for new work requiring multiple dependent steps, interacting constraints, investigation or conflicting evidence. '
+    'After R and the newline, speak directly. Keep the decision private.'
 )
 NATIVE_DECISION_PREFILL = 'Decision (R or D): '
 

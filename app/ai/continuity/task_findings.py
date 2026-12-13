@@ -173,7 +173,7 @@ def archive_finding(store, request, finding, cancellation):
     with store._locked(cancellation):
         session, entries = store._load(request.conversation_id)
         checked_task_origin(store, session, entries, request)
-        check_history_sources(store, session, entries, used, cancellation)
+        _check_pending_sources(store, session, entries, receipt, used, cancellation)
         receipt['evidence_sha256'] = _receipt_digest(receipt, store._session(session), entries)
         with _finding_directory(store, create=True) as directory:
             filename = store._session_stem(request.conversation_id) + '.json'
@@ -255,7 +255,7 @@ def recover_findings(store, session, runtime_epoch):
             archive = _receipts(store, session)
         except FileNotFoundError:
             return ()
-        except (OSError, ValueError, ContinuityConflict):
+        except (OSError, ValueError, ContinuityConflict, RecursionError):
             print('[Akane:warning] Ignoring an invalid finding archive; data preserved.', flush=True)
             return ()
         delivered = _delivered(data, entries)
@@ -268,8 +268,8 @@ def recover_findings(store, session, runtime_epoch):
                     continue
                 row = _read_finding(store, session, data, entries, identifier, record, runtime_epoch)
                 if row:
-                    check_history_sources(store, data, entries, row[0].detached.context_sources)
-            except (ContinuityConflict, OSError, TypeError, ValueError):
+                    _check_pending_sources(store, data, entries, record, row[0].detached.context_sources)
+            except (ContinuityConflict, OSError, TypeError, ValueError, RecursionError):
                 print('[Akane:warning] Ignoring an invalid archived finding; data preserved.', flush=True)
                 continue
             if row is not None:
@@ -305,6 +305,7 @@ def _read_finding(store, session, data, entries, identifier, record, runtime_epo
     validate_finding_text(finding['text'], PRODUCTION_AUTODELEGATION_LIMITS.result_characters)
     if (not isinstance(finding['sources'], list) or not isinstance(record.get('context_sources', []), list)
             or not isinstance(record.get('memory_ids', []), list) or len(record.get('memory_ids', [])) > 2
+            or (record.get('memory_ids') and not record.get('context_sources'))
             or len(finding['sources']) != 1 + len(sources) + len(record.get('context_sources', []))):
         raise ValueError('Invalid archived finding sources.')
     request = DelegationRequest(task_id, session.conversation_id, task_id, source.text,
@@ -352,19 +353,54 @@ class HistoricalEvidence:
     archives: list
 
 
-def check_history_sources(store, data, entries, used, cancellation=None):
-    """Revalidate only fitted historical references at publication, recovery and delivery."""
-    required = {s for s in used if s.owner == 'l2' or (s.uri or '').startswith('urn:akane:history:')}
-    if not required:
+def _approvals(receipt, used, active, deleted):
+    if 'memory_ids' not in receipt and used:
+        # A legacy turn reference cannot distinguish dialogue from a redacted approval.
+        return None if deleted else set(active.values())
+    required = {active.get(_stored_uuid(value)) for value in receipt.get('memory_ids', ())}
+    return required if required.issubset(used) else None
+
+
+def _check_pending_sources(store, data, entries, receipt, used, cancellation=None):
+    """Recheck the fitted subset while holding the same lock as the receipt or transcript."""
+    if not used:
         return
     memories = JSONMemoryStore(store, initialize=False)
     memory_data, records = memories._state(source_archive=(data, entries), repair=False)
+    active = {m.memory_id: m.source.attribution for m in records if m.status == 'active'}
+    approvals = _approvals(receipt, used, active, any(m.deletion for m in records))
+    if approvals is None or any(m.source and m.status != 'active' and m.source.attribution in used for m in records):
+        raise ContinuityConflict('An approved finding source is no longer available.')
+    local = {e.source for e in entries[:2 * (receipt['source_revision'] - 1)]
+             if e.outcome == 'completed' and not (e.source.uri or '').startswith('urn:akane:history:')}
+    required = set(used) - approvals - local
+    if not required:
+        return
     history = historical_evidence(store, data, entries, memory_data, records, (), cancellation)
     valid = {item.source for item in history.findings}
     valid.update(e.source for pair in history.pairs for e in pair)
     valid.update(r.sources[0] for r in history.replies.values())
     if not required <= valid:
         raise ContinuityConflict('Historical evidence is no longer available.')
+
+
+def check_delivery(store, data, entries, claim):
+    """Require a still-pending, valid archive at claim time and at the atomic write."""
+    session = store._session(data)
+    task = claim.task.task_id
+    if (session.profile_id != claim.profile_id or session.conversation_id != claim.conversation_id
+            or session.created_at != claim.session_created_at or session.revision != claim.expected_revision
+            or delivery_uri(task) in _delivered(data, entries)):
+        raise ContinuityConflict('Analytical delivery no longer owns this exchange.')
+    try:
+        receipt = _receipts(store, session)['findings'].get(str(task))
+        row = _read_finding(store, session, data, entries, str(task), receipt)
+        if (not row or receipt['source_sha256'] != claim.source_sha256
+                or sha256(row[1].findings[0].text.encode()).hexdigest() != claim.finding_sha256):
+            raise ContinuityConflict('The claimed finding changed or was withdrawn.')
+        _check_pending_sources(store, data, entries, receipt, row[0].detached.context_sources)
+    except (FileNotFoundError, TypeError, ValueError, RecursionError) as error:
+        raise ContinuityConflict('The claimed finding is unavailable.') from error
 
 
 def historical_evidence(store, data, entries, memory_data, records, excluded, cancellation):
@@ -424,14 +460,9 @@ def historical_evidence(store, data, entries, memory_data, records, excluded, ca
             request, payload, _ = row
             finding = payload.findings[0]
             used = request.detached.context_sources
-            approvals = {active[_stored_uuid(value)] for value in receipt.get('memory_ids', ())}
-            if (not approvals.issubset(used) or blocked.intersection(finding.sources)
-                    or any(s in pending for s in used)):
+            approvals = _approvals(receipt, used, active, deleted)
+            if approvals is None or blocked.intersection(finding.sources) or any(s in pending for s in used):
                 continue
-            if 'memory_ids' not in receipt and used:
-                if deleted:
-                    continue
-                approvals.update(active.values())
             if credential_bearing(request.task, None) or credential_bearing(finding.text, None):
                 continue
             cid = session.conversation_id

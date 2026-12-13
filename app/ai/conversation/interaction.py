@@ -518,6 +518,18 @@ class InteractionModel:
             application += (data_message({'finding_delivery': True}),)
         self.last_attachment_tokens = 0
         retained = history
+        # Only trim dialogue older than the task. Its user turn may be the final carrier.
+        disposable = set()
+        if request.continuation and snapshot:
+            origin = attached[0].request
+            if (snapshot.revision == origin.snapshot.revision + 1
+                    or any(e.turn_id == origin.turn_id for e in history)):
+                for entry in history:
+                    if entry.turn_id == origin.turn_id:
+                        break
+                    disposable.add(entry.turn_id)
+                used = attached[0].result.findings[0].sources
+                disposable.difference_update(e.turn_id for e in history if e.source in used)
         while True:
             incomplete = [
                 {"turn_id": str(entry.turn_id), "outcome": entry.outcome}
@@ -553,14 +565,15 @@ class InteractionModel:
                 evidence.update(construction='legacy', initial=initial_fit_evidence(prompt, history))
             if tool:
                 self.last_attachment_tokens = len(prompt.tokens) - len(baseline.tokens)
-                if (self.last_attachment_tokens > self._attachment_tokens
-                        or len(prompt.tokens) + prompt.max_tokens > self._model.context_size):
-                    raise ContextBudgetExceeded("Background attachment exceeds its token allowance or full context; detach it.")
+                if self.last_attachment_tokens > self._attachment_tokens:
+                    raise ContextBudgetExceeded("Background attachment exceeds its token allowance; detach it.")
             if len(prompt.tokens) + prompt.max_tokens <= self._model.context_size:
                 break
-            if retained:
-                oldest = retained[0].turn_id
+            oldest = next((e.turn_id for e in retained if not tool or e.turn_id in disposable), None)
+            if oldest is not None:
                 retained = tuple(entry for entry in retained if entry.turn_id != oldest)
+            elif tool:
+                raise ContextBudgetExceeded("Background attachment and required dialogue exceed the full context.")
             elif with_context:
                 with_context = False
             else:

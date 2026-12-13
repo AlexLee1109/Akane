@@ -22,7 +22,7 @@ from .background.worker import BackgroundIntelligence
 from .contracts import (
     AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession,
     DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation,
-    ReasoningContext, ReasoningMemory, TaskReference, TaskStatus, required_finding_sources,
+    ReasoningContext, ReasoningMemory, TaskReference, TaskStatus,
 )
 from .continuity.store import ContinuityConflict, ContinuityStore, SessionNotFound
 from .continuity.context import ContextAssembler, ContextAssembly
@@ -910,7 +910,7 @@ class ConversationHost:
         return TaskReceipt(job.job_id, job.request.turn_id, job.request.detached.runtime_epoch, status, job.status_version)
 
     def scoped_task(self, session, task_id):
-        if not self._async:
+        if not self._async or session.profile_id != self.profile_id:
             raise JobNotFound('No accepted task in this session.')
         job = self.status(task_id)
         request = job.request
@@ -921,7 +921,7 @@ class ConversationHost:
         return job
 
     def restore_task_findings(self, session):
-        if not self._async:
+        if not self._async or session.profile_id != self.profile_id:
             return
         key = session.conversation_id, session.created_at
         restored = self._recovered_sessions.setdefault(key, set())
@@ -980,7 +980,7 @@ class ConversationHost:
                 or result.job_id != job.job_id or result.profile_id != self.profile_id):
             raise JobConflict('The selected task or target exchange changed.')
         finding = validated_finding(request, result.payload, self._delegate_limits.result_characters)
-        committed_origin(self.store, request, used=finding.sources[len(required_finding_sources(request)):])
+        committed_origin(self.store, request, delivery=claim)
         if sha256(finding.text.encode()).hexdigest() != claim.finding_sha256:
             raise JobConflict('The selected finding changed.')
 
@@ -1043,7 +1043,7 @@ class ConversationHost:
             self._validate_delivery(claim, job, self.show(job.job_id), claim.target_turn_id)
             committed = self.store.append_turn(claim.conversation_id, exchange.user, exchange.reply,
                 expected_revision=claim.expected_revision, expected_created_at=claim.session_created_at,
-                cancellation=cancellation)
+                cancellation=cancellation, delivery=claim)
             if committed != claim.expected_revision + 1:
                 raise ContinuityConflict('The result was written at the wrong target revision.')
         except Exception as error:

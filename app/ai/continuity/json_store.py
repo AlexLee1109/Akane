@@ -398,7 +398,7 @@ class JSONContinuityStore:
     def append_turn(
         self, conversation_id: UUID, user: HistoryEntry, reply: HistoryEntry, *,
         expected_revision: int | None = None, cancellation: CancellationToken | None = None,
-        expected_created_at: datetime | None = None,
+        expected_created_at: datetime | None = None, delivery: DeliveryClaim | None = None,
     ) -> int:
         _identifier(conversation_id)
         _expected_revision(expected_revision)
@@ -426,6 +426,11 @@ class JSONContinuityStore:
                     return index // 2 + 1
             if expected_revision is not None and expected_revision != data["revision"]:
                 raise ContinuityConflict("Session revision changed; read a fresh snapshot.")
+            if delivery is not None:
+                from .task_findings import check_delivery, delivery_uri
+                if reply.turn_id != delivery.target_turn_id or reply.source.uri != delivery_uri(delivery.task.task_id):
+                    raise ContinuityConflict('Analytical reply does not match its target.')
+                check_delivery(self, data, entries, delivery)
             # The locked read validated history. The incoming pair and duplicate-ID check
             # above establish the new tail; validate only its serialized records here.
             for record in records:
@@ -437,12 +442,15 @@ class JSONContinuityStore:
             _publish(self._sessions_dir, self._session_stem(conversation_id) + ".json", data, cancellation)
             return data["revision"]
 
-    def committed_pair(self, conversation_id, created_at, revision):
+    def committed_pair(self, conversation_id, created_at, revision, *, delivery=None):
         """Read the exact pair at a committed revision in the expected session."""
         with self._locked():
             data, entries = self._load(conversation_id)
             if data['created_at'] != _timestamp(created_at):
                 raise ContinuityConflict('Session was deleted and replaced.')
+            if delivery is not None:
+                from .task_findings import check_delivery
+                check_delivery(self, data, entries, delivery)
             first = 2 * (revision - 1)
             return entries[first:first + 2] if 0 < revision <= data['revision'] else ()
 
@@ -479,13 +487,11 @@ class JSONContinuityStore:
         task = str(claim.task.task_id)
         with self._locked(cancellation):
             data, entries = self._load(claim.conversation_id)
-            if (claim.profile_id != self.profile_id or claim.session_created_at != _date(data['created_at'])
-                    or cancellation.turn_id != claim.target_turn_id or reply.turn_id != claim.target_turn_id
-                    or claim.expected_revision != data['revision']):
-                raise ContinuityConflict('Analytical continuation no longer owns this session revision.')
+            from .task_findings import check_delivery
+            if cancellation.turn_id != claim.target_turn_id or reply.turn_id != claim.target_turn_id:
+                raise ContinuityConflict('Analytical continuation does not match its target.')
+            check_delivery(self, data, entries, claim)
             records = data.setdefault('continuations', {})
-            if task in records or any(entry.source.uri == f'urn:akane:task:{task}' for entry in entries):
-                raise ContinuityConflict('This analytical finding is already delivered.')
             records[task] = {'revision': data['revision'], 'reply': self._record(reply, claim.conversation_id, self._clock())}
             data['updated_at'] = _timestamp(self._clock())
             self._validate(data, claim.conversation_id)

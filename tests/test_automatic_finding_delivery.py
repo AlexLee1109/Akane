@@ -379,3 +379,54 @@ def test_continuation_keeps_original_task_and_later_correction_distinct(companio
         assert item['findings'][0]['text'] == 'The total is nine.'
         assert item['findings'][0]['sources'][0]['owner'] == 'l2'
         assert not recover_findings(app._store, app._session('popup'), uuid4())
+
+
+@pytest.mark.parametrize('corrected', [True, False])
+def test_continuation_fits_real_template_under_history_pressure(companion, monkeypatch, corrected):
+    from app.core.config import SETTINGS
+    from app.ai.background.l2_memory import check_model_holders
+    from scripts.evaluate_step7s5b import vocabulary
+
+    if not SETTINGS.next_l1_model_path or not SETTINGS.next_l1_model_path.is_file():
+        pytest.skip('requires local Gemma vocabulary')
+    pytest.importorskip('llama_cpp')
+    check_model_holders(SETTINGS.next_l1_model_path, name='L1')
+    with vocabulary('L1') as model, closing(companion()) as app:
+        monkeypatch.setattr(app._native_model, 'prepare', model.prepare)
+        with app._lock:
+            session = app._session('popup')
+            for index in range(6):
+                key = uuid4()
+                app._store.append_turn(session.conversation_id, HistoryEntry(key, 'user', f'Old {index}.' + ' text' * 600),
+                                       HistoryEntry(key, 'assistant', 'OK.'))
+            job = seed_job(app)
+            key = uuid4()
+            correction = 'Correction. Use the new minimum of twelve.'
+            if corrected:
+                app._store.append_turn(session.conversation_id, HistoryEntry(key, 'user', correction),
+                                       HistoryEntry(key, 'assistant', 'OK.'))
+        wait_for(app, lambda: app.task('popup', job)['status'] == 'consumed')
+        prompt, = app._native_model.deliveries
+        assert len(prompt.tokens) + prompt.max_tokens <= 4096 and prompt.max_tokens == 384
+        assert 'Old 0.' not in prompt.text and 'Old 5.' in prompt.text and 'history_metadata' not in prompt.text
+        assert (correction in prompt.text) == corrected and 'The total is nine.' in prompt.text
+        assert 'Compare the fixture options and calculate the total.' in prompt.text
+
+
+def test_withdrawal_before_automatic_write_prevents_continuation_and_recovery(companion, monkeypatch):
+    from app.ai.continuity.task_findings import withdraw_finding
+
+    with closing(companion()) as app:
+        commit = app._store.commit_continuation
+
+        def revoke(claim, reply, cancellation):
+            withdraw_finding(app._store, app._host.status(claim.task.task_id).request)
+            return commit(claim, reply, cancellation)
+
+        monkeypatch.setattr(app._store, 'commit_continuation', revoke)
+        task = seed_job(app)
+        wait_for(app, lambda: app.task('popup', task).get('delivery_error'))
+        assert len(app.messages()) == 2
+    with closing(companion()) as restarted:
+        assert not recover_findings(restarted._store, restarted._session('popup'), uuid4())
+        assert len(restarted.messages()) == 2 and not restarted._native_model.deliveries

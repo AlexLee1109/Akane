@@ -222,3 +222,87 @@ def test_exact_repeated_question_keeps_only_the_historical_answer(sample):
     worker = select(store, b, PROJECT[0], token, 'L2')[1]
     answer, = worker.history
     assert answer.text == PROJECT[1] and answer.sources[0].owner == 'l1'
+
+
+@pytest.mark.parametrize('action', ['delete', 'supersede', 'legacy', 'missing-digest'])
+def test_pending_approval_must_still_be_valid_at_publication_and_restart(tmp_path, sample, action):
+    store, a, b, token = sample
+    memory = JSONMemoryStore(store)
+    proposal = memory.propose(a.conversation_id, append(store, a, LIMIT, 'OK.'), LIMIT)
+    approval = MemoryApproval(a.profile_id, proposal.memory_id, 'admit', datetime.now(timezone.utc), True)
+    memory.approve(proposal, approval=approval, expected_revision=0)
+    query = 'What is my Juniper workshop budget?'
+    context = select(store, b, query, token, 'L2')[1]
+    assert context.memories and not context.history
+    pending = publish(store, b, query, 'The budget is $65.', context, deliver=False)
+    if action in ('legacy', 'missing-digest'):
+        target = path(tmp_path, b, 'findings')
+        archive = json.loads(target.read_text())
+        receipt = archive['findings'][str(pending.turn_id)]
+        del receipt['evidence_sha256']
+        if action == 'legacy':
+            del receipt['memory_ids']
+        target.write_text(json.dumps(archive))
+    assert len(recover_findings(store, b, uuid4())) == 1
+    if action == 'supersede':
+        change = memory.propose(a.conversation_id, append(store, a, 'Now $48.', 'OK.'), 'Now $48.')
+        memory.supersede(proposal.memory_id, change, expected_revision=1,
+                         approval=replace(approval, action='supersede', memory_id=change.memory_id))
+    else:
+        memory.delete(proposal.memory_id, approval=replace(approval, action='delete'), expected_revision=1)
+    assert not recover_findings(store, b, uuid4())
+    with pytest.raises(ContinuityConflict):
+        publish(store, b, query, 'Obsolete budget.', context, deliver=False)
+
+
+def test_cyclic_legacy_findings_cannot_establish_their_own_authority(tmp_path, sample):
+    store, a, b, token = sample
+    first = publish(store, a, *PIPE)
+    prior = select(store, a, PIPE[0], token, 'L2')[1].analysis
+    second = publish(store, a, 'Review Pine downtime.', 'Within limits.', ReasoningContext(analysis=prior))
+    target = path(tmp_path, a, 'findings')
+    archive = json.loads(target.read_text())
+    row = archive['findings'][str(first.turn_id)]
+    del row['evidence_sha256']
+    row['context_sources'] = [archive['findings'][str(second.turn_id)]['finding']['sources'][0]]
+    row['finding']['sources'].extend(row['context_sources'])
+    target.write_text(json.dumps(archive))
+    for task in (first, second):
+        assert not select(store, b, str(task.turn_id), token, 'L2')[1].analysis
+
+
+def test_worker_can_only_omit_sources_in_their_authorized_order(sample):
+    from app.ai.contracts import DelegationResult
+    from app.ai.detached import validated_finding
+
+    store, a, b, token = sample
+    append(store, a, *PROJECT)
+    context = select(store, b, PARA, token, 'L2')[1]
+    task = publish(store, b, 'Review Kestrel.', 'OK.', context, deliver=False)
+    first, second = context.sources
+
+    def validate(*used):
+        finding = ContextRecord('OK.', (*required_finding_sources(task), *used))
+        result = DelegationResult(task.request_id, b.conversation_id, task.turn_id, 'completed', (finding,))
+        return validated_finding(task, result, 2048)
+
+    assert validate(second).sources[-1] == second
+    for invalid in ((second, first), (first, first), (replace(first, uri=first.uri + '0'),)):
+        with pytest.raises(ValueError):
+            validate(*invalid)
+
+
+@pytest.mark.parametrize('damage', ['missing-digest', 'deep-json'])
+def test_pending_scoped_receipt_requires_readable_bound_evidence(tmp_path, sample, damage):
+    store, a, b, token = sample
+    append(store, a, *PROJECT)
+    context = select(store, b, PARA, token, 'L2')[1]
+    task = publish(store, b, 'Review Kestrel.', 'OK.', context, deliver=False)
+    assert len(recover_findings(store, b, uuid4())) == 1
+    target = path(tmp_path, b, 'findings')
+    archive = json.loads(target.read_text())
+    del archive['findings'][str(task.turn_id)]['evidence_sha256']
+    target.write_text(json.dumps(archive) if damage == 'missing-digest' else '[' * 2000 + ']' * 2000)
+    before = target.read_bytes()
+    assert not recover_findings(store, b, uuid4())
+    assert target.read_bytes() == before

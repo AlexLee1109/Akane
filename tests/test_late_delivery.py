@@ -358,6 +358,32 @@ class DeliveryTests(unittest.TestCase):
         })
         self.assertEqual(listed['tasks'], [task])
 
+    def test_foreign_profile_handle_cannot_pin_an_otherwise_identical_session(self):
+        selected = self.ready()
+        foreign = replace(self.companion._session('popup'), profile_id=uuid4())
+        with self.assertRaises(JobNotFound):
+            self.case.host._pin_delivery(selected, uuid4(), session=foreign)
+        self.assertEqual(self.deliver(selected)['task']['status'], 'consumed')
+
+    def test_withdrawal_between_validation_and_append_blocks_delivery(self):
+        from app.ai.continuity.task_findings import withdraw_finding
+
+        selected = self.ready()
+        store = self.companion._store
+        request = self.case.host.status(selected.task_id).request
+        append = store.append_turn
+
+        def withdraw_then_append(*args, **kwargs):
+            withdraw_finding(store, request)
+            return append(*args, **kwargs)
+
+        with patch.object(store, 'append_turn', withdraw_then_append):
+            self.assertEqual(self.deliver(selected)['outcome'], 'failed')
+        self.assertEqual(self.companion.snapshot()['revision'], 1)
+        before = len(self.case.calls)
+        self.assertEqual(self.deliver(selected, key='retry')['outcome'], 'failed')
+        self.assertEqual(len(self.case.calls), before)
+
     def test_missing_origin_never_reaches_l1_and_releases_the_pin(self):
         selected = self.ready()
         before = len(self.case.calls)

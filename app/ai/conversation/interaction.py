@@ -39,10 +39,11 @@ _GEMMA_RUNTIME_FACT = _RUNTIME_FACT
 _GEMMA_ACKNOWLEDGMENT = 'The work is accepted and enters the queue after this reply is saved. Briefly acknowledge it. Return the acknowledgment in the text field of the final reply JSON.'
 _SPOKEN_ACKNOWLEDGMENT = "The accepted_request_quote is the user's request. Acknowledge the pending work in one short sentence that names its goal. Leave out the supplied details, analysis and outcome. Return the acknowledgment in the text field of the final reply JSON."
 _SELECTED_FINDING_GUIDANCE = (
-    'Check the fallible finding against every user constraint and correction. '
-    'Give your conclusion in your own voice, usually in a few sentences. '
-    'Include decisive facts, requested calculations, units, uncertainty and any necessary exact code or commands. '
-    'Skip the handoff details. Do not claim unsupported verification or external work.'
+    'Treat the finding as a draft. Check the recommendation and decisive calculations against the supplied '
+    'facts, hard limits and later corrections. Keep what holds up. Correct clear errors and fill in missing '
+    'requested results you can derive. If evidence is missing, say what is unknown. '
+    'Answer briefly in your own voice with the decisive numbers, units or exact code. '
+    'Skip the handoff and never claim external verification.'
 )
 _TASK_STATUS_CONTEXT = _TASK_STATUS_GUIDANCE
 
@@ -409,9 +410,8 @@ class InteractionModel:
         if request.context.task_statuses and not self._gemma:
             identity += '\n\n' + _TASK_STATUS_CONTEXT
         if request.continuation:
-            identity += ('\n\nThe application is ready to deliver the completed background finding. '
-                         'Continue the conversation with its result. The latest real user message is context '
-                         'for corrections and constraints, not a new request to answer in this pass.')
+            identity += ('\n\nThe application is ready to deliver your answer to the original user task. '
+                         'Apply relevant updates without answering a new request.')
         if evidence is not None:
             evidence['runtime_instruction'] = identity[len(self._identity):]
         snapshot = request.context.snapshot

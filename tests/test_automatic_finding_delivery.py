@@ -352,3 +352,26 @@ def test_continuation_retains_prior_dialogue_without_repeating_audit_ids(compani
         assert 'history_metadata' not in prompt.text and prompt.max_tokens == 384
         assert str(job) in prompt.text and 'The total is nine.' in prompt.text
         assert all(f'Constraint {index}.' in prompt.text for index in range(7))
+
+
+def test_continuation_keeps_original_task_and_later_correction_distinct(companion):
+    with closing(companion()) as app:
+        correction = 'Correction. The minimum is now twelve.'
+        with app._lock:
+            job = seed_job(app)
+            session = app._session('popup')
+            turn = uuid4()
+            app._store.append_turn(session.conversation_id, HistoryEntry(turn, 'user', correction),
+                                   HistoryEntry(turn, 'assistant', 'Understood.'))
+        wait_for(app, lambda: app.task('popup', job)['status'] == 'consumed')
+        prompt, = app._native_model.deliveries
+        assert prompt.max_tokens == 384
+        system = prompt.messages[0].content
+        assert 'hard limits and later corrections' in system and 'missing' in system
+        assert 'original user task' in system and 'external verification' in system
+        assert [m.content for m in prompt.messages if m.role == 'user'][-1] == correction
+        item, = json.loads(prompt.messages[-1].content)['items']
+        assert item['supplied'][0]['text'] == 'Compare the fixture options and calculate the total.'
+        assert item['findings'][0]['text'] == 'The total is nine.'
+        assert item['findings'][0]['sources'][0]['owner'] == 'l2'
+        assert not recover_findings(app._store, app._session('popup'), uuid4())

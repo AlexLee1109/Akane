@@ -71,3 +71,46 @@ def test_explicit_sequential_reserves_and_execution_ceiling(monkeypatch, size, s
         monkeypatch.setenv('AKANE_NEXT_L2_EXECUTION_SECONDS', str(invalid))
         with pytest.raises(ValueError, match='EXECUTION_SECONDS'):
             config.load_settings(prefs)
+
+
+def test_inventory_length_stop_cannot_publish_even_a_closed_string():
+    """Replay the recorded stop independently of how much JSON survived."""
+    from pathlib import Path
+    from time import monotonic
+    from uuid import uuid4
+
+    from app.ai.background.contracts import TaskState
+    from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor
+    from app.ai.background.scheduler import InferenceScheduler
+    from app.ai.conversation.model import PreparedPrompt
+    from app.ai.conversation.native import GenerationMetrics
+    from app.ai.contracts import ContextRecord, DelegationRequest, SourceAttribution
+
+    class Limited:
+        context_size = 2048
+
+        def prepare(self, messages, *, max_tokens, reasoning_tokens, reasoning_seconds):
+            assert (max_tokens, reasoning_tokens, reasoning_seconds) == (256, 1024, 72)
+            return PreparedPrompt(messages, messages[-1].content, (1,)*335, max_tokens,
+                                  reasoning_tokens=reasoning_tokens)
+
+        def stream(self, prompt, *, cancellation):
+            self.last_metrics = GenerationMetrics(335, 256, sampled_tokens=256, finish_reason='length',
+                                                  started_monotonic=monotonic())
+            yield '{"text":"Plan A costs $35 at seven kits."}'
+
+    fixture = Path(__file__).parents[1] / 'scripts/step7s5c_cases.json'
+    profile, turn = uuid4(), uuid4()
+    task = json.loads(fixture.read_text())['dev']['inventory']['task']
+    source = ContextRecord(task, (SourceAttribution('user', f'{turn}:user'),))
+    request = DelegationRequest(turn, uuid4(), turn, task, source_context=(source,), delivery_turn_id=turn)
+    scheduler = InferenceScheduler()
+    worker = NativeBackgroundExecutor(profile, Limited(), scheduler, deliberate=True, bounded_reasoning=True,
+        automatic_limits=BackgroundLimits(max_output_tokens=256, max_seconds=120))
+    try:
+        job = scheduler.submit_background(profile, request, worker)
+        result = scheduler.wait_result(profile, job.job_id, timeout=3)
+        assert result.status == TaskState.FAILED and 'token limit' in result.error
+        assert result.payload is None or not result.payload.findings
+    finally:
+        scheduler.shutdown()

@@ -208,3 +208,23 @@ def test_native_fitting_priority_and_duplicate_suppression(scenario):
     prompt, used = _fit_automatic_finding(WorkerCounter(), task, BackgroundLimits(max_output_tokens=256),
         worker, deliberate=True, bounded_reasoning=True, cancellation=token)
     assert not used.analysis and prompt.reasoning_tokens == 1024 and json.loads(prompt.text)['task'] == task.task
+
+
+def test_gemma_history_guidance_only_follows_fitted_analysis(scenario):
+    store, session, _ = scenario
+    publish(store, session, *ROOM)
+    request, worker = selection(scenario, 'Recheck the Juniper workshop rooms with a mandatory $7 fee.')
+    model = Counter()
+    model.architecture = 'gemma4'
+    engine = InteractionModel(model, decision_protocol='spoken')
+    history = request.context.snapshot.recent
+    full, sources = engine._assemble(request, history)
+    assert worker.analysis.source in sources and full.text.count(ROOM[1]) == 1
+    assert 'Earlier unverified model analysis' in full.text and request.text in full.text
+    assert 'original evidence and current corrections' in full.messages[0].content
+    assert full.max_tokens == 256
+    model.context_size = len(full.tokens) + full.max_tokens - 1
+    fitted, sources = engine._assemble(request, history)
+    assert worker.analysis.source not in sources and ROOM[1] not in fitted.text
+    assert 'original evidence and current corrections' not in fitted.text
+    assert request.text in fitted.text and fitted.max_tokens == 256

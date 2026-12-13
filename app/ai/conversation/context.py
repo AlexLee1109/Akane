@@ -344,6 +344,9 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
         if diagnostics:
             data['incomplete_exchanges'] = diagnostics
         system = identity
+        if analysis and gemma:
+            system += ('\n\nDistinguish the earlier conclusion from what holds now. Check it against the '
+                       'original evidence and current corrections. State any material change, error or uncertainty.')
         if quotes and gemma and recall is None and projection.memory_date is not None:
             system += _MEMORY_GUIDANCE
         if (not reference and not gemma_delivery and not projection.summary and not projection.segments and not projection.memories

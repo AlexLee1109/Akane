@@ -1,0 +1,29 @@
+# Integrated intelligence issue register · December 12, 2026
+
+7S5G should review every row, including the scope of prior fixes. High means a wrong decision, failed answer or unavailable execution. Medium covers omissions, relevance, conversational quality and gaps in qualification. Low covers evidence maintenance. Model limited means an observed error with decisive evidence present at the qualified settings. It makes no claim about other settings or models.
+
+| Origin | Reproduction and impact | Classification | Status | Severity | Resolution |
+| --- | --- | --- | --- | --- | --- |
+| 7S4F | 469b478d, STEP7S4CD_HANDOFF. With Gemma resident, Qwen admission fell short by 0.84 GiB. Active overlap and foreground timing remain unqualified. | Resource admission | Hardware limited | High | 7S8, keep sequential gates in G |
+| 7S5A | Only the local draft survived. Ambiguous intent, task status and retries were unreliable. Exact repeat guard and newer A.1 tests cover two pending examples. | Coverage and routing | Mitigated | Medium | 7S5G |
+| [A.1](STEP7S5A1_AUTOMATIC_DELEGATION_HANDOFF.md) | 24/27. Basic Python wrongly delegated even at the second seed. H07 missed a retry and discussed routing. H09 stayed direct and failed generation. | Semantic routing | Open | High | 7S5G |
+| A.1 | Bare R in original D07 and empty H06. Both produced ordinary replies in retained run. Marker checks cover literal labels only. | Protocol presentation | Mitigated | Medium | 7S5G |
+| [B](STEP7S5B_CONTEXTUAL_RETRIEVAL_HANDOFF.md) | Unforced Juniper compared $60 incorrectly with $65 despite fitted evidence. Controlled route worked and later native examples passed. | Routing and comparison | Mitigated | High | 7S5G |
+| B | Mixed superseded turns, unlinked corrections, unavailable embeddings, longer conversations and independent transcripts after deletion limit contextual certainty. No evidence that deletion erased transcripts. | Source scope and selection | Deferred | Medium | 7S5F boundaries, G regression, 7S8 performance |
+| [B.1](STEP7S5B1_CONVERSATIONS.md) | Desk list rebinding and clear predictions wrong until challenged. Movie budget treated as flexible. Train retry invented a clock. | Direct reasoning | Open | High | 7S5G, later authorized checks in 7C |
+| B.1 | Studio grief timing, mirrored preferences, topic callbacks and artificial self-references. Shorter prompt reduced speaker labels. | Conversation quality | Deferred | Medium | 7S7 |
+| B and B.1 | Historical application fixture lacks POPUP_ROLE. Recovered Node suite 17/18. Earlier Python repeat, mock capacity, wording and warm-start failures used a different suite. | Legacy test coverage | Deferred | Medium | 7S5G inventory, 7S6 cleanup |
+| [C](STEP7S5C_ANALYTICAL_REASONING_HANDOFF.md) | Invalid JSON controls and ellipsis-only outputs could defeat delivery. Native mask and text validation now covered. | Worker protocol | Resolved | High | Keep tests in 7S5G |
+| [C ledger](STEP7S5C_NATIVE_RESULTS.md) | A inventory from delegation phase reported $71 and $12 regret. C trial M exhausted 256, J contradicted its table. No valid M finding. | Worker completeness | Open | High | 7S5G |
+| C | M scored 3/7. Impossible seating advice, invented current time and $22 difference despite exact tasks. A rejected 65 minutes under a 90-minute limit. | Worker judgment | Model limited | High | 7S5G, authorized tools in 7C |
+| C | 8/10 held. Conflict omitted the 40-seat alternative. Kits cancelled under pressure, separate recovery excluded from that score. | Incomplete answer and guard | Open | Medium | 7S5G and 7S8 |
+| [D](STEP7S5D_ANALYTICAL_MEMORY_HANDOFF.md) | Crate paraphrase never selected, 4/5 held per layer. 64-origin window can withhold descendants. Deleted approvals make some legacy dependencies ambiguous. | Retrieval and provenance limits | Open | Medium | 7S5G with F scope checks |
+| D | 97-receipt unrelated search still encoding after six reads, warm medians 34.830 and 38.311 ms. Document parsed in full. | Archive latency | Deferred | Medium | 7S8 |
+| D | Fee worker and delivery omitted $18 and $2 margins. Initial 4,725-token synthesis overflow recovered at 1,570 after metadata removal. | Completeness and fitting | Mitigated | High | 7S5E journey, 7S5G pressure cases |
+| D | Workspace 943 Python vs export 204 plus a skipped local probe. Local UI and adapter changes outside the checkpoint. | Reproducibility | Open | Medium | 7S5G, then 7S6 test inventory |
+| [E](STEP7S5E_CRITICAL_EVALUATION_HANDOFF.md) | Uninterrupted Juniper run delivered both continuations, revision 8 and version 10, no recovery or duplicate. | D delivery qualification | Resolved | High | Preserve at 7S5G |
+| E | Correct worker rejection became “Ash qualifies” at $74 in a 1,559-token synthesis. Controlled fee succeeded. This exposes a wrong final answer and a disagreement between public history and archive. | Integrated judgment | Open | High | 7S5G |
+| E | Two attempts at missing cabin evidence plus the alternative label all treated $216 as known. Explicit workshop savings and duration corrections absent despite visible inputs. Movie, train and inventory remain partial. | Synthesis with fitted evidence | Model limited | High | 7S5G, later 7C |
+| E | Studio wording missed retrieval. More explicit query retrieved $22 but the response gave only $20. Packs invented changed instructions. Optional supporting evidence outside recent delivery history may be absent. | Context and historical attribution | Open | Medium | 7S5G |
+| E | Held freight still unanswered. Mural requests routed to background both times. No worker run in these controlled tests. | Decision and routing | Open | High | 7S5G |
+| E | Formula markup, terse replies and dropped detail in longer comparisons. | Presentation | Deferred | Medium | 7S7 |

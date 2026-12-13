@@ -6,16 +6,18 @@ from .background.contracts import validate_finding_text
 from .background.worker import BackgroundIntelligence
 from .contracts import required_finding_sources
 from .continuity.json_store import JSONContinuityStore
-from .continuity.task_findings import archive_finding, checked_task_origin, checked_task_pair
+from .continuity.task_findings import archive_finding, check_history_sources, checked_task_origin, checked_task_pair
 
 
-def committed_origin(store, request):
-    if request.supporting_source is None and not request.reasoning_context.recent:
+def committed_origin(store, request, *, used=()):
+    if not used and request.supporting_source is None and not request.reasoning_context.recent:
         pair = store.committed_pair(request.conversation_id, request.session_created_at, request.snapshot.revision + 1)
         return checked_task_pair(store, request, pair)
     with store._locked():
         data, entries = store._load(request.conversation_id)
-        return checked_task_origin(store, data, entries, request)
+        pair = checked_task_origin(store, data, entries, request)
+        check_history_sources(store, data, entries, used)
+        return pair
 
 
 def validated_finding(request, result, max_characters):

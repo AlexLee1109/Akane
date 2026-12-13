@@ -57,7 +57,7 @@ HELD = (
 )
 
 
-def publish(store, session, task, answer, context=ReasoningContext(), *, deliver=True, support=None):
+def publish(store, session, task, answer, context=ReasoningContext(), *, deliver=True, support=None, public='Result shared.'):
     key, epoch = uuid4(), uuid4()
     cid = session.conversation_id
     source = SourceAttribution('user', f'{key}:user')
@@ -74,8 +74,8 @@ def publish(store, session, task, answer, context=ReasoningContext(), *, deliver
         token = TurnCancellationOwner().begin(uuid4())
         claim = DeliveryClaim(TaskReference(key, epoch), uuid4(), store.profile_id, cid, session.created_at,
                               token.turn_id, revision, digest, sha256(answer.encode()).hexdigest())
-        store.commit_continuation(claim, HistoryEntry(token.turn_id, 'assistant', 'Result shared.',
-            attribution=SourceAttribution('l1', str(token.turn_id), delivery_uri(key))), token)
+        store.commit_continuation(claim, HistoryEntry(token.turn_id, 'assistant', public,
+            attribution=SourceAttribution('l1', f'{store.profile_id}:{cid}:{token.turn_id}:assistant', delivery_uri(key))), token)
     return request
 
 

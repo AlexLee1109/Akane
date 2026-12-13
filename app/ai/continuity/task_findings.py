@@ -7,9 +7,10 @@ never recovered into a different session.
 """
 
 from contextlib import contextmanager
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 from itertools import islice
+import json
 import os
 from uuid import UUID, uuid4
 
@@ -20,7 +21,7 @@ from ..delegation import PRODUCTION_AUTODELEGATION_LIMITS
 from ..provenance import SourceAttribution
 from .json_store import (_date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid,
                          _sync_directory, _timestamp)
-from .memory import _load as _load_memories, credential_bearing
+from .memory import JSONMemoryStore, _drafts, _load as _load_memories, credential_bearing, turn_digest
 from .semantic import MAX_INDEXED_RECORDS
 from .store import ContinuityConflict, SessionNotFound
 
@@ -63,7 +64,8 @@ def checked_task_pair(store, request, pair):
 
 def checked_task_origin(store, data, entries, request):
     revision = request.snapshot.revision + 1
-    if data['created_at'] != _timestamp(request.session_created_at):
+    if (data['created_at'] != _timestamp(request.session_created_at)
+            or data['conversation_id'] != str(request.conversation_id) or data['profile_id'] != str(store.profile_id)):
         raise ContinuityConflict('The exact acknowledged source exchange is unavailable.')
     pair = checked_task_pair(store, request, entries[2 * (revision - 1):2 * revision])
     support = request.supporting_source
@@ -84,16 +86,24 @@ def check_reasoning_context(store, memories, request, cancellation):
         data, entries = store._load(request.conversation_id)
         checked_task_origin(store, data, entries, request)
         context = request.reasoning_context
-        if context.analysis or context.memories:
+        if context.analysis or context.history or context.memories:
             try:
-                _, records = (memories._state(source_archive=(data, entries), repair=False)
-                              if context.analysis else _load_memories(store))
+                if context.analysis or context.history:
+                    memory_data, records = memories._state(source_archive=(data, entries), repair=False)
+                else:
+                    memory_data, records = _load_memories(store)
             except (OSError, TypeError, ValueError):
                 # The task origin and required support are already verified.
-                return replace(context, memories=(), analysis=None)
-        if context.analysis and context.analysis not in historical_findings(
-                store, data, entries, records, (), cancellation):
-            context = replace(context, analysis=None)
+                return replace(context, memories=(), analysis=None, history=())
+        if context.analysis or context.history:
+            history = historical_evidence(store, data, entries, memory_data, records, (), cancellation)
+            if context.analysis not in history.findings:
+                context = replace(context, analysis=None)
+            permitted = {ContextRecord(e.text, (e.source,)) for pair in history.pairs for e in pair}
+            if context.analysis and context.analysis.source in history.replies:
+                permitted.add(history.replies[context.analysis.source])
+            if not permitted.issuperset(context.history):
+                context = replace(context, history=())
         if context.memories:
             by_id = {record.memory_id: record for record in records}
             archives = {}
@@ -163,6 +173,8 @@ def archive_finding(store, request, finding, cancellation):
     with store._locked(cancellation):
         session, entries = store._load(request.conversation_id)
         checked_task_origin(store, session, entries, request)
+        check_history_sources(store, session, entries, used, cancellation)
+        receipt['evidence_sha256'] = _receipt_digest(receipt, store._session(session), entries)
         with _finding_directory(store, create=True) as directory:
             filename = store._session_stem(request.conversation_id) + '.json'
             try:
@@ -255,7 +267,9 @@ def recover_findings(store, session, runtime_epoch):
                 if delivery_uri(_stored_uuid(identifier)) in delivered:
                     continue
                 row = _read_finding(store, session, data, entries, identifier, record, runtime_epoch)
-            except (ContinuityConflict, TypeError, ValueError):
+                if row:
+                    check_history_sources(store, data, entries, row[0].detached.context_sources)
+            except (ContinuityConflict, OSError, TypeError, ValueError):
                 print('[Akane:warning] Ignoring an invalid archived finding; data preserved.', flush=True)
                 continue
             if row is not None:
@@ -270,7 +284,7 @@ def _read_finding(store, session, data, entries, identifier, record, runtime_epo
     if 'completed_at' not in record or 'invalidated' in record:
         return None
     fields = {'runtime_epoch', 'origin_turn_id', 'source_revision', 'source_sha256', 'finding', 'completed_at'}
-    _keys(record, fields | ({'support', 'context_sources', 'memory_ids'} & record.keys()))
+    _keys(record, fields | ({'support', 'context_sources', 'memory_ids', 'evidence_sha256'} & record.keys()))
     epoch = _stored_uuid(record['runtime_epoch'])
     if epoch == runtime_epoch:
         return None
@@ -299,6 +313,9 @@ def _read_finding(store, session, data, entries, identifier, record, runtime_epo
         session_created_at=session.created_at, detached=DetachedBinding(runtime_epoch or epoch, record['source_sha256'],
             tuple(_finding_source(item) for item in record.get('context_sources', ()))))
     checked_task_origin(store, data, entries, request)
+    scoped = any(s.uri and s.uri.startswith('urn:akane:history:') for s in request.detached.context_sources)
+    if (scoped or 'evidence_sha256' in record) and record.get('evidence_sha256') != _receipt_digest(record, session, entries):
+        raise ContinuityConflict('Archived evidence changed.')
     attributed = tuple(_finding_source(item) for item in finding['sources'])
     if attributed != (*required_finding_sources(request), *request.detached.context_sources):
         raise ValueError('Invalid archived finding provenance.')
@@ -307,51 +324,153 @@ def _read_finding(store, session, data, entries, identifier, record, runtime_epo
     return request, payload, _date(record['completed_at'])
 
 
-def historical_findings(store, data, entries, records, excluded, cancellation):
-    """Read only consumed results under the caller's profile lock. No scheduler writes."""
-    delivered = _delivered(data, entries)
-    if not delivered:
-        return ()
-    session = store._session(data)
-    try:
-        receipts = _receipts(store, session)['findings']
-    except (OSError, ValueError, ContinuityConflict):
-        return ()
+def _digest(value):
+    return sha256(json.dumps(value, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def bound_source(session, source, payload):
+    # Keep the original owner and source ID. Only the host sees this incarnation/content binding.
+    digest = _digest([_timestamp(session.created_at), payload])
+    return replace(source, uri=f'urn:akane:history:{session.profile_id}:{session.conversation_id}:{digest}')
+
+
+def _receipt_digest(receipt, session, entries):
+    inputs = []
+    if receipt.get('context_sources'):
+        local = {entry.source: entry.text for entry in entries if entry.outcome == 'completed'}
+        inputs = [local.get(_finding_source(item)) for item in receipt['context_sources']]
+    fields = {k: v for k, v in receipt.items() if k not in ('completed_at', 'evidence_sha256')}
+    return _digest([str(session.profile_id), str(session.conversation_id), _timestamp(session.created_at), fields, inputs])
+
+
+@dataclass
+class HistoricalEvidence:
+    findings: tuple[HistoricalAnalysis, ...]
+    pairs: list
+    replies: dict
+    support: dict
+    archives: list
+
+
+def check_history_sources(store, data, entries, used, cancellation=None):
+    """Revalidate only fitted historical references at publication, recovery and delivery."""
+    required = {s for s in used if s.owner == 'l2' or (s.uri or '').startswith('urn:akane:history:')}
+    if not required:
+        return
+    memories = JSONMemoryStore(store, initialize=False)
+    memory_data, records = memories._state(source_archive=(data, entries), repair=False)
+    history = historical_evidence(store, data, entries, memory_data, records, (), cancellation)
+    valid = {item.source for item in history.findings}
+    valid.update(e.source for pair in history.pairs for e in pair)
+    valid.update(r.sources[0] for r in history.replies.values())
+    if not required <= valid:
+        raise ContinuityConflict('Historical evidence is no longer available.')
+
+
+def historical_evidence(store, data, entries, memory_data, records, excluded, cancellation):
+    """One locked, read-only window. Never recover jobs while looking up evidence."""
+    current = store._session(data)
+    archives = [(data, entries), *store._other_sessions(current.conversation_id, cancellation)]
     active = {m.memory_id: m.source.attribution for m in records
               if m.status == 'active' and m.memory_id not in excluded}
     blocked = {m.source.attribution for m in records if m.source and m.memory_id not in active}
-    local = {entry.source: index // 2 for index, entry in enumerate(entries) if entry.outcome == 'completed'}
-    valid = {}
-    # Validate in source order. A dependent result requires its earlier
-    # finding to remain available in the same bounded window.
-    candidates = (str(e.turn_id) for e in reversed(entries) if e.role == 'user' and delivery_uri(e.turn_id) in delivered)
-    for key in reversed(tuple(islice(candidates, MAX_INDEXED_RECORDS))):
-        cancellation.raise_if_cancelled()
-        receipt = receipts.get(key)
+    pending = {d.source.attribution for d in _drafts(memory_data) if d.source}
+    deleted = {m.deletion.excluded_turn for m in records if m.deletion}
+    origins, exchanges, support = [], [], {}
+    for document, turns in archives:
+        session = store._session(document)
+        delivered = _delivered(document, turns)
+        if delivered:
+            try:
+                receipts = _receipts(store, session)['findings']
+            except (OSError, ValueError, ContinuityConflict, RecursionError):
+                receipts = {}
+            local = {e.source: i // 2 for i, e in enumerate(turns) if e.outcome == 'completed'}
+            support.update((e.source, e.text) for e in turns[::2] if e.source == replace(e, attribution=None).source)
+            users = (turns[i] for i in range(len(turns)-2, -1, -2) if delivery_uri(turns[i].turn_id) in delivered)
+            for user in islice(users, MAX_INDEXED_RECORDS):
+                origins.append((user.created_at, session, document, turns, receipts.get(str(user.turn_id)), user, local))
+            origins.sort(key=lambda item: item[0])
+            del origins[:-MAX_INDEXED_RECORDS]
+        if len(archives) == 1:
+            continue
+        for i in range(max(0, len(turns) - 2 * MAX_INDEXED_RECORDS), len(turns), 2):
+            user, reply = turns[i:i+2]
+            # Short user sources are detached acknowledgments, including jobs without receipts.
+            if (reply.outcome != 'completed' or user.source in blocked or user.source in pending
+                    or turn_digest(session.conversation_id, session.created_at, user.turn_id) in deleted
+                    or any(e.source != replace(e, attribution=None).source or not e.text.strip()
+                           or len(e.text) > 1000 or credential_bearing(e.text, None) for e in (user, reply))):
+                continue
+            exchanges.append((user.created_at, session, document, i, (user, reply)))
+
+    permitted, pairs, replies = set(), [], {}
+    for _, session, document, i, pair in sorted(exchanges, key=lambda x: x[0])[-MAX_INDEXED_RECORDS:]:
+        payload = document['turns'][i:i+2]
+        bound = tuple(replace(e, attribution=bound_source(session, e.source, payload)) for e in pair)
+        permitted.update(e.source for e in bound)
+        if session.conversation_id != current.conversation_id and pair[0].source not in active.values():
+            pairs.append(bound)
+
+    candidates = {}
+    for _, session, document, turns, receipt, user, local in origins:
+        if cancellation:
+            cancellation.raise_if_cancelled()
         try:
-            row = _read_finding(store, session, data, entries, key, receipt)
+            key = str(user.turn_id)
+            row = _read_finding(store, session, document, turns, key, receipt)
             if row is None:
                 continue
             request, payload, _ = row
             finding = payload.findings[0]
             used = request.detached.context_sources
             approvals = {active[_stored_uuid(value)] for value in receipt.get('memory_ids', ())}
-            if not approvals.issubset(used) or blocked.intersection(finding.sources):
+            if (not approvals.issubset(used) or blocked.intersection(finding.sources)
+                    or any(s in pending for s in used)):
                 continue
             if 'memory_ids' not in receipt and used:
-                # Old receipts did not distinguish approvals from dialogue.
-                if any(m.status == 'deleted' for m in records):
+                if deleted:
                     continue
                 approvals.update(active.values())
-            if any(source not in approvals and source not in valid
-                   and local.get(source, session.revision) >= request.snapshot.revision for source in used):
-                continue
             if credential_bearing(request.task, None) or credential_bearing(finding.text, None):
                 continue
-            valid[finding.sources[0]] = HistoricalAnalysis(request.turn_id, request.task, finding)
-        except (ContinuityConflict, KeyError, TypeError, ValueError):
+            cid = session.conversation_id
+            dependencies = set()
+            for source in used:
+                if source in approvals or (not source.uri and local.get(source, session.revision) < request.snapshot.revision):
+                    continue
+                # Old unqualified L2 IDs may resolve only inside their own session.
+                dependencies.add((cid, source) if source.owner == 'l2' and not source.uri else source)
+            raw = finding.sources[0]
+            scoped = bound_source(session, raw, receipt)
+            analysis = HistoricalAnalysis(user.turn_id, request.task, finding,
+                                          scoped if cid != current.conversation_id else None)
+            public = document.get('continuations', {}).get(key)
+            response = None
+            if public and public['revision'] >= receipt['source_revision']:
+                reply = store._decode_entry(public['reply'], cid)
+                if (reply.source.source_id == replace(reply, attribution=None).source.source_id
+                        and len(reply.text) <= 1000 and not credential_bearing(reply.text, None)):
+                    response = ContextRecord(reply.text, (bound_source(session, reply.source, public),))
+            candidates[scoped] = (analysis, dependencies, (cid, raw), response)
+        except (ContinuityConflict, KeyError, TypeError, ValueError, RecursionError):
             continue
-    return tuple(valid.values())
+
+    # Sessions may interleave. Only release descendants of already verified roots.
+    waiting = dict(candidates)
+    while waiting:
+        ready = [key for key, (_, dependencies, _, _) in waiting.items() if dependencies <= permitted]
+        if not ready:
+            break
+        for key in ready:
+            analysis, _, local_key, response = waiting.pop(key)
+            permitted.update((key, local_key))
+            if response:
+                permitted.update(response.sources)
+                if analysis.origin:
+                    replies[analysis.source] = response
+    findings = tuple(row[0] for key, row in candidates.items() if key not in waiting)
+    return HistoricalEvidence(findings, pairs, replies, support, archives)
 
 
 def _finding_source(item):

@@ -1,4 +1,4 @@
-# Integrated intelligence issue register · December 12, 2026
+# Integrated intelligence issue register · December 13, 2026
 
 7S5G should review every row, including the scope of prior fixes. High means a wrong decision, failed answer or unavailable execution. Medium covers omissions, relevance, conversational quality and gaps in qualification. Low covers evidence maintenance. Model limited means an observed error with decisive evidence present at the qualified settings. It makes no claim about other settings or models.
 
@@ -9,7 +9,7 @@
 | [A.1](STEP7S5A1_AUTOMATIC_DELEGATION_HANDOFF.md) | 24/27. Basic Python wrongly delegated even at the second seed. H07 missed a retry and discussed routing. H09 stayed direct and failed generation. | Semantic routing | Open | High | 7S5G |
 | A.1 | Bare R in original D07 and empty H06. Both produced ordinary replies in retained run. Marker checks cover literal labels only. | Protocol presentation | Mitigated | Medium | 7S5G |
 | [B](STEP7S5B_CONTEXTUAL_RETRIEVAL_HANDOFF.md) | Unforced Juniper compared $60 incorrectly with $65 despite fitted evidence. Controlled route worked and later native examples passed. | Routing and comparison | Mitigated | High | 7S5G |
-| B | Mixed superseded turns, unlinked corrections, unavailable embeddings, longer conversations and independent transcripts after deletion limit contextual certainty. No evidence that deletion erased transcripts. | Source scope and selection | Deferred | Medium | 7S5F boundaries, G regression, 7S8 performance |
+| B | Mixed superseded turns, unlinked corrections, unavailable embeddings, longer conversations and independent transcripts after deletion limit contextual certainty. No evidence that deletion erased transcripts. | Source scope and selection | Deferred | Medium | 7S5G regression after F, 7S8 performance |
 | [B.1](STEP7S5B1_CONVERSATIONS.md) | Desk list rebinding and clear predictions wrong until challenged. Movie budget treated as flexible. Train retry invented a clock. | Direct reasoning | Open | High | 7S5G, later authorized checks in 7C |
 | B.1 | Studio grief timing, mirrored preferences, topic callbacks and artificial self-references. Shorter prompt reduced speaker labels. | Conversation quality | Deferred | Medium | 7S7 |
 | B and B.1 | Historical application fixture lacks POPUP_ROLE. Recovered Node suite 17/18. Earlier Python repeat, mock capacity, wording and warm-start failures used a different suite. | Legacy test coverage | Deferred | Medium | 7S5G inventory, 7S6 cleanup |
@@ -17,7 +17,7 @@
 | [C ledger](STEP7S5C_NATIVE_RESULTS.md) | A inventory from delegation phase reported $71 and $12 regret. C trial M exhausted 256, J contradicted its table. No valid M finding. | Worker completeness | Open | High | 7S5G |
 | C | M scored 3/7. Impossible seating advice, invented current time and $22 difference despite exact tasks. A rejected 65 minutes under a 90-minute limit. | Worker judgment | Model limited | High | 7S5G, authorized tools in 7C |
 | C | 8/10 held. Conflict omitted the 40-seat alternative. Kits cancelled under pressure, separate recovery excluded from that score. | Incomplete answer and guard | Open | Medium | 7S5G and 7S8 |
-| [D](STEP7S5D_ANALYTICAL_MEMORY_HANDOFF.md) | Crate paraphrase never selected, 4/5 held per layer. 64-origin window can withhold descendants. Deleted approvals make some legacy dependencies ambiguous. | Retrieval and provenance limits | Open | Medium | 7S5G with F scope checks |
+| [D](STEP7S5D_ANALYTICAL_MEMORY_HANDOFF.md) | Crate paraphrase never selected, 4/5 held per layer. 64-origin window can withhold descendants. Deleted approvals make some legacy dependencies ambiguous. | Retrieval and provenance limits | Open | Medium | 7S5G with F window checks |
 | D | 97-receipt unrelated search still encoding after six reads, warm medians 34.830 and 38.311 ms. Document parsed in full. | Archive latency | Deferred | Medium | 7S8 |
 | D | Fee worker and delivery omitted $18 and $2 margins. Initial 4,725-token synthesis overflow recovered at 1,570 after metadata removal. | Completeness and fitting | Mitigated | High | 7S5E journey, 7S5G pressure cases |
 | D | Workspace 943 Python vs export 204 plus a skipped local probe. Local UI and adapter changes outside the checkpoint. | Reproducibility | Open | Medium | 7S5G, then 7S6 test inventory |
@@ -27,3 +27,10 @@
 | E | Studio wording missed retrieval. More explicit query retrieved $22 but the response gave only $20. Packs invented changed instructions. Optional supporting evidence outside recent delivery history may be absent. | Context and historical attribution | Open | Medium | 7S5G |
 | E | Held freight still unanswered. Mural requests routed to background both times. No worker run in these controlled tests. | Decision and routing | Open | High | 7S5G |
 | E | Formula markup, terse replies and dropped detail in longer comparisons. | Presentation | Deferred | Medium | 7S7 |
+| [F](STEP7S5F_CROSS_SESSION_HANDOFF.md) | On fcb728f0 only approvals crossed sessions, yielding 4/23 and 0/6. Now 23/23 and 6/6 for each role. E conflict preserved with separate attribution. The new successful interpretation does not close E. | Cross-session discovery | Resolved | High | Preserve at 7S5G |
+| F | The new fee journey delivered the correct rejection and Ash margin but omitted Elm $47 and $18 under in both the worker and public response. | Analytical completeness | Open | Medium | 7S5G |
+| F | Gemma repeated the internal conversation reference label during the Kestrel recall. Correction chose green but promised a record update. Approval revision stayed at one. | Presentation and capability claims | Open | Medium | 7S5G, 7S7 |
+| F | 32 directory entries, 2 MiB per sibling transcript, 64 exchanges and 64 delivered origins per search. Out-of-window ancestors withhold descendants. At most one analysis fits. Two exchanges with the same already supplied assistant text may lose a distinct user detail. | Search coverage and exact duplicate policy | Deferred | Medium | 7S5G coverage, 7S8 scale |
+| F | Older redactions have no source identifier. Independently retained dialogue may remain available. Pre-digest receipts cannot prove unchanged historical output before the first bound read. New manual deletions suppress the original turn, and new receipts have integrity checks. | Legacy provenance | Mitigated | Medium | 7S5G compatibility review |
+| F | With 41 pairs and 40 findings, unrelated selections needed 93 encodes in six reads. Warm medians reached 50.045 ms L1 and 70.052 ms L2. Existing JSON and approval validation still read whole documents. | Profile search latency | Deferred | Medium | 7S8 |
+| F | Workspace 968 Python and 464 subtests versus clean 229 and 215 with one local vocabulary skip. Historical Node failure remains outside the maintained 15. | Reproducibility | Open | Medium | 7S5G inventory, 7S6 simplification |

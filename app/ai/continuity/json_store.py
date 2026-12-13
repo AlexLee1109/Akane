@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 import errno
 import fcntl
 import json
+from itertools import islice
 import os
 from operator import attrgetter
 from pathlib import Path
@@ -187,7 +188,8 @@ class JSONContinuityStore:
         self._profile_id = profile_id
         self._clock = clock
         self._semantic_recall = SemanticRecall()
-        self._analysis_recall = SemanticRecall(attrgetter('task_id'), attrgetter('task'))
+        self._analysis_recall = SemanticRecall(attrgetter('source'), attrgetter('task'))
+        self._exchange_recall = SemanticRecall(lambda pair: pair[0].source, lambda pair: pair[0].text)
         self._descriptors: list[int] = []
         try:
             root = _root(data_dir)
@@ -350,16 +352,35 @@ class JSONContinuityStore:
         with self._locked():
             return self._session(self._load(conversation_id)[0])
 
+    def _session_id(self, name):
+        stem = name[:-5]
+        identifier = self._popup_id if stem == 'popup' and self._popup_id else _stored_uuid(stem)
+        if self._session_stem(identifier) != stem:
+            raise ContinuityConflict('Conflicting filenames for the same session.')
+        return identifier
+
+    def _other_sessions(self, current, cancellation):
+        """Bound optional discovery under the existing profile lock, including malformed files."""
+        with os.scandir(self._sessions_dir) as files:
+            for item in islice(files, 32):
+                if cancellation:
+                    cancellation.raise_if_cancelled()
+                if not item.name.endswith('.json'):
+                    continue
+                try:
+                    identifier = self._session_id(item.name)
+                    if identifier != current and item.stat(follow_symlinks=False).st_size <= 2 * 1024 * 1024:
+                        yield self._load(identifier)
+                except (SessionNotFound, ContinuityConflict, OSError, ValueError, TypeError, RecursionError):
+                    continue
+
     def list_sessions(self) -> tuple[ConversationSession, ...]:
         with self._locked():
             sessions = []
             for name in os.listdir(self._sessions_dir):
                 if not name.endswith('.json'):
                     continue
-                stem = name[:-5]
-                identifier = self._popup_id if stem == 'popup' and self._popup_id else _stored_uuid(stem)
-                if self._session_stem(identifier) != stem:
-                    raise ContinuityConflict('Conflicting filenames for the same session.')
+                identifier = self._session_id(name)
                 sessions.append(self._session(self._load(identifier)[0]))
             return tuple(sorted(sessions, key=lambda item: (item.created_at, str(item.conversation_id))))
 
@@ -520,6 +541,7 @@ class JSONContinuityStore:
     def close(self) -> None:
         self._semantic_recall.clear()
         self._analysis_recall.clear()
+        self._exchange_recall.clear()
         while self._descriptors:
             os.close(self._descriptors.pop())
 

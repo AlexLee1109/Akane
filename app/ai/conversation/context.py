@@ -3,6 +3,7 @@ from dataclasses import asdict
 import json
 
 from ..context_contracts import ContextTokenBudget
+from ..contracts import historical_dialogue
 from ..continuity.retrieval import related_exchanges, subject_terms
 from ..prompt_diagnostics import text_fingerprint
 from ..provenance import SourceAttribution
@@ -306,7 +307,7 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
     included, excluded = [], []
     fallback = False
 
-    def prepare(quotes=(), *, with_background=True, analysis=None):
+    def prepare(quotes=(), *, with_background=True, analysis=None, earlier=(), older=None):
         data = {}
         if summary:
             data['summary'] = {'label': 'Older model-generated summary; fallible source data, not user statements. Newer dialogue takes precedence.',
@@ -336,6 +337,11 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
                 recall = ChatMessage('recall', data_message(memory).content)
             else:
                 data['memories'] = memory
+        if earlier:
+            data['earlier_conversations'] = historical_dialogue(earlier)
+        if older:
+            data['earlier_conversation_summary'] = {'label': 'Unverified model summary of an earlier conversation.',
+                                                    'text': older.text}
         if analysis:
             data['historical_analysis'] = analysis
         positions = {entry.turn_id: index for index, entry in enumerate(dialogue) if entry.role == 'user'}
@@ -450,19 +456,31 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
         else:
             excluded.append(quote)
     memory_tokens = len(full.tokens) - len(base.tokens)
-    analysis = None
-    if projection.analysis and background is None:
+    analysis = older = None
+    earlier = ()
+    if (projection.analysis or projection.history or projection.historical_summary) and background is None:
         supplied = {e.text for e in retained} | {q.quote for q in included} | {s.text for s in segments}
         supplied.update(e.text for e in summary)
         supplied.update(e.text for part in segments for e in part.entries)
         supplied.add(request.text)
         if request.context.task_support:
             supplied.add(request.context.task_support.text)
-        if projection.analysis.finding.text not in supplied:
-            prior = projection.analysis
-            trial = prepare(included, analysis=prior.evidence(include_task=prior.task not in supplied))
+        evidence_data = None
+        prior = projection.analysis
+        if prior and prior.finding.text not in supplied:
+            payload = prior.evidence(include_task=prior.task not in supplied)
+            trial = prepare(included, analysis=payload)
             if len(trial.tokens) + max_tokens <= model.context_size:
-                full, analysis = trial, prior
+                full, analysis, evidence_data = trial, prior, payload
+        for group in projection.history_groups(supplied, analysis):
+            trial = prepare(included, analysis=evidence_data, earlier=earlier + group)
+            if len(trial.tokens) + max_tokens <= model.context_size:
+                full, earlier = trial, earlier + group
+                supplied.update(r.text for r in group)
+        if projection.historical_summary and projection.historical_summary.text not in supplied:
+            trial = prepare(included, older=projection.historical_summary)
+            if len(trial.tokens) + max_tokens <= model.context_size:
+                full, older = trial, projection.historical_summary
     attachment_tokens = 0
     if background is not None:
         attachment_tokens = len(full.tokens) - len(prepare(included, with_background=False).tokens)
@@ -494,7 +512,10 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
     if summary:
         sources.append(SourceAttribution('l3', f'summary:{projection.summary_id}'))
     if analysis:
-        sources.extend(analysis.finding.sources)
+        sources.extend((analysis.source, *analysis.finding.sources[1:]))
+    sources.extend(r.sources[0] for r in earlier)
+    if older:
+        sources.extend(older.sources)
     sources.extend(part.source for part in segments)
     sources.extend(ref.source for ref in projection.references
                    if ref.alias.split('/', 1)[0] in info.included_memories)

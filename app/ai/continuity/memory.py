@@ -139,6 +139,7 @@ def _encode(record: MemoryRecord) -> dict:
         "status": record.status, "supersedes": str(record.supersedes) if record.supersedes else None,
         "superseded_by": str(record.superseded_by) if record.superseded_by else None,
         "deletion": {"reason": deletion.reason, "deleted_at": _timestamp(deletion.deleted_at),
+                     **({"excluded_turn": deletion.excluded_turn} if deletion.excluded_turn else {}),
                      "approval": _approval_json(deletion.approval) if deletion.approval else None} if deletion else None,
     }
 
@@ -163,12 +164,17 @@ def _parse_record(data: dict, profile_id: UUID, *, extended: bool) -> MemoryReco
         if data["content"] is not None or data["source"] is not None or details is not None:
             raise ValueError("Deleted memory must have its content and source erased.")
         item = data["deletion"]
-        _keys(item, {"reason", "deleted_at", "approval"})
+        fields = {"reason", "deleted_at", "approval"}
+        if isinstance(item, dict) and "excluded_turn" in item:
+            fields.add("excluded_turn")
+            if not isinstance(item["excluded_turn"], str) or not re.fullmatch("[0-9a-f]{64}", item["excluded_turn"]):
+                raise ValueError("Invalid excluded turn digest.")
+        _keys(item, fields)
         if item["reason"] not in ("manual", "source_deletion", "source_unavailable"):
             raise ValueError("Unknown memory deletion reason.")
         deletion = MemoryDeletion(item["reason"], _date(item["deleted_at"]),
                                   _parse_approval(item["approval"], profile_id, memory_id, "delete")
-                                  if item["approval"] is not None else None)
+                                  if item["approval"] is not None else None, item.get("excluded_turn"))
         if (deletion.reason == "manual") != (deletion.approval is not None):
             raise ValueError("Only manual memory deletion requires its own approval metadata.")
     elif data["status"] in ("active", "superseded"):
@@ -275,6 +281,11 @@ def _save(store: JSONContinuityStore, data: dict, records: tuple[MemoryRecord, .
     store._semantic_recall.retain(records)
 
 
+def turn_digest(session_id, created_at, turn_id):
+    # Suppress future transcript recall without retaining the quote or its source record.
+    return sha256(f'{session_id}:{_timestamp(created_at)}:{turn_id}'.encode()).hexdigest()
+
+
 def _redact(record: MemoryRecord, deletion: MemoryDeletion) -> MemoryRecord:
     return replace(record, status="deleted", content=None, source=None, details=None, deletion=deletion)
 
@@ -308,8 +319,10 @@ class JSONMemoryStore:
     typed assertion; this class checks bindings, not human identity/authentication.
     """
 
-    def __init__(self, continuity: JSONContinuityStore, *, validate: bool = True) -> None:
+    def __init__(self, continuity: JSONContinuityStore, *, validate: bool = True, initialize: bool = True) -> None:
         self._store = continuity
+        if not initialize:  # Read-only revalidation under the caller's profile lock.
+            return
         with continuity._locked():
             try:
                 if validate:
@@ -620,7 +633,9 @@ class JSONMemoryStore:
                     return data["revision"]
                 raise ContinuityConflict("Memory is already deleted; original payload cannot be restored.")
             self._compare(data, expected_revision)
-            deletion = MemoryDeletion("manual", self._store._clock(), approval)
+            source = record.source
+            deletion = MemoryDeletion("manual", self._store._clock(), approval,
+                                      turn_digest(source.session_id, source.session_created_at, source.turn_id))
             _save(self._store, data, tuple(_redact(item, deletion) if item.memory_id == memory_id else item
                                           for item in records))
             return data["revision"]

@@ -3,7 +3,7 @@ from dataclasses import asdict, dataclass
 from typing import Literal
 from uuid import UUID
 
-from ..contracts import ContextSnapshot, ConversationContext, ConversationSession, HistoryEntry
+from ..contracts import ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, HistoryEntry
 from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture
 from ..provenance import SourceAttribution
 from ..context_contracts import ContextReference, L3Projection, ProjectedMemory, ProjectedSegment
@@ -12,9 +12,9 @@ from .compaction import JSONSummaryStore
 from .compaction_contracts import SummaryCheckpoint
 from .segment_contracts import SummarySegment
 from .json_store import JSONContinuityStore, _identifier
-from .memory import JSONMemoryStore
-from .retrieval import RecallFocus, related_exchanges, relevant_analysis, relevant_groups
-from .task_findings import historical_findings
+from .memory import JSONMemoryStore, credential_bearing
+from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms
+from .task_findings import bound_source, historical_evidence
 from .memory_contracts import MemoryNotFound, MemoryRecord
 from .store import ContinuityConflict
 
@@ -146,6 +146,37 @@ class ContextAssembler:
                     if r.memory_id not in pinned and r.memory_id not in excluded))
         return ordered[:self.max_memories], ordered[self.max_memories:]
 
+    def _prior_summary(self, query, archives, pairs, cancellation):
+        """L1 fallback only. Require all covered turns to be eligible for dialogue recall."""
+        terms = subject_terms(query)
+        if len(terms) < 2:
+            return None
+        eligible = {pair[0].source.source_id for pair in pairs}
+        best, score = None, 1
+        for data, entries in archives:
+            cancellation.raise_if_cancelled()
+            try:
+                session = self.store._session(data)
+                legacy = self._summaries._read(session.conversation_id)
+                if legacy:
+                    self._summaries._validate_source(legacy, data, entries)
+                manifest = self._summaries._segments(data, entries, legacy)
+                candidates = [(s.candidate.text, s.sources, f'segment:{s.segment_id}') for s in manifest.segments[-4:]]
+                if legacy:
+                    candidates.extend((e.text, legacy.sources, f'summary:{legacy.checkpoint_id}')
+                                      for e in legacy.candidate.entries)
+                for text, sources, identifier in candidates:
+                    if len(text) > 1000 or credential_bearing(text, None):
+                        continue
+                    hits = len(terms & subject_terms(text))
+                    if hits > score and all(s.attribution.source_id in eligible for s in sources if s.role == 'user'):
+                        source = bound_source(session, SourceAttribution('l3', identifier), text)
+                        best = ContextRecord(text, (source,))
+                        score = hits
+            except (ContinuityConflict, OSError, ValueError, TypeError, RecursionError):
+                continue
+        return best
+
     def assemble(self, session: ConversationSession, *, use_summary: bool,
                  memory_ids: tuple[UUID, ...], max_recent_turns: int,
                  cancellation: CancellationToken, automatic: bool = False,
@@ -276,16 +307,22 @@ class ContextAssembler:
             # Keep unrelated statements in mixed turns. Only omit a whole
             # exchange when its entire user message was explicitly replaced.
             historical = ()
-            analysis = None
+            analysis = historical_summary = None
+            history = ()
             stale = set()
             if automatic and memory_query is not None:
                 if include_analysis and automatic_memory_exclusions is not None and memory_data is not None:
-                    findings = historical_findings(self.store, data, entries, records,
-                                                   automatic_memory_exclusions, cancellation)
-                    if findings:
-                        supporting = {e.source: e.text for e in entries if e.role == 'user'}
-                        analysis = relevant_analysis(memory_query, findings, self.store._analysis_recall,
-                                                     cancellation, recent, supporting)
+                    past = historical_evidence(
+                        self.store, data, entries, memory_data, records, automatic_memory_exclusions, cancellation)
+                    if past.findings:
+                        analysis = relevant_analysis(memory_query, past.findings, self.store._analysis_recall,
+                                                     cancellation, recent, past.support)
+                    chosen = prior_exchanges(memory_query, past.pairs, self.store._exchange_recall, cancellation)
+                    history = tuple(ContextRecord(e.text, (e.source,)) for pair in chosen for e in pair)
+                    if analysis and analysis.source in past.replies:
+                        history += (past.replies[analysis.source],)
+                    if use_summary and past.pairs and not history and not analysis:
+                        historical_summary = self._prior_summary(memory_query, past.archives[1:], past.pairs, cancellation)
                 replaced = {(r.source.turn_id, r.content) for r in records or () if r.status == 'superseded'
                             and r.source.session_id == current.conversation_id}
                 if replaced:
@@ -323,6 +360,7 @@ class ContextAssembler:
                     protected_exchanges, tuple((entry.turn_id, entry.outcome) for entry in entries
                                                if entry.role == "assistant" and entry.outcome != "completed"),
                     segment_mode, tuple(projected_segments), max_summary_segments, summary_token_budget, memory_date, analysis,
+                    history, historical_summary,
                 )
             cancellation.raise_if_cancelled()
             assembly = ContextAssembly(ConversationContext(snapshot, l3_projection=projection), state,

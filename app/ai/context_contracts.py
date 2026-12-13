@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from .contracts import HistoricalAnalysis, HistoryEntry
+from .contracts import ContextRecord, HistoricalAnalysis, HistoryEntry
 from .continuity.compaction_contracts import SummaryEntry
 from .continuity.memory_contracts import MemoryDetails
 from .provenance import SourceAttribution
@@ -63,6 +63,21 @@ class L3Projection:
     summary_token_budget: int = 768
     memory_date: date | None = None
     analysis: HistoricalAnalysis | None = None
+    history: tuple[ContextRecord, ...] = ()
+    historical_summary: ContextRecord | None = None
+
+    def history_groups(self, supplied, analysis):
+        # Whole exchanges followed by the selected analysis's public continuation, if any.
+        if analysis:
+            supplied.update((analysis.task, analysis.finding.text))
+        for i in range(0, len(self.history), 2):
+            group = self.history[i:i+2]
+            if len(group) == 1 and not analysis:
+                continue
+            # Keep the answer with its question. A repeated question can use the
+            # already fitted copy, but never reinsert an already supplied reply.
+            if group[-1].text not in supplied:
+                yield tuple(r for r in group if r.text not in supplied)
 
 
 @dataclass(frozen=True, slots=True)

@@ -4,13 +4,14 @@ from collections.abc import Callable
 from contextlib import closing
 from dataclasses import asdict, dataclass, replace
 import json
+from itertools import groupby
 from math import isfinite
 from threading import Event
 from time import monotonic
 from uuid import UUID
 
 from ..contracts import (ContextRecord, DelegationRequest, DelegationResult, GenerationInfo,
-                         ReasoningContext, required_finding_sources)
+                         ReasoningContext, historical_dialogue, required_finding_sources)
 from ..conversation.cancellation import CancellationToken, GenerationCancelled
 from ..conversation.model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt
 from ..provenance import SourceAttribution
@@ -118,6 +119,14 @@ def _fit_automatic_finding(model, request, limits, context, *, deliberate, bound
         candidate = replace(selected, analysis=context.analysis)
         if (fitted := try_evidence(candidate)) is not None:
             selected, prompt = candidate, fitted
+    # Both speakers in one exchange share a content binding. Never split them on overflow.
+    for _, records in groupby(context.history, key=lambda r: r.sources[0].uri):
+        group = tuple(records)
+        if not selected.analysis and group[0].sources[0].owner == 'l1':
+            continue
+        candidate = replace(selected, history=selected.history + group)
+        if (fitted := try_evidence(candidate)) is not None:
+            selected, prompt = candidate, fitted
     return prompt, selected
 
 
@@ -142,6 +151,8 @@ def _prepare_work(model, task, sources, limits, *, automatic=False, context=Reas
                 if memory.event_date is not None:
                     quote['event_date'] = memory.event_date.isoformat()
                 data['approved_memories'].append(quote)
+        if context.history:
+            data['earlier_conversations'] = historical_dialogue(context.history)
         if context.analysis:
             data['historical_analysis'] = context.analysis.evidence(include_task=context.analysis.task != task)
         # Authority and attribution remain on the request and the finding.

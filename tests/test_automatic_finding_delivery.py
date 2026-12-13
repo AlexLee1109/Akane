@@ -206,7 +206,11 @@ def test_idle_delivery_is_durable_assistant_only_and_does_not_cross_sessions(com
             assembly = ContextAssembler(restarted._store).assemble(restarted._session(key),
                 use_summary=False, memory_ids=(), max_recent_turns=8, cancellation=CancellationToken(uuid4(), Event()),
                 automatic=True, automatic_memory_exclusions=(), memory_query='Compare the fixture options and calculate the total.')
-            assert not assembly.context.l3_projection.analysis
+            # Identical tasks succeeded elsewhere. Failed origins can never supply the result.
+            prior = assembly.context.l3_projection.analysis
+            assert prior.task_id in {first, second} and prior.origin
+            assert prior.finding.text == 'The total is nine.'
+            assert not restarted.list_tasks(key)['tasks']
 
 
 def test_delivery_waits_for_user_and_a_new_user_preempts_running_delivery(companion):

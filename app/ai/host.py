@@ -22,7 +22,7 @@ from .background.worker import BackgroundIntelligence
 from .contracts import (
     AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession,
     DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation,
-    ReasoningContext, ReasoningMemory, TaskReference, TaskStatus,
+    ReasoningContext, ReasoningMemory, TaskReference, TaskStatus, required_finding_sources,
 )
 from .continuity.store import ContinuityConflict, ContinuityStore, SessionNotFound
 from .continuity.context import ContextAssembler, ContextAssembly
@@ -539,7 +539,7 @@ class ConversationHost:
         if snapshot is not None:
             suppressed = {status.origin_turn for status in request.context.task_statuses
                           if status.state != 'consumed'}
-            if analysis:
+            if analysis and not analysis.origin:
                 suppressed.add(analysis.task_id)
             # Route exact approved duplicates through the worker's approval
             # recheck, including changes made while the worker is loading.
@@ -582,13 +582,22 @@ class ConversationHost:
                 budget -= len(memory.content)
                 if len(memories) == 2:
                     break
-        if analysis:
-            supplied = {r.text for r in recent} | {m.record.text for m in memories}
-            if support:
-                supplied.add(support.text)
-            if analysis.finding.text in supplied or analysis.size > budget:
-                analysis = None
-        return ReasoningContext(tuple(recent), tuple(memories), analysis)
+        supplied = {request.text, *(r.text for r in recent), *(m.record.text for m in memories)}
+        if support:
+            supplied.add(support.text)
+        if analysis and (analysis.finding.text in supplied or analysis.size > budget):
+            analysis = None
+        history = ()
+        if projection and projection.history:
+            if analysis:
+                budget -= analysis.size
+            for group in projection.history_groups(supplied, analysis):
+                size = sum(len(r.text) for r in group)
+                if len(recent) + len(history) + len(group) <= 4 and size <= budget:
+                    history += group
+                    budget -= size
+                    supplied.update(r.text for r in group)
+        return ReasoningContext(tuple(recent), tuple(memories), analysis, history)
 
     @contextmanager
     def _foreground_lease(self, turn_id, cancellation):
@@ -970,8 +979,8 @@ class ConversationHost:
                 or job.invalidated or job.delivered_turn_id is not None or result.status != TaskState.COMPLETED
                 or result.job_id != job.job_id or result.profile_id != self.profile_id):
             raise JobConflict('The selected task or target exchange changed.')
-        committed_origin(self.store, request)
         finding = validated_finding(request, result.payload, self._delegate_limits.result_characters)
+        committed_origin(self.store, request, used=finding.sources[len(required_finding_sources(request)):])
         if sha256(finding.text.encode()).hexdigest() != claim.finding_sha256:
             raise JobConflict('The selected finding changed.')
 

@@ -100,6 +100,22 @@ def related_exchanges(query, exchanges, *, historical=False, cancellation=None):
     return ()
 
 
+def prior_exchanges(query, pairs, semantic, cancellation):
+    """Historical recall has no adjacent-turn fallback across conversation boundaries."""
+    exact = [pair for pair in reversed(pairs) if pair[0].text == query or str(pair[0].turn_id) in query]
+    if exact:
+        return exact[:1]
+    ranked = related_exchanges(query, pairs, historical=True, cancellation=cancellation)
+    if ranked or len(subject_terms(query)) < 2:
+        return ranked
+    candidates = {}
+    for pair in reversed(pairs):
+        if len(pair[0].text) <= MAX_EMBEDDED_CHARACTERS:
+            candidates.setdefault(pair[0].text, pair)
+    match = semantic.match(query, tuple(candidates.values()), cancellation)
+    return (match,) if match else ()
+
+
 def _relevance(hits, frequencies, count):
     return sum(log1p(count / frequencies[term]) for term in sorted(hits))
 
@@ -130,7 +146,7 @@ def relevant_analysis(query, findings, semantic, cancellation, recent, supportin
             return item
     if recent and recent[-1].source.uri and _continues(_words(query), current, recent[-2:]):
         for item in reversed(findings):
-            if recent[-1].source.uri == f'urn:akane:task:{item.task_id}':
+            if not item.origin and recent[-1].source.uri == f'urn:akane:task:{item.task_id}':
                 return item
     if len(current) >= 2:
         return semantic.match(query, tuple(candidates.values()), cancellation)

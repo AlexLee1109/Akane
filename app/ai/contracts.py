@@ -126,7 +126,8 @@ class DetachedBinding:
         if dialogue and dialogue[-1].owner == 'l2':
             prior = dialogue[-1]
             task_id = UUID(prior.source_id.removeprefix('model-generated:'))
-            if prior != SourceAttribution('l2', f'model-generated:{task_id}'):
+            if (prior.source_id != f'model-generated:{task_id}'
+                    or prior.uri is not None and not prior.uri.startswith('urn:akane:history:')):
                 raise ValueError('Invalid prior finding identity.')
             dialogue = dialogue[:-1]
         if (len(dialogue) > 6 or len(set(dialogue)) != len(dialogue)
@@ -148,10 +149,11 @@ class HistoricalAnalysis:
     task_id: UUID
     task: str
     finding: ContextRecord
+    origin: SourceAttribution | None = None
 
     @property
     def source(self):
-        return self.finding.sources[0]
+        return self.origin or self.finding.sources[0]
 
     @property
     def size(self):
@@ -165,31 +167,42 @@ class HistoricalAnalysis:
         return data
 
 
+def historical_dialogue(records):
+    return {'label': 'Earlier conversations. Unverified quotes, possibly outdated. Current request takes precedence.',
+            'messages': [dict(speaker='user' if r.sources[0].owner == 'user' else 'assistant', text=r.text)
+                         for r in records]}
+
+
 @dataclass(frozen=True, slots=True)
 class ReasoningContext:
-    """Bounded evidence from the originating conversation and approved recall."""
+    """Optional evidence, ordered exactly as recorded by the worker."""
 
     recent: tuple[ContextRecord, ...] = ()
     memories: tuple[ReasoningMemory, ...] = ()
     analysis: HistoricalAnalysis | None = None
+    history: tuple[ContextRecord, ...] = ()
 
     def __post_init__(self) -> None:
-        records = (*self.recent, *(memory.record for memory in self.memories))
+        records = (*self.recent, *(memory.record for memory in self.memories), *self.history)
         size = sum(len(record.text) for record in records)
         if self.analysis:
             size += self.analysis.size
-            if self.analysis.source != SourceAttribution('l2', f'model-generated:{self.analysis.task_id}'):
+            original = SourceAttribution('l2', f'model-generated:{self.analysis.task_id}')
+            if (self.analysis.finding.sources[0] != original or self.analysis.source.owner != 'l2'
+                    or self.analysis.source.source_id != original.source_id):
                 raise ValueError('Historical analysis requires the original model source.')
-        if (len(self.recent) > 4 or len(self.memories) > 2 or size > 1000
+        if (len(self.recent) + len(self.history) > 4 or len(self.memories) > 2 or size > 1000
                 or any(not record.text.strip() or len(record.sources) != 1
                        or record.sources[0].owner not in ('user', 'l1') for record in records)
+                or any(not (r.sources[0].uri or '').startswith('urn:akane:history:') for r in self.history)
                 or any(memory.record.sources[0].owner != 'user' for memory in self.memories)
                 or len(set(self.sources)) != len(records) + int(self.analysis is not None)):
             raise ValueError('Reasoning context exceeds its source or size allowance.')
 
     @property
     def sources(self) -> tuple[SourceAttribution, ...]:
-        sources = tuple(record.sources[0] for record in (*self.recent, *(memory.record for memory in self.memories)))
+        records = (*self.recent, *(memory.record for memory in self.memories), *self.history)
+        sources = tuple(record.sources[0] for record in records)
         return (*sources, self.analysis.source) if self.analysis else sources
 
 

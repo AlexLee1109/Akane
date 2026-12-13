@@ -86,6 +86,7 @@ class MemoryDeletion:
     reason: Literal["manual", "source_unavailable", "source_deletion"]
     deleted_at: datetime
     approval: MemoryApproval | None = None
+    excluded_turn: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

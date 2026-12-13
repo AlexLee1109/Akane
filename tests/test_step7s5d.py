@@ -143,8 +143,11 @@ def test_malformed_receipts_cannot_damage_other_state(tmp_path, scenario, damage
 
 def test_profile_session_incarnation_and_source_deletion(tmp_path, scenario):
     store, session, token = scenario
-    publish(store, session, *ROOM)
-    assert not selection((store, store.create_session(), token))[1].analysis
+    task = publish(store, session, *ROOM)
+    sibling = store.create_session()
+    prior = selection((store, sibling, token))[1].analysis
+    assert prior.task_id == task.turn_id and str(session.conversation_id) in prior.source.uri
+    assert not recover_findings(store, sibling, uuid4())
     with JSONContinuityStore(tmp_path, uuid4()) as other:
         with pytest.raises(ValueError):
             prepare(other, session, ROOM[0], token)

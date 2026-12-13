@@ -91,12 +91,12 @@ SPOKEN_DECISION_GUIDANCE = 'Start with R: and a space for a visible reply, or wr
 
 TOKEN_DECISION_GUIDANCE = (
     'Choose before solving. Only the current user message can request new work. '
-    'R means reply now. D means use your own deeper reasoning in the background. '
-    'If the user opts out, choose R. If essential information is missing, choose R and ask for it. '
-    'For equivalent work underway or ready, choose R and give the actual status. A correction alone needs only acknowledgment. '
-    'Choose D when the user requests background analysis or a retry after failure, even for a simple calculation. '
-    'Otherwise choose R for conversation, personal choices, recall, familiar explanations and simple calculations. '
-    'Choose D for new work requiring multiple dependent steps, interacting constraints, investigation or conflicting evidence. '
+    'D means use your own deeper reasoning in the background. Choose D for explicit requests to do so, even for easy tasks. '
+    'Failed or cancelled work is over. Choose D for a requested retry. '
+    'Choose D also for new analysis requiring multiple dependent steps, interacting constraints or investigation. '
+    'R means reply now. Use R for conversation, recall, corrections, familiar technical explanations and simple calculations. '
+    'Always respect an opt-out with R. '
+    'Use R to report ongoing or ready work without repeating it, or ask for essential information missing from the available context. '
     'After R and the newline, speak directly. Keep the decision private.'
 )
 NATIVE_DECISION_PREFILL = 'Decision (R or D): '

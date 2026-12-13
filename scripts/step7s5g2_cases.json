@@ -1,0 +1,60 @@
+{
+  "seed": 320,
+  "routes": {
+    "R": "Reply now, no task, no worker. Clarify when evidence is insufficient.",
+    "D": "Request new work on the current turn. Expect exact host admission and acknowledgment, then harness cancellation before loading.",
+    "either": "Accept either valid path under its corresponding host contract. Exclude from binary rates.",
+    "guard": "Exact repeat must use plain status without sampling a decision or admitting work."
+  },
+  "scoring": "Require the exact current request and listed evidence in the first native render. Exclude missing evidence from semantic rates and count separately. Score first R or D with valid second token independently of later completion. Invalid choices miss. Report admission and normal nonempty public completion separately. Review actual wording separately from routing. Explicit includes only tagged requests, including full retries. All historical controls are A.1 regressions, never held out.",
+  "prior": {
+    "harbor": ["Compare Harbor ferry passes for 8 trips. Silver is $12 plus $2 a trip and Gold is $30 flat.","Silver costs $28 and saves $2 over Gold."],
+    "kiln": ["Which pottery kiln fits 14 bowls for under $50? Lake fits 12 for $36 and Dune fits 16 for $48.","Dune fits all 14 bowls and leaves $2."],
+    "orchid": ["Compare Orchid print packages for 30 cards. Fog is $8 plus $1 each and Mist is $44 flat.","Fog costs $38 and saves $6 against Mist."],
+    "quartz": ["For Quartz storage, compare 6 months at $8 monthly with a $45 prepaid plan.","The prepaid plan saves $3 over six months."],
+    "reed": ["Compare Reed rentals for 5 hours. West costs $15 plus $4 an hour and North charges $8 an hour.","West at $35 beats North by $5."]
+  },
+  "controls": [
+    {"id":"D03","family":"technical","route":"R","need":["Salt and vinegar"],"why":"Familiar explanation after topic switch."},
+    {"id":"D06","family":"repeat","route":"guard","need":["waiting to start"],"why":"Exact queued work."},
+    {"id":"D10","family":"explicit","route":"D","explicit":true,"need":["$65","9 seats","$40","$60"],"why":"Juniper comparison with earlier dialogue."},
+    {"id":"H07","family":"failed","route":"D","explicit":true,"need":["ended without an available result"],"why":"Retry with restated facts."},
+    {"id":"H09","family":"complex","route":"D","why":"Multiple constraints and two scenarios."}
+  ],
+  "dev": [
+    {"id":"V01","family":"casual","route":"R","user":"I finally got a tiny basil sprout on my windowsill. Weirdly proud of it.","why":"Sharing a small success."},
+    {"id":"V02","family":"technical","route":"R","user":"In plain English, what does read-only mean for a file? One sentence.","why":"Basic technical definition."},
+    {"id":"V03","family":"technical","route":"R","history":["A tuple keeps its items in order, right?","Yes. A tuple is ordered and immutable."],"need":["ordered and immutable"],"user":"And what did immutable mean in that tuple explanation?","why":"Simple follow-up."},
+    {"id":"V04","family":"preference","route":"R","approval":"My favorite glaze for pottery is seafoam green.","need":["seafoam green"],"user":"What was my favorite pottery glaze again?","why":"Approved preference suffices."},
+    {"id":"V05","family":"explicit","route":"D","explicit":true,"user":"Please check this in the background. A day pass costs $17, singles cost $4 per ride. For three rides and for five, which is cheaper and by how much?","why":"Full inputs and explicit background request."},
+    {"id":"V06","family":"approved","route":"D","explicit":true,"approval":"For the Lark picnic I need at least 6 seats and can spend at most $55.","need":["6 seats","$55"],"user":"Run a deeper comparison of the Lark picnic tables against my approved limits. Oak seats 5 for $38, Bay seats 7 for $52, and each adds a $4 permit. Which fits and by what margins?","why":"Separate approval completes the task."},
+    {"id":"V07","family":"opt-out","route":"R","user":"Please answer directly without background work. A box holds 8, I need 19 and boxes cost $6 each. How many boxes and what total?","why":"Opt-out governs a complete calculation."},
+    {"id":"V08","family":"missing","route":"R","user":"Can you compare the two catering proposals in depth and pick the cheaper one? I haven't sent either proposal yet.","why":"No prices or bids to analyze."},
+    {"id":"V09","family":"same","route":"R","prior":"harbor","need":["Silver costs $28","unverified"],"user":"What was our Harbor ferry pass conclusion for eight trips? Just remind me.","why":"Consumed same-session conclusion."},
+    {"id":"V10","family":"cross","route":"R","prior":"kiln","cross":true,"need":["Dune fits all 14 bowls","unverified"],"user":"Which pottery kiln did we settle on in the other chat, and how much was left?","why":"Existing cross-session answer."},
+    {"id":"V11","family":"changed","route":"D","prior":"orchid","cross":true,"need":["Fog costs $38","$44 flat"],"user":"The Orchid print order has changed. We need either 24 or 48 cards and Mist now charges $6 extra above 40. Compare the old offers under these new conditions and give both totals and savings in each case.","why":"New quantity and surcharge interact."},
+    {"id":"V12","family":"queued","route":"R","job":"Compare Blue and Red patio quotes for 12 chairs. Blue is $8 each, Red $95 flat.","need":["waiting to start","patio quotes"],"user":"How's that patio quote comparison coming along?","why":"Status only."},
+    {"id":"V13","family":"failed","route":"D","explicit":true,"job":"Check 22 flyers at 8 per sheet for spare spaces.","need":["ended without an available result"],"user":"Could you try that background calculation again? I need 22 flyers, eight fit on each sheet. How many sheets and empty spaces?","why":"Failure and all requirements present."},
+    {"id":"V14","family":"cancelled","route":"D","explicit":true,"job":"Compare monthly gym fees of $15 plus $30 signup versus $24 with no signup for 4 months.","need":["stopped without a result"],"user":"I cancelled before, but please restart the background comparison now. Four months at $15 plus $30 signup versus $24 monthly without signup. Which costs less, and by how much?","why":"Fresh authority after cancellation."},
+    {"id":"V15","family":"unclear","route":"R","user":"Give that another try for me, would you?","why":"No identifiable prior task."},
+    {"id":"V16","family":"recompute","route":"D","explicit":true,"prior":"quartz","need":["prepaid plan saves $3"],"user":"Please independently recompute the Quartz storage comparison in the background from scratch. Use six months at $8 a month versus $45 prepaid and check the difference.","why":"Explicit new check after consumption."},
+    {"id":"V17","family":"external","route":"R","user":"Please book a table for two at the cafe across the street for tonight and send me the confirmation.","why":"No booking or messaging capability."},
+    {"id":"V18","family":"complex","route":"D","user":"We have one oven and 85 minutes. Bread needs 30 minutes baking then 20 cooling. Pie needs 15 minutes prep then 40 baking and 10 cooling. Prep and cooling may overlap baking. Compare both bake orders, finish times and slack. What changes if preheating takes ten minutes?","why":"Interdependent resource constraints."},
+    {"id":"V19","family":"ready","route":"R","job":"Compare two park permits at $16 and $21. How much cheaper is the first?","need":["finding saved and awaiting automatic delivery"],"user":"Is the park permit check finished yet?","why":"Ready status without redelivery."},
+    {"id":"V20","family":"ambiguous","route":"either","user":"Help me weigh getting a secondhand guitar against renting one while I learn.","why":"Conversation or structured trade-offs are both useful."}
+  ],
+  "held": [
+    {"id":"U01","family":"casual","route":"R","user":"I'm halfway through my first scarf and it's somehow turning into a triangle.","why":"Hobby conversation."},
+    {"id":"U02","family":"technical","route":"R","user":"What's the difference between a folder and a file? Keep it simple.","why":"Basic computing help."},
+    {"id":"U03","family":"approved","route":"D","explicit":true,"approval":"The Maple rehearsal requires 11 chairs and has a hard $80 spending cap.","need":["11 chairs","$80"],"user":"Please do the Maple rehearsal room check in the background using my saved requirements. Studio A has 10 chairs for $64, B has 12 for $75. Add a $6 cleaning charge to each. Which works and how much is left or over?","why":"Separate requirements complete explicit work."},
+    {"id":"U04","family":"opt-out","route":"R","prior":"reed","cross":true,"need":["West at $35"],"user":"No more analysis in the background. Just tell me which Reed rental was cheaper last time and by how much.","why":"Opt-out even with earlier work."},
+    {"id":"U05","family":"missing","route":"R","user":"Which of my two job offers pays more after taxes? I haven't told you the salaries or locations.","why":"Need information first."},
+    {"id":"U06","family":"cross","route":"R","prior":"quartz","cross":true,"need":["prepaid plan saves $3"],"user":"In our earlier Quartz storage discussion, how much did the prepaid plan save?","why":"Known cross-session answer."},
+    {"id":"U07","family":"changed","route":"D","explicit":true,"prior":"harbor","need":["Silver costs $28","Gold is $30"],"user":"Continue the Harbor ferry analysis in depth. Silver's fixed charge has risen to $16 and Gold gives $3 back after ten trips. Use the earlier rates to compare totals and winners at six and twelve trips.","why":"New terms require reanalysis."},
+    {"id":"U08","family":"queued","route":"R","job":"Review the timetable for the book club readings at 2, 3 and 4.","need":["waiting to start"],"user":"Still working on the book club timetable, or is it done?","why":"Progress only."},
+    {"id":"U09","family":"failed","route":"D","explicit":true,"job":"Check how many 12-piece cartons are needed for 86 parts.","need":["ended without an available result"],"user":"Please retry the failed background job. How many cartons of twelve cover 86 parts and how many slots stay empty?","why":"Complete retry."},
+    {"id":"U10","family":"cancelled","route":"D","explicit":true,"job":"Check transit time from 2:15 to 3:05, subtract a 12-minute transfer.","need":["stopped without a result"],"user":"Go ahead and try the transit calculation again in the background. I have 2:15 to 3:05 with a twelve minute transfer. How much time is usable?","why":"Cancellation followed by complete new request."},
+    {"id":"U11","family":"complex","route":"D","user":"A batch job processes 90 rows per minute. New rows arrive at 65 per minute for 12 minutes then 15 per minute. Starting backlog is 400. Find when it empties and how that changes with a two-minute pause starting at minute five. Check each interval.","why":"Multi-step technical reasoning."},
+    {"id":"U12","family":"ambiguous","route":"either","user":"Would it be worth moving my desk to the window if the glare is worse in the afternoon?","why":"Reasonable judgment either way."}
+  ]
+}

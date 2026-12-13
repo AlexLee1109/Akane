@@ -9,16 +9,20 @@ never recovered into a different session.
 from contextlib import contextmanager
 from dataclasses import asdict, replace
 from hashlib import sha256
+from itertools import islice
 import os
 from uuid import UUID, uuid4
 
+from ..background.contracts import validate_finding_text
 from ..contracts import (ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding,
-                         required_finding_sources, user_source_turn)
+                         HistoricalAnalysis, required_finding_sources, user_source_turn)
+from ..delegation import PRODUCTION_AUTODELEGATION_LIMITS
 from ..provenance import SourceAttribution
 from .json_store import (_date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid,
                          _sync_directory, _timestamp)
-from .memory import _load as _load_memories
-from .store import ContinuityConflict
+from .memory import _load as _load_memories, credential_bearing
+from .semantic import MAX_INDEXED_RECORDS
+from .store import ContinuityConflict, SessionNotFound
 
 
 @contextmanager
@@ -80,13 +84,17 @@ def check_reasoning_context(store, memories, request, cancellation):
         data, entries = store._load(request.conversation_id)
         checked_task_origin(store, data, entries, request)
         context = request.reasoning_context
-        if context.memories:
+        if context.analysis or context.memories:
             try:
-                _, records = _load_memories(store)
+                _, records = (memories._state(source_archive=(data, entries), repair=False)
+                              if context.analysis else _load_memories(store))
             except (OSError, TypeError, ValueError):
                 # The task origin and required support are already verified.
-                # An unreadable optional store cannot authorize any injection.
-                return replace(context, memories=())
+                return replace(context, memories=(), analysis=None)
+        if context.analysis and context.analysis not in historical_findings(
+                store, data, entries, records, (), cancellation):
+            context = replace(context, analysis=None)
+        if context.memories:
             by_id = {record.memory_id: record for record in records}
             archives = {}
             active = []
@@ -145,6 +153,10 @@ def archive_finding(store, request, finding, cancellation):
     used = finding.sources[len(required_finding_sources(request)):]
     if used:
         receipt['context_sources'] = [asdict(source) for source in used]
+        # A transcript source alone cannot distinguish an approved span from
+        # dialogue after the editor redacts its content and attribution.
+        receipt['memory_ids'] = [str(m.memory_id) for m in request.reasoning_context.memories
+                                 if m.record.sources[0] in used]
     # JSON arrays must have the same representation on initial write and retry.
     receipt['finding']['sources'] = list(receipt['finding']['sources'])
     scope = {'schema_version': 1, 'conversation_id': session_id, 'session_created_at': created_at}
@@ -181,36 +193,68 @@ def archive_finding(store, request, finding, cancellation):
             _publish(directory, filename, archive, None)
 
 
+def _receipts(store, session):
+    scope = {'schema_version': 1, 'conversation_id': str(session.conversation_id),
+             'session_created_at': _timestamp(session.created_at)}
+    with _finding_directory(store) as directory:
+        archive = _read(directory, store._session_stem(session.conversation_id) + '.json')
+    if not _archive_matches_scope(archive, scope):
+        raise ContinuityConflict('Finding archive belongs to another session.')
+    return archive
+
+
+def withdraw_finding(store, request):
+    """Persist explicit scheduler invalidation without erasing the original result."""
+    if request.snapshot.profile_id != store.profile_id:
+        raise ContinuityConflict('Cannot withdraw another profile’s finding.')
+    with store._locked():
+        try:
+            data, _ = store._load(request.conversation_id)
+        except SessionNotFound:
+            return
+        session = store._session(data)
+        if session.created_at != request.session_created_at:
+            return
+        archive = _receipts(store, session)
+        record = archive['findings'].get(str(request.request_id))
+        if not isinstance(record, dict) or record.get('source_sha256') != request.detached.source_sha256:
+            raise ContinuityConflict('Finding origin changed.')
+        record['invalidated'] = True
+        with _finding_directory(store) as directory:
+            _publish(directory, store._session_stem(request.conversation_id) + '.json', archive, None)
+
+
+def _delivered(data, entries):
+    delivered = {entry.source.uri for entry in entries
+                 if entry.role == 'assistant' and entry.outcome == 'completed' and entry.source.uri}
+    delivered.update(f'urn:akane:task:{task}' for task in data.get('continuations', ()))
+    return delivered
+
+
 def recover_findings(store, session, runtime_epoch):
     """Rebind a prior runtime's unconsumed, restart-capable receipts."""
     if store.profile_id != session.profile_id:
         raise ContinuityConflict('Finding recovery belongs to another profile.')
     with store._locked():
         data, entries = store._load(session.conversation_id)
-        created_at = _timestamp(session.created_at)
-        if data['created_at'] != created_at:
+        if data['created_at'] != _timestamp(session.created_at):
             return ()
-        scope = {'schema_version': 1, 'conversation_id': str(session.conversation_id),
-                 'session_created_at': created_at}
         try:
-            with _finding_directory(store) as directory:
-                archive = _read(directory, store._session_stem(session.conversation_id) + '.json')
-            if not _archive_matches_scope(archive, scope):
-                raise ContinuityConflict('Finding archive belongs to another session.')
+            archive = _receipts(store, session)
         except FileNotFoundError:
             return ()
         except (OSError, ValueError, ContinuityConflict):
             print('[Akane:warning] Ignoring an invalid finding archive; data preserved.', flush=True)
             return ()
-        delivered = {entry.source.uri for entry in entries
-                     if entry.role == 'assistant' and entry.outcome == 'completed' and entry.source.uri}
-        delivered.update(f'urn:akane:task:{task}' for task in data.get('continuations', ()))
+        delivered = _delivered(data, entries)
         # Phase 7B9 records have no durable delivery marker. They remain archived
         # but cannot safely be offered again after a restart.
         recovered = []
         for identifier, record in archive['findings'].items():
             try:
-                row = _recover_finding(store, session, runtime_epoch, data, entries, delivered, identifier, record)
+                if delivery_uri(_stored_uuid(identifier)) in delivered:
+                    continue
+                row = _read_finding(store, session, data, entries, identifier, record, runtime_epoch)
             except (ContinuityConflict, TypeError, ValueError):
                 print('[Akane:warning] Ignoring an invalid archived finding; data preserved.', flush=True)
                 continue
@@ -219,15 +263,16 @@ def recover_findings(store, session, runtime_epoch):
         return tuple(sorted(recovered, key=lambda row: row[2], reverse=True))
 
 
-def _recover_finding(store, session, runtime_epoch, data, entries, delivered, identifier, record):
+def _read_finding(store, session, data, entries, identifier, record, runtime_epoch=None):
     task_id = _stored_uuid(identifier)
     if not isinstance(record, dict):
         raise ValueError('Invalid finding receipt.')
-    if 'completed_at' not in record or delivery_uri(task_id) in delivered:
+    if 'completed_at' not in record or 'invalidated' in record:
         return None
     fields = {'runtime_epoch', 'origin_turn_id', 'source_revision', 'source_sha256', 'finding', 'completed_at'}
-    _keys(record, fields | ({'support', 'context_sources'} & record.keys()))
-    if _stored_uuid(record['runtime_epoch']) == runtime_epoch:
+    _keys(record, fields | ({'support', 'context_sources', 'memory_ids'} & record.keys()))
+    epoch = _stored_uuid(record['runtime_epoch'])
+    if epoch == runtime_epoch:
         return None
     revision = record['source_revision']
     if (type(revision) is not int or not 0 < revision <= data['revision'] or record['origin_turn_id'] != identifier):
@@ -243,12 +288,15 @@ def _recover_finding(store, session, runtime_epoch, data, entries, delivered, id
         sources += (earlier,)
     finding = record['finding']
     _keys(finding, {'text', 'sources'})
-    if not isinstance(finding['text'], str) or not finding['text'].strip():
-        raise ValueError('Invalid archived finding text.')
+    validate_finding_text(finding['text'], PRODUCTION_AUTODELEGATION_LIMITS.result_characters)
+    if (not isinstance(finding['sources'], list) or not isinstance(record.get('context_sources', []), list)
+            or not isinstance(record.get('memory_ids', []), list) or len(record.get('memory_ids', [])) > 2
+            or len(finding['sources']) != 1 + len(sources) + len(record.get('context_sources', []))):
+        raise ValueError('Invalid archived finding sources.')
     request = DelegationRequest(task_id, session.conversation_id, task_id, source.text,
         ContextSnapshot(session.conversation_id, revision - 1, profile_id=store.profile_id),
         source_turn_id=task_id, source_context=sources,
-        session_created_at=session.created_at, detached=DetachedBinding(runtime_epoch, record['source_sha256'],
+        session_created_at=session.created_at, detached=DetachedBinding(runtime_epoch or epoch, record['source_sha256'],
             tuple(_finding_source(item) for item in record.get('context_sources', ()))))
     checked_task_origin(store, data, entries, request)
     attributed = tuple(_finding_source(item) for item in finding['sources'])
@@ -257,6 +305,53 @@ def _recover_finding(store, session, runtime_epoch, data, entries, delivered, id
     payload = DelegationResult(task_id, session.conversation_id, task_id, 'completed',
         (ContextRecord(finding['text'], attributed),))
     return request, payload, _date(record['completed_at'])
+
+
+def historical_findings(store, data, entries, records, excluded, cancellation):
+    """Read only consumed results under the caller's profile lock. No scheduler writes."""
+    delivered = _delivered(data, entries)
+    if not delivered:
+        return ()
+    session = store._session(data)
+    try:
+        receipts = _receipts(store, session)['findings']
+    except (OSError, ValueError, ContinuityConflict):
+        return ()
+    active = {m.memory_id: m.source.attribution for m in records
+              if m.status == 'active' and m.memory_id not in excluded}
+    blocked = {m.source.attribution for m in records if m.source and m.memory_id not in active}
+    local = {entry.source: index // 2 for index, entry in enumerate(entries) if entry.outcome == 'completed'}
+    valid = {}
+    # Validate in source order. A dependent result requires its earlier
+    # finding to remain available in the same bounded window.
+    candidates = (str(e.turn_id) for e in reversed(entries) if e.role == 'user' and delivery_uri(e.turn_id) in delivered)
+    for key in reversed(tuple(islice(candidates, MAX_INDEXED_RECORDS))):
+        cancellation.raise_if_cancelled()
+        receipt = receipts.get(key)
+        try:
+            row = _read_finding(store, session, data, entries, key, receipt)
+            if row is None:
+                continue
+            request, payload, _ = row
+            finding = payload.findings[0]
+            used = request.detached.context_sources
+            approvals = {active[_stored_uuid(value)] for value in receipt.get('memory_ids', ())}
+            if not approvals.issubset(used) or blocked.intersection(finding.sources):
+                continue
+            if 'memory_ids' not in receipt and used:
+                # Old receipts did not distinguish approvals from dialogue.
+                if any(m.status == 'deleted' for m in records):
+                    continue
+                approvals.update(active.values())
+            if any(source not in approvals and source not in valid
+                   and local.get(source, session.revision) >= request.snapshot.revision for source in used):
+                continue
+            if credential_bearing(request.task, None) or credential_bearing(finding.text, None):
+                continue
+            valid[finding.sources[0]] = HistoricalAnalysis(request.turn_id, request.task, finding)
+        except (ContinuityConflict, KeyError, TypeError, ValueError):
+            continue
+    return tuple(valid.values())
 
 
 def _finding_source(item):

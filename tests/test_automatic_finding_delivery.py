@@ -12,6 +12,7 @@ from app.ai.background.contracts import TaskState
 from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA
 from app.ai.background.scheduler import InferenceScheduler
 from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoryEntry
+from app.ai.continuity.context import ContextAssembler
 from app.ai.continuity.task_findings import recover_findings
 from app.ai.conversation.cancellation import CancellationToken
 from app.ai.conversation.decisions import INTENT_ONLY_SCHEMA
@@ -201,6 +202,11 @@ def test_idle_delivery_is_durable_assistant_only_and_does_not_cross_sessions(com
         assert len(restarted.messages('popup')) == 3
         assert len(restarted.messages('other')) == 3
         assert len(restarted._native_model.deliveries) == 0
+        for key in ('cancelled', 'failed', 'malformed'):
+            assembly = ContextAssembler(restarted._store).assemble(restarted._session(key),
+                use_summary=False, memory_ids=(), max_recent_turns=8, cancellation=CancellationToken(uuid4(), Event()),
+                automatic=True, automatic_memory_exclusions=(), memory_query='Compare the fixture options and calculate the total.')
+            assert not assembly.context.l3_projection.analysis
 
 
 def test_delivery_waits_for_user_and_a_new_user_preempts_running_delivery(companion):
@@ -309,3 +315,40 @@ def test_repeat_guard_distinguishes_available_work_from_terminal_failures(compan
                 retry = UUID(response['task']['task_id'])
                 assert retry != original and app.task('popup', original)['status'] == prior
                 assert app.task('popup', retry, cancel=True)['status'] == 'cancelled'
+
+
+def test_consumption_does_not_block_recall_but_explicit_withdrawal_survives_restart(companion):
+    text = 'Compare the fixture workshop supplies, calculate the available units, and explain the total.'
+
+    def analysis(app):
+        return ContextAssembler(app._store).assemble(app._session('popup'), use_summary=False, memory_ids=(),
+            max_recent_turns=8, cancellation=CancellationToken(uuid4(), Event()), automatic=True,
+            automatic_memory_exclusions=(), memory_query=text).context.l3_projection.analysis
+
+    with closing(companion()) as app:
+        app._native_model.delegate = True
+        active = app.reserve('popup', 'withdraw', include_messages=False, text=text)
+        accepted = app.run_turn(active, text, skip_memory=False, on_delta=lambda _: None)
+        job = UUID(accepted['task']['task_id'])
+        wait_for(app, lambda: app.task('popup', job)['status'] == 'consumed')
+        assert analysis(app).task_id == job
+        app._scheduler.invalidate_result(app._host.profile_id, job)
+        assert analysis(app) is None
+    with closing(companion()) as app:
+        assert not analysis(app) and not app.list_tasks('popup')['tasks']
+        assert len(app.messages()) == 3
+
+
+def test_continuation_retains_prior_dialogue_without_repeating_audit_ids(companion):
+    with closing(companion()) as app:
+        session = app._session('popup')
+        for index in range(7):
+            key = uuid4()
+            app._store.append_turn(session.conversation_id, HistoryEntry(key, 'user', f'Constraint {index}.'),
+                                   HistoryEntry(key, 'assistant', f'Response {index}.'))
+        job = seed_job(app)
+        wait_for(app, lambda: app.task('popup', job)['status'] == 'consumed')
+        prompt, = app._native_model.deliveries
+        assert 'history_metadata' not in prompt.text and prompt.max_tokens == 384
+        assert str(job) in prompt.text and 'The total is nine.' in prompt.text
+        assert all(f'Constraint {index}.' in prompt.text for index in range(7))

@@ -1,9 +1,10 @@
-"""Bounded local sentence similarity for approved recall on macOS."""
+"""Bounded local sentence similarity for contextual recall on macOS."""
 
 from array import array
 from functools import lru_cache
 from hashlib import sha256
 from math import isfinite, sqrt
+from operator import attrgetter
 from sys import platform
 
 
@@ -55,7 +56,8 @@ def _encode(encoder, text):
 class SemanticRecall:
     """Derived vectors for one open profile, accessed under its store lock."""
 
-    def __init__(self):
+    def __init__(self, key=attrgetter('memory_id'), text=attrgetter('content')):
+        self._key, self._text = key, text
         self._encoder = None
         self._vectors = {}
 
@@ -75,22 +77,23 @@ class SemanticRecall:
             self.clear()
             self._encoder = encoder
         candidates = records[:MAX_INDEXED_RECORDS]
-        for identifier in self._vectors.keys() - {record.memory_id for record in candidates}:
+        for identifier in self._vectors.keys() - {self._key(record) for record in candidates}:
             del self._vectors[identifier]
         vectors = []
         pending = False
         remaining = _ENCODES_PER_SEARCH
         for record in candidates:
             cancellation.raise_if_cancelled()
-            identifier = record.memory_id
-            digest = sha256(record.content.encode()).digest()
+            identifier = self._key(record)
+            text = self._text(record)
+            digest = sha256(text.encode()).digest()
             cached = self._vectors.get(identifier)
             if cached is None or cached[0] != digest:
                 if not remaining:
                     pending = True
                     continue
                 remaining -= 1
-                values = _encode(encoder, record.content)
+                values = _encode(encoder, text)
                 cached = (digest, None if values is None else array('d', values))
                 self._vectors[identifier] = cached
             if cached[1] is not None:
@@ -105,7 +108,7 @@ class SemanticRecall:
 
     def match(self, query, records, cancellation, *, evidence=None):
         if evidence is not None:
-            evidence['candidate_ids'] = tuple(str(record.memory_id) for record in records)
+            evidence['candidate_ids'] = tuple(str(self._key(record)) for record in records)
         if not records or len(query) > MAX_EMBEDDED_CHARACTERS:
             if evidence is not None:
                 evidence['outcome'] = 'query_limit' if records else 'no_candidates'
@@ -143,7 +146,7 @@ class SemanticRecall:
         margin = best - scores[1][0] if len(scores) > 1 else None
         accepted = best >= threshold and (margin is None or margin >= 0.10)
         if evidence is not None:
-            evidence.update(scores=tuple({'memory_id': str(item.memory_id), 'cosine': score} for score, item in scores),
+            evidence.update(scores=tuple({'memory_id': str(self._key(item)), 'cosine': score} for score, item in scores),
                             threshold=threshold, margin=margin,
                             outcome='selected' if accepted else 'below_threshold' if best < threshold else 'ambiguous')
         return record if accepted else None

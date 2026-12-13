@@ -114,6 +114,10 @@ def _fit_automatic_finding(model, request, limits, context, *, deliberate, bound
         candidate = replace(selected, memories=(*selected.memories, memory))
         if (fitted := try_evidence(candidate)) is not None:
             selected, prompt = candidate, fitted
+    if context.analysis:
+        candidate = replace(selected, analysis=context.analysis)
+        if (fitted := try_evidence(candidate)) is not None:
+            selected, prompt = candidate, fitted
     return prompt, selected
 
 
@@ -138,6 +142,8 @@ def _prepare_work(model, task, sources, limits, *, automatic=False, context=Reas
                 if memory.event_date is not None:
                     quote['event_date'] = memory.event_date.isoformat()
                 data['approved_memories'].append(quote)
+        if context.analysis:
+            data['historical_analysis'] = context.analysis.evidence(include_task=context.analysis.task != task)
         # Authority and attribution remain on the request and the finding.
     else:
         data = {'task': task, 'sources': [asdict(source) for source in sources]}

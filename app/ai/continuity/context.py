@@ -13,7 +13,8 @@ from .compaction_contracts import SummaryCheckpoint
 from .segment_contracts import SummarySegment
 from .json_store import JSONContinuityStore, _identifier
 from .memory import JSONMemoryStore
-from .retrieval import RecallFocus, related_exchanges, relevant_groups
+from .retrieval import RecallFocus, related_exchanges, relevant_analysis, relevant_groups
+from .task_findings import historical_findings
 from .memory_contracts import MemoryNotFound, MemoryRecord
 from .store import ContinuityConflict
 
@@ -152,7 +153,7 @@ class ContextAssembler:
                  segment_mode: bool = False, max_summary_segments: int = 4, summary_token_budget: int = 768,
                  automatic_memory_exclusions: tuple[UUID, ...] | None = None,
                  memory_query: str | None = None,
-                 memory_focus: RecallFocus | None = None) -> ContextAssembly:
+                 memory_focus: RecallFocus | None = None, include_analysis: bool = True) -> ContextAssembly:
         if session.profile_id != self.store.profile_id:
             raise ValueError('Context selection belongs to another profile.')
         if type(use_summary) is not bool or type(max_recent_turns) is not int or max_recent_turns < 1:
@@ -275,8 +276,16 @@ class ContextAssembler:
             # Keep unrelated statements in mixed turns. Only omit a whole
             # exchange when its entire user message was explicitly replaced.
             historical = ()
+            analysis = None
             stale = set()
             if automatic and memory_query is not None:
+                if include_analysis and automatic_memory_exclusions is not None and memory_data is not None:
+                    findings = historical_findings(self.store, data, entries, records,
+                                                   automatic_memory_exclusions, cancellation)
+                    if findings:
+                        supporting = {e.source: e.text for e in entries if e.role == 'user'}
+                        analysis = relevant_analysis(memory_query, findings, self.store._analysis_recall,
+                                                     cancellation, recent, supporting)
                 replaced = {(r.source.turn_id, r.content) for r in records or () if r.status == 'superseded'
                             and r.source.session_id == current.conversation_id}
                 if replaced:
@@ -313,7 +322,7 @@ class ContextAssembler:
                     tuple(projected_memories), tuple(references), () if automatic else baseline, automatic, memory_token_budget,
                     protected_exchanges, tuple((entry.turn_id, entry.outcome) for entry in entries
                                                if entry.role == "assistant" and entry.outcome != "completed"),
-                    segment_mode, tuple(projected_segments), max_summary_segments, summary_token_budget, memory_date,
+                    segment_mode, tuple(projected_segments), max_summary_segments, summary_token_budget, memory_date, analysis,
                 )
             cancellation.raise_if_cancelled()
             assembly = ContextAssembly(ConversationContext(snapshot, l3_projection=projection), state,

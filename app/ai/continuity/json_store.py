@@ -8,6 +8,7 @@ import errno
 import fcntl
 import json
 import os
+from operator import attrgetter
 from pathlib import Path
 import stat
 import time
@@ -186,6 +187,7 @@ class JSONContinuityStore:
         self._profile_id = profile_id
         self._clock = clock
         self._semantic_recall = SemanticRecall()
+        self._analysis_recall = SemanticRecall(attrgetter('task_id'), attrgetter('task'))
         self._descriptors: list[int] = []
         try:
             root = _root(data_dir)
@@ -517,6 +519,7 @@ class JSONContinuityStore:
 
     def close(self) -> None:
         self._semantic_recall.clear()
+        self._analysis_recall.clear()
         while self._descriptors:
             os.close(self._descriptors.pop())
 

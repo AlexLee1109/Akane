@@ -41,6 +41,7 @@ class _Background:
     signal: Event
     maintenance: bool
     commit_finding: Callable[[DelegationRequest, DelegationResult, CancellationToken], None] | None = None
+    withdraw: Callable[[DelegationRequest], None] | None = None
     result: BackgroundResult | None = None
     pin_id: UUID | None = None
     queue_deadline: float | None = None
@@ -159,6 +160,7 @@ class InferenceScheduler:
         cancellation: CancellationToken | None = None, maintenance: bool = False,
         reserve: bool = False,
         commit_finding: Callable[[DelegationRequest, DelegationResult, CancellationToken], None] | None = None,
+        withdraw: Callable[[DelegationRequest], None] | None = None,
     ) -> BackgroundJob:
         job_id = request.request_id if job_id is None else job_id
         if not all(isinstance(value, UUID) for value in (
@@ -205,7 +207,7 @@ class InferenceScheduler:
             job = BackgroundJob(job_id, profile_id, request, self._timestamp(), budget_seconds, token)
             if reserve:
                 job = replace(job, status=TaskState.RESERVED)
-            entry = _Background(job, worker, signal, maintenance, commit_finding)
+            entry = _Background(job, worker, signal, maintenance, commit_finding, withdraw)
             if not token.cancelled:
                 self._start_worker()
             self._jobs[job_id] = entry
@@ -273,7 +275,7 @@ class InferenceScheduler:
             if entry.job.delivered_turn_id is None:
                 entry.job = replace(entry.job, delivery_error=message, status_version=entry.job.status_version + 1)
 
-    def restore_detached(self, request, payload, completed_at, *, budget_seconds):
+    def restore_detached(self, request, payload, completed_at, *, budget_seconds, withdraw=None):
         """Register an already validated archived finding without queuing work."""
         if (request.detached is None or payload.status != 'completed' or completed_at.utcoffset() is None
                 or (payload.request_id, payload.conversation_id, payload.turn_id) !=
@@ -293,7 +295,7 @@ class InferenceScheduler:
                                 status=TaskState.COMPLETED)
             result = BackgroundResult(task_id, profile_id, request.conversation_id, TaskState.COMPLETED,
                                       payload, completed_at)
-            self._jobs[task_id] = _Background(job, None, signal, False, result=result,
+            self._jobs[task_id] = _Background(job, None, signal, False, withdraw=withdraw, result=result,
                                                expires=self._clock() + self._detached_retention)
             self._requests[profile_id, task_id] = task_id
             return True
@@ -343,6 +345,8 @@ class InferenceScheduler:
             if entry.pin_id is not None:
                 raise JobConflict("Remove the reserved attachment before invalidating its result.")
             if not entry.job.invalidated:
+                if entry.withdraw and entry.job.status == TaskState.COMPLETED:
+                    entry.withdraw(entry.job.request)
                 entry.job = replace(entry.job, invalidated=True, status_version=entry.job.status_version + 1)
 
     def wait_result(self, profile_id: UUID, job_id: UUID, *, timeout: float | None = None) -> BackgroundResult:
@@ -607,7 +611,7 @@ class InferenceScheduler:
             # The scheduler condition linearizes cancellation against durable
             # finding publication. Ready is observable only after the write.
             try:
-                if entry.commit_finding is not None:
+                if entry.commit_finding is not None and not entry.job.invalidated:
                     entry.commit_finding(entry.job.request, payload, entry.job.cancellation)
             except GenerationCancelled as interruption:
                 status, payload = TaskState.CANCELLED, None

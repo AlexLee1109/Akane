@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from .contracts import HistoryEntry
+from .contracts import HistoricalAnalysis, HistoryEntry
 from .continuity.compaction_contracts import SummaryEntry
 from .continuity.memory_contracts import MemoryDetails
 from .provenance import SourceAttribution
@@ -62,6 +62,7 @@ class L3Projection:
     max_summary_segments: int = 4
     summary_token_budget: int = 768
     memory_date: date | None = None
+    analysis: HistoricalAnalysis | None = None
 
 
 @dataclass(frozen=True, slots=True)

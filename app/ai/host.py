@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager, nullcontext, suppress
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+from functools import partial
 from hashlib import sha256
 from time import monotonic
 from uuid import UUID, uuid4
@@ -28,7 +29,7 @@ from .continuity.context import ContextAssembler, ContextAssembly
 from .continuity.json_store import JSONContinuityStore
 from .continuity.memory import credential_bearing
 from .continuity.retrieval import RecallFocus, related_exchanges
-from .continuity.task_findings import delivery_uri, recover_findings
+from .continuity.task_findings import delivery_uri, recover_findings, withdraw_finding
 from .context_contracts import ContextSelectionStatus
 from .conversation.cancellation import CancellationToken, TurnCancellationOwner
 from .conversation.events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt
@@ -441,6 +442,8 @@ class ConversationHost:
                 automatic_memory_exclusions=None if skip_memory else tuple(self._removed_memory_ids),
                 memory_query=request.text if self._automatic_policy.advanced_memory else None,
                 memory_focus=self._memory_focus,
+                include_analysis=not (request.context.attached_results or request.acknowledge_work
+                                      or request.context.memory_operation),
             )
             self._excluded_memory_ids = self.last_context_assembly.excluded_memory_ids
         elif self._use_summary or self._memory_ids:
@@ -528,10 +531,16 @@ class ConversationHost:
         recent, memories = [], []
         assembly = self.last_context_assembly
         approved = assembly.memories if assembly else ()
+        projection = request.context.l3_projection
+        analysis = projection.analysis if projection else None
+        if analysis and analysis.size > budget:
+            analysis = None
         # Never replay the explicit attachment or a pending work request.
         if snapshot is not None:
             suppressed = {status.origin_turn for status in request.context.task_statuses
                           if status.state != 'consumed'}
+            if analysis:
+                suppressed.add(analysis.task_id)
             # Route exact approved duplicates through the worker's approval
             # recheck, including changes made while the worker is loading.
             quotes = {(m.source.attribution, m.content) for m in approved}
@@ -573,7 +582,13 @@ class ConversationHost:
                 budget -= len(memory.content)
                 if len(memories) == 2:
                     break
-        return ReasoningContext(tuple(recent), tuple(memories))
+        if analysis:
+            supplied = {r.text for r in recent} | {m.record.text for m in memories}
+            if support:
+                supplied.add(support.text)
+            if analysis.finding.text in supplied or analysis.size > budget:
+                analysis = None
+        return ReasoningContext(tuple(recent), tuple(memories), analysis)
 
     @contextmanager
     def _foreground_lease(self, turn_id, cancellation):
@@ -833,7 +848,7 @@ class ConversationHost:
         self._delegation_audit['authorized'] = replace(authorized, request=request)
         job = self.background_scheduler.submit_background(self.profile_id, request, self._detached_executor,
             budget_seconds=self._delegate_limits.seconds, reserve=True,
-            commit_finding=self._detached_executor.commit_finding)
+            commit_finding=self._detached_executor.commit_finding, withdraw=partial(withdraw_finding, self.store))
         self._delegation_audit['state'] = 'reserved'
         chunks = []
         completed = False
@@ -920,7 +935,8 @@ class ConversationHost:
             except ValueError:
                 continue
             if not self.background_scheduler.restore_detached(request, payload, completed_at,
-                                                              budget_seconds=self._delegate_limits.seconds):
+                                                              budget_seconds=self._delegate_limits.seconds,
+                                                              withdraw=partial(withdraw_finding, self.store)):
                 return
             restored.add(request.request_id)
         self._recovered_sessions[key] = None

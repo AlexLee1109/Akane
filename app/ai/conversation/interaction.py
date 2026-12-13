@@ -524,7 +524,9 @@ class InteractionModel:
                 for entry in retained if entry.role == "assistant" and entry.outcome != "completed"
             ]
             context = dict(data) if with_context else {}
-            metadata = [
+            # Continuations already carry the exact task and source aliases.
+            # Keep per-message UUIDs on the host instead of repeating them in Gemma.
+            metadata = [] if request.continuation else [
                 {"turn_id": str(entry.turn_id), "role": entry.role,
                  "created_at": entry.created_at.isoformat(), "source": asdict(entry.source)}
                 for entry in retained if entry.created_at is not None

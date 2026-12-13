@@ -1,4 +1,4 @@
-"""Profile-local search over approved user evidence."""
+"""Profile-local search over approved quotes, original exchanges and analytical results."""
 
 from collections import Counter
 from dataclasses import dataclass
@@ -100,6 +100,43 @@ def related_exchanges(query, exchanges, *, historical=False, cancellation=None):
     return ()
 
 
+def _relevance(hits, frequencies, count):
+    return sum(log1p(count / frequencies[term]) for term in sorted(hits))
+
+
+def relevant_analysis(query, findings, semantic, cancellation, recent, supporting):
+    """Prefer the specific task or conclusion. Abstain on weak or ambiguous similarity."""
+    current = subject_terms(query)
+    frequencies = Counter()
+    matches = []
+    candidates = {}
+    for item in reversed(findings):
+        cancellation.raise_if_cancelled()
+        if str(item.task_id) in query or item.task == query:
+            return item
+        task_hits = current & subject_terms(item.task)
+        hits = task_hits | (current & subject_terms(item.finding.text))
+        for source in item.finding.sources[2:]:
+            if source in supporting:
+                hits.update(current & subject_terms(supporting[source][:MAX_EMBEDDED_CHARACTERS]))
+        if hits:
+            frequencies.update(hits)
+            matches.append((item, hits, len(task_hits)))
+        if len(item.task) <= MAX_EMBEDDED_CHARACTERS:
+            candidates.setdefault(item.task, item)
+    if matches:
+        item, hits, _ = max(matches, key=lambda m: (_relevance(m[1], frequencies, len(findings)), m[2]))
+        if len(hits) >= 2 or (len(current) == 1 and frequencies[next(iter(hits))] == 1):
+            return item
+    if recent and recent[-1].source.uri and _continues(_words(query), current, recent[-2:]):
+        for item in reversed(findings):
+            if recent[-1].source.uri == f'urn:akane:task:{item.task_id}':
+                return item
+    if len(current) >= 2:
+        return semantic.match(query, tuple(candidates.values()), cancellation)
+    return None
+
+
 def _key(record):
     details = record.details
     return (record.content, details.kind, details.framing, details.event_date, details.relationship) if details else (
@@ -174,7 +211,7 @@ def relevant_groups(records, pinned_ids, excluded_ids, query, recent, exchange, 
         record, hits, phrase_match, quote_matches, recent_matches, _ = item
         event = record.details.event_date if record.details else None
         temporal = -abs((event - today).days) if event else float('-inf')
-        relevance = sum(log1p(len(eligible) / frequencies[term]) for term in sorted(hits))
+        relevance = _relevance(hits, frequencies, len(eligible))
         if lexical_scores is not None:
             lexical_scores[record.memory_id] = {'matched_terms': len(hits), 'phrase_match': phrase_match,
                                                 'weighted_relevance': relevance, 'quote_matches': quote_matches,

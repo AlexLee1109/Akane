@@ -29,7 +29,7 @@ _REPEATED_TASK_LABEL = (
     'The current user message repeats the accepted work identified in application_state. '
     'Briefly give its recorded status and leave the analysis to that work.\n'
 )
-_MEMORY_LABEL = 'memory_operation reports the outcome of an editor attempt that has ended.\n'
+_MEMORY_LABEL = 'When asked, answer directly whether the editor succeeded, using memory_operation.\n'
 _REFERENCE_NAME = 'conversation_reference'
 _RECALL_NAME = 'approved_recall'
 _STATE_NAME = 'application_state'

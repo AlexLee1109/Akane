@@ -1,4 +1,6 @@
-# Integrated intelligence issue register · 7S5G.4
+# Integrated intelligence issue register · 7S5G.5
+
+December 14, 2026. **Behavioral integrity · ISSUES.** [G.5 evidence and scoring](STEP7S5G5_BEHAVIORAL_INTEGRITY_HANDOFF.md). B01 now includes a false claim of a completed save. J04 remains a significant analytical risk.
 
 December 13, 2026. **Analytical fidelity and critical judgment.** The highest remaining user-facing risk is **J04**. In a real automatic delivery, Gemma reversed a correct rejection and changed $67 to $74. Keep it open through independent fidelity testing.
 
@@ -103,6 +105,16 @@ Retain the original synthesis guide. [A](step7s5g4/trialA.jsonl) and [B](step7s5
 - **J06 · Open, medium.** Stage H with analogous omissions in worker output. Full original synthesis 1/14 controls, 10/14 dev, 3/8 held. Successful stops still lost Elm’s $18, train steps, kit deficit and radio headroom. The integrated $104 and $4 answer was complete. A conclusion alone can hide the size of a deficit. Require itemized comparison against frozen keys in G.6.
 
 **H01 · Hardware limited. T05 · Open.** [Juniper](step7s5g4/juniper.jsonl) and [museum](step7s5g4/museum.jsonl) had one free admission in two requests. One actual Qwen generation, one valid finding, one foreground restoration, one automatic delivery and one durable consumption, followed by an ordinary response. Reopening found one museum continuation and zero pending. No resource cancellation in G.4. Restoration after cancellation was not re-exercised. The five G.2 releases and failed immediate restoration remain on record. Require broader protected journeys and recovery in G.6. Capacity calibration remains 7S8.
+
+## G.5 behavioral follow-up
+
+Use the [historical controls](step7s5g5/history.jsonl), [development baseline](step7s5g5/dev.jsonl), [editor-only changes](step7s5g5/editor.jsonl) and [held cases](step7s5g5/held.jsonl). Stages below use the G.5 behavioral definitions. Preserve original incidents above.
+
+- **R04 · Mitigated.** A.1 bare marker and H07 narration remain historical. H07 now acknowledged an admitted retry. V12 asked for a supplied count and V19 calculated from a ready label before delivery. Fresh loading repeated memory and worker mechanics, Fern said “conversation reference” (F). Broader candidate A added two explicit intent preambles and echoed the historical analysis label. Rejected. Retained B changes only editor wording. No literal private markers across 23 history, 20 dev and 12 held. State facts 7/7 dev and 5/5 held, only 4/5 complete held because ready omitted sharing status. Users may mistake preparation or independent calculation for delivered work. Repeat streamed and reopened marker checks and compare queued, ready and consumed replies to actual delivery in G.6.
+- **B01 · Open.** F surfaced the carrier and promised an update at revision one. [Sequence replay](step7s5g5/project.jsonl) kept the same sole approval and avoided both claims. With orange history and current silver fitted, fresh ink claimed a save at revision zero, no outcome and no approved record (E). A still implied success. B leaves that failure, but actual editor outcome answers improved 2/3 → 3/3 dev, 2/2 held on core disposition. Held paint implied unsupported edits and mail offered unsupported sending. Users may rely on nonexistent changes. No speech-triggered edit observed. G.6 should verify explicit approval, refusal, unconfirmed writes, correction without authorization and reopened durable state independently.
+- **B02 · Open.** Earlier E studio and packs failures stand. Old-rates fitted $22 and both prices, still only $20 in the answer (D). Weak query lacked $22 (B). Packs no longer invented a change. All six Juniper inputs carried both conclusions. Judgment endorsed the wrong source. A denied disagreement and assigned $74 to analysis. Retained B leaves those baseline paths intact. Fresh van separated the two statements, date used Sunday despite Friday. Held Birch distinguished speakers then blamed the correct analysis (D). Users can receive the wrong recommendation with seemingly convincing attribution. Recheck autonomous conflict interpretation, changed quantities and intervening corrections alongside G.6 delivery. Keep J04 open independently.
+
+**Related evidence.** R02 remains mitigated. Two goals and distant clipped constraints both produced admissions for the exact short current retry. Neither obtained missing authority from history. Both were cancelled before dispatch. R01 retains the G.4 Juniper direct miss. H01 and T05 still require G.6. J01–J06 dispositions stand. B03 remains in 7S7 and H03 and archive scaling in 7S8.
 
 ## Trace to all 30 original rows
 

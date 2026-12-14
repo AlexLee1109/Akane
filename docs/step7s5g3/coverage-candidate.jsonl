@@ -1,0 +1,8 @@
+{"reverse": false, "siblings": 8, "noise": 0, "examined": 9, "parsed": 8, "id_range": [1, 8], "target": true, "cold": 0.356, "warm": 0.276}
+{"reverse": false, "siblings": 32, "noise": 40, "examined": 73, "parsed": 32, "id_range": [1, 32], "target": true, "cold": 1.302, "warm": 1.081}
+{"reverse": false, "siblings": 45, "noise": 0, "examined": 46, "parsed": 32, "id_range": [1, 32], "target": true, "cold": 1.404, "warm": 1.103}
+{"reverse": false, "siblings": 32, "noise": 130, "examined": 128, "parsed": 32, "id_range": [1, 32], "target": true, "cold": 1.415, "warm": 1.098}
+{"reverse": true, "siblings": 8, "noise": 0, "examined": 9, "parsed": 8, "id_range": [1, 8], "target": true, "cold": 0.56, "warm": 0.277}
+{"reverse": true, "siblings": 32, "noise": 40, "examined": 73, "parsed": 32, "id_range": [1, 32], "target": true, "cold": 1.501, "warm": 1.351}
+{"reverse": true, "siblings": 45, "noise": 0, "examined": 46, "parsed": 32, "id_range": [1, 32], "target": true, "cold": 1.471, "warm": 1.106}
+{"reverse": true, "siblings": 32, "noise": 130, "examined": 128, "parsed": 0, "id_range": [], "target": false, "cold": 0.034, "warm": 0.008}

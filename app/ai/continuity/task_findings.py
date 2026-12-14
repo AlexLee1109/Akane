@@ -16,7 +16,7 @@ from uuid import UUID, uuid4
 
 from ..background.contracts import validate_finding_text
 from ..contracts import (ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding,
-                         HistoricalAnalysis, required_finding_sources, user_source_turn)
+                         HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn)
 from ..delegation import PRODUCTION_AUTODELEGATION_LIMITS
 from ..provenance import SourceAttribution
 from .json_store import (_date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid,
@@ -268,7 +268,11 @@ def recover_findings(store, session, runtime_epoch):
                     continue
                 row = _read_finding(store, session, data, entries, identifier, record, runtime_epoch)
                 if row:
-                    _check_pending_sources(store, data, entries, record, row[0].detached.context_sources)
+                    request, payload, completed = row
+                    context = _check_pending_sources(store, data, entries, record,
+                                                     request.detached.context_sources, restore=True)
+                    if context:
+                        row = replace(request, reasoning_context=context), payload, completed
             except (ContinuityConflict, OSError, TypeError, ValueError, RecursionError):
                 print('[Akane:warning] Ignoring an invalid archived finding; data preserved.', flush=True)
                 continue
@@ -361,7 +365,7 @@ def _approvals(receipt, used, active, deleted):
     return required if required.issubset(used) else None
 
 
-def _check_pending_sources(store, data, entries, receipt, used, cancellation=None):
+def _check_pending_sources(store, data, entries, receipt, used, cancellation=None, *, restore=False):
     """Recheck the fitted subset while holding the same lock as the receipt or transcript."""
     if not used:
         return
@@ -374,14 +378,23 @@ def _check_pending_sources(store, data, entries, receipt, used, cancellation=Non
     local = {e.source for e in entries[:2 * (receipt['source_revision'] - 1)]
              if e.outcome == 'completed' and not (e.source.uri or '').startswith('urn:akane:history:')}
     required = set(used) - approvals - local
-    if not required:
-        return
-    history = historical_evidence(store, data, entries, memory_data, records, (), cancellation)
-    valid = {item.source for item in history.findings}
-    valid.update(e.source for pair in history.pairs for e in pair)
-    valid.update(r.sources[0] for r in history.replies.values())
-    if not required <= valid:
-        raise ContinuityConflict('Historical evidence is no longer available.')
+    analyses, earlier = {}, {}
+    if required:
+        history = historical_evidence(store, data, entries, memory_data, records, (), cancellation)
+        analyses = {item.source: item for item in history.findings}
+        earlier = {e.source: e.text for pair in history.pairs for e in pair}
+        earlier.update((r.sources[0], r.text) for r in history.replies.values())
+        if not required <= analyses.keys() | earlier.keys():
+            raise ContinuityConflict('Historical evidence is no longer available.')
+    # Only modern receipts bind the fitted subset and distinguish approvals from dialogue.
+    if restore and 'evidence_sha256' in receipt and 'memory_ids' in receipt:
+        quotes = {m.source.attribution: m for m in records if str(m.memory_id) in receipt['memory_ids']}
+        dialogue = {e.source: e.text for e in entries if e.source in local and e.source in used}
+        return ReasoningContext(
+            tuple(ContextRecord(dialogue[s], (s,)) for s in used if s in dialogue and s not in quotes),
+            tuple(ReasoningMemory.from_record(quotes[s]) for s in used if s in quotes),
+            next((analyses[s] for s in used if s in analyses), None),
+            tuple(ContextRecord(earlier[s], (s,)) for s in used if s in earlier))
 
 
 def check_delivery(store, data, entries, claim):

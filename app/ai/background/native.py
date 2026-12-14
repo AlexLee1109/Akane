@@ -11,7 +11,7 @@ from time import monotonic
 from uuid import UUID
 
 from ..contracts import (ContextRecord, DelegationRequest, DelegationResult, GenerationInfo,
-                         ReasoningContext, historical_dialogue, required_finding_sources)
+                         ReasoningContext, required_finding_sources)
 from ..conversation.cancellation import CancellationToken, GenerationCancelled
 from ..conversation.model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt
 from ..provenance import SourceAttribution
@@ -139,23 +139,7 @@ def _prepare_work(model, task, sources, limits, *, automatic=False, context=Reas
             data['current_request'] = current.text
         if earlier:
             data['earlier_context'] = earlier[0].text
-        if context.recent:
-            data['recent_dialogue'] = [dict(speaker='user' if record.sources[0].owner == 'user' else 'assistant',
-                                            text=record.text) for record in context.recent]
-        if context.memories:
-            data['approved_memories'] = []
-            for memory in context.memories:
-                quote = dict(text=memory.record.text, framing=memory.framing)
-                if memory.stated_on is not None:
-                    quote['stated_on'] = memory.stated_on.isoformat()
-                if memory.event_date is not None:
-                    quote['event_date'] = memory.event_date.isoformat()
-                data['approved_memories'].append(quote)
-        if context.history:
-            data['earlier_conversations'] = historical_dialogue(context.history)
-        if context.analysis:
-            data['historical_analysis'] = context.analysis.evidence(include_task=context.analysis.task != task)
-        # Authority and attribution remain on the request and the finding.
+        data.update(context.evidence(task))
     else:
         data = {'task': task, 'sources': [asdict(source) for source in sources]}
     supplied = json.dumps(data, ensure_ascii=False, separators=(',', ':') if automatic else None)

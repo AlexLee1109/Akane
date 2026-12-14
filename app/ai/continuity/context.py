@@ -29,6 +29,7 @@ class ContextAssembly:
     segments: tuple[SummarySegment, ...] = ()
     excluded_memory_ids: tuple[UUID, ...] = ()
     historical_exchanges: tuple[tuple[HistoryEntry, ...], ...] = ()
+    superseded_turns: frozenset[UUID] = frozenset()
 
 
 def _dialogue(entries: tuple[HistoryEntry, ...]) -> tuple[HistoryEntry, ...]:
@@ -310,6 +311,7 @@ class ContextAssembler:
             analysis = historical_summary = None
             history = ()
             stale = set()
+            replaced = set()
             if automatic and memory_query is not None:
                 if include_analysis and automatic_memory_exclusions is not None and memory_data is not None:
                     past = historical_evidence(
@@ -364,7 +366,8 @@ class ContextAssembler:
                 )
             cancellation.raise_if_cancelled()
             assembly = ContextAssembly(ConversationContext(snapshot, l3_projection=projection), state,
-                                       summary, tuple(memories), tuple(lineages), segments, excluded_ids, historical)
+                                       summary, tuple(memories), tuple(lineages), segments, excluded_ids, historical,
+                                       frozenset(turn for turn, _ in replaced))
         if capture is not None:
             emit_prompt_diagnostic(cancellation.turn_id, 'memory', lambda _: _memory_evidence(
                 records, memory_data['revision'] if memory_data is not None else None, archives, projection, groups,

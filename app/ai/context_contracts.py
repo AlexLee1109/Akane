@@ -68,16 +68,17 @@ class L3Projection:
 
     def history_groups(self, supplied, analysis):
         # Whole exchanges followed by the selected analysis's public continuation, if any.
+        # Keep the existing boundary against importing a sibling exchange whose
+        # reply is already in the local context. Within history, deduplicate per record.
+        local = supplied.copy()
         if analysis:
             supplied.update((analysis.task, analysis.finding.text))
         for i in range(0, len(self.history), 2):
             group = self.history[i:i+2]
-            if len(group) == 1 and not analysis:
+            if (len(group) == 1 and not analysis) or group[-1].text in local:
                 continue
-            # Keep the answer with its question. A repeated question can use the
-            # already fitted copy, but never reinsert an already supplied reply.
-            if group[-1].text not in supplied:
-                yield tuple(r for r in group if r.text not in supplied)
+            if distinct := tuple(r for r in group if r.text not in supplied):
+                yield distinct
 
 
 @dataclass(frozen=True, slots=True)

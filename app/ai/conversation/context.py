@@ -3,7 +3,7 @@ from dataclasses import asdict
 import json
 
 from ..context_contracts import ContextTokenBudget
-from ..contracts import historical_dialogue
+from ..contracts import ReasoningContext, historical_dialogue, required_finding_sources
 from ..continuity.retrieval import related_exchanges, subject_terms
 from ..prompt_diagnostics import text_fingerprint
 from ..provenance import SourceAttribution
@@ -184,6 +184,18 @@ def compact_background(attached, results, snapshot):
                         if len(request.source_context) == 1 and request.task == request.source_context[0].text
                         else 'L1-model work specification, not user evidence')
             item['supplied'] = records(f'{alias}i', request.source_context)
+            if request.detached and request.reasoning_context.sources:
+                # Admission can include candidates the worker later dropped. Only the
+                # validated finding identifies the actual fitted subset.
+                used = result.findings[0].sources[len(required_finding_sources(request)):]
+                visible = {e.source for e in snapshot.recent} if snapshot else set()
+                context = request.reasoning_context
+                evidence = ReasoningContext(
+                    tuple(r for r in context.recent if r.sources[0] in used and r.sources[0] not in visible),
+                    tuple(m for m in context.memories if m.record.sources[0] in used),
+                    context.analysis if context.analysis and context.analysis.source in used else None,
+                    tuple(r for r in context.history if r.sources[0] in used))
+                item.update(evidence.evidence(request.task))
             item['context_age'] = ('earlier dialogue revision' if snapshot is not None and request.snapshot is not None
                                    and request.snapshot.revision < snapshot.revision else 'explicit supplied task context')
         items.append(item)

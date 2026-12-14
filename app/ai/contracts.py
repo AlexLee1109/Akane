@@ -143,6 +143,12 @@ class ReasoningMemory:
     stated_on: date | None = None
     event_date: date | None = None
 
+    @classmethod
+    def from_record(cls, memory):
+        return cls(memory.memory_id, ContextRecord(memory.content, (memory.source.attribution,)),
+                   memory.details.framing if memory.details else None, memory.source.turn_created_at.date(),
+                   memory.details.event_date if memory.details else None)
+
 
 @dataclass(frozen=True, slots=True)
 class HistoricalAnalysis:
@@ -198,6 +204,28 @@ class ReasoningContext:
                 or any(memory.record.sources[0].owner != 'user' for memory in self.memories)
                 or len(set(self.sources)) != len(records) + int(self.analysis is not None)):
             raise ValueError('Reasoning context exceeds its source or size allowance.')
+
+    def evidence(self, task):
+        """Compact input shared by worker fitting and source-bound delivery."""
+        data = {}
+        if self.recent:
+            data['recent_dialogue'] = [dict(speaker='user' if record.sources[0].owner == 'user' else 'assistant',
+                                            text=record.text) for record in self.recent]
+        if self.memories:
+            data['approved_memories'] = []
+            for memory in self.memories:
+                quote = dict(text=memory.record.text, framing=memory.framing)
+                if memory.stated_on is not None:
+                    quote['stated_on'] = memory.stated_on.isoformat()
+                if memory.event_date is not None:
+                    quote['event_date'] = memory.event_date.isoformat()
+                data['approved_memories'].append(quote)
+        if self.history:
+            data['earlier_conversations'] = historical_dialogue(self.history)
+        if self.analysis:
+            data['historical_analysis'] = self.analysis.evidence(include_task=self.analysis.task != task)
+        # Authority and attribution remain on the request and the finding.
+        return data
 
     @property
     def sources(self) -> tuple[SourceAttribution, ...]:

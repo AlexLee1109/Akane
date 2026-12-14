@@ -188,7 +188,9 @@ class JSONContinuityStore:
         self._profile_id = profile_id
         self._clock = clock
         self._semantic_recall = SemanticRecall()
-        self._analysis_recall = SemanticRecall(attrgetter('source'), attrgetter('task'))
+        # Compare analytical requests in question form only in the derived vector.
+        self._analysis_recall = SemanticRecall(attrgetter('source'), lambda r:
+                                              r.task[:-1] + '?' if r.task.endswith('.') else r.task)
         self._exchange_recall = SemanticRecall(lambda pair: pair[0].source, lambda pair: pair[0].text)
         self._descriptors: list[int] = []
         try:
@@ -360,19 +362,28 @@ class JSONContinuityStore:
         return identifier
 
     def _other_sessions(self, current, cancellation):
-        """Bound optional discovery under the existing profile lock, including malformed files."""
+        """Choose up to 32 siblings deterministically within a bounded directory scan."""
+        candidates = []
         with os.scandir(self._sessions_dir) as files:
-            for item in islice(files, 32):
+            for item in islice(files, 128):
                 if cancellation:
                     cancellation.raise_if_cancelled()
                 if not item.name.endswith('.json'):
                     continue
                 try:
                     identifier = self._session_id(item.name)
-                    if identifier != current and item.stat(follow_symlinks=False).st_size <= 2 * 1024 * 1024:
-                        yield self._load(identifier)
+                    if identifier != current and item.is_file(follow_symlinks=False):
+                        if item.stat(follow_symlinks=False).st_size <= 2 * 1024 * 1024:
+                            candidates.append(identifier)
                 except (SessionNotFound, ContinuityConflict, OSError, ValueError, TypeError, RecursionError):
                     continue
+        for identifier in sorted(candidates)[:32]:
+            if cancellation:
+                cancellation.raise_if_cancelled()
+            try:
+                yield self._load(identifier)
+            except (SessionNotFound, ContinuityConflict, OSError, ValueError, TypeError, RecursionError):
+                continue
 
     def list_sessions(self) -> tuple[ConversationSession, ...]:
         with self._locked():

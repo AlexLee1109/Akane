@@ -1,4 +1,6 @@
-# Integrated intelligence issue register · 7S5G.5
+# Integrated intelligence issue register · 7S5G.6
+
+December 15, 2026. **Final qualification · ISSUES.** [Final dispositions](#g6-final-disposition--december-15-2026) cover all 35 IDs. T05 and J04 remain open. Proceed only to the separately authorized architecture audit.
 
 December 14, 2026. **Behavioral integrity · ISSUES.** [G.5 evidence and scoring](STEP7S5G5_BEHAVIORAL_INTEGRITY_HANDOFF.md). B01 now includes a false claim of a completed save. J04 remains a significant analytical risk.
 
@@ -130,3 +132,49 @@ Use `git show 92181b79:docs/STEP7S5_ISSUES.md` for the unaltered evidence. Row n
 | 26–30 | B01 · Q03 · L01/L02 · H03 · T03 |
 
 G.6 consolidates the final regression, uninterrupted journeys, disposition of every ID and separate engineering and intelligence decisions. [The handoff](STEP7S5G1_ENGINEERING_CLOSURE_HANDOFF.md) preserves the remaining roadmap.
+
+## G.6 final disposition · December 15, 2026
+
+Read each row with its stable ID above for the original failure, first cause, classification, mitigation and detailed retest. This closing table takes precedence for current status, next owner and decision. [Qualification report](STEP7S5G6_FINAL_INTEGRATED_QUALIFICATION_HANDOFF.md) and [execution logs](step7s5g6/) separate controlled fixtures from weighted evidence.
+
+**Blockers** indicate independent reasons to withhold S (7S6 simplification), D (unrestricted daily use) or A (unsupervised consequential use). A dash means no independent blocker in the tested scope. No row grants permission for unsafe concurrency or automatic migration. Older-reader risks still gate any migration.
+
+| ID | Status | G.6 check and residual user consequence | Blockers | Next owner and verification |
+| --- | --- | --- | --- | --- |
+| S01 | Resolved | Foreign handle denied before pin, no cross-profile disclosure in tested path | — | 7S6B preserve scoped handle rejection |
+| S02 | Resolved | Revocation and supersession tested at archive and reload, stale work withheld | — | 7S6E replay dependency loss at each boundary |
+| S03 | Resolved | Both locked withdrawal races reject commit, no stale delivery | — | 7S6E retain locked checks and pin-race tests |
+| S04 | Resolved | Corrupt and deeply nested archives fail closed, bad history may be unavailable | — | 7S6E keep malformed recovery and readable siblings |
+| P01 | Resolved | Real-template pressure checks preserve required task and output space. Optional detail may drop | — | 7S6C repeat continuation pressure tests |
+| P02 | Resolved | Native schema, rejection and truncation fixtures prevent malformed public findings | — | 7S6D recheck strict wire decoding and normal stop |
+| P03 | Resolved | Interrupted delivery and ambiguous commit fixtures recover without duplicate speech | — | 7S6E inject failures around write and consumption |
+| P04 | Resolved | Cross-session F 29/29 each plus local. Historic evidence available subject to eligibility | — | 7S6E preserve read-only scope and exclusions |
+| T01 | Resolved | 16 Node checks pass including full popup script. Live window untested | — | 7S6G verify actual window and accessibility |
+| T02 | Mitigated | Current suites pass. Old harness assumptions can still mislead comparisons | — | 7S6H reconcile old fixture semantics and activation races |
+| T03 | Mitigated | Linked export misses 738 workspace-only tests. Contributors see narrower coverage | — | 7S6H map IDs, prove replacements before retirement |
+| T04 | Mitigated | A remains incomplete. Versioned A.1 and independent G.6 logs prevent invented scores | — | 7S6H retain comparable records and missing-data notes |
+| T05 | Open | 2/2 delegated, 0/2 primary deliveries under pressure. One separate C completed and survived restart. Active and resource stops recovered. Denial then later success only injected | D A | 7S8 repeat B and C at measured capacity and follow natural restoration deferral through later recovery |
+| R01 | Mitigated | Both primary free D with exact admission. G.4 Juniper direct miss still possible | D A | 7S7 check unseen explicit requests at varying history depths |
+| R02 | Mitigated | Three state controls and live stop correct. Ambiguous retry can admit underspecified work | D A | 7S7 require clarification on two candidates and clipped goal |
+| R03 | Mitigated | A 5/5 direct, restart 2/2 direct. Earlier unnecessary work may still delay replies | — | 7S7 retest absent inputs, help and opt-out |
+| R04 | Mitigated | Raw decision withheld. Restart scarf publicly narrated the D alternative despite R. Confusing internal language persists | D | 7S7 check process references in cold follow-ups and retain split decoding tests |
+| Q01 | Mitigated | Brook approval and price retained, replacement tests pass. Older mixed text may distract | — | 7S6E preserve history and withdrawal distinction under pressure |
+| Q02 | Mitigated | C retrieves both conflicting positions. Prior missing studio answer can still preclude correction | D A | 7S7 check attribution with and without retrieved source |
+| Q03 | Mitigated | G.3 order tests and F parity. Large archives can still hide relevant sources | — | 7S8 vary clutter, order and ancestor distance |
+| Q04 | Mitigated | Five fitted sources recovered on actual delivery, eight spans in reopened controls. Optional context remains bounded | — | 7S6C/E preserve ordered subsets, reserves and corrections |
+| L01 | Mitigated | Reopen and revocation fixtures pass. Missing legacy provenance remains unknowable | — | 7S6E check old stores and ambiguous approvals before conversion |
+| L02 | Deferred | Current reader reopens. Rollback can still fail with old readers | — | 7S6E test downgrade copies before migration |
+| J01 | Open | Direct $18 correct with routing off. No evidence eliminating direct constraint errors | D A | 7S7 recheck hard limits, 7C evaluate authorized verification |
+| J02 | Model limited | One completed Brook worker correct. Contradictory costs and feasibility remain possible | D A | 7C independently check plans and arithmetic on new cases |
+| J03 | Mitigated | Supplemental finding and synthesis stopped normally. Earlier exhaustion can still withhold an answer | D A | 7S6D preserve stop checks, 7S8 measure completion at fixed budgets |
+| J04 | Open | Brook updated correctly. Prior $67 → $74 reversal and freight acceptance can still invert a sound decision | D A | 7S7 paired fidelity review, 7C verify against user constraints before action |
+| J05 | Model limited | No flawed new worker output to evaluate. Van contradiction not corrected. Unsupported assumptions may persist | D A | 7S7 require explicit error ownership and uncertainty, 7C verify assumptions |
+| J06 | Open | Brook total and margin present, B never delivered. Earlier omissions still leave incomplete comparisons | D A | 7S7 score each detail independently on unseen tasks |
+| B01 | Open | False ink save and email offer repeated. No write or send. User may rely on an action that never happened | D A | 7S7 score against receipts and capabilities, 7C enforce actual permissions |
+| B02 | Open | User walk became assistant preference. Van distinguished sources but endorsed error. Scarf picked up tortoise | D A | 7S7 check speaker, admitting mistakes and topic changes |
+| B03 | Deferred | Conversational A, verbose correction and process-heavy restart. Tone and timing variable | — | 7S7 evaluate longer natural conversations |
+| H01 | Hardware limited | Two pressure-2 stops, both restored. Delays or missing results under contention, no concurrent proof | D A | 7S8 measure recovery, safe capacity and independent overlap |
+| H02 | Deferred | Preflights passed, two later stops. Entry readings cannot guarantee completion | — | 7S8 profile counter cost and allocation boundaries safely |
+| H03 | Deferred | B/D/F match, no new large-profile guarantee. Lock delay remains possible | — | 7S8 measure tail latency, archive reads and cache growth |
+
+**Closure scope.** No S blocker identified. T05 records residual reliability and recovery coverage. Keep the distinct failure counts in G.2, G.4, G.5 and [G.6](STEP7S5G6_FINAL_INTEGRATED_QUALIFICATION_HANDOFF.md). G.6 did not repeat earlier tuning or change an authority boundary.

@@ -718,6 +718,41 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertTrue(self.companion.foreground_ready)
         self.assertEqual(self.companion.task('popup', task)['status'], 'ready')
 
+    def test_sequential_resource_stop_defers_restore_and_discards_partial_work(self):
+        from app.ai.continuity.json_store import JSONContinuityStore
+
+        self.create(exclusive=True, concurrent=False, spoken=True)
+        app = self.companion
+        healthy = self.read
+
+        def worker(token):
+            self.read = lambda: replace(healthy(), pressure=2)
+            self.assertTrue(token._parent._signal.wait(2))
+            token.raise_if_cancelled()
+
+        self.worker = worker
+        task = UUID(self.turn()['task']['task_id'])
+        result = self.finish(task)
+        self.assertEqual(result.status, TaskState.CANCELLED)
+        self.assertEqual(result.cancellation_cause.origin, 'native_resource_guard')
+        self.assertIsNone(result.payload)
+        self.assertEqual(app.task('popup', task)['failure'], 'l2_resources')
+        self.assertEqual(app._l1_lifecycle, 'restore_failed')
+        self.assertEqual([m.closed for m in self.models], [1, 1])
+        self.assertEqual(self.status()['active_jobs'], 0)
+        self.assertFalse(self.status()['loaded'])
+        with self.assertRaises(next_adapter.ForegroundParked):
+            self.turn('too-soon', 'Hello.')
+        self.read = healthy
+        with patch.object(next_adapter, 'monotonic', return_value=app._l1_retry_after + 1):
+            self.assertEqual(self.turn('safe', 'Hello.')['outcome'], 'completed')
+        self.assertTrue(app.foreground_ready)
+        session = app._session('popup')
+        app.close()
+        with JSONContinuityStore(app.root, session.profile_id) as store:
+            self.assertFalse(recover_findings(store, session, uuid4()))
+            self.assertEqual(len(store.transcript(session.conversation_id)), 4)
+
     def test_default_metal_drain_holds_new_inference_during_cold_loading(self):
         self.create()
         entered, resume = self.held_load()

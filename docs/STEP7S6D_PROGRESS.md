@@ -39,3 +39,7 @@ Native checkpoint in progress. Use step7s6d/observe.py via PYTHONPATH=tests:. py
 One free G.6 B journey completed the guarded cancellation path, exit 0. [Sanitized telemetry](step7s6d/native.json) preserves the actual outcomes. Gemma automatically delegated and acknowledged the exact source. Pressure 2 cancelled Qwen during loading before any generation. No worker tokens, finding, archive, ready transition, synthesis or consumption observed. Gemma restored, follow-up completed, no leaked jobs, leases or GGUF holders. Reopened revision 2 with zero continuations or receipts. No retry or forced admission. Successful publication and active cancellation mechanics covered deterministically.
 
 Verified all seven superseded module paths absent in the installed wheel and all new modules import outside the source root. Reversing only the D workspace migration on scratch copies restored all 142 Python readers byte for byte and C's patch still passed reverse check. No remaining qualification runs. Next write the handoff, check repository integrity and stop.
+
+## Close from d5e277b
+
+[Final D handoff](STEP7S6D_REASONING_SIMPLIFICATION_HANDOFF.md) includes the exact package trees, owner map, evidence, metrics, limits and separate verdicts. Main +30 at the documentation child of d5e277b. Production e08ff0a and app 5c36b29a unchanged. PASS WITH LIMITATIONS. Stop here. E1 is next only under separate authorization.

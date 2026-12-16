@@ -1,0 +1,967 @@
+path	line	scope	statement	target	binding
+app/__main__.py	3	top	from __future__ import annotations	__future__	annotations
+app/__main__.py	5	top	import sys	sys	sys
+app/__main__.py	7	top	from app.core.config import SETTINGS	app/core/config.py	SETTINGS
+app/__main__.py	13	deferred/conditional	from app.companion.server import serve	app/companion/server.py	serve
+app/__main__.py	17	deferred/conditional	from app.ui.popup import launch_popup	app/ui/popup.py	launch_popup
+app/ai/__main__.py	3	top	import argparse	argparse	argparse
+app/ai/__main__.py	4	top	from pathlib import Path	pathlib	Path
+app/ai/__main__.py	5	top	from uuid import UUID	uuid	UUID
+app/ai/__main__.py	7	top	from .conversation.model import INITIAL_MODEL_FILENAME	app/ai/conversation/model.py	INITIAL_MODEL_FILENAME
+app/ai/__main__.py	33	deferred/conditional	from .continuity.json_store import JSONContinuityStore	app/ai/continuity/json_store.py	JSONContinuityStore
+app/ai/__main__.py	50	deferred/conditional	from .terminal import chat	app/ai/terminal.py	chat
+app/ai/automatic.py	2	top	from collections import OrderedDict	collections	OrderedDict
+app/ai/automatic.py	3	top	from dataclasses import replace	dataclasses	replace
+app/ai/automatic.py	4	top	from threading import Condition, Thread, TIMEOUT_MAX	threading	Condition
+app/ai/automatic.py	4	top	from threading import Condition, Thread, TIMEOUT_MAX	threading	TIMEOUT_MAX
+app/ai/automatic.py	4	top	from threading import Condition, Thread, TIMEOUT_MAX	threading	Thread
+app/ai/automatic.py	5	top	from time import monotonic, perf_counter	time	monotonic
+app/ai/automatic.py	5	top	from time import monotonic, perf_counter	time	perf_counter
+app/ai/automatic.py	6	top	from uuid import uuid4	uuid	uuid4
+app/ai/automatic.py	8	top	from .automatic_contracts import AutomaticContextPolicy, MaintenanceStatus	app/ai/automatic_contracts.py	AutomaticContextPolicy
+app/ai/automatic.py	8	top	from .automatic_contracts import AutomaticContextPolicy, MaintenanceStatus	app/ai/automatic_contracts.py	MaintenanceStatus
+app/ai/automatic.py	9	top	from .compaction import Compactor	app/ai/compaction.py	Compactor
+app/ai/automatic.py	10	top	from .continuity.compaction import JSONSummaryStore	app/ai/continuity/compaction.py	JSONSummaryStore
+app/ai/automatic.py	11	top	from .continuity.store import ContinuityConflict, SessionNotFound	app/ai/continuity/store.py	ContinuityConflict
+app/ai/automatic.py	11	top	from .continuity.store import ContinuityConflict, SessionNotFound	app/ai/continuity/store.py	SessionNotFound
+app/ai/automatic.py	12	top	from .conversation.cancellation import GenerationCancelled, TurnCancellationOwner	app/ai/conversation/cancellation.py	GenerationCancelled
+app/ai/automatic.py	12	top	from .conversation.cancellation import GenerationCancelled, TurnCancellationOwner	app/ai/conversation/cancellation.py	TurnCancellationOwner
+app/ai/automatic_contracts.py	2	top	from dataclasses import dataclass, field	dataclasses	dataclass
+app/ai/automatic_contracts.py	2	top	from dataclasses import dataclass, field	dataclasses	field
+app/ai/automatic_contracts.py	3	top	from math import isfinite	math	isfinite
+app/ai/automatic_contracts.py	4	top	from uuid import UUID	uuid	UUID
+app/ai/automatic_contracts.py	6	top	from .continuity.compaction_contracts import CompactionLimits	app/ai/continuity/compaction_contracts.py	CompactionLimits
+app/ai/background/compaction.py	2	top	from contextlib import closing	contextlib	closing
+app/ai/background/compaction.py	3	top	from datetime import datetime, timezone	datetime	datetime
+app/ai/background/compaction.py	3	top	from datetime import datetime, timezone	datetime	timezone
+app/ai/background/compaction.py	4	top	from dataclasses import replace	dataclasses	replace
+app/ai/background/compaction.py	5	top	import json	json	json
+app/ai/background/compaction.py	6	top	from threading import Event	threading	Event
+app/ai/background/compaction.py	7	top	from time import monotonic	time	monotonic
+app/ai/background/compaction.py	9	top	from ..contracts import DelegationResult, GenerationInfo	app/ai/contracts.py	DelegationResult
+app/ai/background/compaction.py	9	top	from ..contracts import DelegationResult, GenerationInfo	app/ai/contracts.py	GenerationInfo
+app/ai/background/compaction.py	10	top	from ..conversation.cancellation import CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/background/compaction.py	10	top	from ..conversation.cancellation import CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	GenerationCancelled
+app/ai/background/compaction.py	11	top	from ..conversation.model import ChatMessage, ContextBudgetExceeded	app/ai/conversation/model.py	ChatMessage
+app/ai/background/compaction.py	11	top	from ..conversation.model import ChatMessage, ContextBudgetExceeded	app/ai/conversation/model.py	ContextBudgetExceeded
+app/ai/background/compaction.py	12	top	from ..continuity.compaction_contracts import SummaryCandidate	app/ai/continuity/compaction_contracts.py	SummaryCandidate
+app/ai/background/compaction.py	13	top	from ..continuity.segment_contracts import SegmentCapture, SegmentCandidate	app/ai/continuity/segment_contracts.py	SegmentCandidate
+app/ai/background/compaction.py	13	top	from ..continuity.segment_contracts import SegmentCapture, SegmentCandidate	app/ai/continuity/segment_contracts.py	SegmentCapture
+app/ai/background/compaction.py	14	top	from ..continuity.segments import parse_segment, segment_content	app/ai/continuity/segments.py	parse_segment
+app/ai/background/compaction.py	14	top	from ..continuity.segments import parse_segment, segment_content	app/ai/continuity/segments.py	segment_content
+app/ai/background/compaction.py	15	top	from ..continuity.compaction import _compression	app/ai/continuity/compaction.py	_compression
+app/ai/background/compaction.py	16	top	from ..continuity.json_store import _unique_object	app/ai/continuity/json_store.py	_unique_object
+app/ai/background/compaction.py	17	top	from ..continuity.memory import credential_bearing, memory_details	app/ai/continuity/memory.py	credential_bearing
+app/ai/background/compaction.py	17	top	from ..continuity.memory import credential_bearing, memory_details	app/ai/continuity/memory.py	memory_details
+app/ai/background/compaction.py	18	top	from ..continuity.summary_data import parse_output, source_content, sources_for, summary_content	app/ai/continuity/summary_data.py	parse_output
+app/ai/background/compaction.py	18	top	from ..continuity.summary_data import parse_output, source_content, sources_for, summary_content	app/ai/continuity/summary_data.py	source_content
+app/ai/background/compaction.py	18	top	from ..continuity.summary_data import parse_output, source_content, sources_for, summary_content	app/ai/continuity/summary_data.py	sources_for
+app/ai/background/compaction.py	18	top	from ..continuity.summary_data import parse_output, source_content, sources_for, summary_content	app/ai/continuity/summary_data.py	summary_content
+app/ai/background/compaction.py	19	top	from .residency import LazyL2	app/ai/background/residency.py	LazyL2
+app/ai/background/contracts.py	3	top	from dataclasses import dataclass	dataclasses	dataclass
+app/ai/background/contracts.py	4	top	from datetime import datetime	datetime	datetime
+app/ai/background/contracts.py	5	top	from enum import Enum	enum	Enum
+app/ai/background/contracts.py	6	top	from uuid import UUID	uuid	UUID
+app/ai/background/contracts.py	8	top	from ..contracts import DelegationRequest, DelegationResult, GenerationInfo	app/ai/contracts.py	DelegationRequest
+app/ai/background/contracts.py	8	top	from ..contracts import DelegationRequest, DelegationResult, GenerationInfo	app/ai/contracts.py	DelegationResult
+app/ai/background/contracts.py	8	top	from ..contracts import DelegationRequest, DelegationResult, GenerationInfo	app/ai/contracts.py	GenerationInfo
+app/ai/background/contracts.py	9	top	from ..conversation.cancellation import CancellationCause, CancellationToken	app/ai/conversation/cancellation.py	CancellationCause
+app/ai/background/contracts.py	9	top	from ..conversation.cancellation import CancellationCause, CancellationToken	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/background/l2_memory.py	3	top	from collections.abc import Callable	collections.abc	Callable
+app/ai/background/l2_memory.py	4	top	from contextlib import contextmanager	contextlib	contextmanager
+app/ai/background/l2_memory.py	5	top	from dataclasses import dataclass, field, replace	dataclasses	dataclass
+app/ai/background/l2_memory.py	5	top	from dataclasses import dataclass, field, replace	dataclasses	field
+app/ai/background/l2_memory.py	5	top	from dataclasses import dataclass, field, replace	dataclasses	replace
+app/ai/background/l2_memory.py	6	top	import logging	logging	logging
+app/ai/background/l2_memory.py	7	top	from math import isfinite	math	isfinite
+app/ai/background/l2_memory.py	8	top	import re	re	re
+app/ai/background/l2_memory.py	9	top	import subprocess	subprocess	subprocess
+app/ai/background/l2_memory.py	10	top	from threading import Event, Thread	threading	Event
+app/ai/background/l2_memory.py	10	top	from threading import Event, Thread	threading	Thread
+app/ai/background/l2_memory.py	11	top	from time import monotonic	time	monotonic
+app/ai/background/native.py	3	top	from collections.abc import Callable	collections.abc	Callable
+app/ai/background/native.py	4	top	from contextlib import closing	contextlib	closing
+app/ai/background/native.py	5	top	from dataclasses import asdict, dataclass, replace	dataclasses	asdict
+app/ai/background/native.py	5	top	from dataclasses import asdict, dataclass, replace	dataclasses	dataclass
+app/ai/background/native.py	5	top	from dataclasses import asdict, dataclass, replace	dataclasses	replace
+app/ai/background/native.py	6	top	import json	json	json
+app/ai/background/native.py	7	top	from itertools import groupby	itertools	groupby
+app/ai/background/native.py	8	top	from math import isfinite	math	isfinite
+app/ai/background/native.py	9	top	from threading import Event	threading	Event
+app/ai/background/native.py	10	top	from time import monotonic	time	monotonic
+app/ai/background/native.py	11	top	from uuid import UUID	uuid	UUID
+app/ai/background/native.py	13	top	from ..contracts import ContextRecord, DelegationRequest, DelegationResult, GenerationInfo, ReasoningContext, required_finding_sources	app/ai/contracts.py	ContextRecord
+app/ai/background/native.py	13	top	from ..contracts import ContextRecord, DelegationRequest, DelegationResult, GenerationInfo, ReasoningContext, required_finding_sources	app/ai/contracts.py	DelegationRequest
+app/ai/background/native.py	13	top	from ..contracts import ContextRecord, DelegationRequest, DelegationResult, GenerationInfo, ReasoningContext, required_finding_sources	app/ai/contracts.py	DelegationResult
+app/ai/background/native.py	13	top	from ..contracts import ContextRecord, DelegationRequest, DelegationResult, GenerationInfo, ReasoningContext, required_finding_sources	app/ai/contracts.py	GenerationInfo
+app/ai/background/native.py	13	top	from ..contracts import ContextRecord, DelegationRequest, DelegationResult, GenerationInfo, ReasoningContext, required_finding_sources	app/ai/contracts.py	ReasoningContext
+app/ai/background/native.py	13	top	from ..contracts import ContextRecord, DelegationRequest, DelegationResult, GenerationInfo, ReasoningContext, required_finding_sources	app/ai/contracts.py	required_finding_sources
+app/ai/background/native.py	15	top	from ..conversation.cancellation import CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/background/native.py	15	top	from ..conversation.cancellation import CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	GenerationCancelled
+app/ai/background/native.py	16	top	from ..conversation.model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt	app/ai/conversation/model.py	ChatMessage
+app/ai/background/native.py	16	top	from ..conversation.model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt	app/ai/conversation/model.py	ContextBudgetExceeded
+app/ai/background/native.py	16	top	from ..conversation.model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt	app/ai/conversation/model.py	DialogueModel
+app/ai/background/native.py	16	top	from ..conversation.model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt	app/ai/conversation/model.py	PreparedPrompt
+app/ai/background/native.py	17	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/background/native.py	18	top	from .contracts import TaskState, execution_deadline, validate_finding_text	app/ai/background/contracts.py	TaskState
+app/ai/background/native.py	18	top	from .contracts import TaskState, execution_deadline, validate_finding_text	app/ai/background/contracts.py	execution_deadline
+app/ai/background/native.py	18	top	from .contracts import TaskState, execution_deadline, validate_finding_text	app/ai/background/contracts.py	validate_finding_text
+app/ai/background/native.py	19	top	from .residency import LazyL2	app/ai/background/residency.py	LazyL2
+app/ai/background/native.py	20	top	from .scheduler import InferenceScheduler	app/ai/background/scheduler.py	InferenceScheduler
+app/ai/background/remote.py	3	top	from hashlib import sha256	hashlib	sha256
+app/ai/background/remote.py	4	top	from http.client import HTTPConnection, HTTPSConnection, HTTPException	http.client	HTTPConnection
+app/ai/background/remote.py	4	top	from http.client import HTTPConnection, HTTPSConnection, HTTPException	http.client	HTTPException
+app/ai/background/remote.py	4	top	from http.client import HTTPConnection, HTTPSConnection, HTTPException	http.client	HTTPSConnection
+app/ai/background/remote.py	5	top	from ipaddress import ip_address	ipaddress	ip_address
+app/ai/background/remote.py	6	top	import json	json	json
+app/ai/background/remote.py	7	top	from socket import SHUT_RDWR, gethostname	socket	SHUT_RDWR
+app/ai/background/remote.py	7	top	from socket import SHUT_RDWR, gethostname	socket	gethostname
+app/ai/background/remote.py	8	top	from threading import Event, Thread	threading	Event
+app/ai/background/remote.py	8	top	from threading import Event, Thread	threading	Thread
+app/ai/background/remote.py	9	top	from time import monotonic	time	monotonic
+app/ai/background/remote.py	10	top	from urllib.parse import urlsplit	urllib.parse	urlsplit
+app/ai/background/remote.py	11	top	from uuid import UUID	uuid	UUID
+app/ai/background/remote.py	13	top	from ..contracts import ContextRecord, DelegationResult	app/ai/contracts.py	ContextRecord
+app/ai/background/remote.py	13	top	from ..contracts import ContextRecord, DelegationResult	app/ai/contracts.py	DelegationResult
+app/ai/background/remote.py	14	top	from ..delegation import PRODUCTION_AUTODELEGATION_LIMITS	app/ai/delegation.py	PRODUCTION_AUTODELEGATION_LIMITS
+app/ai/background/remote.py	15	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/background/remote.py	16	top	from .contracts import validate_finding_text	app/ai/background/contracts.py	validate_finding_text
+app/ai/background/remote_worker.py	3	top	import argparse	argparse	argparse
+app/ai/background/remote_worker.py	4	top	import asyncio	asyncio	asyncio
+app/ai/background/remote_worker.py	5	top	from collections import OrderedDict	collections	OrderedDict
+app/ai/background/remote_worker.py	6	top	from contextlib import closing	contextlib	closing
+app/ai/background/remote_worker.py	7	top	from hashlib import sha256	hashlib	sha256
+app/ai/background/remote_worker.py	8	top	from hmac import compare_digest	hmac	compare_digest
+app/ai/background/remote_worker.py	9	top	from math import isfinite	math	isfinite
+app/ai/background/remote_worker.py	10	top	import os	os	os
+app/ai/background/remote_worker.py	11	top	from pathlib import Path	pathlib	Path
+app/ai/background/remote_worker.py	12	top	from threading import Lock	threading	Lock
+app/ai/background/remote_worker.py	13	top	from time import monotonic	time	monotonic
+app/ai/background/remote_worker.py	14	top	from uuid import uuid4	uuid	uuid4
+app/ai/background/remote_worker.py	16	top	from ..contracts import ContextRecord	app/ai/contracts.py	ContextRecord
+app/ai/background/remote_worker.py	17	top	from ..conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	CancellationSignal
+app/ai/background/remote_worker.py	17	top	from ..conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/background/remote_worker.py	17	top	from ..conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	GenerationCancelled
+app/ai/background/remote_worker.py	18	top	from ..conversation.native import NativeModel	app/ai/conversation/native.py	NativeModel
+app/ai/background/remote_worker.py	19	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/background/remote_worker.py	20	top	from .l2_memory import guarded_l2_load	app/ai/background/l2_memory.py	guarded_l2_load
+app/ai/background/remote_worker.py	21	top	from .native import BackgroundLimits, _finding_text, prepare_automatic_finding	app/ai/background/native.py	BackgroundLimits
+app/ai/background/remote_worker.py	21	top	from .native import BackgroundLimits, _finding_text, prepare_automatic_finding	app/ai/background/native.py	_finding_text
+app/ai/background/remote_worker.py	21	top	from .native import BackgroundLimits, _finding_text, prepare_automatic_finding	app/ai/background/native.py	prepare_automatic_finding
+app/ai/background/remote_worker.py	22	top	from .remote import HEALTH, LIMITS, MAX_WIRE_BYTES, RESOURCE_HOST, loopback_host, read_task, task_message, validate_worker_token, wire_json	app/ai/background/remote.py	HEALTH
+app/ai/background/remote_worker.py	22	top	from .remote import HEALTH, LIMITS, MAX_WIRE_BYTES, RESOURCE_HOST, loopback_host, read_task, task_message, validate_worker_token, wire_json	app/ai/background/remote.py	LIMITS
+app/ai/background/remote_worker.py	22	top	from .remote import HEALTH, LIMITS, MAX_WIRE_BYTES, RESOURCE_HOST, loopback_host, read_task, task_message, validate_worker_token, wire_json	app/ai/background/remote.py	MAX_WIRE_BYTES
+app/ai/background/remote_worker.py	22	top	from .remote import HEALTH, LIMITS, MAX_WIRE_BYTES, RESOURCE_HOST, loopback_host, read_task, task_message, validate_worker_token, wire_json	app/ai/background/remote.py	RESOURCE_HOST
+app/ai/background/remote_worker.py	22	top	from .remote import HEALTH, LIMITS, MAX_WIRE_BYTES, RESOURCE_HOST, loopback_host, read_task, task_message, validate_worker_token, wire_json	app/ai/background/remote.py	loopback_host
+app/ai/background/remote_worker.py	22	top	from .remote import HEALTH, LIMITS, MAX_WIRE_BYTES, RESOURCE_HOST, loopback_host, read_task, task_message, validate_worker_token, wire_json	app/ai/background/remote.py	read_task
+app/ai/background/remote_worker.py	22	top	from .remote import HEALTH, LIMITS, MAX_WIRE_BYTES, RESOURCE_HOST, loopback_host, read_task, task_message, validate_worker_token, wire_json	app/ai/background/remote.py	task_message
+app/ai/background/remote_worker.py	22	top	from .remote import HEALTH, LIMITS, MAX_WIRE_BYTES, RESOURCE_HOST, loopback_host, read_task, task_message, validate_worker_token, wire_json	app/ai/background/remote.py	validate_worker_token
+app/ai/background/remote_worker.py	22	top	from .remote import HEALTH, LIMITS, MAX_WIRE_BYTES, RESOURCE_HOST, loopback_host, read_task, task_message, validate_worker_token, wire_json	app/ai/background/remote.py	wire_json
+app/ai/background/remote_worker.py	40	deferred/conditional	from fastapi import HTTPException	fastapi	HTTPException
+app/ai/background/remote_worker.py	77	deferred/conditional	from fastapi import FastAPI, HTTPException, Request, Response	fastapi	FastAPI
+app/ai/background/remote_worker.py	77	deferred/conditional	from fastapi import FastAPI, HTTPException, Request, Response	fastapi	HTTPException
+app/ai/background/remote_worker.py	77	deferred/conditional	from fastapi import FastAPI, HTTPException, Request, Response	fastapi	Request
+app/ai/background/remote_worker.py	77	deferred/conditional	from fastapi import FastAPI, HTTPException, Request, Response	fastapi	Response
+app/ai/background/remote_worker.py	78	deferred/conditional	from starlette.requests import ClientDisconnect	starlette.requests	ClientDisconnect
+app/ai/background/remote_worker.py	159	deferred/conditional	import uvicorn	uvicorn	uvicorn
+app/ai/background/residency.py	3	top	from enum import Enum	enum	Enum
+app/ai/background/residency.py	4	top	from threading import Lock	threading	Lock
+app/ai/background/residency.py	5	top	from time import monotonic	time	monotonic
+app/ai/background/residency.py	7	top	from ..conversation.cancellation import GenerationCancelled	app/ai/conversation/cancellation.py	GenerationCancelled
+app/ai/background/residency.py	8	top	from .l2_memory import L2ResourceError	app/ai/background/l2_memory.py	L2ResourceError
+app/ai/background/scheduler.py	3	top	from collections import deque	collections	deque
+app/ai/background/scheduler.py	4	top	from collections.abc import Callable, Iterator	collections.abc	Callable
+app/ai/background/scheduler.py	4	top	from collections.abc import Callable, Iterator	collections.abc	Iterator
+app/ai/background/scheduler.py	5	top	from contextlib import contextmanager, nullcontext	contextlib	contextmanager
+app/ai/background/scheduler.py	5	top	from contextlib import contextmanager, nullcontext	contextlib	nullcontext
+app/ai/background/scheduler.py	6	top	from dataclasses import dataclass, replace	dataclasses	dataclass
+app/ai/background/scheduler.py	6	top	from dataclasses import dataclass, replace	dataclasses	replace
+app/ai/background/scheduler.py	7	top	from datetime import datetime, timezone	datetime	datetime
+app/ai/background/scheduler.py	7	top	from datetime import datetime, timezone	datetime	timezone
+app/ai/background/scheduler.py	8	top	from math import isfinite	math	isfinite
+app/ai/background/scheduler.py	9	top	from threading import Condition, Event, Thread, current_thread, get_ident	threading	Condition
+app/ai/background/scheduler.py	9	top	from threading import Condition, Event, Thread, current_thread, get_ident	threading	Event
+app/ai/background/scheduler.py	9	top	from threading import Condition, Event, Thread, current_thread, get_ident	threading	Thread
+app/ai/background/scheduler.py	9	top	from threading import Condition, Event, Thread, current_thread, get_ident	threading	current_thread
+app/ai/background/scheduler.py	9	top	from threading import Condition, Event, Thread, current_thread, get_ident	threading	get_ident
+app/ai/background/scheduler.py	10	top	from time import monotonic	time	monotonic
+app/ai/background/scheduler.py	11	top	from uuid import UUID	uuid	UUID
+app/ai/background/scheduler.py	12	top	from weakref import ReferenceType, ref	weakref	ReferenceType
+app/ai/background/scheduler.py	12	top	from weakref import ReferenceType, ref	weakref	ref
+app/ai/background/scheduler.py	14	top	from ..contracts import DelegationRequest, DelegationResult	app/ai/contracts.py	DelegationRequest
+app/ai/background/scheduler.py	14	top	from ..contracts import DelegationRequest, DelegationResult	app/ai/contracts.py	DelegationResult
+app/ai/background/scheduler.py	15	top	from ..conversation.cancellation import CancellationCause, CancellationSignal, CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	CancellationCause
+app/ai/background/scheduler.py	15	top	from ..conversation.cancellation import CancellationCause, CancellationSignal, CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	CancellationSignal
+app/ai/background/scheduler.py	15	top	from ..conversation.cancellation import CancellationCause, CancellationSignal, CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/background/scheduler.py	15	top	from ..conversation.cancellation import CancellationCause, CancellationSignal, CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	GenerationCancelled
+app/ai/background/scheduler.py	16	top	from .contracts import BackgroundJob, BackgroundResult, TaskState, execution_deadline	app/ai/background/contracts.py	BackgroundJob
+app/ai/background/scheduler.py	16	top	from .contracts import BackgroundJob, BackgroundResult, TaskState, execution_deadline	app/ai/background/contracts.py	BackgroundResult
+app/ai/background/scheduler.py	16	top	from .contracts import BackgroundJob, BackgroundResult, TaskState, execution_deadline	app/ai/background/contracts.py	TaskState
+app/ai/background/scheduler.py	16	top	from .contracts import BackgroundJob, BackgroundResult, TaskState, execution_deadline	app/ai/background/contracts.py	execution_deadline
+app/ai/background/scheduler.py	17	top	from .residency import LazyL2	app/ai/background/residency.py	LazyL2
+app/ai/background/scheduler.py	18	top	from .worker import BackgroundIntelligence	app/ai/background/worker.py	BackgroundIntelligence
+app/ai/background/worker.py	3	top	from collections.abc import Callable	collections.abc	Callable
+app/ai/background/worker.py	4	top	from typing import Protocol	typing	Protocol
+app/ai/background/worker.py	6	top	from ..contracts import ContextRecord, DelegationRequest, DelegationResult	app/ai/contracts.py	ContextRecord
+app/ai/background/worker.py	6	top	from ..contracts import ContextRecord, DelegationRequest, DelegationResult	app/ai/contracts.py	DelegationRequest
+app/ai/background/worker.py	6	top	from ..contracts import ContextRecord, DelegationRequest, DelegationResult	app/ai/contracts.py	DelegationResult
+app/ai/background/worker.py	7	top	from ..conversation.cancellation import CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/background/worker.py	7	top	from ..conversation.cancellation import CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	GenerationCancelled
+app/ai/compaction.py	2	top	from dataclasses import dataclass	dataclasses	dataclass
+app/ai/compaction.py	3	top	from uuid import UUID, uuid4	uuid	UUID
+app/ai/compaction.py	3	top	from uuid import UUID, uuid4	uuid	uuid4
+app/ai/compaction.py	5	top	from .background.compaction import CompactionExecutor	app/ai/background/compaction.py	CompactionExecutor
+app/ai/compaction.py	6	top	from .background.contracts import TaskState	app/ai/background/contracts.py	TaskState
+app/ai/compaction.py	7	top	from .background.scheduler import InferenceScheduler	app/ai/background/scheduler.py	InferenceScheduler
+app/ai/compaction.py	8	top	from .background.residency import LazyL2	app/ai/background/residency.py	LazyL2
+app/ai/compaction.py	9	top	from .contracts import ConversationSession, DelegationRequest	app/ai/contracts.py	ConversationSession
+app/ai/compaction.py	9	top	from .contracts import ConversationSession, DelegationRequest	app/ai/contracts.py	DelegationRequest
+app/ai/compaction.py	10	top	from .continuity.compaction import JSONSummaryStore	app/ai/continuity/compaction.py	JSONSummaryStore
+app/ai/compaction.py	11	top	from .continuity.memory import JSONMemoryStore	app/ai/continuity/memory.py	JSONMemoryStore
+app/ai/compaction.py	12	top	from .continuity.compaction_contracts import CompactionLimits, CompactionPrefix, SummaryCheckpoint	app/ai/continuity/compaction_contracts.py	CompactionLimits
+app/ai/compaction.py	12	top	from .continuity.compaction_contracts import CompactionLimits, CompactionPrefix, SummaryCheckpoint	app/ai/continuity/compaction_contracts.py	CompactionPrefix
+app/ai/compaction.py	12	top	from .continuity.compaction_contracts import CompactionLimits, CompactionPrefix, SummaryCheckpoint	app/ai/continuity/compaction_contracts.py	SummaryCheckpoint
+app/ai/compaction.py	13	top	from .continuity.segment_contracts import SegmentCapture, SummarySegment	app/ai/continuity/segment_contracts.py	SegmentCapture
+app/ai/compaction.py	13	top	from .continuity.segment_contracts import SegmentCapture, SummarySegment	app/ai/continuity/segment_contracts.py	SummarySegment
+app/ai/compaction.py	14	top	from .continuity.store import ContinuityConflict	app/ai/continuity/store.py	ContinuityConflict
+app/ai/compaction.py	15	top	from .conversation.cancellation import CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/compaction.py	15	top	from .conversation.cancellation import CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	GenerationCancelled
+app/ai/compaction.py	16	top	from .conversation.model import DialogueModel	app/ai/conversation/model.py	DialogueModel
+app/ai/context_contracts.py	2	top	from dataclasses import dataclass	dataclasses	dataclass
+app/ai/context_contracts.py	3	top	from datetime import date, datetime	datetime	date
+app/ai/context_contracts.py	3	top	from datetime import date, datetime	datetime	datetime
+app/ai/context_contracts.py	4	top	from typing import Literal	typing	Literal
+app/ai/context_contracts.py	5	top	from uuid import UUID	uuid	UUID
+app/ai/context_contracts.py	7	top	from .contracts import ContextRecord, HistoricalAnalysis, HistoryEntry	app/ai/contracts.py	ContextRecord
+app/ai/context_contracts.py	7	top	from .contracts import ContextRecord, HistoricalAnalysis, HistoryEntry	app/ai/contracts.py	HistoricalAnalysis
+app/ai/context_contracts.py	7	top	from .contracts import ContextRecord, HistoricalAnalysis, HistoryEntry	app/ai/contracts.py	HistoryEntry
+app/ai/context_contracts.py	8	top	from .continuity.compaction_contracts import SummaryEntry	app/ai/continuity/compaction_contracts.py	SummaryEntry
+app/ai/context_contracts.py	9	top	from .continuity.memory_contracts import MemoryDetails	app/ai/continuity/memory_contracts.py	MemoryDetails
+app/ai/context_contracts.py	10	top	from .provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/continuity/compaction.py	2	top	from contextlib import contextmanager	contextlib	contextmanager
+app/ai/continuity/compaction.py	3	top	from dataclasses import asdict, fields	dataclasses	asdict
+app/ai/continuity/compaction.py	3	top	from dataclasses import asdict, fields	dataclasses	fields
+app/ai/continuity/compaction.py	4	top	import hashlib	hashlib	hashlib
+app/ai/continuity/compaction.py	5	top	import json	json	json
+app/ai/continuity/compaction.py	6	top	import os	os	os
+app/ai/continuity/compaction.py	7	top	from uuid import UUID	uuid	UUID
+app/ai/continuity/compaction.py	9	top	from ..contracts import GenerationInfo	app/ai/contracts.py	GenerationInfo
+app/ai/continuity/compaction.py	10	top	from ..conversation.cancellation import CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/continuity/compaction.py	10	top	from ..conversation.cancellation import CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	GenerationCancelled
+app/ai/continuity/compaction.py	11	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/continuity/compaction.py	12	top	from .compaction_contracts import CompactionLimits, CompactionPrefix, SummaryCandidate, SummaryCheckpoint, SummaryNotFound, SummarySource	app/ai/continuity/compaction_contracts.py	CompactionLimits
+app/ai/continuity/compaction.py	12	top	from .compaction_contracts import CompactionLimits, CompactionPrefix, SummaryCandidate, SummaryCheckpoint, SummaryNotFound, SummarySource	app/ai/continuity/compaction_contracts.py	CompactionPrefix
+app/ai/continuity/compaction.py	12	top	from .compaction_contracts import CompactionLimits, CompactionPrefix, SummaryCandidate, SummaryCheckpoint, SummaryNotFound, SummarySource	app/ai/continuity/compaction_contracts.py	SummaryCandidate
+app/ai/continuity/compaction.py	12	top	from .compaction_contracts import CompactionLimits, CompactionPrefix, SummaryCandidate, SummaryCheckpoint, SummaryNotFound, SummarySource	app/ai/continuity/compaction_contracts.py	SummaryCheckpoint
+app/ai/continuity/compaction.py	12	top	from .compaction_contracts import CompactionLimits, CompactionPrefix, SummaryCandidate, SummaryCheckpoint, SummaryNotFound, SummarySource	app/ai/continuity/compaction_contracts.py	SummaryNotFound
+app/ai/continuity/compaction.py	12	top	from .compaction_contracts import CompactionLimits, CompactionPrefix, SummaryCandidate, SummaryCheckpoint, SummaryNotFound, SummarySource	app/ai/continuity/compaction_contracts.py	SummarySource
+app/ai/continuity/compaction.py	16	top	from .json_store import JSONContinuityStore, _date, _directory, _identifier, _keys, _read, _publish, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	JSONContinuityStore
+app/ai/continuity/compaction.py	16	top	from .json_store import JSONContinuityStore, _date, _directory, _identifier, _keys, _read, _publish, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_date
+app/ai/continuity/compaction.py	16	top	from .json_store import JSONContinuityStore, _date, _directory, _identifier, _keys, _read, _publish, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_directory
+app/ai/continuity/compaction.py	16	top	from .json_store import JSONContinuityStore, _date, _directory, _identifier, _keys, _read, _publish, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_identifier
+app/ai/continuity/compaction.py	16	top	from .json_store import JSONContinuityStore, _date, _directory, _identifier, _keys, _read, _publish, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_keys
+app/ai/continuity/compaction.py	16	top	from .json_store import JSONContinuityStore, _date, _directory, _identifier, _keys, _read, _publish, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_publish
+app/ai/continuity/compaction.py	16	top	from .json_store import JSONContinuityStore, _date, _directory, _identifier, _keys, _read, _publish, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_read
+app/ai/continuity/compaction.py	16	top	from .json_store import JSONContinuityStore, _date, _directory, _identifier, _keys, _read, _publish, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_regular
+app/ai/continuity/compaction.py	16	top	from .json_store import JSONContinuityStore, _date, _directory, _identifier, _keys, _read, _publish, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_stored_uuid
+app/ai/continuity/compaction.py	16	top	from .json_store import JSONContinuityStore, _date, _directory, _identifier, _keys, _read, _publish, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_sync_directory
+app/ai/continuity/compaction.py	16	top	from .json_store import JSONContinuityStore, _date, _directory, _identifier, _keys, _read, _publish, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_timestamp
+app/ai/continuity/compaction.py	20	top	from .store import ContinuityConflict	app/ai/continuity/store.py	ContinuityConflict
+app/ai/continuity/compaction.py	21	top	from .summary_data import LABEL, data_json, parse_output, sources_for, validate_entries	app/ai/continuity/summary_data.py	LABEL
+app/ai/continuity/compaction.py	21	top	from .summary_data import LABEL, data_json, parse_output, sources_for, validate_entries	app/ai/continuity/summary_data.py	data_json
+app/ai/continuity/compaction.py	21	top	from .summary_data import LABEL, data_json, parse_output, sources_for, validate_entries	app/ai/continuity/summary_data.py	parse_output
+app/ai/continuity/compaction.py	21	top	from .summary_data import LABEL, data_json, parse_output, sources_for, validate_entries	app/ai/continuity/summary_data.py	sources_for
+app/ai/continuity/compaction.py	21	top	from .summary_data import LABEL, data_json, parse_output, sources_for, validate_entries	app/ai/continuity/summary_data.py	validate_entries
+app/ai/continuity/compaction.py	256	deferred/conditional	from .segments import read_validated	app/ai/continuity/segments.py	read_validated
+app/ai/continuity/compaction.py	269	deferred/conditional	from .segments import capture	app/ai/continuity/segments.py	capture
+app/ai/continuity/compaction.py	274	deferred/conditional	from .segments import commit	app/ai/continuity/segments.py	commit
+app/ai/continuity/compaction_contracts.py	2	top	from dataclasses import dataclass	dataclasses	dataclass
+app/ai/continuity/compaction_contracts.py	3	top	from datetime import datetime	datetime	datetime
+app/ai/continuity/compaction_contracts.py	4	top	from math import isfinite	math	isfinite
+app/ai/continuity/compaction_contracts.py	5	top	from typing import Literal	typing	Literal
+app/ai/continuity/compaction_contracts.py	6	top	from uuid import UUID	uuid	UUID
+app/ai/continuity/compaction_contracts.py	8	top	from ..contracts import ConversationSession, GenerationInfo, HistoryEntry	app/ai/contracts.py	ConversationSession
+app/ai/continuity/compaction_contracts.py	8	top	from ..contracts import ConversationSession, GenerationInfo, HistoryEntry	app/ai/contracts.py	GenerationInfo
+app/ai/continuity/compaction_contracts.py	8	top	from ..contracts import ConversationSession, GenerationInfo, HistoryEntry	app/ai/contracts.py	HistoryEntry
+app/ai/continuity/compaction_contracts.py	9	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/continuity/context.py	2	top	from dataclasses import asdict, dataclass	dataclasses	asdict
+app/ai/continuity/context.py	2	top	from dataclasses import asdict, dataclass	dataclasses	dataclass
+app/ai/continuity/context.py	3	top	from typing import Literal	typing	Literal
+app/ai/continuity/context.py	4	top	from uuid import UUID	uuid	UUID
+app/ai/continuity/context.py	6	top	from ..contracts import ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, HistoryEntry	app/ai/contracts.py	ContextRecord
+app/ai/continuity/context.py	6	top	from ..contracts import ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, HistoryEntry	app/ai/contracts.py	ContextSnapshot
+app/ai/continuity/context.py	6	top	from ..contracts import ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, HistoryEntry	app/ai/contracts.py	ConversationContext
+app/ai/continuity/context.py	6	top	from ..contracts import ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, HistoryEntry	app/ai/contracts.py	ConversationSession
+app/ai/continuity/context.py	6	top	from ..contracts import ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, HistoryEntry	app/ai/contracts.py	HistoryEntry
+app/ai/continuity/context.py	7	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture	app/ai/prompt_diagnostics.py	diagnostic_fingerprint
+app/ai/continuity/context.py	7	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture	app/ai/prompt_diagnostics.py	emit_prompt_diagnostic
+app/ai/continuity/context.py	7	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture	app/ai/prompt_diagnostics.py	get_prompt_capture
+app/ai/continuity/context.py	8	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/continuity/context.py	9	top	from ..context_contracts import ContextReference, L3Projection, ProjectedMemory, ProjectedSegment	app/ai/context_contracts.py	ContextReference
+app/ai/continuity/context.py	9	top	from ..context_contracts import ContextReference, L3Projection, ProjectedMemory, ProjectedSegment	app/ai/context_contracts.py	L3Projection
+app/ai/continuity/context.py	9	top	from ..context_contracts import ContextReference, L3Projection, ProjectedMemory, ProjectedSegment	app/ai/context_contracts.py	ProjectedMemory
+app/ai/continuity/context.py	9	top	from ..context_contracts import ContextReference, L3Projection, ProjectedMemory, ProjectedSegment	app/ai/context_contracts.py	ProjectedSegment
+app/ai/continuity/context.py	10	top	from ..conversation.cancellation import CancellationToken	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/continuity/context.py	11	top	from .compaction import JSONSummaryStore	app/ai/continuity/compaction.py	JSONSummaryStore
+app/ai/continuity/context.py	12	top	from .compaction_contracts import SummaryCheckpoint	app/ai/continuity/compaction_contracts.py	SummaryCheckpoint
+app/ai/continuity/context.py	13	top	from .segment_contracts import SummarySegment	app/ai/continuity/segment_contracts.py	SummarySegment
+app/ai/continuity/context.py	14	top	from .json_store import JSONContinuityStore, _identifier	app/ai/continuity/json_store.py	JSONContinuityStore
+app/ai/continuity/context.py	14	top	from .json_store import JSONContinuityStore, _identifier	app/ai/continuity/json_store.py	_identifier
+app/ai/continuity/context.py	15	top	from .memory import JSONMemoryStore, credential_bearing	app/ai/continuity/memory.py	JSONMemoryStore
+app/ai/continuity/context.py	15	top	from .memory import JSONMemoryStore, credential_bearing	app/ai/continuity/memory.py	credential_bearing
+app/ai/continuity/context.py	16	top	from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms	app/ai/continuity/retrieval.py	RecallFocus
+app/ai/continuity/context.py	16	top	from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms	app/ai/continuity/retrieval.py	prior_exchanges
+app/ai/continuity/context.py	16	top	from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms	app/ai/continuity/retrieval.py	related_exchanges
+app/ai/continuity/context.py	16	top	from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms	app/ai/continuity/retrieval.py	relevant_analysis
+app/ai/continuity/context.py	16	top	from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms	app/ai/continuity/retrieval.py	relevant_groups
+app/ai/continuity/context.py	16	top	from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms	app/ai/continuity/retrieval.py	subject_terms
+app/ai/continuity/context.py	17	top	from .task_findings import bound_source, historical_evidence	app/ai/continuity/task_findings.py	bound_source
+app/ai/continuity/context.py	17	top	from .task_findings import bound_source, historical_evidence	app/ai/continuity/task_findings.py	historical_evidence
+app/ai/continuity/context.py	18	top	from .memory_contracts import MemoryNotFound, MemoryRecord	app/ai/continuity/memory_contracts.py	MemoryNotFound
+app/ai/continuity/context.py	18	top	from .memory_contracts import MemoryNotFound, MemoryRecord	app/ai/continuity/memory_contracts.py	MemoryRecord
+app/ai/continuity/context.py	19	top	from .store import ContinuityConflict	app/ai/continuity/store.py	ContinuityConflict
+app/ai/continuity/json_store.py	3	top	from collections.abc import Callable, Iterator	collections.abc	Callable
+app/ai/continuity/json_store.py	3	top	from collections.abc import Callable, Iterator	collections.abc	Iterator
+app/ai/continuity/json_store.py	4	top	from contextlib import contextmanager	contextlib	contextmanager
+app/ai/continuity/json_store.py	5	top	from dataclasses import replace	dataclasses	replace
+app/ai/continuity/json_store.py	6	top	from datetime import datetime, timezone	datetime	datetime
+app/ai/continuity/json_store.py	6	top	from datetime import datetime, timezone	datetime	timezone
+app/ai/continuity/json_store.py	7	top	import errno	errno	errno
+app/ai/continuity/json_store.py	8	top	import fcntl	fcntl	fcntl
+app/ai/continuity/json_store.py	9	top	import json	json	json
+app/ai/continuity/json_store.py	10	top	from itertools import islice	itertools	islice
+app/ai/continuity/json_store.py	11	top	import os	os	os
+app/ai/continuity/json_store.py	12	top	from operator import attrgetter	operator	attrgetter
+app/ai/continuity/json_store.py	13	top	from pathlib import Path	pathlib	Path
+app/ai/continuity/json_store.py	14	top	import stat	stat	stat
+app/ai/continuity/json_store.py	15	top	import time	time	time
+app/ai/continuity/json_store.py	16	top	from uuid import UUID, uuid4, uuid5	uuid	UUID
+app/ai/continuity/json_store.py	16	top	from uuid import UUID, uuid4, uuid5	uuid	uuid4
+app/ai/continuity/json_store.py	16	top	from uuid import UUID, uuid4, uuid5	uuid	uuid5
+app/ai/continuity/json_store.py	18	top	from ..contracts import ContextSnapshot, ConversationSession, DeliveryClaim, HistoryEntry, Profile	app/ai/contracts.py	ContextSnapshot
+app/ai/continuity/json_store.py	18	top	from ..contracts import ContextSnapshot, ConversationSession, DeliveryClaim, HistoryEntry, Profile	app/ai/contracts.py	ConversationSession
+app/ai/continuity/json_store.py	18	top	from ..contracts import ContextSnapshot, ConversationSession, DeliveryClaim, HistoryEntry, Profile	app/ai/contracts.py	DeliveryClaim
+app/ai/continuity/json_store.py	18	top	from ..contracts import ContextSnapshot, ConversationSession, DeliveryClaim, HistoryEntry, Profile	app/ai/contracts.py	HistoryEntry
+app/ai/continuity/json_store.py	18	top	from ..contracts import ContextSnapshot, ConversationSession, DeliveryClaim, HistoryEntry, Profile	app/ai/contracts.py	Profile
+app/ai/continuity/json_store.py	19	top	from ..conversation.cancellation import CancellationToken	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/continuity/json_store.py	20	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/continuity/json_store.py	21	top	from .semantic import SemanticRecall	app/ai/continuity/semantic.py	SemanticRecall
+app/ai/continuity/json_store.py	22	top	from .store import ContinuityConflict, SessionNotFound	app/ai/continuity/store.py	ContinuityConflict
+app/ai/continuity/json_store.py	22	top	from .store import ContinuityConflict, SessionNotFound	app/ai/continuity/store.py	SessionNotFound
+app/ai/continuity/json_store.py	441	deferred/conditional	from .task_findings import check_delivery, delivery_uri	app/ai/continuity/task_findings.py	check_delivery
+app/ai/continuity/json_store.py	441	deferred/conditional	from .task_findings import check_delivery, delivery_uri	app/ai/continuity/task_findings.py	delivery_uri
+app/ai/continuity/json_store.py	463	deferred/conditional	from .task_findings import check_delivery	app/ai/continuity/task_findings.py	check_delivery
+app/ai/continuity/json_store.py	501	deferred/conditional	from .task_findings import check_delivery	app/ai/continuity/task_findings.py	check_delivery
+app/ai/continuity/json_store.py	545	deferred/conditional	from .memory import _delete_source_memories	app/ai/continuity/memory.py	_delete_source_memories
+app/ai/continuity/json_store.py	547	deferred/conditional	from .compaction import _delete_session_summary	app/ai/continuity/compaction.py	_delete_session_summary
+app/ai/continuity/json_store.py	549	deferred/conditional	from .task_findings import delete_session_findings	app/ai/continuity/task_findings.py	delete_session_findings
+app/ai/continuity/memory.py	3	top	from dataclasses import replace	dataclasses	replace
+app/ai/continuity/memory.py	4	top	from datetime import date	datetime	date
+app/ai/continuity/memory.py	5	top	from hashlib import sha256	hashlib	sha256
+app/ai/continuity/memory.py	6	top	import os	os	os
+app/ai/continuity/memory.py	7	top	import re	re	re
+app/ai/continuity/memory.py	8	top	from uuid import UUID, uuid4, uuid5	uuid	UUID
+app/ai/continuity/memory.py	8	top	from uuid import UUID, uuid4, uuid5	uuid	uuid4
+app/ai/continuity/memory.py	8	top	from uuid import UUID, uuid4, uuid5	uuid	uuid5
+app/ai/continuity/memory.py	10	top	from ..conversation.cancellation import CancellationToken	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/continuity/memory.py	11	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/continuity/memory.py	12	top	from . import semantic	app/ai/continuity/semantic.py	semantic
+app/ai/continuity/memory.py	13	top	from .json_store import JSONContinuityStore, _date, _expected_revision, _identifier, _keys, _publish, _read, _stored_uuid, _timestamp	app/ai/continuity/json_store.py	JSONContinuityStore
+app/ai/continuity/memory.py	13	top	from .json_store import JSONContinuityStore, _date, _expected_revision, _identifier, _keys, _publish, _read, _stored_uuid, _timestamp	app/ai/continuity/json_store.py	_date
+app/ai/continuity/memory.py	13	top	from .json_store import JSONContinuityStore, _date, _expected_revision, _identifier, _keys, _publish, _read, _stored_uuid, _timestamp	app/ai/continuity/json_store.py	_expected_revision
+app/ai/continuity/memory.py	13	top	from .json_store import JSONContinuityStore, _date, _expected_revision, _identifier, _keys, _publish, _read, _stored_uuid, _timestamp	app/ai/continuity/json_store.py	_identifier
+app/ai/continuity/memory.py	13	top	from .json_store import JSONContinuityStore, _date, _expected_revision, _identifier, _keys, _publish, _read, _stored_uuid, _timestamp	app/ai/continuity/json_store.py	_keys
+app/ai/continuity/memory.py	13	top	from .json_store import JSONContinuityStore, _date, _expected_revision, _identifier, _keys, _publish, _read, _stored_uuid, _timestamp	app/ai/continuity/json_store.py	_publish
+app/ai/continuity/memory.py	13	top	from .json_store import JSONContinuityStore, _date, _expected_revision, _identifier, _keys, _publish, _read, _stored_uuid, _timestamp	app/ai/continuity/json_store.py	_read
+app/ai/continuity/memory.py	13	top	from .json_store import JSONContinuityStore, _date, _expected_revision, _identifier, _keys, _publish, _read, _stored_uuid, _timestamp	app/ai/continuity/json_store.py	_stored_uuid
+app/ai/continuity/memory.py	13	top	from .json_store import JSONContinuityStore, _date, _expected_revision, _identifier, _keys, _publish, _read, _stored_uuid, _timestamp	app/ai/continuity/json_store.py	_timestamp
+app/ai/continuity/memory.py	17	top	from .memory_contracts import InvalidMemorySource, MemoryApproval, MemoryDeletion, MemoryDetails, MemoryDraft, MemoryNotFound, MemoryProposal, MemoryRecord, MemorySnapshot, MemorySource	app/ai/continuity/memory_contracts.py	InvalidMemorySource
+app/ai/continuity/memory.py	17	top	from .memory_contracts import InvalidMemorySource, MemoryApproval, MemoryDeletion, MemoryDetails, MemoryDraft, MemoryNotFound, MemoryProposal, MemoryRecord, MemorySnapshot, MemorySource	app/ai/continuity/memory_contracts.py	MemoryApproval
+app/ai/continuity/memory.py	17	top	from .memory_contracts import InvalidMemorySource, MemoryApproval, MemoryDeletion, MemoryDetails, MemoryDraft, MemoryNotFound, MemoryProposal, MemoryRecord, MemorySnapshot, MemorySource	app/ai/continuity/memory_contracts.py	MemoryDeletion
+app/ai/continuity/memory.py	17	top	from .memory_contracts import InvalidMemorySource, MemoryApproval, MemoryDeletion, MemoryDetails, MemoryDraft, MemoryNotFound, MemoryProposal, MemoryRecord, MemorySnapshot, MemorySource	app/ai/continuity/memory_contracts.py	MemoryDetails
+app/ai/continuity/memory.py	17	top	from .memory_contracts import InvalidMemorySource, MemoryApproval, MemoryDeletion, MemoryDetails, MemoryDraft, MemoryNotFound, MemoryProposal, MemoryRecord, MemorySnapshot, MemorySource	app/ai/continuity/memory_contracts.py	MemoryDraft
+app/ai/continuity/memory.py	17	top	from .memory_contracts import InvalidMemorySource, MemoryApproval, MemoryDeletion, MemoryDetails, MemoryDraft, MemoryNotFound, MemoryProposal, MemoryRecord, MemorySnapshot, MemorySource	app/ai/continuity/memory_contracts.py	MemoryNotFound
+app/ai/continuity/memory.py	17	top	from .memory_contracts import InvalidMemorySource, MemoryApproval, MemoryDeletion, MemoryDetails, MemoryDraft, MemoryNotFound, MemoryProposal, MemoryRecord, MemorySnapshot, MemorySource	app/ai/continuity/memory_contracts.py	MemoryProposal
+app/ai/continuity/memory.py	17	top	from .memory_contracts import InvalidMemorySource, MemoryApproval, MemoryDeletion, MemoryDetails, MemoryDraft, MemoryNotFound, MemoryProposal, MemoryRecord, MemorySnapshot, MemorySource	app/ai/continuity/memory_contracts.py	MemoryRecord
+app/ai/continuity/memory.py	17	top	from .memory_contracts import InvalidMemorySource, MemoryApproval, MemoryDeletion, MemoryDetails, MemoryDraft, MemoryNotFound, MemoryProposal, MemoryRecord, MemorySnapshot, MemorySource	app/ai/continuity/memory_contracts.py	MemorySnapshot
+app/ai/continuity/memory.py	17	top	from .memory_contracts import InvalidMemorySource, MemoryApproval, MemoryDeletion, MemoryDetails, MemoryDraft, MemoryNotFound, MemoryProposal, MemoryRecord, MemorySnapshot, MemorySource	app/ai/continuity/memory_contracts.py	MemorySource
+app/ai/continuity/memory.py	21	top	from .retrieval import semantic_candidates	app/ai/continuity/retrieval.py	semantic_candidates
+app/ai/continuity/memory.py	22	top	from .store import ContinuityConflict, SessionNotFound	app/ai/continuity/store.py	ContinuityConflict
+app/ai/continuity/memory.py	22	top	from .store import ContinuityConflict, SessionNotFound	app/ai/continuity/store.py	SessionNotFound
+app/ai/continuity/memory_contracts.py	3	top	from dataclasses import dataclass	dataclasses	dataclass
+app/ai/continuity/memory_contracts.py	4	top	from datetime import date, datetime	datetime	date
+app/ai/continuity/memory_contracts.py	4	top	from datetime import date, datetime	datetime	datetime
+app/ai/continuity/memory_contracts.py	5	top	from typing import Literal	typing	Literal
+app/ai/continuity/memory_contracts.py	6	top	from uuid import UUID	uuid	UUID
+app/ai/continuity/memory_contracts.py	8	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/continuity/retrieval.py	3	top	from collections import Counter	collections	Counter
+app/ai/continuity/retrieval.py	4	top	from dataclasses import dataclass	dataclasses	dataclass
+app/ai/continuity/retrieval.py	5	top	from math import log1p	math	log1p
+app/ai/continuity/retrieval.py	6	top	import re	re	re
+app/ai/continuity/retrieval.py	7	top	from unicodedata import normalize	unicodedata	normalize
+app/ai/continuity/retrieval.py	8	top	from uuid import UUID	uuid	UUID
+app/ai/continuity/retrieval.py	10	top	from .semantic import MAX_EMBEDDED_CHARACTERS, MAX_INDEXED_RECORDS	app/ai/continuity/semantic.py	MAX_EMBEDDED_CHARACTERS
+app/ai/continuity/retrieval.py	10	top	from .semantic import MAX_EMBEDDED_CHARACTERS, MAX_INDEXED_RECORDS	app/ai/continuity/semantic.py	MAX_INDEXED_RECORDS
+app/ai/continuity/segment_contracts.py	2	top	from dataclasses import dataclass	dataclasses	dataclass
+app/ai/continuity/segment_contracts.py	3	top	from datetime import datetime	datetime	datetime
+app/ai/continuity/segment_contracts.py	4	top	from uuid import UUID	uuid	UUID
+app/ai/continuity/segment_contracts.py	6	top	from ..contracts import ConversationSession, GenerationInfo, HistoryEntry	app/ai/contracts.py	ConversationSession
+app/ai/continuity/segment_contracts.py	6	top	from ..contracts import ConversationSession, GenerationInfo, HistoryEntry	app/ai/contracts.py	GenerationInfo
+app/ai/continuity/segment_contracts.py	6	top	from ..contracts import ConversationSession, GenerationInfo, HistoryEntry	app/ai/contracts.py	HistoryEntry
+app/ai/continuity/segment_contracts.py	7	top	from .compaction_contracts import CompactionLimits, SummarySource	app/ai/continuity/compaction_contracts.py	CompactionLimits
+app/ai/continuity/segment_contracts.py	7	top	from .compaction_contracts import CompactionLimits, SummarySource	app/ai/continuity/compaction_contracts.py	SummarySource
+app/ai/continuity/segments.py	2	top	from dataclasses import asdict, fields	dataclasses	asdict
+app/ai/continuity/segments.py	2	top	from dataclasses import asdict, fields	dataclasses	fields
+app/ai/continuity/segments.py	3	top	import hashlib	hashlib	hashlib
+app/ai/continuity/segments.py	4	top	import json	json	json
+app/ai/continuity/segments.py	6	top	from ..contracts import GenerationInfo	app/ai/contracts.py	GenerationInfo
+app/ai/continuity/segments.py	7	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/continuity/segments.py	8	top	from .compaction import _summary_dir, _encode as encode_legacy, _compression, _publish_summary	app/ai/continuity/compaction.py	_compression
+app/ai/continuity/segments.py	8	top	from .compaction import _summary_dir, _encode as encode_legacy, _compression, _publish_summary	app/ai/continuity/compaction.py	_publish_summary
+app/ai/continuity/segments.py	8	top	from .compaction import _summary_dir, _encode as encode_legacy, _compression, _publish_summary	app/ai/continuity/compaction.py	_summary_dir
+app/ai/continuity/segments.py	8	top	from .compaction import _summary_dir, _encode as encode_legacy, _compression, _publish_summary	app/ai/continuity/compaction.py	encode_legacy
+app/ai/continuity/segments.py	9	top	from .compaction_contracts import CompactionLimits, SummarySource	app/ai/continuity/compaction_contracts.py	CompactionLimits
+app/ai/continuity/segments.py	9	top	from .compaction_contracts import CompactionLimits, SummarySource	app/ai/continuity/compaction_contracts.py	SummarySource
+app/ai/continuity/segments.py	10	top	from .json_store import _date, _identifier, _keys, _read, _stored_uuid, _timestamp, _unique_object	app/ai/continuity/json_store.py	_date
+app/ai/continuity/segments.py	10	top	from .json_store import _date, _identifier, _keys, _read, _stored_uuid, _timestamp, _unique_object	app/ai/continuity/json_store.py	_identifier
+app/ai/continuity/segments.py	10	top	from .json_store import _date, _identifier, _keys, _read, _stored_uuid, _timestamp, _unique_object	app/ai/continuity/json_store.py	_keys
+app/ai/continuity/segments.py	10	top	from .json_store import _date, _identifier, _keys, _read, _stored_uuid, _timestamp, _unique_object	app/ai/continuity/json_store.py	_read
+app/ai/continuity/segments.py	10	top	from .json_store import _date, _identifier, _keys, _read, _stored_uuid, _timestamp, _unique_object	app/ai/continuity/json_store.py	_stored_uuid
+app/ai/continuity/segments.py	10	top	from .json_store import _date, _identifier, _keys, _read, _stored_uuid, _timestamp, _unique_object	app/ai/continuity/json_store.py	_timestamp
+app/ai/continuity/segments.py	10	top	from .json_store import _date, _identifier, _keys, _read, _stored_uuid, _timestamp, _unique_object	app/ai/continuity/json_store.py	_unique_object
+app/ai/continuity/segments.py	11	top	from .segment_contracts import SEGMENT_LABEL, SegmentCapture, SegmentCandidate, SummarySegment, SegmentManifest	app/ai/continuity/segment_contracts.py	SEGMENT_LABEL
+app/ai/continuity/segments.py	11	top	from .segment_contracts import SEGMENT_LABEL, SegmentCapture, SegmentCandidate, SummarySegment, SegmentManifest	app/ai/continuity/segment_contracts.py	SegmentCandidate
+app/ai/continuity/segments.py	11	top	from .segment_contracts import SEGMENT_LABEL, SegmentCapture, SegmentCandidate, SummarySegment, SegmentManifest	app/ai/continuity/segment_contracts.py	SegmentCapture
+app/ai/continuity/segments.py	11	top	from .segment_contracts import SEGMENT_LABEL, SegmentCapture, SegmentCandidate, SummarySegment, SegmentManifest	app/ai/continuity/segment_contracts.py	SegmentManifest
+app/ai/continuity/segments.py	11	top	from .segment_contracts import SEGMENT_LABEL, SegmentCapture, SegmentCandidate, SummarySegment, SegmentManifest	app/ai/continuity/segment_contracts.py	SummarySegment
+app/ai/continuity/segments.py	12	top	from .store import ContinuityConflict	app/ai/continuity/store.py	ContinuityConflict
+app/ai/continuity/segments.py	13	top	from .summary_data import data_json, sources_for	app/ai/continuity/summary_data.py	data_json
+app/ai/continuity/segments.py	13	top	from .summary_data import data_json, sources_for	app/ai/continuity/summary_data.py	sources_for
+app/ai/continuity/semantic.py	3	top	from array import array	array	array
+app/ai/continuity/semantic.py	4	top	from functools import lru_cache	functools	lru_cache
+app/ai/continuity/semantic.py	5	top	from hashlib import sha256	hashlib	sha256
+app/ai/continuity/semantic.py	6	top	from math import isfinite, sqrt	math	isfinite
+app/ai/continuity/semantic.py	6	top	from math import isfinite, sqrt	math	sqrt
+app/ai/continuity/semantic.py	7	top	from operator import attrgetter	operator	attrgetter
+app/ai/continuity/semantic.py	8	top	from sys import platform	sys	platform
+app/ai/continuity/semantic.py	22	deferred/conditional	import objc	objc	objc
+app/ai/continuity/semantic.py	23	deferred/conditional	from Foundation import NSBundle	Foundation	NSBundle
+app/ai/continuity/semantic.py	42	deferred/conditional	from objc import error	objc	error
+app/ai/continuity/store.py	3	top	from typing import Protocol	typing	Protocol
+app/ai/continuity/store.py	4	top	from uuid import UUID	uuid	UUID
+app/ai/continuity/store.py	6	top	from ..contracts import ContextSnapshot, ConversationSession, HistoryEntry	app/ai/contracts.py	ContextSnapshot
+app/ai/continuity/store.py	6	top	from ..contracts import ContextSnapshot, ConversationSession, HistoryEntry	app/ai/contracts.py	ConversationSession
+app/ai/continuity/store.py	6	top	from ..contracts import ContextSnapshot, ConversationSession, HistoryEntry	app/ai/contracts.py	HistoryEntry
+app/ai/continuity/store.py	7	top	from ..conversation.cancellation import CancellationToken	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/continuity/summary_data.py	2	top	from dataclasses import asdict	dataclasses	asdict
+app/ai/continuity/summary_data.py	3	top	import json	json	json
+app/ai/continuity/summary_data.py	5	top	from .compaction_contracts import SummaryEntry, SummarySource	app/ai/continuity/compaction_contracts.py	SummaryEntry
+app/ai/continuity/summary_data.py	5	top	from .compaction_contracts import SummaryEntry, SummarySource	app/ai/continuity/compaction_contracts.py	SummarySource
+app/ai/continuity/summary_data.py	6	top	from .json_store import _keys, _unique_object	app/ai/continuity/json_store.py	_keys
+app/ai/continuity/summary_data.py	6	top	from .json_store import _keys, _unique_object	app/ai/continuity/json_store.py	_unique_object
+app/ai/continuity/task_findings.py	9	top	from contextlib import contextmanager	contextlib	contextmanager
+app/ai/continuity/task_findings.py	10	top	from dataclasses import asdict, dataclass, replace	dataclasses	asdict
+app/ai/continuity/task_findings.py	10	top	from dataclasses import asdict, dataclass, replace	dataclasses	dataclass
+app/ai/continuity/task_findings.py	10	top	from dataclasses import asdict, dataclass, replace	dataclasses	replace
+app/ai/continuity/task_findings.py	11	top	from hashlib import sha256	hashlib	sha256
+app/ai/continuity/task_findings.py	12	top	from itertools import islice	itertools	islice
+app/ai/continuity/task_findings.py	13	top	import json	json	json
+app/ai/continuity/task_findings.py	14	top	import os	os	os
+app/ai/continuity/task_findings.py	15	top	from uuid import UUID, uuid4	uuid	UUID
+app/ai/continuity/task_findings.py	15	top	from uuid import UUID, uuid4	uuid	uuid4
+app/ai/continuity/task_findings.py	17	top	from ..background.contracts import validate_finding_text	app/ai/background/contracts.py	validate_finding_text
+app/ai/continuity/task_findings.py	18	top	from ..contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn	app/ai/contracts.py	ContextRecord
+app/ai/continuity/task_findings.py	18	top	from ..contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn	app/ai/contracts.py	ContextSnapshot
+app/ai/continuity/task_findings.py	18	top	from ..contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn	app/ai/contracts.py	DelegationRequest
+app/ai/continuity/task_findings.py	18	top	from ..contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn	app/ai/contracts.py	DelegationResult
+app/ai/continuity/task_findings.py	18	top	from ..contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn	app/ai/contracts.py	DetachedBinding
+app/ai/continuity/task_findings.py	18	top	from ..contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn	app/ai/contracts.py	HistoricalAnalysis
+app/ai/continuity/task_findings.py	18	top	from ..contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn	app/ai/contracts.py	ReasoningContext
+app/ai/continuity/task_findings.py	18	top	from ..contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn	app/ai/contracts.py	ReasoningMemory
+app/ai/continuity/task_findings.py	18	top	from ..contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn	app/ai/contracts.py	required_finding_sources
+app/ai/continuity/task_findings.py	18	top	from ..contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn	app/ai/contracts.py	user_source_turn
+app/ai/continuity/task_findings.py	20	top	from ..delegation import PRODUCTION_AUTODELEGATION_LIMITS	app/ai/delegation.py	PRODUCTION_AUTODELEGATION_LIMITS
+app/ai/continuity/task_findings.py	21	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/continuity/task_findings.py	22	top	from .json_store import _date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_date
+app/ai/continuity/task_findings.py	22	top	from .json_store import _date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_directory
+app/ai/continuity/task_findings.py	22	top	from .json_store import _date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_identifier
+app/ai/continuity/task_findings.py	22	top	from .json_store import _date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_keys
+app/ai/continuity/task_findings.py	22	top	from .json_store import _date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_publish
+app/ai/continuity/task_findings.py	22	top	from .json_store import _date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_read
+app/ai/continuity/task_findings.py	22	top	from .json_store import _date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_regular
+app/ai/continuity/task_findings.py	22	top	from .json_store import _date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_stored_uuid
+app/ai/continuity/task_findings.py	22	top	from .json_store import _date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_sync_directory
+app/ai/continuity/task_findings.py	22	top	from .json_store import _date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid, _sync_directory, _timestamp	app/ai/continuity/json_store.py	_timestamp
+app/ai/continuity/task_findings.py	24	top	from .memory import JSONMemoryStore, _drafts, _load as _load_memories, credential_bearing, turn_digest	app/ai/continuity/memory.py	JSONMemoryStore
+app/ai/continuity/task_findings.py	24	top	from .memory import JSONMemoryStore, _drafts, _load as _load_memories, credential_bearing, turn_digest	app/ai/continuity/memory.py	_drafts
+app/ai/continuity/task_findings.py	24	top	from .memory import JSONMemoryStore, _drafts, _load as _load_memories, credential_bearing, turn_digest	app/ai/continuity/memory.py	_load_memories
+app/ai/continuity/task_findings.py	24	top	from .memory import JSONMemoryStore, _drafts, _load as _load_memories, credential_bearing, turn_digest	app/ai/continuity/memory.py	credential_bearing
+app/ai/continuity/task_findings.py	24	top	from .memory import JSONMemoryStore, _drafts, _load as _load_memories, credential_bearing, turn_digest	app/ai/continuity/memory.py	turn_digest
+app/ai/continuity/task_findings.py	25	top	from .semantic import MAX_INDEXED_RECORDS	app/ai/continuity/semantic.py	MAX_INDEXED_RECORDS
+app/ai/continuity/task_findings.py	26	top	from .store import ContinuityConflict, SessionNotFound	app/ai/continuity/store.py	ContinuityConflict
+app/ai/continuity/task_findings.py	26	top	from .store import ContinuityConflict, SessionNotFound	app/ai/continuity/store.py	SessionNotFound
+app/ai/contracts.py	3	top	from dataclasses import dataclass, field	dataclasses	dataclass
+app/ai/contracts.py	3	top	from dataclasses import dataclass, field	dataclasses	field
+app/ai/contracts.py	4	top	from hashlib import sha256	hashlib	sha256
+app/ai/contracts.py	5	top	from datetime import date, datetime	datetime	date
+app/ai/contracts.py	5	top	from datetime import date, datetime	datetime	datetime
+app/ai/contracts.py	6	top	from typing import TYPE_CHECKING, Literal	typing	Literal
+app/ai/contracts.py	6	top	from typing import TYPE_CHECKING, Literal	typing	TYPE_CHECKING
+app/ai/contracts.py	7	top	from uuid import UUID	uuid	UUID
+app/ai/contracts.py	9	top	from .conversation.cancellation import CancellationCause, CancellationToken	app/ai/conversation/cancellation.py	CancellationCause
+app/ai/contracts.py	9	top	from .conversation.cancellation import CancellationCause, CancellationToken	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/contracts.py	10	top	from .conversation.events import InteractionEvent	app/ai/conversation/events.py	InteractionEvent
+app/ai/contracts.py	11	top	from .provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/contracts.py	14	deferred/conditional	from .context_contracts import L3Projection	app/ai/context_contracts.py	L3Projection
+app/ai/conversation/cancellation.py	3	top	from collections.abc import Callable	collections.abc	Callable
+app/ai/conversation/cancellation.py	4	top	from dataclasses import dataclass, field	dataclasses	dataclass
+app/ai/conversation/cancellation.py	4	top	from dataclasses import dataclass, field	dataclasses	field
+app/ai/conversation/cancellation.py	5	top	from threading import Event, Lock, RLock	threading	Event
+app/ai/conversation/cancellation.py	5	top	from threading import Event, Lock, RLock	threading	Lock
+app/ai/conversation/cancellation.py	5	top	from threading import Event, Lock, RLock	threading	RLock
+app/ai/conversation/cancellation.py	6	top	from time import monotonic	time	monotonic
+app/ai/conversation/cancellation.py	7	top	from uuid import UUID	uuid	UUID
+app/ai/conversation/character.py	3	top	from importlib.resources import files	importlib.resources	files
+app/ai/conversation/character.py	4	top	from pathlib import Path	pathlib	Path
+app/ai/conversation/context.py	2	top	from dataclasses import asdict	dataclasses	asdict
+app/ai/conversation/context.py	3	top	import json	json	json
+app/ai/conversation/context.py	5	top	from ..context_contracts import ContextTokenBudget	app/ai/context_contracts.py	ContextTokenBudget
+app/ai/conversation/context.py	6	top	from ..contracts import ReasoningContext, historical_dialogue, required_finding_sources	app/ai/contracts.py	ReasoningContext
+app/ai/conversation/context.py	6	top	from ..contracts import ReasoningContext, historical_dialogue, required_finding_sources	app/ai/contracts.py	historical_dialogue
+app/ai/conversation/context.py	6	top	from ..contracts import ReasoningContext, historical_dialogue, required_finding_sources	app/ai/contracts.py	required_finding_sources
+app/ai/conversation/context.py	7	top	from ..continuity.retrieval import related_exchanges, subject_terms	app/ai/continuity/retrieval.py	related_exchanges
+app/ai/conversation/context.py	7	top	from ..continuity.retrieval import related_exchanges, subject_terms	app/ai/continuity/retrieval.py	subject_terms
+app/ai/conversation/context.py	8	top	from ..prompt_diagnostics import text_fingerprint	app/ai/prompt_diagnostics.py	text_fingerprint
+app/ai/conversation/context.py	9	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/conversation/context.py	10	top	from .model import ChatMessage	app/ai/conversation/model.py	ChatMessage
+app/ai/conversation/context.py	288	deferred/conditional	from time import perf_counter	time	perf_counter
+app/ai/conversation/context.py	289	deferred/conditional	from ..automatic_contracts import AutomaticPromptInfo	app/ai/automatic_contracts.py	AutomaticPromptInfo
+app/ai/conversation/decisions.py	2	top	from dataclasses import dataclass	dataclasses	dataclass
+app/ai/conversation/decisions.py	3	top	import json	json	json
+app/ai/conversation/events.py	3	top	from dataclasses import dataclass, field	dataclasses	dataclass
+app/ai/conversation/events.py	3	top	from dataclasses import dataclass, field	dataclasses	field
+app/ai/conversation/events.py	4	top	from typing import Literal, TypeAlias	typing	Literal
+app/ai/conversation/events.py	4	top	from typing import Literal, TypeAlias	typing	TypeAlias
+app/ai/conversation/events.py	5	top	from uuid import UUID	uuid	UUID
+app/ai/conversation/events.py	7	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/conversation/events.py	8	top	from .decisions import DelegateDecision	app/ai/conversation/decisions.py	DelegateDecision
+app/ai/conversation/gemma.py	3	top	from dataclasses import replace	dataclasses	replace
+app/ai/conversation/gemma.py	4	top	import json	json	json
+app/ai/conversation/gemma.py	6	top	from ..prompt_diagnostics import diagnostic_fingerprint, text_fingerprint	app/ai/prompt_diagnostics.py	diagnostic_fingerprint
+app/ai/conversation/gemma.py	6	top	from ..prompt_diagnostics import diagnostic_fingerprint, text_fingerprint	app/ai/prompt_diagnostics.py	text_fingerprint
+app/ai/conversation/gemma.py	7	top	from .context import _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE	app/ai/conversation/context.py	_APPLICATION_CAPABILITIES
+app/ai/conversation/gemma.py	7	top	from .context import _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE	app/ai/conversation/context.py	_TASK_STATUS_GUIDANCE
+app/ai/conversation/gemma.py	8	top	from .decisions import NATIVE_DECISION_PREFILL	app/ai/conversation/decisions.py	NATIVE_DECISION_PREFILL
+app/ai/conversation/interaction.py	3	top	from collections.abc import Iterator	collections.abc	Iterator
+app/ai/conversation/interaction.py	4	top	from contextlib import closing	contextlib	closing
+app/ai/conversation/interaction.py	5	top	from copy import copy	copy	copy
+app/ai/conversation/interaction.py	6	top	from dataclasses import asdict, replace	dataclasses	asdict
+app/ai/conversation/interaction.py	6	top	from dataclasses import asdict, replace	dataclasses	replace
+app/ai/conversation/interaction.py	7	top	from hashlib import sha256	hashlib	sha256
+app/ai/conversation/interaction.py	8	top	import json	json	json
+app/ai/conversation/interaction.py	9	top	from threading import Lock	threading	Lock
+app/ai/conversation/interaction.py	10	top	from time import perf_counter	time	perf_counter
+app/ai/conversation/interaction.py	11	top	from typing import Literal	typing	Literal
+app/ai/conversation/interaction.py	13	top	from ..contracts import HistoryEntry, InteractionRequest	app/ai/contracts.py	HistoryEntry
+app/ai/conversation/interaction.py	13	top	from ..contracts import HistoryEntry, InteractionRequest	app/ai/contracts.py	InteractionRequest
+app/ai/conversation/interaction.py	14	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture, implementation_identity, text_fingerprint	app/ai/prompt_diagnostics.py	diagnostic_fingerprint
+app/ai/conversation/interaction.py	14	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture, implementation_identity, text_fingerprint	app/ai/prompt_diagnostics.py	emit_prompt_diagnostic
+app/ai/conversation/interaction.py	14	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture, implementation_identity, text_fingerprint	app/ai/prompt_diagnostics.py	get_prompt_capture
+app/ai/conversation/interaction.py	14	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture, implementation_identity, text_fingerprint	app/ai/prompt_diagnostics.py	implementation_identity
+app/ai/conversation/interaction.py	14	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture, implementation_identity, text_fingerprint	app/ai/prompt_diagnostics.py	text_fingerprint
+app/ai/conversation/interaction.py	16	top	from ..provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/conversation/interaction.py	17	top	from .cancellation import CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/conversation/interaction.py	17	top	from .cancellation import CancellationToken, GenerationCancelled	app/ai/conversation/cancellation.py	GenerationCancelled
+app/ai/conversation/interaction.py	18	top	from .character import combine_l1_instructions, load_character, load_l1_instruction_sources, load_l1_prompt	app/ai/conversation/character.py	combine_l1_instructions
+app/ai/conversation/interaction.py	18	top	from .character import combine_l1_instructions, load_character, load_l1_instruction_sources, load_l1_prompt	app/ai/conversation/character.py	load_character
+app/ai/conversation/interaction.py	18	top	from .character import combine_l1_instructions, load_character, load_l1_instruction_sources, load_l1_prompt	app/ai/conversation/character.py	load_l1_instruction_sources
+app/ai/conversation/interaction.py	18	top	from .character import combine_l1_instructions, load_character, load_l1_instruction_sources, load_l1_prompt	app/ai/conversation/character.py	load_l1_prompt
+app/ai/conversation/interaction.py	19	top	from .events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyStarted, ReplyTextDelta, ReplyDelegated	app/ai/conversation/events.py	InteractionEvent
+app/ai/conversation/interaction.py	19	top	from .events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyStarted, ReplyTextDelta, ReplyDelegated	app/ai/conversation/events.py	ReplyCancelled
+app/ai/conversation/interaction.py	19	top	from .events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyStarted, ReplyTextDelta, ReplyDelegated	app/ai/conversation/events.py	ReplyCompleted
+app/ai/conversation/interaction.py	19	top	from .events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyStarted, ReplyTextDelta, ReplyDelegated	app/ai/conversation/events.py	ReplyDelegated
+app/ai/conversation/interaction.py	19	top	from .events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyStarted, ReplyTextDelta, ReplyDelegated	app/ai/conversation/events.py	ReplyFailed
+app/ai/conversation/interaction.py	19	top	from .events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyStarted, ReplyTextDelta, ReplyDelegated	app/ai/conversation/events.py	ReplyStarted
+app/ai/conversation/interaction.py	19	top	from .events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyStarted, ReplyTextDelta, ReplyDelegated	app/ai/conversation/events.py	ReplyTextDelta
+app/ai/conversation/interaction.py	23	top	from .model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt	app/ai/conversation/model.py	ChatMessage
+app/ai/conversation/interaction.py	23	top	from .model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt	app/ai/conversation/model.py	ContextBudgetExceeded
+app/ai/conversation/interaction.py	23	top	from .model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt	app/ai/conversation/model.py	DialogueModel
+app/ai/conversation/interaction.py	23	top	from .model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt	app/ai/conversation/model.py	PreparedPrompt
+app/ai/conversation/interaction.py	24	top	from .recent import RecentDialogue	app/ai/conversation/recent.py	RecentDialogue
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	DECISION_OUTPUT_TOKENS
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	DECISION_SCHEMA
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	DecisionDecoder
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	DelegateDecision
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	FINAL_SCHEMA
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	GEMMA_INTENT_ONLY_TECHNICAL
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	INTENT_ONLY_FINAL_SCHEMA
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	INTENT_ONLY_FINAL_TECHNICAL
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	INTENT_ONLY_SCHEMA
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	INTENT_ONLY_TECHNICAL
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	MODE_FIRST_FINAL_SCHEMA
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	MODE_FIRST_FINAL_TECHNICAL
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	MODE_FIRST_SCHEMA
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	MODE_FIRST_TECHNICAL
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	TECHNICAL_DECISION
+app/ai/conversation/interaction.py	25	top	from .decisions import DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA, TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA, MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL	app/ai/conversation/decisions.py	TECHNICAL_FINAL
+app/ai/conversation/interaction.py	31	top	from .decisions import DirectDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DECISION_GUIDANCE, SpokenDecisionDecoder, SpokenReplyBody, TOKEN_DECISION_GUIDANCE, NATIVE_DECISION_PREFILL	app/ai/conversation/decisions.py	DirectDecision
+app/ai/conversation/interaction.py	31	top	from .decisions import DirectDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DECISION_GUIDANCE, SpokenDecisionDecoder, SpokenReplyBody, TOKEN_DECISION_GUIDANCE, NATIVE_DECISION_PREFILL	app/ai/conversation/decisions.py	NATIVE_DECISION_PREFILL
+app/ai/conversation/interaction.py	31	top	from .decisions import DirectDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DECISION_GUIDANCE, SpokenDecisionDecoder, SpokenReplyBody, TOKEN_DECISION_GUIDANCE, NATIVE_DECISION_PREFILL	app/ai/conversation/decisions.py	SPOKEN_DECISION_GRAMMAR
+app/ai/conversation/interaction.py	31	top	from .decisions import DirectDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DECISION_GUIDANCE, SpokenDecisionDecoder, SpokenReplyBody, TOKEN_DECISION_GUIDANCE, NATIVE_DECISION_PREFILL	app/ai/conversation/decisions.py	SPOKEN_DECISION_GUIDANCE
+app/ai/conversation/interaction.py	31	top	from .decisions import DirectDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DECISION_GUIDANCE, SpokenDecisionDecoder, SpokenReplyBody, TOKEN_DECISION_GUIDANCE, NATIVE_DECISION_PREFILL	app/ai/conversation/decisions.py	SpokenDecisionDecoder
+app/ai/conversation/interaction.py	31	top	from .decisions import DirectDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DECISION_GUIDANCE, SpokenDecisionDecoder, SpokenReplyBody, TOKEN_DECISION_GUIDANCE, NATIVE_DECISION_PREFILL	app/ai/conversation/decisions.py	SpokenReplyBody
+app/ai/conversation/interaction.py	31	top	from .decisions import DirectDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DECISION_GUIDANCE, SpokenDecisionDecoder, SpokenReplyBody, TOKEN_DECISION_GUIDANCE, NATIVE_DECISION_PREFILL	app/ai/conversation/decisions.py	TOKEN_DECISION_GUIDANCE
+app/ai/conversation/interaction.py	34	top	from .context import _MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence, initial_fit_evidence, prepare_selected, prepare_automatic	app/ai/conversation/context.py	_APPLICATION_CAPABILITIES
+app/ai/conversation/interaction.py	34	top	from .context import _MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence, initial_fit_evidence, prepare_selected, prepare_automatic	app/ai/conversation/context.py	_MEMORY_GUIDANCE
+app/ai/conversation/interaction.py	34	top	from .context import _MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence, initial_fit_evidence, prepare_selected, prepare_automatic	app/ai/conversation/context.py	_RUNTIME_FACT
+app/ai/conversation/interaction.py	34	top	from .context import _MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence, initial_fit_evidence, prepare_selected, prepare_automatic	app/ai/conversation/context.py	_TASK_STATUS_GUIDANCE
+app/ai/conversation/interaction.py	34	top	from .context import _MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence, initial_fit_evidence, prepare_selected, prepare_automatic	app/ai/conversation/context.py	application_data
+app/ai/conversation/interaction.py	34	top	from .context import _MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence, initial_fit_evidence, prepare_selected, prepare_automatic	app/ai/conversation/context.py	compact_background
+app/ai/conversation/interaction.py	34	top	from .context import _MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence, initial_fit_evidence, prepare_selected, prepare_automatic	app/ai/conversation/context.py	data_message
+app/ai/conversation/interaction.py	34	top	from .context import _MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence, initial_fit_evidence, prepare_selected, prepare_automatic	app/ai/conversation/context.py	dialogue_evidence
+app/ai/conversation/interaction.py	34	top	from .context import _MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence, initial_fit_evidence, prepare_selected, prepare_automatic	app/ai/conversation/context.py	initial_fit_evidence
+app/ai/conversation/interaction.py	34	top	from .context import _MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence, initial_fit_evidence, prepare_selected, prepare_automatic	app/ai/conversation/context.py	prepare_automatic
+app/ai/conversation/interaction.py	34	top	from .context import _MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence, initial_fit_evidence, prepare_selected, prepare_automatic	app/ai/conversation/context.py	prepare_selected
+app/ai/conversation/model.py	3	top	from collections.abc import Generator	collections.abc	Generator
+app/ai/conversation/model.py	4	top	from dataclasses import dataclass, field	dataclasses	dataclass
+app/ai/conversation/model.py	4	top	from dataclasses import dataclass, field	dataclasses	field
+app/ai/conversation/model.py	5	top	from datetime import datetime	datetime	datetime
+app/ai/conversation/model.py	6	top	from pathlib import Path	pathlib	Path
+app/ai/conversation/model.py	7	top	from typing import Literal, Protocol	typing	Literal
+app/ai/conversation/model.py	7	top	from typing import Literal, Protocol	typing	Protocol
+app/ai/conversation/model.py	8	top	from uuid import UUID	uuid	UUID
+app/ai/conversation/model.py	10	top	from .cancellation import CancellationToken	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/conversation/native.py	3	top	from collections.abc import Callable, Generator	collections.abc	Callable
+app/ai/conversation/native.py	3	top	from collections.abc import Callable, Generator	collections.abc	Generator
+app/ai/conversation/native.py	4	top	from codecs import getincrementaldecoder	codecs	getincrementaldecoder
+app/ai/conversation/native.py	5	top	from contextlib import closing	contextlib	closing
+app/ai/conversation/native.py	6	top	from dataclasses import asdict, dataclass	dataclasses	asdict
+app/ai/conversation/native.py	6	top	from dataclasses import asdict, dataclass	dataclasses	dataclass
+app/ai/conversation/native.py	7	top	import ctypes	ctypes	ctypes
+app/ai/conversation/native.py	8	top	from functools import partial	functools	partial
+app/ai/conversation/native.py	9	top	import hashlib	hashlib	hashlib
+app/ai/conversation/native.py	10	top	from math import isfinite	math	isfinite
+app/ai/conversation/native.py	11	top	from pathlib import Path	pathlib	Path
+app/ai/conversation/native.py	12	top	import platform	platform	platform
+app/ai/conversation/native.py	13	top	from secrets import randbits	secrets	randbits
+app/ai/conversation/native.py	14	top	from threading import Lock	threading	Lock
+app/ai/conversation/native.py	15	top	from time import perf_counter	time	perf_counter
+app/ai/conversation/native.py	17	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture, implementation_identity, preparing_prompt_capture, text_fingerprint	app/ai/prompt_diagnostics.py	diagnostic_fingerprint
+app/ai/conversation/native.py	17	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture, implementation_identity, preparing_prompt_capture, text_fingerprint	app/ai/prompt_diagnostics.py	emit_prompt_diagnostic
+app/ai/conversation/native.py	17	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture, implementation_identity, preparing_prompt_capture, text_fingerprint	app/ai/prompt_diagnostics.py	get_prompt_capture
+app/ai/conversation/native.py	17	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture, implementation_identity, preparing_prompt_capture, text_fingerprint	app/ai/prompt_diagnostics.py	implementation_identity
+app/ai/conversation/native.py	17	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture, implementation_identity, preparing_prompt_capture, text_fingerprint	app/ai/prompt_diagnostics.py	preparing_prompt_capture
+app/ai/conversation/native.py	17	top	from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture, implementation_identity, preparing_prompt_capture, text_fingerprint	app/ai/prompt_diagnostics.py	text_fingerprint
+app/ai/conversation/native.py	19	top	from .cancellation import CancellationToken	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/conversation/native.py	20	top	from .decisions import DelegateDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DELEGATE, SPOKEN_REPLY_SEPARATOR, SPOKEN_REPLY_TOKEN	app/ai/conversation/decisions.py	DelegateDecision
+app/ai/conversation/native.py	20	top	from .decisions import DelegateDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DELEGATE, SPOKEN_REPLY_SEPARATOR, SPOKEN_REPLY_TOKEN	app/ai/conversation/decisions.py	SPOKEN_DECISION_GRAMMAR
+app/ai/conversation/native.py	20	top	from .decisions import DelegateDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DELEGATE, SPOKEN_REPLY_SEPARATOR, SPOKEN_REPLY_TOKEN	app/ai/conversation/decisions.py	SPOKEN_DELEGATE
+app/ai/conversation/native.py	20	top	from .decisions import DelegateDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DELEGATE, SPOKEN_REPLY_SEPARATOR, SPOKEN_REPLY_TOKEN	app/ai/conversation/decisions.py	SPOKEN_REPLY_SEPARATOR
+app/ai/conversation/native.py	20	top	from .decisions import DelegateDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DELEGATE, SPOKEN_REPLY_SEPARATOR, SPOKEN_REPLY_TOKEN	app/ai/conversation/decisions.py	SPOKEN_REPLY_TOKEN
+app/ai/conversation/native.py	22	top	from .gemma import END_TURN, format_gemma, renderer_policy_sha256	app/ai/conversation/gemma.py	END_TURN
+app/ai/conversation/native.py	22	top	from .gemma import END_TURN, format_gemma, renderer_policy_sha256	app/ai/conversation/gemma.py	format_gemma
+app/ai/conversation/native.py	22	top	from .gemma import END_TURN, format_gemma, renderer_policy_sha256	app/ai/conversation/gemma.py	renderer_policy_sha256
+app/ai/conversation/native.py	23	top	from .model import ChatMessage, ContextBudgetExceeded, PreparedPrompt	app/ai/conversation/model.py	ChatMessage
+app/ai/conversation/native.py	23	top	from .model import ChatMessage, ContextBudgetExceeded, PreparedPrompt	app/ai/conversation/model.py	ContextBudgetExceeded
+app/ai/conversation/native.py	23	top	from .model import ChatMessage, ContextBudgetExceeded, PreparedPrompt	app/ai/conversation/model.py	PreparedPrompt
+app/ai/conversation/native.py	143	deferred/conditional	from llama_cpp import Llama, LlamaGrammar, StoppingCriteriaList, llama_cpp	llama_cpp	Llama
+app/ai/conversation/native.py	143	deferred/conditional	from llama_cpp import Llama, LlamaGrammar, StoppingCriteriaList, llama_cpp	llama_cpp	LlamaGrammar
+app/ai/conversation/native.py	143	deferred/conditional	from llama_cpp import Llama, LlamaGrammar, StoppingCriteriaList, llama_cpp	llama_cpp	StoppingCriteriaList
+app/ai/conversation/native.py	143	deferred/conditional	from llama_cpp import Llama, LlamaGrammar, StoppingCriteriaList, llama_cpp	llama_cpp	llama_cpp
+app/ai/conversation/native.py	144	deferred/conditional	from llama_cpp.llama_chat_format import Jinja2ChatFormatter	llama_cpp.llama_chat_format	Jinja2ChatFormatter
+app/ai/conversation/native.py	246	deferred/conditional	from llama_cpp import llama_cpp	llama_cpp	llama_cpp
+app/ai/conversation/recent.py	3	top	from uuid import UUID	uuid	UUID
+app/ai/conversation/recent.py	5	top	from ..contracts import ContextSnapshot, HistoryEntry	app/ai/contracts.py	ContextSnapshot
+app/ai/conversation/recent.py	5	top	from ..contracts import ContextSnapshot, HistoryEntry	app/ai/contracts.py	HistoryEntry
+app/ai/delegation.py	2	top	from dataclasses import dataclass	dataclasses	dataclass
+app/ai/delegation.py	3	top	from datetime import datetime	datetime	datetime
+app/ai/delegation.py	4	top	from uuid import UUID	uuid	UUID
+app/ai/delegation.py	6	top	from .contracts import DelegationRequest	app/ai/contracts.py	DelegationRequest
+app/ai/delegation.py	27	deferred/conditional	from math import isfinite	math	isfinite
+app/ai/detached.py	3	top	from dataclasses import dataclass	dataclasses	dataclass
+app/ai/detached.py	5	top	from .background.contracts import validate_finding_text	app/ai/background/contracts.py	validate_finding_text
+app/ai/detached.py	6	top	from .background.worker import BackgroundIntelligence	app/ai/background/worker.py	BackgroundIntelligence
+app/ai/detached.py	7	top	from .contracts import required_finding_sources	app/ai/contracts.py	required_finding_sources
+app/ai/detached.py	8	top	from .continuity.json_store import JSONContinuityStore	app/ai/continuity/json_store.py	JSONContinuityStore
+app/ai/detached.py	9	top	from .continuity.task_findings import archive_finding, checked_task_origin, checked_task_pair	app/ai/continuity/task_findings.py	archive_finding
+app/ai/detached.py	9	top	from .continuity.task_findings import archive_finding, checked_task_origin, checked_task_pair	app/ai/continuity/task_findings.py	checked_task_origin
+app/ai/detached.py	9	top	from .continuity.task_findings import archive_finding, checked_task_origin, checked_task_pair	app/ai/continuity/task_findings.py	checked_task_pair
+app/ai/host.py	7	top	from collections.abc import Iterator	collections.abc	Iterator
+app/ai/host.py	8	top	from contextlib import closing, contextmanager, nullcontext, suppress	contextlib	closing
+app/ai/host.py	8	top	from contextlib import closing, contextmanager, nullcontext, suppress	contextlib	contextmanager
+app/ai/host.py	8	top	from contextlib import closing, contextmanager, nullcontext, suppress	contextlib	nullcontext
+app/ai/host.py	8	top	from contextlib import closing, contextmanager, nullcontext, suppress	contextlib	suppress
+app/ai/host.py	9	top	from dataclasses import dataclass, replace	dataclasses	dataclass
+app/ai/host.py	9	top	from dataclasses import dataclass, replace	dataclasses	replace
+app/ai/host.py	10	top	from datetime import datetime, timezone	datetime	datetime
+app/ai/host.py	10	top	from datetime import datetime, timezone	datetime	timezone
+app/ai/host.py	11	top	from functools import partial	functools	partial
+app/ai/host.py	12	top	from hashlib import sha256	hashlib	sha256
+app/ai/host.py	13	top	from time import monotonic	time	monotonic
+app/ai/host.py	14	top	from uuid import UUID, uuid4	uuid	UUID
+app/ai/host.py	14	top	from uuid import UUID, uuid4	uuid	uuid4
+app/ai/host.py	16	top	from .automatic import AutomaticContextManager	app/ai/automatic.py	AutomaticContextManager
+app/ai/host.py	17	top	from .automatic_contracts import AutomaticContextPolicy	app/ai/automatic_contracts.py	AutomaticContextPolicy
+app/ai/host.py	18	top	from .background.contracts import BackgroundJob, BackgroundResult, TaskState	app/ai/background/contracts.py	BackgroundJob
+app/ai/host.py	18	top	from .background.contracts import BackgroundJob, BackgroundResult, TaskState	app/ai/background/contracts.py	BackgroundResult
+app/ai/host.py	18	top	from .background.contracts import BackgroundJob, BackgroundResult, TaskState	app/ai/background/contracts.py	TaskState
+app/ai/host.py	19	top	from .background.residency import LazyL2	app/ai/background/residency.py	LazyL2
+app/ai/host.py	20	top	from .background.scheduler import InferenceScheduler, JobConflict, JobNotFound, QueueFull, SchedulerClosed	app/ai/background/scheduler.py	InferenceScheduler
+app/ai/host.py	20	top	from .background.scheduler import InferenceScheduler, JobConflict, JobNotFound, QueueFull, SchedulerClosed	app/ai/background/scheduler.py	JobConflict
+app/ai/host.py	20	top	from .background.scheduler import InferenceScheduler, JobConflict, JobNotFound, QueueFull, SchedulerClosed	app/ai/background/scheduler.py	JobNotFound
+app/ai/host.py	20	top	from .background.scheduler import InferenceScheduler, JobConflict, JobNotFound, QueueFull, SchedulerClosed	app/ai/background/scheduler.py	QueueFull
+app/ai/host.py	20	top	from .background.scheduler import InferenceScheduler, JobConflict, JobNotFound, QueueFull, SchedulerClosed	app/ai/background/scheduler.py	SchedulerClosed
+app/ai/host.py	21	top	from .background.worker import BackgroundIntelligence	app/ai/background/worker.py	BackgroundIntelligence
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	AttachedResult
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	ContextRecord
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	ContextSnapshot
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	ConversationContext
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	ConversationSession
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	DelegationRequest
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	DeliveryClaim
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	DetachedBinding
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	HistoryEntry
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	InteractionRequest
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	MemoryOperation
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	ReasoningContext
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	ReasoningMemory
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	TaskReference
+app/ai/host.py	22	top	from .contracts import AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory, TaskReference, TaskStatus	app/ai/contracts.py	TaskStatus
+app/ai/host.py	27	top	from .continuity.store import ContinuityConflict, ContinuityStore, SessionNotFound	app/ai/continuity/store.py	ContinuityConflict
+app/ai/host.py	27	top	from .continuity.store import ContinuityConflict, ContinuityStore, SessionNotFound	app/ai/continuity/store.py	ContinuityStore
+app/ai/host.py	27	top	from .continuity.store import ContinuityConflict, ContinuityStore, SessionNotFound	app/ai/continuity/store.py	SessionNotFound
+app/ai/host.py	28	top	from .continuity.context import ContextAssembler, ContextAssembly	app/ai/continuity/context.py	ContextAssembler
+app/ai/host.py	28	top	from .continuity.context import ContextAssembler, ContextAssembly	app/ai/continuity/context.py	ContextAssembly
+app/ai/host.py	29	top	from .continuity.json_store import JSONContinuityStore	app/ai/continuity/json_store.py	JSONContinuityStore
+app/ai/host.py	30	top	from .continuity.memory import credential_bearing	app/ai/continuity/memory.py	credential_bearing
+app/ai/host.py	31	top	from .continuity.retrieval import RecallFocus, related_exchanges	app/ai/continuity/retrieval.py	RecallFocus
+app/ai/host.py	31	top	from .continuity.retrieval import RecallFocus, related_exchanges	app/ai/continuity/retrieval.py	related_exchanges
+app/ai/host.py	32	top	from .continuity.task_findings import delivery_uri, recover_findings, withdraw_finding	app/ai/continuity/task_findings.py	delivery_uri
+app/ai/host.py	32	top	from .continuity.task_findings import delivery_uri, recover_findings, withdraw_finding	app/ai/continuity/task_findings.py	recover_findings
+app/ai/host.py	32	top	from .continuity.task_findings import delivery_uri, recover_findings, withdraw_finding	app/ai/continuity/task_findings.py	withdraw_finding
+app/ai/host.py	33	top	from .context_contracts import ContextSelectionStatus	app/ai/context_contracts.py	ContextSelectionStatus
+app/ai/host.py	34	top	from .conversation.cancellation import CancellationToken, TurnCancellationOwner	app/ai/conversation/cancellation.py	CancellationToken
+app/ai/host.py	34	top	from .conversation.cancellation import CancellationToken, TurnCancellationOwner	app/ai/conversation/cancellation.py	TurnCancellationOwner
+app/ai/host.py	35	top	from .conversation.events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt	app/ai/conversation/events.py	InteractionEvent
+app/ai/host.py	35	top	from .conversation.events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt	app/ai/conversation/events.py	ReplyCancelled
+app/ai/host.py	35	top	from .conversation.events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt	app/ai/conversation/events.py	ReplyCompleted
+app/ai/host.py	35	top	from .conversation.events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt	app/ai/conversation/events.py	ReplyFailed
+app/ai/host.py	35	top	from .conversation.events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt	app/ai/conversation/events.py	ReplyTextDelta
+app/ai/host.py	35	top	from .conversation.events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt	app/ai/conversation/events.py	TaskReceipt
+app/ai/host.py	36	top	from .conversation.model import ChatMessage, DialogueModel	app/ai/conversation/model.py	ChatMessage
+app/ai/host.py	36	top	from .conversation.model import ChatMessage, DialogueModel	app/ai/conversation/model.py	DialogueModel
+app/ai/host.py	37	top	from .conversation.cancellation import GenerationCancelled	app/ai/conversation/cancellation.py	GenerationCancelled
+app/ai/host.py	38	top	from .delegation import AutoDelegationLimits, AuthorizedTask	app/ai/delegation.py	AuthorizedTask
+app/ai/host.py	38	top	from .delegation import AutoDelegationLimits, AuthorizedTask	app/ai/delegation.py	AutoDelegationLimits
+app/ai/host.py	39	top	from .detached import DetachedExecutor, committed_origin, validated_finding	app/ai/detached.py	DetachedExecutor
+app/ai/host.py	39	top	from .detached import DetachedExecutor, committed_origin, validated_finding	app/ai/detached.py	committed_origin
+app/ai/host.py	39	top	from .detached import DetachedExecutor, committed_origin, validated_finding	app/ai/detached.py	validated_finding
+app/ai/host.py	40	top	from .provenance import SourceAttribution	app/ai/provenance.py	SourceAttribution
+app/ai/host.py	41	top	from .conversation.interaction import InteractionModel	app/ai/conversation/interaction.py	InteractionModel
+app/ai/host.py	358	deferred/conditional	from copy import deepcopy	copy	deepcopy
+app/ai/prompt_diagnostics.py	3	top	from collections.abc import Callable, Iterator	collections.abc	Callable
+app/ai/prompt_diagnostics.py	3	top	from collections.abc import Callable, Iterator	collections.abc	Iterator
+app/ai/prompt_diagnostics.py	4	top	from contextlib import contextmanager	contextlib	contextmanager
+app/ai/prompt_diagnostics.py	5	top	from contextvars import ContextVar	contextvars	ContextVar
+app/ai/prompt_diagnostics.py	6	top	from dataclasses import dataclass	dataclasses	dataclass
+app/ai/prompt_diagnostics.py	7	top	from functools import lru_cache	functools	lru_cache
+app/ai/prompt_diagnostics.py	8	top	from hashlib import sha256	hashlib	sha256
+app/ai/prompt_diagnostics.py	9	top	from inspect import getsource, isfunction, ismethod	inspect	getsource
+app/ai/prompt_diagnostics.py	9	top	from inspect import getsource, isfunction, ismethod	inspect	isfunction
+app/ai/prompt_diagnostics.py	9	top	from inspect import getsource, isfunction, ismethod	inspect	ismethod
+app/ai/prompt_diagnostics.py	10	top	import json	json	json
+app/ai/prompt_diagnostics.py	11	top	from uuid import UUID	uuid	UUID
+app/ai/provenance.py	3	top	from dataclasses import dataclass	dataclasses	dataclass
+app/ai/provenance.py	4	top	from typing import Literal	typing	Literal
+app/ai/terminal.py	3	top	from contextlib import ExitStack, closing	contextlib	ExitStack
+app/ai/terminal.py	3	top	from contextlib import ExitStack, closing	contextlib	closing
+app/ai/terminal.py	4	top	from dataclasses import asdict	dataclasses	asdict
+app/ai/terminal.py	5	top	import json	json	json
+app/ai/terminal.py	6	top	from pathlib import Path	pathlib	Path
+app/ai/terminal.py	7	top	import signal	signal	signal
+app/ai/terminal.py	8	top	import sys	sys	sys
+app/ai/terminal.py	9	top	from time import perf_counter	time	perf_counter
+app/ai/terminal.py	10	top	from uuid import UUID, uuid4	uuid	UUID
+app/ai/terminal.py	10	top	from uuid import UUID, uuid4	uuid	uuid4
+app/ai/terminal.py	12	top	from . import delegation as delegation_config	app/ai/delegation.py	delegation_config
+app/ai/terminal.py	13	top	from .automatic_contracts import AutomaticContextPolicy	app/ai/automatic_contracts.py	AutomaticContextPolicy
+app/ai/terminal.py	14	top	from .background.native import NativeBackgroundExecutor, BackgroundLimits	app/ai/background/native.py	BackgroundLimits
+app/ai/terminal.py	14	top	from .background.native import NativeBackgroundExecutor, BackgroundLimits	app/ai/background/native.py	NativeBackgroundExecutor
+app/ai/terminal.py	15	top	from .background.scheduler import InferenceScheduler	app/ai/background/scheduler.py	InferenceScheduler
+app/ai/terminal.py	16	top	from .continuity.json_store import JSONContinuityStore	app/ai/continuity/json_store.py	JSONContinuityStore
+app/ai/terminal.py	17	top	from .conversation.cancellation import GenerationCancelled, TurnCancellationOwner	app/ai/conversation/cancellation.py	GenerationCancelled
+app/ai/terminal.py	17	top	from .conversation.cancellation import GenerationCancelled, TurnCancellationOwner	app/ai/conversation/cancellation.py	TurnCancellationOwner
+app/ai/terminal.py	18	top	from .conversation.interaction import InteractionModel	app/ai/conversation/interaction.py	InteractionModel
+app/ai/terminal.py	19	top	from .conversation.native import NativeModel	app/ai/conversation/native.py	NativeModel
+app/ai/terminal.py	20	top	from .host import ConversationHost	app/ai/host.py	ConversationHost
+app/ai/terminal.py	21	top	from .delegation import AutoDelegationLimits	app/ai/delegation.py	AutoDelegationLimits
+app/companion/migrate_storage.py	3	top	from contextlib import ExitStack	contextlib	ExitStack
+app/companion/migrate_storage.py	4	top	import fcntl	fcntl	fcntl
+app/companion/migrate_storage.py	5	top	from hashlib import sha256	hashlib	sha256
+app/companion/migrate_storage.py	6	top	import os	os	os
+app/companion/migrate_storage.py	7	top	from pathlib import Path	pathlib	Path
+app/companion/migrate_storage.py	8	top	import stat	stat	stat
+app/companion/migrate_storage.py	9	top	import subprocess	subprocess	subprocess
+app/companion/migrate_storage.py	10	top	from uuid import uuid5	uuid	uuid5
+app/companion/migrate_storage.py	12	top	from app.ai.continuity.json_store import _read, _regular, _root, _sync_directory	app/ai/continuity/json_store.py	_read
+app/companion/migrate_storage.py	12	top	from app.ai.continuity.json_store import _read, _regular, _root, _sync_directory	app/ai/continuity/json_store.py	_regular
+app/companion/migrate_storage.py	12	top	from app.ai.continuity.json_store import _read, _regular, _root, _sync_directory	app/ai/continuity/json_store.py	_root
+app/companion/migrate_storage.py	12	top	from app.ai.continuity.json_store import _read, _regular, _root, _sync_directory	app/ai/continuity/json_store.py	_sync_directory
+app/companion/migrate_storage.py	13	top	from app.core.config import _PREFERENCE_FILE, read_runtime_preferences	app/core/config.py	_PREFERENCE_FILE
+app/companion/migrate_storage.py	13	top	from app.core.config import _PREFERENCE_FILE, read_runtime_preferences	app/core/config.py	read_runtime_preferences
+app/companion/migrate_storage.py	15	top	from .next_adapter import _PROFILE_ID	app/companion/next_adapter.py	_PROFILE_ID
+app/companion/next_adapter.py	3	top	from __future__ import annotations	__future__	annotations
+app/companion/next_adapter.py	5	top	from collections import OrderedDict	collections	OrderedDict
+app/companion/next_adapter.py	6	top	from contextlib import ExitStack, closing, contextmanager, suppress	contextlib	ExitStack
+app/companion/next_adapter.py	6	top	from contextlib import ExitStack, closing, contextmanager, suppress	contextlib	closing
+app/companion/next_adapter.py	6	top	from contextlib import ExitStack, closing, contextmanager, suppress	contextlib	contextmanager
+app/companion/next_adapter.py	6	top	from contextlib import ExitStack, closing, contextmanager, suppress	contextlib	suppress
+app/companion/next_adapter.py	7	top	from dataclasses import asdict, dataclass, replace	dataclasses	asdict
+app/companion/next_adapter.py	7	top	from dataclasses import asdict, dataclass, replace	dataclasses	dataclass
+app/companion/next_adapter.py	7	top	from dataclasses import asdict, dataclass, replace	dataclasses	replace
+app/companion/next_adapter.py	8	top	from datetime import datetime, timezone	datetime	datetime
+app/companion/next_adapter.py	8	top	from datetime import datetime, timezone	datetime	timezone
+app/companion/next_adapter.py	9	top	import fcntl	fcntl	fcntl
+app/companion/next_adapter.py	10	top	from functools import partial	functools	partial
+app/companion/next_adapter.py	11	top	from hashlib import sha256	hashlib	sha256
+app/companion/next_adapter.py	12	top	import logging	logging	logging
+app/companion/next_adapter.py	13	top	import os	os	os
+app/companion/next_adapter.py	14	top	from pathlib import Path	pathlib	Path
+app/companion/next_adapter.py	15	top	from threading import Condition, Event, Lock, Thread, Timer	threading	Condition
+app/companion/next_adapter.py	15	top	from threading import Condition, Event, Lock, Thread, Timer	threading	Event
+app/companion/next_adapter.py	15	top	from threading import Condition, Event, Lock, Thread, Timer	threading	Lock
+app/companion/next_adapter.py	15	top	from threading import Condition, Event, Lock, Thread, Timer	threading	Thread
+app/companion/next_adapter.py	15	top	from threading import Condition, Event, Lock, Thread, Timer	threading	Timer
+app/companion/next_adapter.py	16	top	from time import monotonic	time	monotonic
+app/companion/next_adapter.py	17	top	from uuid import NAMESPACE_URL, UUID, uuid4, uuid5	uuid	NAMESPACE_URL
+app/companion/next_adapter.py	17	top	from uuid import NAMESPACE_URL, UUID, uuid4, uuid5	uuid	UUID
+app/companion/next_adapter.py	17	top	from uuid import NAMESPACE_URL, UUID, uuid4, uuid5	uuid	uuid4
+app/companion/next_adapter.py	17	top	from uuid import NAMESPACE_URL, UUID, uuid4, uuid5	uuid	uuid5
+app/companion/next_adapter.py	19	top	from app.core.config import SETTINGS, load_settings, next_data_directory, next_preferences_directory, read_runtime_preferences, runtime_preference_view, write_runtime_preferences	app/core/config.py	SETTINGS
+app/companion/next_adapter.py	19	top	from app.core.config import SETTINGS, load_settings, next_data_directory, next_preferences_directory, read_runtime_preferences, runtime_preference_view, write_runtime_preferences	app/core/config.py	load_settings
+app/companion/next_adapter.py	19	top	from app.core.config import SETTINGS, load_settings, next_data_directory, next_preferences_directory, read_runtime_preferences, runtime_preference_view, write_runtime_preferences	app/core/config.py	next_data_directory
+app/companion/next_adapter.py	19	top	from app.core.config import SETTINGS, load_settings, next_data_directory, next_preferences_directory, read_runtime_preferences, runtime_preference_view, write_runtime_preferences	app/core/config.py	next_preferences_directory
+app/companion/next_adapter.py	19	top	from app.core.config import SETTINGS, load_settings, next_data_directory, next_preferences_directory, read_runtime_preferences, runtime_preference_view, write_runtime_preferences	app/core/config.py	read_runtime_preferences
+app/companion/next_adapter.py	19	top	from app.core.config import SETTINGS, load_settings, next_data_directory, next_preferences_directory, read_runtime_preferences, runtime_preference_view, write_runtime_preferences	app/core/config.py	runtime_preference_view
+app/companion/next_adapter.py	19	top	from app.core.config import SETTINGS, load_settings, next_data_directory, next_preferences_directory, read_runtime_preferences, runtime_preference_view, write_runtime_preferences	app/core/config.py	write_runtime_preferences
+app/companion/next_adapter.py	24	top	from app.ai.automatic_contracts import AutomaticContextPolicy	app/ai/automatic_contracts.py	AutomaticContextPolicy
+app/companion/next_adapter.py	25	top	from app.ai.background.contracts import TaskState	app/ai/background/contracts.py	TaskState
+app/companion/next_adapter.py	26	top	from app.ai.background.l2_memory import _VM_RESERVE, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work, guarded_l2_load, local_native_memory, mac_memory	app/ai/background/l2_memory.py	L2ResourceError
+app/companion/next_adapter.py	26	top	from app.ai.background.l2_memory import _VM_RESERVE, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work, guarded_l2_load, local_native_memory, mac_memory	app/ai/background/l2_memory.py	NativeMemoryPolicy
+app/companion/next_adapter.py	26	top	from app.ai.background.l2_memory import _VM_RESERVE, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work, guarded_l2_load, local_native_memory, mac_memory	app/ai/background/l2_memory.py	_VM_RESERVE
+app/companion/next_adapter.py	26	top	from app.ai.background.l2_memory import _VM_RESERVE, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work, guarded_l2_load, local_native_memory, mac_memory	app/ai/background/l2_memory.py	check_model_holders
+app/companion/next_adapter.py	26	top	from app.ai.background.l2_memory import _VM_RESERVE, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work, guarded_l2_load, local_native_memory, mac_memory	app/ai/background/l2_memory.py	guard_sequential_work
+app/companion/next_adapter.py	26	top	from app.ai.background.l2_memory import _VM_RESERVE, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work, guarded_l2_load, local_native_memory, mac_memory	app/ai/background/l2_memory.py	guarded_l2_load
+app/companion/next_adapter.py	26	top	from app.ai.background.l2_memory import _VM_RESERVE, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work, guarded_l2_load, local_native_memory, mac_memory	app/ai/background/l2_memory.py	local_native_memory
+app/companion/next_adapter.py	26	top	from app.ai.background.l2_memory import _VM_RESERVE, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work, guarded_l2_load, local_native_memory, mac_memory	app/ai/background/l2_memory.py	mac_memory
+app/companion/next_adapter.py	30	top	from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor, QUALIFIED_FINDING_TOKENS	app/ai/background/native.py	BackgroundLimits
+app/companion/next_adapter.py	30	top	from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor, QUALIFIED_FINDING_TOKENS	app/ai/background/native.py	NativeBackgroundExecutor
+app/companion/next_adapter.py	30	top	from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor, QUALIFIED_FINDING_TOKENS	app/ai/background/native.py	QUALIFIED_FINDING_TOKENS
+app/companion/next_adapter.py	31	top	from app.ai.background.remote import RemoteL2	app/ai/background/remote.py	RemoteL2
+app/companion/next_adapter.py	32	top	from app.ai.background.residency import LazyL2	app/ai/background/residency.py	LazyL2
+app/companion/next_adapter.py	33	top	from app.ai.background.scheduler import InferenceScheduler, JobConflict, JobNotFound	app/ai/background/scheduler.py	InferenceScheduler
+app/companion/next_adapter.py	33	top	from app.ai.background.scheduler import InferenceScheduler, JobConflict, JobNotFound	app/ai/background/scheduler.py	JobConflict
+app/companion/next_adapter.py	33	top	from app.ai.background.scheduler import InferenceScheduler, JobConflict, JobNotFound	app/ai/background/scheduler.py	JobNotFound
+app/companion/next_adapter.py	34	top	from app.ai.continuity.json_store import JSONContinuityStore	app/ai/continuity/json_store.py	JSONContinuityStore
+app/companion/next_adapter.py	35	top	from app.ai.continuity.memory import JSONMemoryStore, credential_bearing, details_json, memory_details	app/ai/continuity/memory.py	JSONMemoryStore
+app/companion/next_adapter.py	35	top	from app.ai.continuity.memory import JSONMemoryStore, credential_bearing, details_json, memory_details	app/ai/continuity/memory.py	credential_bearing
+app/companion/next_adapter.py	35	top	from app.ai.continuity.memory import JSONMemoryStore, credential_bearing, details_json, memory_details	app/ai/continuity/memory.py	details_json
+app/companion/next_adapter.py	35	top	from app.ai.continuity.memory import JSONMemoryStore, credential_bearing, details_json, memory_details	app/ai/continuity/memory.py	memory_details
+app/companion/next_adapter.py	36	top	from app.ai.continuity.memory_contracts import MemoryApproval	app/ai/continuity/memory_contracts.py	MemoryApproval
+app/companion/next_adapter.py	37	top	from app.ai.continuity.store import ContinuityConflict, SessionNotFound	app/ai/continuity/store.py	ContinuityConflict
+app/companion/next_adapter.py	37	top	from app.ai.continuity.store import ContinuityConflict, SessionNotFound	app/ai/continuity/store.py	SessionNotFound
+app/companion/next_adapter.py	38	top	from app.ai.continuity.task_findings import check_reasoning_context, earlier_task_source	app/ai/continuity/task_findings.py	check_reasoning_context
+app/companion/next_adapter.py	38	top	from app.ai.continuity.task_findings import check_reasoning_context, earlier_task_source	app/ai/continuity/task_findings.py	earlier_task_source
+app/companion/next_adapter.py	39	top	from app.ai.contracts import ContextRecord, MemoryOperation, TaskReference	app/ai/contracts.py	ContextRecord
+app/companion/next_adapter.py	39	top	from app.ai.contracts import ContextRecord, MemoryOperation, TaskReference	app/ai/contracts.py	MemoryOperation
+app/companion/next_adapter.py	39	top	from app.ai.contracts import ContextRecord, MemoryOperation, TaskReference	app/ai/contracts.py	TaskReference
+app/companion/next_adapter.py	40	top	from app.ai.conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner	app/ai/conversation/cancellation.py	CancellationSignal
+app/companion/next_adapter.py	40	top	from app.ai.conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner	app/ai/conversation/cancellation.py	CancellationToken
+app/companion/next_adapter.py	40	top	from app.ai.conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner	app/ai/conversation/cancellation.py	GenerationCancelled
+app/companion/next_adapter.py	40	top	from app.ai.conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner	app/ai/conversation/cancellation.py	TurnCancellationOwner
+app/companion/next_adapter.py	41	top	from app.ai.conversation.character import load_l1_prompt	app/ai/conversation/character.py	load_l1_prompt
+app/companion/next_adapter.py	42	top	from app.ai.conversation.interaction import InteractionModel	app/ai/conversation/interaction.py	InteractionModel
+app/companion/next_adapter.py	43	top	from app.ai.conversation.model import DialogueModel	app/ai/conversation/model.py	DialogueModel
+app/companion/next_adapter.py	44	top	from app.ai.conversation.native import NativeModel	app/ai/conversation/native.py	NativeModel
+app/companion/next_adapter.py	45	top	from app.ai.delegation import PRODUCTION_AUTODELEGATION_LIMITS	app/ai/delegation.py	PRODUCTION_AUTODELEGATION_LIMITS
+app/companion/next_adapter.py	46	top	from app.ai.host import ConversationHost, InferenceDraining	app/ai/host.py	ConversationHost
+app/companion/next_adapter.py	46	top	from app.ai.host import ConversationHost, InferenceDraining	app/ai/host.py	InferenceDraining
+app/companion/server.py	3	top	import asyncio	asyncio	asyncio
+app/companion/server.py	4	top	from contextlib import asynccontextmanager	contextlib	asynccontextmanager
+app/companion/server.py	5	top	import ipaddress	ipaddress	ipaddress
+app/companion/server.py	6	top	import json	json	json
+app/companion/server.py	7	top	import mimetypes	mimetypes	mimetypes
+app/companion/server.py	8	top	from pathlib import Path	pathlib	Path
+app/companion/server.py	9	top	import secrets	secrets	secrets
+app/companion/server.py	10	top	import socket	socket	socket
+app/companion/server.py	11	top	import threading	threading	threading
+app/companion/server.py	12	top	import time	time	time
+app/companion/server.py	13	top	from uuid import UUID	uuid	UUID
+app/companion/server.py	15	top	from fastapi import FastAPI, Request	fastapi	FastAPI
+app/companion/server.py	15	top	from fastapi import FastAPI, Request	fastapi	Request
+app/companion/server.py	16	top	from fastapi.encoders import jsonable_encoder	fastapi.encoders	jsonable_encoder
+app/companion/server.py	17	top	from fastapi.middleware.cors import CORSMiddleware	fastapi.middleware.cors	CORSMiddleware
+app/companion/server.py	18	top	from fastapi.responses import FileResponse, JSONResponse, StreamingResponse	fastapi.responses	FileResponse
+app/companion/server.py	18	top	from fastapi.responses import FileResponse, JSONResponse, StreamingResponse	fastapi.responses	JSONResponse
+app/companion/server.py	18	top	from fastapi.responses import FileResponse, JSONResponse, StreamingResponse	fastapi.responses	StreamingResponse
+app/companion/server.py	19	top	import uvicorn	uvicorn	uvicorn
+app/companion/server.py	21	top	from app.core.config import SETTINGS, coerce_bool	app/core/config.py	SETTINGS
+app/companion/server.py	21	top	from app.core.config import SETTINGS, coerce_bool	app/core/config.py	coerce_bool
+app/companion/server.py	22	top	from app.ui.assets import resolve_ui_asset	app/ui/assets.py	resolve_ui_asset
+app/companion/server.py	23	top	from .next_adapter import ActiveTurn, ApplicationBusy, ForegroundParked, JobConflict, JobNotFound, NextCompanion	app/companion/next_adapter.py	ActiveTurn
+app/companion/server.py	23	top	from .next_adapter import ActiveTurn, ApplicationBusy, ForegroundParked, JobConflict, JobNotFound, NextCompanion	app/companion/next_adapter.py	ApplicationBusy
+app/companion/server.py	23	top	from .next_adapter import ActiveTurn, ApplicationBusy, ForegroundParked, JobConflict, JobNotFound, NextCompanion	app/companion/next_adapter.py	ForegroundParked
+app/companion/server.py	23	top	from .next_adapter import ActiveTurn, ApplicationBusy, ForegroundParked, JobConflict, JobNotFound, NextCompanion	app/companion/next_adapter.py	JobConflict
+app/companion/server.py	23	top	from .next_adapter import ActiveTurn, ApplicationBusy, ForegroundParked, JobConflict, JobNotFound, NextCompanion	app/companion/next_adapter.py	JobNotFound
+app/companion/server.py	23	top	from .next_adapter import ActiveTurn, ApplicationBusy, ForegroundParked, JobConflict, JobNotFound, NextCompanion	app/companion/next_adapter.py	NextCompanion
+app/companion/server.py	24	top	from app.ai.continuity.store import ContinuityConflict, SessionNotFound	app/ai/continuity/store.py	ContinuityConflict
+app/companion/server.py	24	top	from app.ai.continuity.store import ContinuityConflict, SessionNotFound	app/ai/continuity/store.py	SessionNotFound
+app/companion/server.py	25	top	from app.ai.continuity.memory_contracts import MemoryNotFound	app/ai/continuity/memory_contracts.py	MemoryNotFound
+app/companion/server.py	26	top	from app.ai.contracts import TaskReference	app/ai/contracts.py	TaskReference
+app/companion/server.py	27	top	from app.ai.conversation.model import ContextBudgetExceeded	app/ai/conversation/model.py	ContextBudgetExceeded
+app/companion/server.py	28	top	from app.ai.host import CommitPending	app/ai/host.py	CommitPending
+app/core/config.py	3	top	from __future__ import annotations	__future__	annotations
+app/core/config.py	5	top	import json	json	json
+app/core/config.py	6	top	import os	os	os
+app/core/config.py	7	top	from dataclasses import dataclass, field	dataclasses	dataclass
+app/core/config.py	7	top	from dataclasses import dataclass, field	dataclasses	field
+app/core/config.py	8	top	from math import isfinite	math	isfinite
+app/core/config.py	9	top	from pathlib import Path	pathlib	Path
+app/core/config.py	10	top	from stat import S_ISREG	stat	S_ISREG
+app/core/config.py	11	top	from urllib.parse import urlsplit	urllib.parse	urlsplit
+app/core/config.py	13	top	from app.ai.background.remote import remote_worker_url, validate_worker_token	app/ai/background/remote.py	remote_worker_url
+app/core/config.py	13	top	from app.ai.background.remote import remote_worker_url, validate_worker_token	app/ai/background/remote.py	validate_worker_token
+app/core/config.py	14	top	from app.ai.continuity.json_store import _publish, _regular, _root	app/ai/continuity/json_store.py	_publish
+app/core/config.py	14	top	from app.ai.continuity.json_store import _publish, _regular, _root	app/ai/continuity/json_store.py	_regular
+app/core/config.py	14	top	from app.ai.continuity.json_store import _publish, _regular, _root	app/ai/continuity/json_store.py	_root
+app/core/config.py	15	top	from app.core.gguf import gguf_architecture	app/core/gguf.py	gguf_architecture
+app/core/config.py	18	deferred/conditional	from app.secrets import local_secrets as _local_secrets	app.secrets	_local_secrets
+app/core/gguf.py	3	top	import os	os	os
+app/core/gguf.py	4	top	from pathlib import Path	pathlib	Path
+app/server.py	3	top	from app.companion.server import create_app, serve, serve_in_thread	app/companion/server.py	create_app
+app/server.py	3	top	from app.companion.server import create_app, serve, serve_in_thread	app/companion/server.py	serve
+app/server.py	3	top	from app.companion.server import create_app, serve, serve_in_thread	app/companion/server.py	serve_in_thread
+app/ui/assets.py	3	top	from pathlib import Path	pathlib	Path
+app/ui/popup.py	1	top	import json	json	json
+app/ui/popup.py	2	top	import math	math	math
+app/ui/popup.py	3	top	import os	os	os
+app/ui/popup.py	4	top	import re	re	re
+app/ui/popup.py	5	top	import socket	socket	socket
+app/ui/popup.py	6	top	from dataclasses import dataclass	dataclasses	dataclass
+app/ui/popup.py	7	top	from pathlib import Path	pathlib	Path
+app/ui/popup.py	8	top	from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit	urllib.parse	parse_qs
+app/ui/popup.py	8	top	from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit	urllib.parse	quote
+app/ui/popup.py	8	top	from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit	urllib.parse	urlencode
+app/ui/popup.py	8	top	from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit	urllib.parse	urljoin
+app/ui/popup.py	8	top	from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit	urllib.parse	urlsplit
+app/ui/popup.py	9	top	from urllib.error import HTTPError, URLError	urllib.error	HTTPError
+app/ui/popup.py	9	top	from urllib.error import HTTPError, URLError	urllib.error	URLError
+app/ui/popup.py	10	top	import urllib.request	urllib.request	urllib
+app/ui/popup.py	11	top	import threading	threading	threading
+app/ui/popup.py	12	top	import time	time	time
+app/ui/popup.py	14	top	import webview	webview	webview
+app/ui/popup.py	16	top	from app.core.config import SETTINGS, popup_backend_is_local	app/core/config.py	SETTINGS
+app/ui/popup.py	16	top	from app.core.config import SETTINGS, popup_backend_is_local	app/core/config.py	popup_backend_is_local
+app/ui/popup.py	19	deferred/conditional	import AppKit	AppKit	AppKit
+app/ui/popup.py	20	deferred/conditional	from PyObjCTools import AppHelper	PyObjCTools	AppHelper
+app/ui/popup.py	710	deferred/conditional	from app.companion.server import serve_in_thread	app/companion/server.py	serve_in_thread

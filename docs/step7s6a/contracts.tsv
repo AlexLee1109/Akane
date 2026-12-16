@@ -1,0 +1,89 @@
+path	contract	decorators	fields
+app/ai/automatic_contracts.py	AutomaticContextPolicy@10	dataclass(frozen=True, slots=True)	high_water, low_water, headroom_tokens, future_input_tokens, memory_tokens, max_memories, protected_exchanges, retry_advance_exchanges, segment_exchanges, max_summary_segments, summary_tokens, compaction, periodic_interval_seconds, advanced_memory
+app/ai/automatic_contracts.py	AutomaticPromptInfo@47	dataclass(frozen=True, slots=True)	requested_prompt_tokens, prompt_tokens, output_tokens, memory_tokens, included_memories, excluded_memories, fallback, summary_used, retained_turn_ids, prepare_seconds, error, summary_tokens, included_segments, omitted_segments
+app/ai/automatic_contracts.py	MaintenanceStatus@65	dataclass(frozen=True, slots=True)	session_id, state, job_id, source_revision, boundary_exchanges, attempts, pressure, error, trigger
+app/ai/background/contracts.py	BackgroundJob@37	dataclass(frozen=True, slots=True)	job_id, profile_id, request, created_at, budget_seconds, cancellation, status, acquired_monotonic, cancellation_requested_monotonic, invalidated, delivered_turn_id, status_version, load_aborting, delivery_error
+app/ai/background/contracts.py	BackgroundResult@63	dataclass(frozen=True, slots=True)	job_id, profile_id, conversation_id, status, payload, completed_at, error, generation, released_monotonic, cancellation_cause
+app/ai/background/l2_memory.py	MemoryReading@35	dataclass(frozen=True, slots=True)	available, pressure, swap_mib, pageout_mib, available_vm_bytes
+app/ai/background/l2_memory.py	NativeMemoryPolicy@44	dataclass(frozen=True, slots=True)	gemma_allocation_bytes, qwen_allocation_bytes, running_reserve_bytes, cold_load_allowance_bytes, entry_available_percent, running_available_percent, swap_limit_mib, pageout_limit_mib, foreground_swap_limit_mib, foreground_pageout_limit_mib
+app/ai/background/l2_memory.py	_LoadCancellation@128	dataclass(frozen=True, slots=True)	cancelled, checkpoint
+app/ai/background/native.py	BackgroundLimits@171	dataclass(frozen=True, slots=True)	max_prompt_tokens, max_output_tokens, max_result_chars, max_seconds
+app/ai/background/scheduler.py	_Background@38	dataclass(slots=True)	job, worker, signal, maintenance, commit_finding, withdraw, result, pin_id, queue_deadline, expires, retired_worker, native_borrowed, native_metrics_before
+app/ai/background/scheduler.py	_Foreground@55	dataclass(slots=True)	profile_id, request_id, token, signal, thread_id
+app/ai/compaction.py	CompactionOperation@20	dataclass(frozen=True, slots=True)	job_id, prefix, executor, cancellation
+app/ai/context_contracts.py	ProjectedMemory@14	dataclass(frozen=True, slots=True)	reference, quote, correction, details, recorded_at, supporting_refs, retrieval, pinned
+app/ai/context_contracts.py	ContextReference@26	dataclass(frozen=True, slots=True)	alias, session_id, turn_id, role, source, outcome
+app/ai/context_contracts.py	ProjectedSegment@36	dataclass(frozen=True, slots=True)	reference, text, source, entries, incomplete
+app/ai/context_contracts.py	L3Projection@45	dataclass(frozen=True, slots=True)	profile_id, session_id, session_created_at, revision, summary_id, summary, covered_turn_ids, memories, references, baseline_dialogue, automatic, memory_token_budget, protected_exchanges, incomplete_turns, segment_mode, segments, max_summary_segments, summary_token_budget, memory_date, analysis, history, historical_summary
+app/ai/context_contracts.py	ContextTokenBudget@85	dataclass(frozen=True, slots=True)	baseline_tokens, summary_augmented_tokens, memory_augmented_tokens, combined_tokens, summary_contribution, memory_contribution, combined_memory_contribution, summary_replacement_savings, net_replacement_savings, l2_contribution, output_reservation, context_size
+app/ai/context_contracts.py	ContextSelectionStatus@103	dataclass(frozen=True, slots=True)	profile_id, session_id, summary_enabled, memory_ids, last_summary_state, last_token_budget
+app/ai/continuity/compaction_contracts.py	CompactionLimits@13	dataclass(frozen=True, slots=True)	keep_recent_exchanges, max_prompt_tokens, max_output_tokens, max_characters, max_seconds, min_saved_tokens, max_summary_ratio
+app/ai/continuity/compaction_contracts.py	SummarySource@33	dataclass(frozen=True, slots=True)	alias, turn_id, role, created_at, attribution, outcome
+app/ai/continuity/compaction_contracts.py	CompactionPrefix@43	dataclass(frozen=True, slots=True)	session, through_turn_id, entries, digest, prior_checkpoint_id, include_diagnostics
+app/ai/continuity/compaction_contracts.py	SummaryEntry@53	dataclass(frozen=True, slots=True)	speaker, text, sources
+app/ai/continuity/compaction_contracts.py	SummaryCandidate@60	dataclass(frozen=True, slots=True)	entries, generated_at, model, template_sha256, source_tokens, summary_tokens, generation
+app/ai/continuity/compaction_contracts.py	SummaryCheckpoint@71	dataclass(frozen=True, slots=True)	checkpoint_id, profile_id, session_id, session_created_at, source_revision, through_turn_id, covered_turn_ids, source_digest, sources, limits, candidate, schema_version
+app/ai/continuity/context.py	ContextAssembly@23	dataclass(frozen=True, slots=True)	context, summary_state, summary, memories, memory_lineages, segments, excluded_memory_ids, historical_exchanges, superseded_turns
+app/ai/continuity/memory_contracts.py	MemorySource@12	dataclass(frozen=True, slots=True)	session_id, session_created_at, turn_id, turn_created_at, start, end, attribution, role
+app/ai/continuity/memory_contracts.py	MemoryDetails@24	dataclass(frozen=True, slots=True)	kind, framing, event_date, topics, relationship
+app/ai/continuity/memory_contracts.py	MemoryProposal@48	dataclass(frozen=True, slots=True)	memory_id, profile_id, content, source, details
+app/ai/continuity/memory_contracts.py	MemoryDraft@59	dataclass(frozen=True, slots=True)	memory_id, created_at, origin, source, digest, details
+app/ai/continuity/memory_contracts.py	MemoryApproval@69	dataclass(frozen=True, slots=True)	profile_id, memory_id, action, approved_at, approved, actor
+app/ai/continuity/memory_contracts.py	MemoryDeletion@85	dataclass(frozen=True, slots=True)	reason, deleted_at, approval, excluded_turn
+app/ai/continuity/memory_contracts.py	MemoryRecord@93	dataclass(frozen=True, slots=True)	memory_id, profile_id, content, source, created_at, approval, status, supersedes, superseded_by, deletion, details
+app/ai/continuity/memory_contracts.py	MemorySnapshot@108	dataclass(frozen=True, slots=True)	profile_id, revision, records
+app/ai/continuity/retrieval.py	RecallFocus@28	dataclass(frozen=True, slots=True)	turn_id, memory_id, remaining
+app/ai/continuity/segment_contracts.py	SegmentCapture@13	dataclass(frozen=True, slots=True)	session, start, end, entries, digest, frontier_id, base_checkpoint_id, base_checkpoint_digest
+app/ai/continuity/segment_contracts.py	SegmentCandidate@29	dataclass(frozen=True, slots=True)	text, exchanges, generated_at, model, template_sha256, source_tokens, summary_tokens, generation
+app/ai/continuity/segment_contracts.py	SummarySegment@41	dataclass(frozen=True, slots=True)	segment_id, start, end, source_revision, covered_turn_ids, source_digest, sources, limits, candidate
+app/ai/continuity/segment_contracts.py	SegmentManifest@54	dataclass(frozen=True, slots=True)	profile_id, session_id, session_created_at, base_checkpoint_id, base_checkpoint_digest, base_exchanges, segments
+app/ai/continuity/task_findings.py	HistoricalEvidence@352	dataclass	findings, pairs, replies, support, archives
+app/ai/contracts.py	Profile@28	dataclass(frozen=True, slots=True)	profile_id, created_at
+app/ai/contracts.py	ConversationSession@34	dataclass(frozen=True, slots=True)	conversation_id, profile_id, created_at, revision
+app/ai/contracts.py	HistoryEntry@42	dataclass(frozen=True, slots=True)	turn_id, role, text, outcome, created_at, profile_id, conversation_id, attribution
+app/ai/contracts.py	ContextRecord@80	dataclass(frozen=True, slots=True)	text, sources
+app/ai/contracts.py	ContextSnapshot@92	dataclass(frozen=True, slots=True)	conversation_id, revision, recent, memories, summary, summary_turn_ids, owner, profile_id
+app/ai/contracts.py	DetachedBinding@119	dataclass(frozen=True, slots=True)	runtime_epoch, source_sha256, context_sources
+app/ai/contracts.py	ReasoningMemory@139	dataclass(frozen=True, slots=True)	memory_id, record, framing, stated_on, event_date
+app/ai/contracts.py	HistoricalAnalysis@154	dataclass(frozen=True, slots=True)	task_id, task, finding, origin
+app/ai/contracts.py	ReasoningContext@183	dataclass(frozen=True, slots=True)	recent, memories, analysis, history
+app/ai/contracts.py	TaskReference@238	dataclass(frozen=True, slots=True)	task_id, runtime_epoch
+app/ai/contracts.py	DeliveryClaim@244	dataclass(frozen=True, slots=True)	task, pin_id, profile_id, conversation_id, session_created_at, target_turn_id, expected_revision, source_sha256, finding_sha256
+app/ai/contracts.py	DelegationRequest@257	dataclass(frozen=True, slots=True)	request_id, conversation_id, turn_id, task, snapshot, owner, source_context, session_created_at, source_turn_id, delivery_turn_id, detached, reasoning_context
+app/ai/contracts.py	GenerationInfo@325	dataclass(frozen=True, slots=True)	prompt_tokens, sampled_tokens, completion_tokens, started_monotonic, finished_monotonic, first_token_monotonic, last_checkpoint_monotonic, generator_exit_monotonic, finish_reason
+app/ai/contracts.py	DelegationResult@340	dataclass(frozen=True, slots=True)	request_id, conversation_id, turn_id, status, findings, error, owner, generation, cancellation_cause
+app/ai/contracts.py	TaskStatus@367	dataclass(frozen=True, slots=True)	state, label, cancellation_stage, origin_turn, failure_cause, repeats_request
+app/ai/contracts.py	MemoryOperation@377	dataclass(frozen=True, slots=True)	action, outcome
+app/ai/contracts.py	ConversationContext@385	dataclass(frozen=True, slots=True)	snapshot, delegation_results, attached_results, l3_projection, delegation_failure, task_statuses, memory_operation, task_support
+app/ai/contracts.py	AttachedResult@399	dataclass(frozen=True, slots=True)	job_id, profile_id, request, result, created_at, completed_at, target_turn_id, claim
+app/ai/contracts.py	InteractionRequest@434	dataclass(frozen=True, slots=True)	conversation_id, turn_id, text, context, control_mode, acknowledge_work, continuation
+app/ai/conversation/cancellation.py	CancellationCause@19	dataclass(frozen=True, slots=True)	origin, requested_monotonic, deadline_monotonic
+app/ai/conversation/cancellation.py	CancellationToken@42	dataclass(frozen=True, slots=True)	turn_id, _signal, _parent, _deadline, _clock, _deadline_origin
+app/ai/conversation/decisions.py	DirectDecision@7	dataclass(frozen=True, slots=True)	text
+app/ai/conversation/decisions.py	DelegateDecision@12	dataclass(frozen=True, slots=True)	task, context_refs, scope
+app/ai/conversation/events.py	UserTextReceived@12	dataclass(frozen=True, slots=True)	turn_id, text, kind
+app/ai/conversation/events.py	ReplyStarted@19	dataclass(frozen=True, slots=True)	turn_id, kind, owner
+app/ai/conversation/events.py	ReplyTextDelta@26	dataclass(frozen=True, slots=True)	turn_id, text, sources, kind, owner
+app/ai/conversation/events.py	TaskReceipt@35	dataclass(frozen=True, slots=True)	task_id, originating_turn_id, runtime_epoch, status, status_version
+app/ai/conversation/events.py	ReplyCompleted@44	dataclass(frozen=True, slots=True)	turn_id, task, kind, owner
+app/ai/conversation/events.py	ReplyCancelled@52	dataclass(frozen=True, slots=True)	turn_id, kind, owner
+app/ai/conversation/events.py	ReplyFailed@59	dataclass(frozen=True, slots=True)	turn_id, message, kind, owner
+app/ai/conversation/events.py	ReplyDelegated@67	dataclass(frozen=True, slots=True)	turn_id, decision, kind, owner
+app/ai/conversation/model.py	ChatMessage@16	dataclass(frozen=True, slots=True)	role, content
+app/ai/conversation/model.py	PreparedPrompt@23	dataclass(frozen=True, slots=True)	messages, text, tokens, max_tokens, stops, json_schema, reuse_scope, static_prefix, retain_prefix, raw_grammar, render_evidence, reasoning_tokens, reasoning_seconds, bounded_reasoning
+app/ai/conversation/native.py	GenerationMetrics@109	dataclass(slots=True)	prompt_tokens, output_reservation, sampled_tokens, first_token_seconds, first_text_seconds, total_seconds, finish_reason, started_monotonic, last_checkpoint_monotonic, generator_exit_monotonic, reused_prompt_tokens, reasoning_tokens, reasoning_closed, finding_tokens, reasoning_boundary
+app/ai/delegation.py	AutoDelegationLimits@13	dataclass(frozen=True, slots=True)	task_tokens, source_tokens, source_characters, output_tokens, prompt_tokens, result_characters, seconds, wait_seconds, drain_seconds, min_task_tokens, detached_queue_seconds
+app/ai/delegation.py	AuthorizedTask@50	dataclass(frozen=True, slots=True)	profile_id, session_id, session_created_at, turn_id, revision, request, task_tokens, source_tokens
+app/ai/detached.py	DetachedExecutor@42	dataclass(frozen=True, slots=True)	store, executor, max_result_characters
+app/ai/host.py	_Selection@61	dataclass(slots=True)	job_id, pin_id, armed
+app/ai/host.py	_Exchange@68	dataclass(frozen=True, slots=True)	user, reply, revision, attachment, automatic, delivery
+app/ai/host.py	_Admission@78	dataclass(frozen=True, slots=True)	request, user, reply
+app/ai/host.py	_Acknowledgment@85	dataclass(frozen=True, slots=True)	job, chunks
+app/ai/prompt_diagnostics.py	_PromptCapture@38	dataclass(slots=True)	request_id, generation_id, session_id, profile_id, observer, model_sha256, include_exact, pass_index, preparing, prompt, configuration_sha256, prompt_mode, active
+app/ai/provenance.py	SourceAttribution@8	dataclass(frozen=True, slots=True)	owner, source_id, uri
+app/companion/next_adapter.py	ActiveTurn@62	dataclass(frozen=True)	session, request_id, token, previous, use_task, memory_operation, task_support
+app/companion/next_adapter.py	ReplayedTurn@77	dataclass(frozen=True, slots=True)	turn_id, previous, result
+app/companion/next_adapter.py	_RequestRecord@84	dataclass(frozen=True, slots=True)	turn_id, use_task, context_turn_id
+app/companion/next_adapter.py	_ModelRuntime@91	dataclass(frozen=True, slots=True)	model, scheduler
+app/core/config.py	Settings@95	dataclass(frozen=True, slots=True)	project_root, data_dir, app_mode, server_host, server_port, server_api_token, cors_allowed_origins, popup_backend_url, model_path, max_input_chars, timing_enabled, next_auto_delegation, next_runtime, next_l1_model_path, next_l2_model_path, next_l1_context_size, next_l2_context_size, next_async_delegation, next_l2_lazy_load, next_l2_concurrent, next_l2_idle_unload_seconds, next_l2_remote_url, next_l2_remote_token, next_l2_remote_timeout, next_l2_execution_seconds, next_l2_thinking
+app/ui/popup.py	Frame@63	dataclass(frozen=True)	x, y, width, height

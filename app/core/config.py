@@ -11,7 +11,7 @@ from stat import S_ISREG
 from urllib.parse import urlsplit
 
 from app.ai.reasoning.remote import remote_worker_url, validate_worker_token
-from app.ai.continuity.json_store import _publish, _regular, _root
+from app.ai.memory.files import _publish, _read, _root
 from app.core.gguf import gguf_architecture
 
 try:
@@ -288,17 +288,11 @@ def read_runtime_preferences(directory: Path) -> dict:
     parent = _root(directory)
     try:
         try:
-            descriptor = os.open(_PREFERENCE_FILE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+            values = _read(parent, _PREFERENCE_FILE, limit=32768)
         except FileNotFoundError:
             return {}
-        with os.fdopen(descriptor, encoding='utf-8') as stream:
-            _regular(stream.fileno())
-            content = stream.read(32769)
     finally:
         os.close(parent)
-    if len(content) > 32768:
-        raise ValueError('Runtime preferences file is too large.')
-    values = json.loads(content)
     _validate_preferences(values)
     return values
 

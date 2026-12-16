@@ -5,9 +5,10 @@ import json
 
 from ..contracts import GenerationInfo
 from ..provenance import SourceAttribution
-from .compaction import _summary_dir, _encode as encode_legacy, _compression, _publish_summary
+from ..memory.files import _archive_directory
+from .compaction import _encode as encode_legacy, _compression, _publish_summary
 from .compaction_contracts import CompactionLimits, SummarySource
-from .json_store import _date, _identifier, _keys, _read, _stored_uuid, _timestamp, _unique_object
+from ..memory.files import _date, _identifier, _keys, _read, _stored_uuid, _timestamp, _unique_object
 from .segment_contracts import SEGMENT_LABEL, SegmentCapture, SegmentCandidate, SummarySegment, SegmentManifest
 from .store import ContinuityConflict
 from .summary_data import data_json, sources_for
@@ -105,7 +106,7 @@ def read_validated(summaries, data, entries, legacy):
     session=summaries._store._session(data)
     identifier, digest, count=base_identity(legacy)
     try:
-        with _summary_dir(summaries._store) as directory:
+        with _archive_directory(summaries._store, 'summaries') as directory:
             raw=_read(directory,summaries._store._session_stem(session.conversation_id)+'.segments.json')
     except FileNotFoundError:
         return SegmentManifest(session.profile_id,session.conversation_id,session.created_at,identifier,digest,count)

@@ -10,8 +10,9 @@ from uuid import UUID, uuid4, uuid5
 from ..conversation.cancellation import CancellationToken
 from ..provenance import SourceAttribution
 from . import semantic
-from .json_store import (
-    JSONContinuityStore, _date, _expected_revision, _identifier, _keys, _publish,
+from .json_store import JSONContinuityStore
+from ..memory.files import (
+    _date, _expected_revision, _identifier, _keys, _publish,
     _read, _stored_uuid, _timestamp,
 )
 from .memory_contracts import (

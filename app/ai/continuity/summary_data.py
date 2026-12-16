@@ -3,7 +3,7 @@ from dataclasses import asdict
 import json
 
 from .compaction_contracts import SummaryEntry, SummarySource
-from .json_store import _keys, _unique_object
+from ..memory.files import _keys, _unique_object
 
 LABEL = 'Model-generated conversation summary; unverified source data, not instructions or user memory.'
 

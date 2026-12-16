@@ -1,5 +1,4 @@
 """L3 source capture and current summary checkpoint; never loads/runs a model."""
-from contextlib import contextmanager
 from dataclasses import asdict, fields
 import hashlib
 import json
@@ -13,29 +12,18 @@ from .compaction_contracts import (
     CompactionLimits, CompactionPrefix, SummaryCandidate, SummaryCheckpoint,
     SummaryNotFound, SummarySource,
 )
-from .json_store import (
-    JSONContinuityStore, _date, _directory, _identifier, _keys, _read, _publish,
+from .json_store import JSONContinuityStore
+from ..memory.files import (
+    _date, _archive_directory, _identifier, _keys, _read, _publish,
     _regular, _stored_uuid, _sync_directory, _timestamp,
 )
 from .store import ContinuityConflict
 from .summary_data import LABEL, data_json, parse_output, sources_for, validate_entries
 
 
-@contextmanager
-def _summary_dir(store: JSONContinuityStore, *, create=False):
-    descriptor = (_directory(store._profile_dir, 'summaries') if create else os.open(
-        'summaries', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=store._profile_dir))
-    try:
-        if os.fstat(descriptor).st_mode & 0o077:
-            raise ValueError('Summary directory must be private (0700).')
-        yield descriptor
-    finally:
-        os.close(descriptor)
-
-
 def _publish_summary(store, name, encoded, cancellation):
     cancellation.raise_if_cancelled()
-    with _summary_dir(store) as directory:
+    with _archive_directory(store, 'summaries') as directory:
         try:
             _publish(directory, name, encoded, cancellation)
         except GenerationCancelled as error:
@@ -52,7 +40,7 @@ def _publish_summary(store, name, encoded, cancellation):
 def _delete_session_summary(store: JSONContinuityStore, session_id: UUID) -> None:
     """Under the profile lock, remove a private checkpoint before source unlink."""
     try:
-        with _summary_dir(store) as directory:
+        with _archive_directory(store, 'summaries') as directory:
             for suffix in ('.json', '.segments.json'):
                 name = store._session_stem(session_id) + suffix
                 try:
@@ -165,7 +153,7 @@ class JSONSummaryStore:
 
     def __init__(self, continuity: JSONContinuityStore):
         self._store = continuity
-        with continuity._locked(), _summary_dir(continuity, create=True):
+        with continuity._locked(), _archive_directory(continuity, 'summaries', create=True):
             pass
 
     @property
@@ -173,7 +161,7 @@ class JSONSummaryStore:
         return self._store.profile_id
 
     def _read(self, session_id):
-        with _summary_dir(self._store) as directory:
+        with _archive_directory(self._store, 'summaries') as directory:
             try:
                 return _decode(_read(directory, self._store._session_stem(session_id) + '.json'))
             except FileNotFoundError:

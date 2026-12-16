@@ -6,7 +6,6 @@ Mismatched historical archives are preserved under an orphaned filename and
 never recovered into a different session.
 """
 
-from contextlib import contextmanager
 from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 from itertools import islice
@@ -19,23 +18,11 @@ from ..contracts import (ContextRecord, ContextSnapshot, DelegationRequest, Dele
                          HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn)
 from ..reasoning.tasks import PRODUCTION_AUTODELEGATION_LIMITS
 from ..provenance import SourceAttribution
-from .json_store import (_date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid,
+from ..memory.files import (_date, _archive_directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid,
                          _sync_directory, _timestamp)
 from .memory import JSONMemoryStore, _drafts, _load as _load_memories, credential_bearing, turn_digest
 from .semantic import MAX_INDEXED_RECORDS
 from .store import ContinuityConflict, SessionNotFound
-
-
-@contextmanager
-def _finding_directory(store, *, create=False):
-    descriptor = (_directory(store._profile_dir, 'findings') if create else os.open(
-        'findings', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=store._profile_dir))
-    try:
-        if os.fstat(descriptor).st_mode & 0o077:
-            raise ValueError('Finding directory must be private (0700).')
-        yield descriptor
-    finally:
-        os.close(descriptor)
 
 
 def delivery_uri(task_id):
@@ -185,7 +172,7 @@ def archive_finding(store, request, finding, cancellation):
         checked_task_origin(store, session, entries, request)
         _check_pending_sources(store, session, entries, receipt, used, cancellation)
         receipt['evidence_sha256'] = _receipt_digest(receipt, store._session(session), entries)
-        with _finding_directory(store, create=True) as directory:
+        with _archive_directory(store, 'findings', create=True) as directory:
             filename = store._session_stem(request.conversation_id) + '.json'
             try:
                 archive = _read(directory, filename)
@@ -218,7 +205,7 @@ def archive_finding(store, request, finding, cancellation):
 def _receipts(store, session):
     scope = {'schema_version': 1, 'conversation_id': str(session.conversation_id),
              'session_created_at': _timestamp(session.created_at)}
-    with _finding_directory(store) as directory:
+    with _archive_directory(store, 'findings') as directory:
         archive = _read(directory, store._session_stem(session.conversation_id) + '.json')
     if not _archive_matches_scope(archive, scope):
         raise ContinuityConflict('Finding archive belongs to another session.')
@@ -242,7 +229,7 @@ def withdraw_finding(store, request):
         if not isinstance(record, dict) or record.get('source_sha256') != request.detached.source_sha256:
             raise ContinuityConflict('Finding origin changed.')
         record['invalidated'] = True
-        with _finding_directory(store) as directory:
+        with _archive_directory(store, 'findings') as directory:
             _publish(directory, store._session_stem(request.conversation_id) + '.json', archive, None)
 
 
@@ -537,7 +524,7 @@ def _finding_source(item):
 def delete_session_findings(store, session_id, created_at):
     """Remove a session's findings while the caller holds the profile lock."""
     try:
-        with _finding_directory(store) as directory:
+        with _archive_directory(store, 'findings') as directory:
             identifier = _identifier(session_id)
             filename = store._session_stem(session_id) + '.json'
             scope = {'schema_version': 1, 'conversation_id': identifier, 'session_created_at': created_at}

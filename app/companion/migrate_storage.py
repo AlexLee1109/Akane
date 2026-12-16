@@ -9,7 +9,7 @@ import stat
 import subprocess
 from uuid import uuid5
 
-from app.ai.continuity.json_store import _read, _regular, _root, _sync_directory
+from app.ai.memory.files import _read, _regular, _root, _sync_directory
 from app.core.config import _PREFERENCE_FILE, read_runtime_preferences
 
 from .next_adapter import _PROFILE_ID

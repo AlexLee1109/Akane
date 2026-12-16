@@ -1,0 +1,79 @@
+diff --git a/scripts/validate_step7b12.py b/scripts/validate_step7b12.py
+--- a/scripts/validate_step7b12.py
++++ b/scripts/validate_step7b12.py
+@@ -22 +22,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore, _publish
++from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.files import _publish
+diff --git a/tests/test_compaction.py b/tests/test_compaction.py
+--- a/tests/test_compaction.py
++++ b/tests/test_compaction.py
+@@ -375 +375 @@
+-        with patch('app.ai.continuity.json_store.os.fsync',side_effect=cancel):
++        with patch('app.ai.memory.files.os.fsync',side_effect=cancel):
+@@ -385,2 +385,2 @@
+-        from app.ai.continuity import json_store
+-        sync = json_store._sync_directory
++        from app.ai.memory import files
++        sync = files._sync_directory
+@@ -390 +390 @@
+-        with patch('app.ai.continuity.json_store._sync_directory',side_effect=cancel):
++        with patch('app.ai.memory.files._sync_directory',side_effect=cancel):
+@@ -403 +403 @@
+-        with patch('app.ai.continuity.json_store.os.fsync',side_effect=cancel):
++        with patch('app.ai.memory.files.os.fsync',side_effect=cancel):
+@@ -495 +495 @@
+-            with patch('app.ai.continuity.json_store.'+name,side_effect=OSError('injected publication failure')):
++            with patch('app.ai.memory.files.'+name,side_effect=OSError('injected publication failure')):
+diff --git a/tests/test_continuity.py b/tests/test_continuity.py
+--- a/tests/test_continuity.py
++++ b/tests/test_continuity.py
+@@ -149 +149 @@
+-        with patch("app.ai.continuity.json_store.os.fsync", side_effect=OSError("injected write failure")):
++        with patch("app.ai.memory.files.os.fsync", side_effect=OSError("injected write failure")):
+@@ -170 +170 @@
+-        with patch("app.ai.continuity.json_store.os.fsync", side_effect=cancel_before_commit):
++        with patch("app.ai.memory.files.os.fsync", side_effect=cancel_before_commit):
+@@ -186 +186 @@
+-        with patch("app.ai.continuity.json_store.os.replace", side_effect=cancel_at_commit):
++        with patch("app.ai.memory.files.os.replace", side_effect=cancel_at_commit):
+@@ -253 +253 @@
+-        with patch("app.ai.continuity.json_store.os.replace", side_effect=observe_before_commit):
++        with patch("app.ai.memory.files.os.replace", side_effect=observe_before_commit):
+diff --git a/tests/test_json_storage.py b/tests/test_json_storage.py
+--- a/tests/test_json_storage.py
++++ b/tests/test_json_storage.py
+@@ -88 +88 @@
+-                "app.ai.continuity.json_store." + name, side_effect=OSError("injected failure"),
++                "app.ai.memory.files." + name, side_effect=OSError("injected failure"),
+@@ -104 +104 @@
+-        with patch('app.ai.continuity.json_store.json.dump', side_effect=fail_mid_write):
++        with patch('app.ai.memory.files.json.dump', side_effect=fail_mid_write):
+@@ -310 +310 @@
+-with patch('app.ai.continuity.json_store.os.replace', side_effect=lambda *a, **k: os._exit(23)):
++with patch('app.ai.memory.files.os.replace', side_effect=lambda *a, **k: os._exit(23)):
+@@ -321,2 +321,2 @@
+-        from app.ai.continuity.json_store import _sync_directory
+-        with patch("app.ai.continuity.json_store.os.fsync", side_effect=OSError(errno.EINVAL, "unsupported")):
++        from app.ai.memory.files import _sync_directory
++        with patch("app.ai.memory.files.os.fsync", side_effect=OSError(errno.EINVAL, "unsupported")):
+@@ -324 +324 @@
+-        with patch("app.ai.continuity.json_store.os.fsync", side_effect=OSError(errno.EIO, "disk error")):
++        with patch("app.ai.memory.files.os.fsync", side_effect=OSError(errno.EIO, "disk error")):
+diff --git a/tests/test_memory.py b/tests/test_memory.py
+--- a/tests/test_memory.py
++++ b/tests/test_memory.py
+@@ -338 +338 @@
+-        with patch('app.ai.continuity.json_store.os.unlink', side_effect=fail_session):
++        with patch('app.ai.memory.files.os.unlink', side_effect=fail_session):
+@@ -351,2 +351,2 @@
+-        from app.ai.continuity import json_store
+-        sync = json_store._sync_directory
++        from app.ai.memory import files
++        sync = files._sync_directory
+@@ -357 +357 @@
+-        with patch('app.ai.continuity.json_store._sync_directory', side_effect=cancel_after_publish):
++        with patch('app.ai.memory.files._sync_directory', side_effect=cancel_after_publish):
+@@ -430 +430 @@
+-            with self.subTest(point=point), patch('app.ai.continuity.json_store.'+point,
++            with self.subTest(point=point), patch('app.ai.memory.files.'+point,

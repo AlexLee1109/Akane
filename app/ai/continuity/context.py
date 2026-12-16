@@ -11,7 +11,8 @@ from ..conversation.cancellation import CancellationToken
 from .compaction import JSONSummaryStore
 from .compaction_contracts import SummaryCheckpoint
 from .segment_contracts import SummarySegment
-from .json_store import JSONContinuityStore, _identifier
+from .json_store import JSONContinuityStore
+from ..memory.files import _identifier
 from .memory import JSONMemoryStore, credential_bearing
 from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms
 from .task_findings import bound_source, historical_evidence

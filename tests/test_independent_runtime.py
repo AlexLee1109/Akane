@@ -18,7 +18,7 @@ from app.ai.background.contracts import TaskState
 from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA
 from app.ai.background.scheduler import InferenceScheduler, JobNotFound
 from app.ai.contracts import HistoryEntry
-from app.ai.conversation.decisions import INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+from app.ai.conversation.decisions import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
 from app.ai.conversation.model import PreparedPrompt
 from app.companion import next_adapter
 from app.core import config
@@ -187,14 +187,14 @@ class RuntimeTests(unittest.TestCase):
         self.assertTrue(all(state[role]['ready'] for role in ('l1', 'l2')))
         self.assertEqual((state['l1']['architecture'], state['l2']['architecture']), ('gemma4', 'qwen35'))
         gemma.responses = {INTENT_ONLY_SCHEMA: '{"mode":"delegate","context_refs":["u0"]}',
-                           INTENT_ONLY_FINAL_SCHEMA: '{"mode":"reply","text":"B fits."}'}
+                           MODE_FIRST_FINAL_SCHEMA: '{"mode":"reply","text":"B fits."}'}
         qwen.responses[AUTOMATIC_FINDING_SCHEMA] = '{"text":"B seats three at $18."}'
         host = companion._host
         result = self.turn(companion, SOURCE)
         self.assertEqual((result['outcome'], result['reply']), ('completed', 'B fits.'), host.delegation_status())
         self.assertEqual([(family, p.json_schema) for family, p in self.calls],
                          [('gemma4', INTENT_ONLY_SCHEMA), ('qwen35', AUTOMATIC_FINDING_SCHEMA),
-                          ('gemma4', INTENT_ONLY_FINAL_SCHEMA)])
+                          ('gemma4', MODE_FIRST_FINAL_SCHEMA)])
         task = host.delegation_status()['authorized'].request
         supplied = json.loads(self.calls[1][1].messages[-1].content)
         self.assertEqual(supplied, {'task': SOURCE})

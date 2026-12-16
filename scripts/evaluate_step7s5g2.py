@@ -142,7 +142,7 @@ def measure(app, case, out):
 
 
 def evaluate(app, out, partitions, only):
-    from app.ai.conversation.interaction import TOKEN_DECISION_GUIDANCE as guide
+    from app.ai.conversation.decisions import TOKEN_DECISION_GUIDANCE as guide
 
     fixtures = json.loads(CASES.read_text())
     assert fixtures['seed'] == SEED

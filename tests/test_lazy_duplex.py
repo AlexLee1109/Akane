@@ -23,7 +23,7 @@ from app.ai.background.scheduler import InferenceScheduler, JobConflict, JobNotF
 from app.ai.continuity.task_findings import recover_findings
 from app.ai.contracts import ContextRecord, DelegationRequest, HistoryEntry, SourceAttribution, TaskReference
 from app.ai.conversation.cancellation import GenerationCancelled, TurnCancellationOwner
-from app.ai.conversation.decisions import DelegateDecision, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+from app.ai.conversation.decisions import DelegateDecision, MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
 from app.ai.conversation.native import GenerationMetrics, _load_with_checkpoints
 from app.ai.detached import validated_finding
 from app.companion import next_adapter, server
@@ -207,7 +207,7 @@ class LazyDuplexTests(unittest.TestCase):
             self.models.append(model)
             if role == 'gemma4':
                 model.responses.update({INTENT_ONLY_SCHEMA: '{"mode":"delegate","context_refs":["u0"]}',
-                    INTENT_ONLY_FINAL_SCHEMA: json.dumps({'mode': 'reply', 'text': ACK}), None: 'Direct fixture reply.'})
+                    MODE_FIRST_FINAL_SCHEMA: json.dumps({'mode': 'reply', 'text': ACK}), None: 'Direct fixture reply.'})
             else:
                 model.responses.update({AUTOMATIC_FINDING_SCHEMA: lambda token: self.worker(token),
                     SEGMENT_SCHEMA: '{"text":"The user described fictional supplies and no purchase."}'})
@@ -589,7 +589,7 @@ class LazyDuplexTests(unittest.TestCase):
         self.companion.select_session('other')
         with self.assertRaises(JobNotFound):
             self.companion.task('other', task)
-        self.gemma.responses[INTENT_ONLY_FINAL_SCHEMA] = json.dumps({'mode': 'reply', 'text': f'Here is the finding. {FINDING}'})
+        self.gemma.responses[MODE_FIRST_FINAL_SCHEMA] = json.dumps({'mode': 'reply', 'text': f'Here is the finding. {FINDING}'})
         selection = TaskReference(task, UUID(first['task']['runtime_epoch']))
         delivered = self.turn('later', 'What did the saved finding say?', selection=selection)
         self.assertEqual(delivered['task']['status'], 'consumed')
@@ -701,7 +701,7 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertEqual(self.companion.task('popup', task)['status'], 'ready')
         self.assertEqual(len(recover_findings(self.companion._store, self.companion._host.session, uuid4())), 1)
         current_gemma = self.models[-1]
-        current_gemma.responses[INTENT_ONLY_FINAL_SCHEMA] = json.dumps({'mode': 'reply', 'text': FINDING})
+        current_gemma.responses[MODE_FIRST_FINAL_SCHEMA] = json.dumps({'mode': 'reply', 'text': FINDING})
         reference = TaskReference(task, UUID(receipt['runtime_epoch']))
         delivered = self.turn('select', 'What did it find?', selection=reference)
         self.assertEqual(delivered['task']['status'], 'consumed')

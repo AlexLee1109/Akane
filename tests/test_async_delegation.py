@@ -24,7 +24,7 @@ from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA
 from app.ai.background.scheduler import InferenceScheduler, JobConflict, JobNotFound
 from app.ai.conversation.cancellation import TurnCancellationOwner
 from app.ai.conversation.cancellation import GenerationCancelled
-from app.ai.conversation.decisions import INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+from app.ai.conversation.decisions import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
 from app.ai.conversation.model import ChatMessage
 from app.ai.conversation.native import GenerationMetrics
 from app.ai.host import CommitPending
@@ -84,7 +84,7 @@ class AsyncTests(unittest.TestCase):
         self.background = self.host.background_scheduler
         self.session = self.host.session.conversation_id
         self.gemma, self.qwen = self.models[0], self.models[-1]
-        self.gemma.responses.update({INTENT_ONLY_SCHEMA: INTENT, INTENT_ONLY_FINAL_SCHEMA: VISIBLE_ACK,
+        self.gemma.responses.update({INTENT_ONLY_SCHEMA: INTENT, MODE_FIRST_FINAL_SCHEMA: VISIBLE_ACK,
                                      None: 'A normal second reply.'})
         self.qwen.responses[AUTOMATIC_FINDING_SCHEMA] = FINDING
 
@@ -292,7 +292,7 @@ class AsyncTests(unittest.TestCase):
         self.assertIn('## Conversation', decision_prompt.messages[0].content)
         self.assertIn('enters the queue after this reply is saved', acknowledgment_prompt.messages[-1].content)
         self.assertNotIn(SOURCE.strip(), acknowledgment_prompt.text)
-        self.assertEqual(acknowledgment_prompt.json_schema, INTENT_ONLY_FINAL_SCHEMA)
+        self.assertEqual(acknowledgment_prompt.json_schema, MODE_FIRST_FINAL_SCHEMA)
         self.assertEqual(acknowledgment_prompt.max_tokens, 64)
         release.set()
         self.assertEqual(self.result(task).status, TaskState.COMPLETED)
@@ -440,7 +440,7 @@ class AsyncTests(unittest.TestCase):
                     self.gemma.last_metrics.finish_reason = 'length'
                     return VISIBLE_ACK
 
-                self.gemma.responses[INTENT_ONLY_FINAL_SCHEMA] = truncated if wire is None else wire
+                self.gemma.responses[MODE_FIRST_FINAL_SCHEMA] = truncated if wire is None else wire
                 result = self.turn(request_id=str(index))
                 self.assertEqual((result['outcome'], result['reply']), ('failed', ''))
                 self.assertNotIn('task', result)
@@ -565,7 +565,7 @@ class AsyncTests(unittest.TestCase):
                 raise TimeoutError('Fixture never released acknowledgment.')
             return VISIBLE_ACK
 
-        self.gemma.responses[INTENT_ONLY_FINAL_SCHEMA] = held
+        self.gemma.responses[MODE_FIRST_FINAL_SCHEMA] = held
 
         async def open_stream(key):
             stream = server.stream_events(self.companion, {'message': SOURCE, 'request_id': key})

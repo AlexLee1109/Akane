@@ -22,16 +22,10 @@ from .events import (
 )
 from .model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt
 from .recent import RecentDialogue
-from .decisions import (DecisionDecoder, DelegateDecision, DECISION_SCHEMA, FINAL_SCHEMA,
-                        TECHNICAL_DECISION, TECHNICAL_FINAL, DECISION_OUTPUT_TOKENS,
-                        MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA,
-                        MODE_FIRST_TECHNICAL, MODE_FIRST_FINAL_TECHNICAL,
-                        INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA,
-                        INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL, GEMMA_INTENT_ONLY_TECHNICAL)
-from .decisions import (DirectDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DECISION_GUIDANCE,
-                        SpokenDecisionDecoder, SpokenReplyBody, TOKEN_DECISION_GUIDANCE,
-                        NATIVE_DECISION_PREFILL)
-from .context import (_MEMORY_GUIDANCE, _RUNTIME_FACT, _APPLICATION_CAPABILITIES, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence,
+from .decisions import (DECISION_OUTPUT_TOKENS, NATIVE_DECISION_PREFILL, SPOKEN_DECISION_GRAMMAR,
+                        SPOKEN_DECISION_GUIDANCE, TOKEN_DECISION_GUIDANCE, DecisionDecoder,
+                        DelegateDecision, DirectDecision, SpokenDecisionDecoder, SpokenReplyBody, json_protocol)
+from .context import (_MEMORY_GUIDANCE, _RUNTIME_FACT, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence,
                       initial_fit_evidence, prepare_selected, prepare_automatic)
 
 
@@ -45,7 +39,6 @@ _SELECTED_FINDING_GUIDANCE = (
     'Answer briefly in your own voice with the decisive numbers, units or exact code. '
     'Skip the handoff and never claim external verification.'
 )
-_TASK_STATUS_CONTEXT = _TASK_STATUS_GUIDANCE
 
 
 class InteractionModel:
@@ -155,10 +148,8 @@ class InteractionModel:
                 if spoken:
                     prompt = replace(prompt, raw_grammar=self._spoken_token_grammar or SPOKEN_DECISION_GRAMMAR)
                 elif decoder is not None:
-                    initial_schema,final_schema = ((INTENT_ONLY_SCHEMA,INTENT_ONLY_FINAL_SCHEMA) if self._intent_only
-                        else (MODE_FIRST_SCHEMA,MODE_FIRST_FINAL_SCHEMA) if self._mode_first
-                        else (DECISION_SCHEMA,FINAL_SCHEMA))
-                    prompt = replace(prompt, json_schema=final_schema if request.control_mode == 'final' else initial_schema)
+                    _, schema = json_protocol(self._decision_protocol, final=request.control_mode == 'final')
+                    prompt = replace(prompt, json_schema=schema)
                 projection = request.context.l3_projection
                 retain = not (request.context.attached_results or request.context.delegation_results
                               or request.context.task_support)
@@ -394,13 +385,9 @@ class InteractionModel:
             guide = TOKEN_DECISION_GUIDANCE if self._spoken_token_grammar is not None else SPOKEN_DECISION_GUIDANCE
             identity += '\n\n' + _GEMMA_RUNTIME_FACT + '\n\n' + guide
         elif request.control_mode != 'plain':
-            initial_text,final_text = ((INTENT_ONLY_TECHNICAL,INTENT_ONLY_FINAL_TECHNICAL) if self._intent_only
-                else (MODE_FIRST_TECHNICAL,MODE_FIRST_FINAL_TECHNICAL) if self._mode_first
-                else (TECHNICAL_DECISION,TECHNICAL_FINAL))
-            if self._intent_only and request.control_mode == 'decision' and self._gemma:
-                initial_text = GEMMA_INTENT_ONLY_TECHNICAL
+            instruction, _ = json_protocol(self._decision_protocol, final=request.control_mode == 'final')
             if request.acknowledge_work:
-                final_text = (
+                instruction = (
                     'Use the final reply JSON. This work is scheduled to start after the current exchange is saved. '
                     'Give only a brief acknowledgment in your own voice and say the analysis is pending. '
                     'Omit the analysis, findings, completion claims and internal controls.'
@@ -409,10 +396,10 @@ class InteractionModel:
                 item.claim is not None or (self._intent_only and item.request.delivery_turn_id is not None)
                 for item in attached
             ):
-                final_text += ' ' + _SELECTED_FINDING_GUIDANCE
-            identity += '\n\n' + (final_text if request.control_mode == 'final' else initial_text)
+                instruction += ' ' + _SELECTED_FINDING_GUIDANCE
+            identity += '\n\n' + instruction
         if request.context.task_statuses and not self._gemma:
-            identity += '\n\n' + _TASK_STATUS_CONTEXT
+            identity += '\n\n' + _TASK_STATUS_GUIDANCE
         if request.continuation:
             identity += ('\n\nThe application is ready to deliver your answer to the original user task. '
                          'Apply relevant updates without answering a new request.')

@@ -73,10 +73,20 @@ INTENT_ONLY_TASK_OBJECT = {
 INTENT_ONLY_SCHEMA = json.dumps(
     {'oneOf': [MODE_REPLY_OBJECT, INTENT_ONLY_TASK_OBJECT]}, separators=(',', ':')
 )
+# Imported directly by historical evaluation clients.
 INTENT_ONLY_FINAL_SCHEMA = MODE_FIRST_FINAL_SCHEMA
 INTENT_ONLY_TECHNICAL = 'Return exactly {"mode":"delegate","context_refs":["u0"]} for delegation or {"mode":"reply","text":"your answer"} for a reply. ' + _ROUTING_POLICY + 'Keep the control fields private.'
-GEMMA_INTENT_ONLY_TECHNICAL = INTENT_ONLY_TECHNICAL
-INTENT_ONLY_FINAL_TECHNICAL = MODE_FIRST_FINAL_TECHNICAL
+
+
+def json_protocol(protocol, *, final):
+    """Select matching instructions and constraint for a structured pass."""
+    if protocol == 'union':
+        return (TECHNICAL_FINAL, FINAL_SCHEMA) if final else (TECHNICAL_DECISION, DECISION_SCHEMA)
+    if final:
+        return MODE_FIRST_FINAL_TECHNICAL, MODE_FIRST_FINAL_SCHEMA
+    if protocol == 'mode-first':
+        return MODE_FIRST_TECHNICAL, MODE_FIRST_SCHEMA
+    return INTENT_ONLY_TECHNICAL, INTENT_ONLY_SCHEMA
 
 # One constrained prefix, followed by spoken text with ordinary Unicode
 # characters. There is no JSON string or hidden task body to sample.

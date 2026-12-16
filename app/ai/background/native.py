@@ -14,7 +14,6 @@ from ..contracts import (ContextRecord, DelegationRequest, DelegationResult, Gen
                          ReasoningContext, required_finding_sources)
 from ..conversation.cancellation import CancellationToken, GenerationCancelled
 from ..conversation.model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt
-from ..provenance import SourceAttribution
 from .contracts import TaskState, execution_deadline, validate_finding_text
 from .residency import LazyL2
 from .scheduler import InferenceScheduler

@@ -15,7 +15,7 @@ from ..prompt_diagnostics import (diagnostic_fingerprint, emit_prompt_diagnostic
                                   implementation_identity, text_fingerprint)
 from ..provenance import SourceAttribution
 from .cancellation import CancellationToken, GenerationCancelled
-from .character import combine_l1_instructions, load_character, load_l1_instruction_sources, load_l1_prompt
+from .character import combine_l1_instructions, load_l1_instruction_sources
 from .events import (
     InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyStarted,
     ReplyTextDelta, ReplyDelegated,
@@ -56,10 +56,6 @@ class InteractionModel:
         decision_protocol: Literal['union', 'mode-first', 'intent-only', 'spoken'] = 'union',
     ) -> None:
         self._model = model
-        self._identity_override = identity is not None
-        self._identity = load_l1_prompt() if identity is None else identity
-        self.prompt_revision = sha256(self._identity.encode()).hexdigest()
-        self._max_tokens = max_tokens
         if decision_protocol not in ('union', 'mode-first', 'intent-only', 'spoken'):
             raise ValueError('Unsupported decision protocol.')
         self._decision_protocol = decision_protocol
@@ -69,8 +65,16 @@ class InteractionModel:
         self._mode_first = decision_protocol != 'union'
         self._gemma = getattr(model, 'architecture', None) == 'gemma4'
         self.uses_isolated_acknowledgment = self._gemma and self._intent_only
-        self._ack_identity = (load_character().rstrip()
-                              if self.uses_isolated_acknowledgment and identity is None else self._identity)
+        self._identity_override = identity is not None
+        if identity is None:
+            character, conversation = load_l1_instruction_sources()
+            self._identity = combine_l1_instructions(character, conversation)
+            self._ack_identity = (character.rstrip() if self._gemma and decision_protocol == 'intent-only'
+                                  else self._identity)
+        else:
+            self._identity = self._ack_identity = identity
+        self.prompt_revision = sha256(self._identity.encode()).hexdigest()
+        self._max_tokens = max_tokens
         self._ack_prompt: PreparedPrompt | None = None
         self._static_prefix: tuple[int, ...] = ()
         if max_attachment_tokens < 1:
@@ -364,12 +368,12 @@ class InteractionModel:
             max_tokens = min(max_tokens, 64)
             if self.uses_isolated_acknowledgment:
                 self.last_attachment_tokens = 0
-                messages = (ChatMessage('system', self._ack_identity), ChatMessage('user', _GEMMA_ACKNOWLEDGMENT))
                 if self.uses_spoken_decisions:
                     messages = (ChatMessage('system', self._identity), ChatMessage('user', _SPOKEN_ACKNOWLEDGMENT),
                                 data_message({'accepted_request_quote': request.text}))
                     prompt = self._model.prepare(messages, max_tokens=max_tokens)
                 else:
+                    messages = (ChatMessage('system', self._ack_identity), ChatMessage('user', _GEMMA_ACKNOWLEDGMENT))
                     prompt = self._ack_prompt
                     if prompt is None or prompt.messages != messages or prompt.max_tokens != max_tokens:
                         prompt = self._model.prepare(messages, max_tokens=max_tokens)
@@ -381,9 +385,10 @@ class InteractionModel:
                                     runtime_instruction=messages[1].content)
                 return prompt, (request.source,)
         identity = self._identity
+        attached = request.context.attached_results
         if self._gemma and request.control_mode == 'plain':
             identity += '\n\n' + (_SELECTED_FINDING_GUIDANCE
-                                 if any(item.claim is not None for item in request.context.attached_results)
+                                 if any(item.claim is not None for item in attached)
                                  else _GEMMA_RUNTIME_FACT)
         if spoken:
             guide = TOKEN_DECISION_GUIDANCE if self._spoken_token_grammar is not None else SPOKEN_DECISION_GUIDANCE
@@ -400,10 +405,9 @@ class InteractionModel:
                     'Give only a brief acknowledgment in your own voice and say the analysis is pending. '
                     'Omit the analysis, findings, completion claims and internal controls.'
                 )
-            elif request.control_mode == 'final' and any(item.claim is not None for item in request.context.attached_results):
-                final_text += ' ' + _SELECTED_FINDING_GUIDANCE
-            elif request.control_mode == 'final' and self._intent_only and any(
-                item.request.delivery_turn_id is not None for item in request.context.attached_results
+            elif request.control_mode == 'final' and any(
+                item.claim is not None or (self._intent_only and item.request.delivery_turn_id is not None)
+                for item in attached
             ):
                 final_text += ' ' + _SELECTED_FINDING_GUIDANCE
             identity += '\n\n' + (final_text if request.control_mode == 'final' else initial_text)
@@ -433,7 +437,6 @@ class InteractionModel:
             history = tuple(entry for entry in history if entry.turn_id not in undelivered)
             if evidence is not None:
                 evidence['task_origin_replay_suppressed'] = tuple(sorted(map(str, undelivered)))
-        attached = request.context.attached_results
         if len(attached) > 1:
             raise ValueError("Only one background attachment is permitted per turn.")
         for item in attached:

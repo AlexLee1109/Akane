@@ -233,7 +233,7 @@ def _journal(project):
         try:
             state = _read(directory, 'state.json')
         except FileNotFoundError:
-            if set(os.listdir(directory)) - {'lock'}:
+            if any(not _temporary(name) for name in set(os.listdir(directory)) - {'lock'}):
                 raise ValueError('Incomplete offline storage journal.')
             return None
     if (not isinstance(state, dict) or type(state.get('version')) is not int
@@ -252,7 +252,7 @@ def closing_fd(descriptor):
 
 def _save_journal(project, **state):
     with closing_fd(_root(project / '.akane-storage')) as directory:
-        _publish(directory, 'state.json', dict(version=1, **state), None)
+        _publish(directory, 'state.json', dict(state, version=1), None)
 
 
 def _within(path, parent):

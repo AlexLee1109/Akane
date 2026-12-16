@@ -9,9 +9,11 @@ import stat
 import subprocess
 from uuid import uuid5
 
-from app.ai.memory.files import LOCAL_PROFILE_ID as _PROFILE_ID, _check_path, _fence, _journal, closing_fd, _read, _regular, _root, _sync_directory
+from app.ai.memory.files import (
+    LOCAL_PROFILE_ID as _PROFILE_ID, _check_path, _fence, _journal, _read, _regular, _root,
+    _sync_directory, closing_fd,
+)
 from app.core.config import _PREFERENCE_FILE, read_runtime_preferences
-
 
 
 def _inventory(root):

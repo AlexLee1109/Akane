@@ -98,12 +98,13 @@ Do not commit local secrets, models, logs or private runtime data.
 
 ## Persistence
 
-The default single-profile store is `app/memory/`. The application validates
+Fresh installations use `data/`. An existing flat `app/memory/` stays active until
+explicit offline migration. The application validates
 profile and session bindings, preserves source attribution and commits findings
 and consumption markers durably. Runtime preferences are separate.
 
 ```text
-app/memory/
+data/
   profile.json
   memories.json
   sessions/popup.json
@@ -114,15 +115,25 @@ app/runtime/runtime-settings.json
 
 Other sessions and explicitly selected multi-profile stores use their scoped
 filenames and directories. For older `akane_next/data/` or `app/memory/data/`
-stores, stop Akane and use the documented offline migration before restarting:
+stores, stop all clients and flatten the single old profile first.
 
 ```bash
 .venv/bin/python -m app.companion.migrate_storage
 ```
 
-See the [L3 migration handoff](docs/STEP7S4A_HANDOFF.md) for preconditions and
-interruption recovery. Do not delete your memory directory to resolve a startup
-failure.
+For an authorized flat-store move, stop every Akane version and editor,
+keep a private backup and check that `data/` is absent. Resolve explicit
+`AKANE_NEXT_DATA_DIR` overrides first. Custom profiles and their sibling
+settings stay in place. Never point legacy `DATA_DIR` at the managed store.
+
+Run `.venv/bin/python -m app.companion.relocate migrate` from the checkout.
+After interruption, keep clients stopped and rerun the same command. To
+return the latest validated profile to `app/memory/`, run
+`.venv/bin/python -m app.companion.relocate rollback` offline with this version.
+Keep `.akane-storage/` private and intact. It contains the activation record,
+backups and parked originals, including historical data. Never merge roots or
+delete a directory to resolve a conflict. See the [L3 handoff](docs/STEP7S6E_MEMORY_SIMPLIFICATION_HANDOFF.md)
+for reader limitations and verification.
 
 ## Repository structure
 
@@ -132,8 +143,9 @@ app/
   companion/      Runtime integration, task delivery and loopback server
   core/           Typed configuration
   ui/             Desktop popup and streaming frontend
-  memory/         Private runtime continuity data (ignored)
+  memory/         Earlier flat store, when present (ignored)
   runtime/        Private preferences (ignored)
+data/             Managed profile (ignored)
 docs/             Implementation and qualification handoffs
 scripts/          Development and verification helpers
 website/          Public project website
@@ -159,6 +171,6 @@ for infrastructure tests is not evidence of unforced delegation accuracy.
 | 7C | Authorized tool use, including read-only repository intelligence |
 | 9 | Visual perception, gaming, proactive behavior and autonomy |
 
-Qualification evidence: [L3 reliability](docs/STEP7S4A_HANDOFF.md),
+Qualification evidence: [L3 reliability](docs/STEP7S6E_MEMORY_SIMPLIFICATION_HANDOFF.md),
 [automatic delivery](docs/STEP7S4BE_HANDOFF.md), and
 [native inference and synthesis](docs/STEP7S4CD_HANDOFF.md).

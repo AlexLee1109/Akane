@@ -276,13 +276,15 @@ def recover_findings(store, session, runtime_epoch):
         return tuple(sorted(recovered, key=lambda row: row[2], reverse=True))
 
 
-def _read_finding(store, session, data, entries, identifier, record, runtime_epoch=None):
+def _read_finding(store, session, data, entries, identifier, record, runtime_epoch=None, *, inspect_legacy=False):
     task_id = _stored_uuid(identifier)
     if not isinstance(record, dict):
         raise ValueError('Invalid finding receipt.')
-    if 'completed_at' not in record or 'invalidated' in record:
+    if 'invalidated' in record or ('completed_at' not in record and not inspect_legacy):
         return None
-    fields = {'runtime_epoch', 'origin_turn_id', 'source_revision', 'source_sha256', 'finding', 'completed_at'}
+    fields = {'runtime_epoch', 'origin_turn_id', 'source_revision', 'source_sha256', 'finding'}
+    if 'completed_at' in record:
+        fields.add('completed_at')
     _keys(record, fields | ({'support', 'context_sources', 'memory_ids', 'evidence_sha256'} & record.keys()))
     epoch = _stored_uuid(record['runtime_epoch'])
     if epoch == runtime_epoch:
@@ -319,6 +321,8 @@ def _read_finding(store, session, data, entries, identifier, record, runtime_epo
     attributed = tuple(_finding_source(item) for item in finding['sources'])
     if attributed != (*required_finding_sources(request), *request.detached.context_sources):
         raise ValueError('Invalid archived finding provenance.')
+    if 'completed_at' not in record:
+        return None  # Offline inspection cannot make an undated receipt deliverable.
     payload = DelegationResult(task_id, session.conversation_id, task_id, 'completed',
         (ContextRecord(finding['text'], attributed),))
     return request, payload, _date(record['completed_at'])

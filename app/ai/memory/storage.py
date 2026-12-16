@@ -85,10 +85,7 @@ class JSONContinuityStore:
     is stopped. Open directory descriptors and O_NOFOLLOW reject symlink paths.
     """
 
-    def __init__(
-        self, data_dir: Path, profile_id: UUID, *, clock: Callable[[], datetime] = _now,
-        single_profile: bool = False, project: Path | None = None,
-    ) -> None:
+    def _setup(self, profile_id, clock):
         _identifier(profile_id)
         self._profile_id = profile_id
         self._clock = clock
@@ -98,6 +95,25 @@ class JSONContinuityStore:
                                               r.task[:-1] + '?' if r.task.endswith('.') else r.task)
         self._exchange_recall = SemanticRecall(lambda pair: pair[0].source, lambda pair: pair[0].text)
         self._descriptors: list[int] = []
+
+    @classmethod
+    @contextmanager
+    def _offline_view(cls, directory):
+        """Borrow an already exclusively locked profile. Never initialize or repair it."""
+        with cls.__new__(cls) as view:
+            view._setup(LOCAL_PROFILE_ID, _now)
+            view._popup_id = uuid5(LOCAL_PROFILE_ID, 'session:popup')
+            view._profile_dir = directory
+            view._sessions_dir = os.open('sessions', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW,
+                                         dir_fd=directory)
+            view._descriptors.append(view._sessions_dir)
+            yield view
+
+    def __init__(
+        self, data_dir: Path, profile_id: UUID, *, clock: Callable[[], datetime] = _now,
+        single_profile: bool = False, project: Path | None = None,
+    ) -> None:
+        self._setup(profile_id, clock)
         try:
             project = project or Path(__file__).resolve().parents[3]
             path = data_dir.absolute()
@@ -109,7 +125,7 @@ class JSONContinuityStore:
                 fresh = not os.path.lexists(path)
                 lease = _fence(project, exclusive=fresh)
                 self._descriptors.append(lease)
-                if path != _active_root(project) or fresh == os.path.lexists(path):
+                if path != _active_root(project) or fresh != (not os.path.lexists(path)):
                     raise ValueError('Inactive or changed storage root.')
                 single_profile = True
                 if fresh:
@@ -120,7 +136,7 @@ class JSONContinuityStore:
                     finally:
                         os.close(parent)
             elif any(_within(path, base) for base in (*defaults, project / '.akane-storage',
-                                                           project / 'akane_next/data')):
+                                                        project / 'akane_next/data')):
                 raise ValueError('Reserved storage path.')
             root = _root(data_dir)
             self._descriptors.append(root)

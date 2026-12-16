@@ -459,8 +459,10 @@ def validate_candidate(candidate, limits):
 class JSONSummaryStore:
     """One checkpoint per session, with separate capture/commit and immutable reads."""
 
-    def __init__(self, continuity: JSONContinuityStore):
+    def __init__(self, continuity: JSONContinuityStore, *, initialize=True):
         self._store = continuity
+        if not initialize:
+            return
         with continuity._locked(), _archive_directory(continuity, 'summaries', create=True):
             pass
 

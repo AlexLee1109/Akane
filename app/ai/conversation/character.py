@@ -5,7 +5,7 @@ from pathlib import Path
 
 
 def _load(name: str, path: Path | None) -> str:
-    source = path if path is not None else files("app.ai").joinpath(name)
+    source = path if path is not None else files(__package__).joinpath(name)
     text = source.read_text(encoding="utf-8")
     if not text.strip():
         raise ValueError(f"The {name} file is empty.")

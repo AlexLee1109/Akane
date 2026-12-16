@@ -28,5 +28,5 @@ include = ["app", "app.ai*", "app.companion", "app.core", "app.ui"]
 exclude = ["app.tests*", "app.secrets*"]
 
 [tool.setuptools.package-data]
-"app.ai" = ["character.md", "conversation.md"]
+"app.ai.conversation" = ["character.md", "conversation.md"]
 "app.ui" = ["static/*.html", "static/*.css", "static/*.js", "static/*.icns"]

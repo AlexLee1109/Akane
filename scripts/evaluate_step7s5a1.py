@@ -186,7 +186,7 @@ def main():
                                  SETTINGS.next_l1_context_size, SETTINGS.next_l2_context_size)
     reading = mac_memory()
     policy.check(reading, reading, entry=True, allocation_bytes=policy.gemma_allocation_bytes)
-    scope = [CASES, Path(__file__), ROOT / 'app/ai/character.md', ROOT / 'app/ai/conversation.md',
+    scope = [CASES, Path(__file__), ROOT / 'app/ai/conversation/character.md', ROOT / 'app/ai/conversation/conversation.md',
              *sorted((ROOT / 'app/ai/conversation').glob('*.py')), ROOT / 'app/ai/host.py']
     (out / 'manifest.json').write_text(json.dumps({
         'startup': SETTINGS.runtime_configuration(), 'preflight': asdict(reading),

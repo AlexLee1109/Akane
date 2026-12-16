@@ -320,9 +320,9 @@ class InteractionModel:
                'fit': {key: value for key, value in fit.items() if key != 'runtime_instruction'},
                'fitted_prompt_sha256': text_fingerprint(prompt.text), 'fitted_input_tokens': len(prompt.tokens),
                'render': rendering,
-               'components': {'character': {'source': 'override' if self._identity_override else 'app/ai/character.md',
+               'components': {'character': {'source': 'override' if self._identity_override else 'app/ai/conversation/character.md',
                                             'state': 'included'},
-                              'conversation': {'source': 'app/ai/conversation.md',
+                              'conversation': {'source': 'app/ai/conversation/conversation.md',
                                                'state': 'disabled' if self._identity_override else
                                                'not_applicable' if character_only else 'included'},
                               'runtime_instructions': 'included' if instruction or rendering.get('runtime_instruction_sha256')

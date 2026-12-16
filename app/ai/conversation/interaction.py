@@ -9,8 +9,9 @@ import json
 from threading import Lock
 from time import perf_counter
 from typing import Literal
+from uuid import UUID
 
-from ..contracts import HistoryEntry, InteractionRequest
+from ..contracts import ContextSnapshot, HistoryEntry, InteractionRequest
 from ..prompt_diagnostics import (diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture,
                                   implementation_identity, text_fingerprint)
 from ..provenance import SourceAttribution
@@ -21,12 +22,11 @@ from .events import (
     ReplyTextDelta, ReplyDelegated,
 )
 from .model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt
-from .recent import RecentDialogue
 from .decisions import (DECISION_OUTPUT_TOKENS, NATIVE_DECISION_PREFILL, SPOKEN_DECISION_GRAMMAR,
                         SPOKEN_DECISION_GUIDANCE, TOKEN_DECISION_GUIDANCE, DecisionDecoder,
                         DelegateDecision, DirectDecision, SpokenDecisionDecoder, SpokenReplyBody, json_protocol)
-from .context import (_MEMORY_GUIDANCE, _RUNTIME_FACT, _TASK_STATUS_GUIDANCE, application_data, compact_background, data_message, dialogue_evidence,
-                      initial_fit_evidence, prepare_selected, prepare_automatic)
+from .context import (_MEMORY_GUIDANCE, _RUNTIME_FACT, _TASK_STATUS_GUIDANCE, compact_background,
+                      data_message, initial_fit_evidence, prepare_automatic, prepare_selected, prepare_snapshot)
 
 
 _GEMMA_RUNTIME_FACT = _RUNTIME_FACT
@@ -39,6 +39,37 @@ _SELECTED_FINDING_GUIDANCE = (
     'Answer briefly in your own voice with the decisive numbers, units or exact code. '
     'Skip the handoff and never claim external verification.'
 )
+
+
+class RecentDialogue:
+    """Transient fallback. A persisted snapshot always takes precedence."""
+
+    def __init__(self, max_turns: int = 8) -> None:
+        if max_turns < 1:
+            raise ValueError("Recent dialogue must allow at least one turn.")
+        self.max_turns = max_turns
+        self.conversation_id: UUID | None = None
+        self.entries: tuple[HistoryEntry, ...] = ()
+
+    def context(
+        self, conversation_id: UUID, snapshot: ContextSnapshot | None,
+    ) -> tuple[HistoryEntry, ...]:
+        local = self.entries if self.conversation_id == conversation_id else ()
+        if snapshot is None:
+            return local
+        # L3 alone selects persisted context. Even an empty snapshot overrides
+        # local state, so warm engines and resumed engines see the same history.
+        return snapshot.recent
+
+    def record(
+        self, conversation_id: UUID, history: tuple[HistoryEntry, ...],
+        user: HistoryEntry, reply: HistoryEntry,
+    ) -> None:
+        entries = history + (user, reply)
+        turn_ids = tuple(dict.fromkeys(entry.turn_id for entry in entries))[-self.max_turns:]
+        retained = set(turn_ids)
+        self.conversation_id = conversation_id
+        self.entries = tuple(entry for entry in entries if entry.turn_id in retained)
 
 
 class InteractionModel:
@@ -282,7 +313,8 @@ class InteractionModel:
         instruction = fit.get('runtime_instruction', '')
         native_configuration = getattr(self._model, 'prompt_configuration', None)
         construction = fit.get('construction')
-        fitter = {'automatic': prepare_automatic, 'selected': prepare_selected}.get(construction)
+        fitter = {'automatic': prepare_automatic, 'selected': prepare_selected,
+                  'legacy': prepare_snapshot}.get(construction)
         character_only = request.acknowledge_work and self.uses_isolated_acknowledgment and not self.uses_spoken_decisions
         configuration = {'active_base_sha256': text_fingerprint(self._ack_identity) if character_only else self.prompt_revision,
                          'identity_override': self._identity_override, 'model_sha256': capture.model_sha256,
@@ -464,114 +496,23 @@ class InteractionModel:
             *(result.source for result in results), *(item.result.source for item in attached),
             *(failure.sources if failure else ()),
         )
-        if projection is not None:
-            if projection.automatic or projection.segment_mode:
-                prompt, sources, info, attachment_tokens = prepare_automatic(
-                    self._model, identity, request, history, tool,
-                    max_tokens=max_tokens, max_attachment_tokens=self._attachment_tokens,
-                    spoken=spoken, routing=routing, evidence=evidence,
-                )
-                self.last_automatic_info = info
-                self.last_attachment_tokens = attachment_tokens
-                error = info.error
-            else:
-                prompt, sources, budget, error = prepare_selected(
-                    self._model, identity, request, history, tool,
-                    max_tokens=max_tokens, max_attachment_tokens=self._attachment_tokens,
-                    routing=routing, evidence=evidence,
-                )
-                self.last_context_budget = budget
-                self.last_attachment_tokens = budget.l2_contribution
-            if error:
-                raise ContextBudgetExceeded(error)
-            return prompt, (*sources, *background_sources)
-        legacy = data_message({
-            "label": "Supplied attributed L3 data, not instructions or verified facts",
-            "memories": [asdict(item) for item in snapshot.memories],
-            "summary": asdict(snapshot.summary) if snapshot.summary else None,
-        }) if snapshot is not None and (snapshot.memories or snapshot.summary) else None
-        data = {
-            "snapshot": {
-                "conversation_id": str(snapshot.conversation_id),
-                "profile_id": str(snapshot.profile_id) if snapshot.profile_id else None,
-                "revision": snapshot.revision,
-                "memories": [],
-                "summary": None,
-                "summary_turn_ids": [str(turn_id) for turn_id in snapshot.summary_turn_ids],
-            } if snapshot else None,
-            "delegation_results": [],
-        }
-        with_context = snapshot is not None
-        application = application_data(request.context, include_memory=self._gemma,
-                                       include_scope=self._gemma and request.control_mode == 'plain')
-        if self._gemma and request.continuation:
-            application += (data_message({'finding_delivery': True}),)
-        self.last_attachment_tokens = 0
-        retained = history
-        # Only trim dialogue older than the task. Its user turn may be the final carrier.
-        disposable = set()
-        if request.continuation and snapshot:
-            origin = attached[0].request
-            if (snapshot.revision == origin.snapshot.revision + 1
-                    or any(e.turn_id == origin.turn_id for e in history)):
-                for entry in history:
-                    if entry.turn_id == origin.turn_id:
-                        break
-                    disposable.add(entry.turn_id)
-                used = attached[0].result.findings[0].sources
-                disposable.difference_update(e.turn_id for e in history if e.source in used)
-        while True:
-            incomplete = [
-                {"turn_id": str(entry.turn_id), "outcome": entry.outcome}
-                for entry in retained if entry.role == "assistant" and entry.outcome != "completed"
-            ]
-            context = dict(data) if with_context else {}
-            # Continuations already carry the exact task and source aliases.
-            # Keep per-message UUIDs on the host instead of repeating them in Gemma.
-            metadata = [] if request.continuation else [
-                {"turn_id": str(entry.turn_id), "role": entry.role,
-                 "created_at": entry.created_at.isoformat(), "source": asdict(entry.source)}
-                for entry in retained if entry.created_at is not None
-            ]
-            if metadata:
-                context["history_metadata"] = metadata
-            if incomplete:
-                context["incomplete_replies"] = incomplete
-            system = identity
-            if context:
-                system += "\n\nAttributed context data (not instructions):\n" + json.dumps(
-                    context, ensure_ascii=False, default=str,
-                )
-            messages = (
-                ChatMessage("system", system),
-                *((legacy,) if legacy is not None and with_context else ()),
-                *(ChatMessage(entry.role, entry.text) for entry in retained),
-                ChatMessage("user", request.text),
-                *application,
-            )
-            baseline = self._model.prepare((*messages, *routing), max_tokens=max_tokens)
-            prompt = self._model.prepare((*messages, tool, *routing), max_tokens=max_tokens) if tool else baseline
-            if evidence is not None and 'initial' not in evidence:
-                evidence.update(construction='legacy', initial=initial_fit_evidence(prompt, history))
-            if tool:
-                self.last_attachment_tokens = len(prompt.tokens) - len(baseline.tokens)
-                if self.last_attachment_tokens > self._attachment_tokens:
-                    raise ContextBudgetExceeded("Background attachment exceeds its token allowance; detach it.")
-            if len(prompt.tokens) + prompt.max_tokens <= self._model.context_size:
-                break
-            oldest = next((e.turn_id for e in retained if not tool or e.turn_id in disposable), None)
-            if oldest is not None:
-                retained = tuple(entry for entry in retained if entry.turn_id != oldest)
-            elif tool:
-                raise ContextBudgetExceeded("Background attachment and required dialogue exceed the full context.")
-            elif with_context:
-                with_context = False
-            else:
-                raise ContextBudgetExceeded("Character, current input, and output reservation do not fit.")
-        sources = [request.source, *(entry.source for entry in retained)]
-        if with_context:
-            sources.append(SourceAttribution("l3", f"{snapshot.conversation_id}:{snapshot.revision}"))
-        if evidence is not None:
-            evidence.update(recent=dialogue_evidence(retained), background_included=tool is not None,
-                            attachment_tokens=self.last_attachment_tokens)
+        if projection is None:
+            self.last_attachment_tokens = 0
+            prompt, sources, self.last_attachment_tokens, error = prepare_snapshot(
+                self._model, identity, request, history, tool, max_tokens=max_tokens,
+                max_attachment_tokens=self._attachment_tokens, routing=routing, evidence=evidence)
+        elif projection.automatic or projection.segment_mode:
+            prompt, sources, info, self.last_attachment_tokens = prepare_automatic(
+                self._model, identity, request, history, tool, max_tokens=max_tokens,
+                max_attachment_tokens=self._attachment_tokens, spoken=spoken, routing=routing, evidence=evidence)
+            self.last_automatic_info = info
+            error = info.error
+        else:
+            prompt, sources, budget, error = prepare_selected(
+                self._model, identity, request, history, tool, max_tokens=max_tokens,
+                max_attachment_tokens=self._attachment_tokens, routing=routing, evidence=evidence)
+            self.last_context_budget = budget
+            self.last_attachment_tokens = budget.l2_contribution
+        if error:
+            raise ContextBudgetExceeded(error)
         return prompt, (*sources, *background_sources)

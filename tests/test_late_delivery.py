@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 from uuid import UUID, uuid4
 
 from app.ai.automatic_contracts import AutomaticContextPolicy
-from app.ai.background.contracts import TaskState
+from app.ai.reasoning.tasks import TaskState
 from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA
 from app.ai.background.scheduler import InferenceScheduler, JobConflict, JobNotFound
 from app.ai.contracts import HistoryEntry, TaskReference

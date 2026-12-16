@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.ai.background.contracts import TaskState
+from app.ai.reasoning.tasks import TaskState
 from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA
 from app.ai.background.scheduler import InferenceScheduler
 from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoryEntry

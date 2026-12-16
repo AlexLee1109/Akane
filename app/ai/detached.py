@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass
 
-from .background.contracts import validate_finding_text
-from .background.worker import BackgroundIntelligence
+from .reasoning.findings import validate_finding_text
+from .reasoning.tasks import BackgroundIntelligence
 from .contracts import required_finding_sources
 from .continuity.json_store import JSONContinuityStore
 from .continuity.task_findings import archive_finding, checked_task_origin, checked_task_pair

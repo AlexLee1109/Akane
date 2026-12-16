@@ -79,8 +79,9 @@ def test_inventory_length_stop_cannot_publish_even_a_closed_string():
     from time import monotonic
     from uuid import uuid4
 
-    from app.ai.background.contracts import TaskState
-    from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor
+    from app.ai.reasoning.tasks import TaskState
+    from app.ai.reasoning.tasks import BackgroundLimits
+    from app.ai.background.native import NativeBackgroundExecutor
     from app.ai.background.scheduler import InferenceScheduler
     from app.ai.conversation.model import PreparedPrompt
     from app.ai.conversation.native import GenerationMetrics

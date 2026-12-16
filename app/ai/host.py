@@ -15,14 +15,15 @@ from uuid import UUID, uuid4
 
 from .automatic import AutomaticContextManager
 from .automatic_contracts import AutomaticContextPolicy
-from .background.contracts import BackgroundJob, BackgroundResult, TaskState
+from .reasoning.tasks import (
+    AuthorizedTask, AutoDelegationLimits, BackgroundIntelligence, BackgroundJob, BackgroundResult, TaskState,
+)
 from .background.residency import LazyL2
 from .background.scheduler import InferenceScheduler, JobConflict, JobNotFound, QueueFull, SchedulerClosed
-from .background.worker import BackgroundIntelligence
 from .contracts import (
     AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession,
     DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation,
-    ReasoningContext, ReasoningMemory, TaskReference, TaskStatus,
+    ReasoningContext, ReasoningMemory, TaskReference,
 )
 from .continuity.store import ContinuityConflict, ContinuityStore, SessionNotFound
 from .continuity.context import ContextAssembler, ContextAssembly
@@ -35,7 +36,6 @@ from .conversation.cancellation import CancellationToken, TurnCancellationOwner
 from .conversation.events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt
 from .conversation.model import ChatMessage, DialogueModel
 from .conversation.cancellation import GenerationCancelled
-from .delegation import AutoDelegationLimits, AuthorizedTask
 from .detached import DetachedExecutor, committed_origin, validated_finding
 from .provenance import SourceAttribution
 from .conversation.interaction import InteractionModel
@@ -628,23 +628,15 @@ class ConversationHost:
             if self._async and request.control_mode in ('decision', 'plain') and not request.context.attached_results:
                 jobs = self.background_scheduler.detached_jobs(self.profile_id, self.session.conversation_id,
                                                                 self.session.created_at)
-                visible_jobs = [(job, state) for job in jobs if (state := self._receipt(job).status) != 'invalidated']
+                visible_jobs = [job for job in jobs if not job.invalidated]
                 statuses = []
-                for job, state in visible_jobs[-4:]:
-                    cause = None
-                    if state == 'failed':
-                        cause = 'unknown'
-                        if not getattr(self.executor, 'independent_resources', False):
-                            # Terminal receipts can expire between the snapshot and this lookup.
-                            with suppress(JobNotFound):
-                                result = self.background_scheduler.get_result(self.profile_id, job.job_id)
-                                if result is not None and result.local_load_failed:
-                                    cause = 'local worker unavailable'
-                                elif result is not None and result.execution_timed_out:
-                                    cause = 'execution deadline elapsed'
-                    stage = None
-                    if state == 'cancelled':
-                        stage = 'while queued' if job.acquired_monotonic is None else 'after worker dispatch began'
+                for job in visible_jobs[-4:]:
+                    state = job.receipt_status
+                    result = None
+                    if state == 'failed' and not getattr(self.executor, 'independent_resources', False):
+                        # Terminal receipts can expire between the snapshot and this lookup.
+                        with suppress(JobNotFound):
+                            result = self.background_scheduler.get_result(self.profile_id, job.job_id)
                     origin = job.request
                     # An exact repeat of the latest accepted request needs no
                     # second task. New intervening evidence or support can
@@ -655,10 +647,7 @@ class ConversationHost:
                         and origin.snapshot.revision + 1 == request.context.snapshot.revision
                         and origin.task == request.text and origin.supporting_source == request.context.task_support
                     )
-                    statuses.append(TaskStatus('ready' if state == 'completed' else state,
-                                               ' '.join(origin.task.split())[:96], stage,
-                                               origin_turn=origin.turn_id, failure_cause=cause,
-                                               repeats_request=repeats_request))
+                    statuses.append(job.dialogue_status(result, repeats_request=repeats_request))
                 if statuses:
                     request = replace(
                         request, context=replace(request.context, task_statuses=tuple(statuses)),
@@ -890,22 +879,7 @@ class ConversationHost:
         )
         self.accepted_turn = request.turn_id
         self._delegation_audit['state'] = 'accepted'
-        return self._receipt(job)
-
-    @staticmethod
-    def _receipt(job):
-        status = job.status.value.lower()
-        if job.invalidated:
-            status = 'invalidated'
-        elif job.delivered_turn_id is not None:
-            status = 'consumed'
-        elif job.status in (TaskState.LOADING, TaskState.RUNNING) and (
-            job.cancellation_requested_monotonic is not None or job.load_aborting
-        ):
-            status = 'cancelling'
-        elif job.status == TaskState.PENDING:
-            status = 'queued'
-        return TaskReceipt(job.job_id, job.request.turn_id, job.request.detached.runtime_epoch, status, job.status_version)
+        return job.receipt()
 
     def scoped_task(self, session, task_id):
         if not self._async or session.profile_id != self.profile_id:
@@ -1065,7 +1039,7 @@ class ConversationHost:
         if self.automatic is not None:
             self.automatic.observe(claim.conversation_id, self.interaction.last_automatic_info,
                                    context_size=self.interaction._model.context_size)
-        return self._receipt(job)
+        return job.receipt()
 
     def detached_exchange(self, conversation_id, task_id, *, runtime_epoch=None):
         """Internal, session-scoped receipt lookup and exact acknowledgment replay."""
@@ -1084,7 +1058,7 @@ class ConversationHost:
             pair = committed_origin(self.store, job.request)
         except (ContinuityConflict, SessionNotFound) as error:
             raise JobNotFound('No accepted task in this session.') from error
-        return self._receipt(job), pair
+        return job.receipt(), pair
 
     def _confirm_admission(self, admission):
         request = admission.request

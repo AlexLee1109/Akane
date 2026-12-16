@@ -14,7 +14,7 @@ from uuid import UUID, uuid4
 
 from app.ai.automatic_contracts import AutomaticContextPolicy
 from app.ai.background.compaction import SEGMENT_SCHEMA
-from app.ai.background.contracts import TaskState
+from app.ai.reasoning.tasks import TaskState
 from app.ai.background.l2_memory import (
     UNIFIED_NATIVE_MEMORY, L2ResourceError, MemoryReading, check_memory, guard_sequential_work, guarded_l2_load,
 )

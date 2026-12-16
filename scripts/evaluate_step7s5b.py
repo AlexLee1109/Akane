@@ -12,7 +12,8 @@ from time import perf_counter
 from types import SimpleNamespace
 from uuid import uuid4
 
-from app.ai.background.native import BackgroundLimits, _fit_automatic_finding
+from app.ai.reasoning.tasks import BackgroundLimits
+from app.ai.background.native import _fit_automatic_finding
 from app.ai.contracts import ContextRecord, DelegationRequest, GenerationInfo, HistoryEntry, InteractionRequest
 from app.ai.continuity.compaction import JSONSummaryStore
 from app.ai.continuity.compaction_contracts import CompactionLimits

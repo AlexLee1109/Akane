@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from contextlib import ExitStack, closing, contextmanager, suppress
-from dataclasses import asdict, dataclass, replace
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import fcntl
 from functools import partial
@@ -22,12 +22,12 @@ from app.core.config import (
 )
 
 from app.ai.automatic_contracts import AutomaticContextPolicy
-from app.ai.background.contracts import TaskState
+from app.ai.reasoning.tasks import TaskState, production_limits, receipt_data
 from app.ai.background.l2_memory import (
     _VM_RESERVE, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work,
     guarded_l2_load, local_native_memory, mac_memory,
 )
-from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor, QUALIFIED_FINDING_TOKENS
+from app.ai.background.native import NativeBackgroundExecutor
 from app.ai.background.remote import RemoteL2
 from app.ai.background.residency import LazyL2
 from app.ai.background.scheduler import InferenceScheduler, JobConflict, JobNotFound
@@ -42,7 +42,6 @@ from app.ai.conversation.character import load_l1_prompt
 from app.ai.conversation.interaction import InteractionModel
 from app.ai.conversation.model import DialogueModel
 from app.ai.conversation.native import NativeModel
-from app.ai.delegation import PRODUCTION_AUTODELEGATION_LIMITS
 from app.ai.host import ConversationHost, InferenceDraining
 
 
@@ -368,22 +367,13 @@ class NextCompanion:
                     l2 = _open_runtime(startup, l2_path, role='l2', context_size=settings.next_l2_context_size)
             else:
                 l1 = l2 = _open_runtime(startup, Path(settings.model_path))
-            limits = PRODUCTION_AUTODELEGATION_LIMITS
             bounded_reasoning = settings.qualified_local_l2 and settings.deliberate_l2
-            if bounded_reasoning:
-                limits = replace(limits, output_tokens=QUALIFIED_FINDING_TOKENS)
-            if remote:
-                # Leave a short cleanup window outside the transport deadline.
-                seconds = remote.timeout + 2
-                limits = replace(limits, seconds=seconds, wait_seconds=max(limits.wait_seconds, seconds))
-            elif self._async:
-                seconds = settings.l2_execution_seconds
-                limits = replace(limits, seconds=seconds, wait_seconds=max(limits.wait_seconds, seconds),
-                                 detached_queue_seconds=limits.wait_seconds)
-            worker_limits = BackgroundLimits(limits.prompt_tokens, limits.output_tokens,
-                                             limits.result_characters, limits.seconds)
+            limits = production_limits(
+                bounded_reasoning=bounded_reasoning, remote_timeout=remote.timeout if remote else None,
+                execution_seconds=settings.l2_execution_seconds if self._async and not remote else None,
+            )
             executor = remote or NativeBackgroundExecutor(_PROFILE_ID, l2.model, l2.scheduler,
-                automatic_limits=worker_limits if self._auto_delegation else None,
+                automatic_limits=limits.worker_limits() if self._auto_delegation else None,
                 deliberate=settings.deliberate_l2,
                 bounded_reasoning=bounded_reasoning,
                 validate_context=partial(check_reasoning_context, store, memory_store))
@@ -775,10 +765,6 @@ class NextCompanion:
     def messages(self, session="popup"):
         return self.snapshot(session)["turns"]
 
-    @staticmethod
-    def _task_data(receipt):
-        return {name: str(value) if isinstance(value, UUID) else value for name, value in asdict(receipt).items()}
-
     def task_capability(self):
         with self._lock:
             if not self._async or not self.ready:
@@ -797,45 +783,14 @@ class NextCompanion:
         return current
 
     def _task_status(self, job):
-        data = self._task_data(self._host._receipt(job))
-        if data['status'] == 'completed':
-            data['status'] = 'ready'
-        if job.delivery_error is not None:
-            data['delivery_error'] = job.delivery_error
-        data['label'] = ' '.join(job.request.task.split())[:96]
-        result = None
+        result = progress = None
         if job.status in (TaskState.COMPLETED, TaskState.FAILED, TaskState.CANCELLED):
             with suppress(JobNotFound):
                 result = self._l2.scheduler.get_result(_PROFILE_ID, job.job_id)
-        generation = result.generation if result is not None else None
-        dispatched = job.acquired_monotonic is not None
-        # Restoring an archive does not recover its original execution telemetry.
-        if job.status == TaskState.COMPLETED and not dispatched:
-            dispatched = None
-        if result and result.local_load_failed:
-            data['failure'] = 'l2_load'
-        elif result and result.execution_timed_out:
-            data['failure'] = 'execution_timeout'
-        elif data['status'] == 'failed':
-            data['failure'] = 'execution' if dispatched else 'queue'
-        backend = ('remote' if self._remote else 'local') if dispatched else None
-        sampled = generation.sampled_tokens if generation is not None and backend == 'local' else None
-        started = sampled > 0 if sampled is not None else None
-        if dispatched is False or job.status == TaskState.LOADING or data.get('failure') == 'l2_load':
-            started = False
-        cause = result.cancellation_cause if result is not None else job.cancellation.cause
-        if ((cause and cause.origin == 'native_resource_guard') or (result and not result.local_load_failed
-                and (result.error or '').startswith(('L2CapacityError:', 'L2ResourceError:')))):
-            data['failure'] = 'l2_resources'
-        data['execution'] = {'backend': backend, 'dispatched': dispatched, 'inference_started': started}
-        if backend == 'local' and job.status in (TaskState.LOADING, TaskState.RUNNING):
+        elif (not self._remote and job.acquired_monotonic is not None
+              and job.status in (TaskState.LOADING, TaskState.RUNNING)):
             progress = self._l2.scheduler.background_progress(_PROFILE_ID, job.job_id)
-            if progress is not None:
-                data['execution']['progress'] = progress
-                if progress.get('sampled_tokens') is not None:
-                    data['execution']['inference_started'] = bool(
-                        progress['sampled_tokens'] or progress.get('reasoning_tokens') or progress.get('finding_tokens'))
-        return data
+        return job.public_data(result, remote=self._remote is not None, progress=progress)
 
     def list_tasks(self, session):
         with self._lock:
@@ -877,14 +832,14 @@ class NextCompanion:
                 if len(pair) != 2 or pair[1].outcome != 'completed':
                     raise JobNotFound('The result exchange is unavailable.')
                 user, reply = pair
-                receipt = self._host._receipt(job)
+                receipt = job.receipt()
         except JobNotFound as error:
             raise JobConflict('This request ID has already been admitted for this session.') from error
         if text != user.text:
             raise JobConflict('This request ID was admitted with different text.')
         details = self._remember_inference(current, turn_id,
             'selected_finding' if record.use_task is not None else 'delegated', receipt.task_id)
-        result = {'reply': reply.text, 'outcome': 'completed', 'task': self._task_data(receipt), 'inference': details}
+        result = {'reply': reply.text, 'outcome': 'completed', 'task': receipt_data(receipt), 'inference': details}
         previous = None
         if include_messages:
             snapshot = self.snapshot(session)
@@ -1010,7 +965,7 @@ class NextCompanion:
                         error = event.message
             result = {"reply": "".join(pieces), "outcome": outcome}
             if receipt is not None:
-                result['task'] = self._task_data(receipt)
+                result['task'] = receipt_data(receipt)
             if error:
                 result["error"] = error
             with self._lock:

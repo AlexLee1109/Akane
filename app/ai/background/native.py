@@ -2,10 +2,9 @@
 
 from collections.abc import Callable
 from contextlib import closing
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, replace
 import json
 from itertools import groupby
-from math import isfinite
 from threading import Event
 from time import monotonic
 from uuid import UUID
@@ -14,7 +13,8 @@ from ..contracts import (ContextRecord, DelegationRequest, DelegationResult, Gen
                          ReasoningContext, required_finding_sources)
 from ..conversation.cancellation import CancellationToken, GenerationCancelled
 from ..conversation.model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt
-from .contracts import TaskState, execution_deadline, validate_finding_text
+from ..reasoning.tasks import BackgroundLimits, TaskState, execution_deadline
+from ..reasoning.findings import validate_finding_text
 from .residency import LazyL2
 from .scheduler import InferenceScheduler
 
@@ -27,7 +27,6 @@ AUTOMATIC_FINDING_SCHEMA = json.dumps({
 })
 DELIBERATE_REASONING_TOKENS = 384
 QUALIFIED_REASONING_TOKENS = 1024
-QUALIFIED_FINDING_TOKENS = 256
 _FINDING_ORDER = 'with the brief decisive checks first, followed by the conclusion and any material uncertainty.'
 _CONCLUSION_FIRST = 'with the conclusion and requested quantities first, then the decisive checks and material uncertainty.'
 _AUTOMATIC_INSTRUCTIONS = (
@@ -164,20 +163,6 @@ def _prepare_work(model, task, sources, limits, *, automatic=False, context=Reas
         ChatMessage("system", instructions + f"Use at most {limits.max_output_tokens} {allowance} tokens and {limits.max_result_chars} characters."),
         ChatMessage("user", supplied),
     ), max_tokens=limits.max_output_tokens, **options)
-
-
-@dataclass(frozen=True, slots=True)
-class BackgroundLimits:
-    max_prompt_tokens: int = 2048
-    max_output_tokens: int = 128
-    max_result_chars: int = 2048
-    max_seconds: float = 20.0
-
-    def __post_init__(self) -> None:
-        if any(type(value) is not int or value < 1 for value in (
-            self.max_prompt_tokens, self.max_output_tokens, self.max_result_chars,
-        )) or not isfinite(self.max_seconds) or self.max_seconds <= 0:
-            raise ValueError("Background budgets must be finite and positive.")
 
 
 class NativeBackgroundExecutor:

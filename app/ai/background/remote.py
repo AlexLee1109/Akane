@@ -11,9 +11,9 @@ from urllib.parse import urlsplit
 from uuid import UUID
 
 from ..contracts import ContextRecord, DelegationResult
-from ..delegation import PRODUCTION_AUTODELEGATION_LIMITS
+from ..reasoning.tasks import PRODUCTION_AUTODELEGATION_LIMITS
 from ..provenance import SourceAttribution
-from .contracts import validate_finding_text
+from ..reasoning.findings import validate_finding_text
 
 
 MAX_WIRE_BYTES = 32 * 1024

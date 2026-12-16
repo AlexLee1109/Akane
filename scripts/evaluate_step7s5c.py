@@ -17,7 +17,7 @@ from app.ai.background.scheduler import InferenceScheduler
 from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DetachedBinding, ReasoningContext, ReasoningMemory
 from app.ai.conversation.cancellation import CancellationSignal, CancellationToken
 from app.ai.conversation.native import NativeModel
-from app.ai.delegation import PRODUCTION_AUTODELEGATION_LIMITS
+from app.ai.reasoning.tasks import BackgroundLimits, QUALIFIED_FINDING_TOKENS, PRODUCTION_AUTODELEGATION_LIMITS
 from app.ai.detached import validated_finding
 from app.ai.provenance import SourceAttribution
 from app.core.config import SETTINGS
@@ -109,7 +109,7 @@ def main():
     size = SETTINGS.next_l2_context_size
     policy = local_native_memory(paths['L1'], paths['L2'], SETTINGS.next_l1_context_size, size)
     assert SETTINGS.qualified_local_l2 and SETTINGS.deliberate_l2 and not SETTINGS.next_l2_concurrent
-    bounds = native.BackgroundLimits(PRODUCTION_AUTODELEGATION_LIMITS.prompt_tokens, native.QUALIFIED_FINDING_TOKENS,
+    bounds = BackgroundLimits(PRODUCTION_AUTODELEGATION_LIMITS.prompt_tokens, QUALIFIED_FINDING_TOKENS,
                                      PRODUCTION_AUTODELEGATION_LIMITS.result_characters, SETTINGS.l2_execution_seconds)
     readings = []
 

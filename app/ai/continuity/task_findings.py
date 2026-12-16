@@ -14,10 +14,10 @@ import json
 import os
 from uuid import uuid4
 
-from ..background.contracts import validate_finding_text
+from ..reasoning.findings import validate_finding_text
 from ..contracts import (ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding,
                          HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn)
-from ..delegation import PRODUCTION_AUTODELEGATION_LIMITS
+from ..reasoning.tasks import PRODUCTION_AUTODELEGATION_LIMITS
 from ..provenance import SourceAttribution
 from .json_store import (_date, _directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid,
                          _sync_directory, _timestamp)

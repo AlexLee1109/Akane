@@ -17,7 +17,7 @@ from app.ai.contracts import DelegationResult, DetachedBinding, TaskReference, r
 from app.ai.continuity.task_findings import archive_finding, check_reasoning_context
 from app.ai.conversation import interaction
 from app.ai.conversation.decisions import DelegateDecision
-from app.ai.delegation import PRODUCTION_AUTODELEGATION_LIMITS
+from app.ai.reasoning.tasks import PRODUCTION_AUTODELEGATION_LIMITS
 from app.ai.detached import validated_finding
 from scripts import evaluate_step7s5b as b, evaluate_step7s5e as e, evaluate_step7s5f as f
 from scripts.evaluate_step7s5a1 import SEED

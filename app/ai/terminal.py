@@ -9,16 +9,15 @@ import sys
 from time import perf_counter
 from uuid import UUID, uuid4
 
-from . import delegation as delegation_config
+from .reasoning import tasks
 from .automatic_contracts import AutomaticContextPolicy
-from .background.native import NativeBackgroundExecutor, BackgroundLimits
+from .background.native import NativeBackgroundExecutor
 from .background.scheduler import InferenceScheduler
 from .continuity.json_store import JSONContinuityStore
 from .conversation.cancellation import GenerationCancelled, TurnCancellationOwner
 from .conversation.interaction import InteractionModel
 from .conversation.native import NativeModel
 from .host import ConversationHost
-from .delegation import AutoDelegationLimits
 
 
 def _json_default(value: object) -> object:
@@ -107,14 +106,6 @@ def _control(host: ConversationHost, text: str) -> None:
         raise ValueError("Unknown terminal control command.")
 
 
-def _background_budgets(decision_protocol: str) -> tuple[BackgroundLimits, AutoDelegationLimits]:
-    """One bounded worker budget shared by all terminal chat startup paths."""
-    if decision_protocol == "intent-only":
-        return (BackgroundLimits(max_output_tokens=384, max_seconds=40.0),
-                AutoDelegationLimits(task_tokens=1024, output_tokens=384, seconds=40.0))
-    return BackgroundLimits(), AutoDelegationLimits()
-
-
 def chat(
     model_path: Path, *, context_size: int, max_tokens: int,
     data_dir: Path | None = None, profile_id: UUID | None = None,
@@ -140,10 +131,10 @@ def chat(
         scheduler = InferenceScheduler()
         resources.callback(scheduler.shutdown)
         scheduler_profile = profile_id if profile_id is not None else uuid4()
-        worker_limits, delegation_limits = _background_budgets(decision_protocol)
+        worker_limits, delegation_limits = tasks.terminal_budgets(decision_protocol)
         executor = NativeBackgroundExecutor(scheduler_profile, model, scheduler, limits=worker_limits)
         if automatic_delegation is None:
-            automatic_delegation = bool(delegation_config.DEFAULT_AUTODELEGATION and store is not None
+            automatic_delegation = bool(tasks.DEFAULT_AUTODELEGATION and store is not None
                                         and getattr(model,'supports_decisions',False))
         if automatic_delegation and not getattr(model,'supports_decisions',False):
             raise ValueError('This backend has not advertised structured decision support.')

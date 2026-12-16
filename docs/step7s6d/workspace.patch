@@ -1,0 +1,326 @@
+diff --git a/scripts/background_run.py b/scripts/background_run.py
+--- a/scripts/background_run.py
++++ b/scripts/background_run.py
+@@ -11,2 +11,2 @@
+-from app.ai.background.contracts import TaskState
+-from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor
++from app.ai.reasoning.tasks import BackgroundLimits, TaskState
++from app.ai.background.native import NativeBackgroundExecutor
+diff --git a/scripts/calibrate_native_memory.py b/scripts/calibrate_native_memory.py
+--- a/scripts/calibrate_native_memory.py
++++ b/scripts/calibrate_native_memory.py
+@@ -35 +35,2 @@
+-from app.ai.background.native import BackgroundLimits, _finding_text, prepare_automatic_finding
++from app.ai.reasoning.tasks import BackgroundLimits
++from app.ai.background.native import _finding_text, prepare_automatic_finding
+diff --git a/scripts/evaluate_l2_thinking.py b/scripts/evaluate_l2_thinking.py
+--- a/scripts/evaluate_l2_thinking.py
++++ b/scripts/evaluate_l2_thinking.py
+@@ -299 +299,2 @@
+-    from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor
++    from app.ai.reasoning.tasks import BackgroundLimits
++    from app.ai.background.native import NativeBackgroundExecutor
+@@ -306 +307 @@
+-    from app.ai.delegation import PRODUCTION_AUTODELEGATION_LIMITS
++    from app.ai.reasoning.tasks import PRODUCTION_AUTODELEGATION_LIMITS
+diff --git a/scripts/evaluate_model_configurations.py b/scripts/evaluate_model_configurations.py
+--- a/scripts/evaluate_model_configurations.py
++++ b/scripts/evaluate_model_configurations.py
+@@ -214 +214 @@
+-                 'app/ai/automatic_contracts.py', 'app/ai/detached.py', 'app/ai/background/contracts.py',
++                 'app/ai/automatic_contracts.py', 'app/ai/detached.py', 'app/ai/reasoning/tasks.py',
+diff --git a/scripts/evaluate_step7b7.py b/scripts/evaluate_step7b7.py
+--- a/scripts/evaluate_step7b7.py
++++ b/scripts/evaluate_step7b7.py
+@@ -22 +22 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+diff --git a/scripts/llama_memory_benchmark.py b/scripts/llama_memory_benchmark.py
+--- a/scripts/llama_memory_benchmark.py
++++ b/scripts/llama_memory_benchmark.py
+@@ -712 +712,2 @@
+-    from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor
++    from app.ai.reasoning.tasks import BackgroundLimits
++    from app.ai.background.native import NativeBackgroundExecutor
+@@ -715 +716 @@
+-    from app.ai.background.contracts import TaskState
++    from app.ai.reasoning.tasks import TaskState
+diff --git a/scripts/model_configuration_qualification.py b/scripts/model_configuration_qualification.py
+--- a/scripts/model_configuration_qualification.py
++++ b/scripts/model_configuration_qualification.py
+@@ -8 +8 @@
+-from app.ai.delegation import PRODUCTION_AUTODELEGATION_LIMITS
++from app.ai.reasoning.tasks import PRODUCTION_AUTODELEGATION_LIMITS
+diff --git a/scripts/model_configuration_trials.py b/scripts/model_configuration_trials.py
+--- a/scripts/model_configuration_trials.py
++++ b/scripts/model_configuration_trials.py
+@@ -26 +26,2 @@
+-from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor, _finding_text
++from app.ai.reasoning.tasks import BackgroundLimits, PRODUCTION_AUTODELEGATION_LIMITS
++from app.ai.background.native import NativeBackgroundExecutor, _finding_text
+@@ -33 +33,0 @@
+-from app.ai.delegation import PRODUCTION_AUTODELEGATION_LIMITS
+diff --git a/scripts/profile_step7b6_memory.py b/scripts/profile_step7b6_memory.py
+--- a/scripts/profile_step7b6_memory.py
++++ b/scripts/profile_step7b6_memory.py
+@@ -15,2 +15,2 @@
+-from app.ai.background.contracts import TaskState
+-from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA, BackgroundLimits, NativeBackgroundExecutor
++from app.ai.reasoning.tasks import BackgroundLimits, TaskState
++from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA, NativeBackgroundExecutor
+diff --git a/scripts/profile_step7b6c_memory.py b/scripts/profile_step7b6c_memory.py
+--- a/scripts/profile_step7b6c_memory.py
++++ b/scripts/profile_step7b6c_memory.py
+@@ -25 +25 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+diff --git a/scripts/validate_step3b.py b/scripts/validate_step3b.py
+--- a/scripts/validate_step3b.py
++++ b/scripts/validate_step3b.py
+@@ -16 +16 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+diff --git a/scripts/validate_step5a5.py b/scripts/validate_step5a5.py
+--- a/scripts/validate_step5a5.py
++++ b/scripts/validate_step5a5.py
+@@ -131 +131,2 @@
+-    from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor
++    from app.ai.reasoning.tasks import BackgroundLimits
++    from app.ai.background.native import NativeBackgroundExecutor
+@@ -139 +140 @@
+-    from app.ai.delegation import AutoDelegationLimits
++    from app.ai.reasoning.tasks import AutoDelegationLimits
+diff --git a/scripts/validate_step6a.py b/scripts/validate_step6a.py
+--- a/scripts/validate_step6a.py
++++ b/scripts/validate_step6a.py
+@@ -19 +19 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+diff --git a/scripts/validate_step7a.py b/scripts/validate_step7a.py
+--- a/scripts/validate_step7a.py
++++ b/scripts/validate_step7a.py
+@@ -19 +19,2 @@
+-from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA, BackgroundLimits, NativeBackgroundExecutor
++from app.ai.reasoning.tasks import BackgroundLimits, PRODUCTION_AUTODELEGATION_LIMITS
++from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA, NativeBackgroundExecutor
+@@ -23 +23,0 @@
+-from app.ai.delegation import PRODUCTION_AUTODELEGATION_LIMITS
+diff --git a/scripts/validate_step7b1.py b/scripts/validate_step7b1.py
+--- a/scripts/validate_step7b1.py
++++ b/scripts/validate_step7b1.py
+@@ -18 +18 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+@@ -27 +27 @@
+-from app.ai.delegation import PRODUCTION_AUTODELEGATION_LIMITS
++from app.ai.reasoning.tasks import PRODUCTION_AUTODELEGATION_LIMITS
+diff --git a/scripts/validate_step7b10_remote.py b/scripts/validate_step7b10_remote.py
+--- a/scripts/validate_step7b10_remote.py
++++ b/scripts/validate_step7b10_remote.py
+@@ -19 +19 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+diff --git a/scripts/validate_step7b11.py b/scripts/validate_step7b11.py
+--- a/scripts/validate_step7b11.py
++++ b/scripts/validate_step7b11.py
+@@ -75 +75 @@
+-    from app.ai.background.contracts import TaskState
++    from app.ai.reasoning.tasks import TaskState
+diff --git a/scripts/validate_step7b12.py b/scripts/validate_step7b12.py
+--- a/scripts/validate_step7b12.py
++++ b/scripts/validate_step7b12.py
+@@ -19 +19 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import BackgroundLimits, TaskState
+@@ -21 +21 @@
+-from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor
++from app.ai.background.native import NativeBackgroundExecutor
+diff --git a/scripts/validate_step7b2.py b/scripts/validate_step7b2.py
+--- a/scripts/validate_step7b2.py
++++ b/scripts/validate_step7b2.py
+@@ -21 +21 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+@@ -23 +23 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+diff --git a/scripts/validate_step7b5.py b/scripts/validate_step7b5.py
+--- a/scripts/validate_step7b5.py
++++ b/scripts/validate_step7b5.py
+@@ -18 +18 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+diff --git a/scripts/validate_step7b5_models.py b/scripts/validate_step7b5_models.py
+--- a/scripts/validate_step7b5_models.py
++++ b/scripts/validate_step7b5_models.py
+@@ -13,2 +13,2 @@
+-from app.ai.background.contracts import TaskState
+-from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA, BackgroundLimits, NativeBackgroundExecutor
++from app.ai.reasoning.tasks import BackgroundLimits, TaskState
++from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA, NativeBackgroundExecutor
+diff --git a/scripts/validate_step7b6.py b/scripts/validate_step7b6.py
+--- a/scripts/validate_step7b6.py
++++ b/scripts/validate_step7b6.py
+@@ -18 +18 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+diff --git a/scripts/validate_step7b6_lazy.py b/scripts/validate_step7b6_lazy.py
+--- a/scripts/validate_step7b6_lazy.py
++++ b/scripts/validate_step7b6_lazy.py
+@@ -16 +16 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+diff --git a/scripts/validate_step7b6_recovery.py b/scripts/validate_step7b6_recovery.py
+--- a/scripts/validate_step7b6_recovery.py
++++ b/scripts/validate_step7b6_recovery.py
+@@ -22 +22 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+@@ -25 +25 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+diff --git a/scripts/validate_step7b6c2_delegation.py b/scripts/validate_step7b6c2_delegation.py
+--- a/scripts/validate_step7b6c2_delegation.py
++++ b/scripts/validate_step7b6c2_delegation.py
+@@ -19 +19 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+diff --git a/scripts/validate_step7b9_duplex.py b/scripts/validate_step7b9_duplex.py
+--- a/scripts/validate_step7b9_duplex.py
++++ b/scripts/validate_step7b9_duplex.py
+@@ -17 +17 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+diff --git a/scripts/validate_step7q3.py b/scripts/validate_step7q3.py
+--- a/scripts/validate_step7q3.py
++++ b/scripts/validate_step7q3.py
+@@ -15 +15 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+diff --git a/scripts/validate_step7q4.py b/scripts/validate_step7q4.py
+--- a/scripts/validate_step7q4.py
++++ b/scripts/validate_step7q4.py
+@@ -11 +11 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+diff --git a/tests/test_autodelegation.py b/tests/test_autodelegation.py
+--- a/tests/test_autodelegation.py
++++ b/tests/test_autodelegation.py
+@@ -14 +14,2 @@
+-from app.ai.background.native import NativeBackgroundExecutor, BackgroundLimits
++from app.ai.reasoning.tasks import AutoDelegationLimits, BackgroundLimits
++from app.ai.background.native import NativeBackgroundExecutor
+@@ -16 +17 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+@@ -24 +24,0 @@
+-from app.ai.delegation import AutoDelegationLimits
+diff --git a/tests/test_automatic_context.py b/tests/test_automatic_context.py
+--- a/tests/test_automatic_context.py
++++ b/tests/test_automatic_context.py
+@@ -14 +14 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+diff --git a/tests/test_background.py b/tests/test_background.py
+--- a/tests/test_background.py
++++ b/tests/test_background.py
+@@ -4 +4 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+diff --git a/tests/test_compaction.py b/tests/test_compaction.py
+--- a/tests/test_compaction.py
++++ b/tests/test_compaction.py
+@@ -14 +14 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+diff --git a/tests/test_context_integration.py b/tests/test_context_integration.py
+--- a/tests/test_context_integration.py
++++ b/tests/test_context_integration.py
+@@ -12 +12 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+diff --git a/tests/test_gemma_native.py b/tests/test_gemma_native.py
+--- a/tests/test_gemma_native.py
++++ b/tests/test_gemma_native.py
+@@ -13 +13 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+@@ -27 +27 @@
+-from app.ai.delegation import PRODUCTION_AUTODELEGATION_LIMITS
++from app.ai.reasoning.tasks import PRODUCTION_AUTODELEGATION_LIMITS
+diff --git a/tests/test_incremental_compaction.py b/tests/test_incremental_compaction.py
+--- a/tests/test_incremental_compaction.py
++++ b/tests/test_incremental_compaction.py
+@@ -12 +12 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+diff --git a/tests/test_intent_only.py b/tests/test_intent_only.py
+--- a/tests/test_intent_only.py
++++ b/tests/test_intent_only.py
+@@ -13,2 +13,2 @@
+-from app.ai.background.contracts import TaskState
+-from app.ai.background.native import BackgroundLimits, NativeBackgroundExecutor
++from app.ai.reasoning.tasks import AutoDelegationLimits, BackgroundLimits, DEFAULT_AUTODELEGATION, TaskState
++from app.ai.background.native import NativeBackgroundExecutor
+@@ -24 +23,0 @@
+-from app.ai.delegation import AutoDelegationLimits, DEFAULT_AUTODELEGATION
+diff --git a/tests/test_long_session.py b/tests/test_long_session.py
+--- a/tests/test_long_session.py
++++ b/tests/test_long_session.py
+@@ -12 +12 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+diff --git a/tests/test_native_background.py b/tests/test_native_background.py
+--- a/tests/test_native_background.py
++++ b/tests/test_native_background.py
+@@ -9,2 +9,2 @@
+-from app.ai.background.contracts import TaskState
+-from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA, BackgroundLimits, NativeBackgroundExecutor
++from app.ai.reasoning.tasks import BackgroundLimits, TaskState
++from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA, NativeBackgroundExecutor
+diff --git a/tests/test_periodic_context.py b/tests/test_periodic_context.py
+--- a/tests/test_periodic_context.py
++++ b/tests/test_periodic_context.py
+@@ -14 +14 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+@@ -16 +16 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+diff --git a/tests/test_prompt_diagnostics.py b/tests/test_prompt_diagnostics.py
+--- a/tests/test_prompt_diagnostics.py
++++ b/tests/test_prompt_diagnostics.py
+@@ -14 +14 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+diff --git a/tests/test_remote_l2.py b/tests/test_remote_l2.py
+--- a/tests/test_remote_l2.py
++++ b/tests/test_remote_l2.py
+@@ -23 +23 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+diff --git a/tests/test_result_handoff.py b/tests/test_result_handoff.py
+--- a/tests/test_result_handoff.py
++++ b/tests/test_result_handoff.py
+@@ -11 +11 @@
+-from app.ai.background.contracts import TaskState
++from app.ai.reasoning.tasks import TaskState
+@@ -14 +14 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -11 +11 @@
+-from app.ai.background.contracts import BackgroundResult, TaskState
++from app.ai.reasoning.tasks import BackgroundResult, TaskState
+@@ -15 +15 @@
+-from app.ai.background.worker import BackgroundWorker
++from scripts.worker_fixture import BackgroundWorker
+diff --git a/tests/test_startup.py b/tests/test_startup.py
+--- a/tests/test_startup.py
++++ b/tests/test_startup.py
+@@ -50,2 +50 @@
+-            "import app.ai.background.worker\n"
+-            "import app.ai.background.contracts\n"
++            "import app.ai.reasoning.tasks\n"

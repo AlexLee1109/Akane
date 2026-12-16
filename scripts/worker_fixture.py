@@ -1,18 +1,9 @@
-"""A bounded work boundary; no scheduler, autonomous loop, or model loader."""
+"""Controlled handlers for test and rehearsal scenarios only."""
 
 from collections.abc import Callable
-from typing import Protocol
 
-from ..contracts import ContextRecord, DelegationRequest, DelegationResult
-from ..conversation.cancellation import CancellationToken, GenerationCancelled
-
-
-class BackgroundIntelligence(Protocol):
-    def execute(
-        self, request: DelegationRequest, *, cancellation: CancellationToken
-    ) -> DelegationResult:
-        """Return attributed work data for L1 to consider."""
-        ...
+from app.ai.contracts import ContextRecord, DelegationRequest, DelegationResult
+from app.ai.conversation.cancellation import CancellationToken, GenerationCancelled
 
 
 DelegationHandler = Callable[

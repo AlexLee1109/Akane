@@ -14,7 +14,7 @@ from weakref import ref
 
 from app.ai.automatic_contracts import AutomaticContextPolicy, AutomaticPromptInfo
 from app.ai.background.compaction import SEGMENT_SCHEMA
-from app.ai.background.contracts import TaskState
+from app.ai.reasoning.tasks import TaskState
 from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA
 from app.ai.background.scheduler import InferenceScheduler, JobNotFound
 from app.ai.contracts import HistoryEntry

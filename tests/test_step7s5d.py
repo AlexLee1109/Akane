@@ -182,7 +182,8 @@ def test_worker_drops_modified_analysis_without_expanding_its_sources(scenario):
 
 
 def test_native_fitting_priority_and_duplicate_suppression(scenario):
-    from app.ai.background.native import BackgroundLimits, _fit_automatic_finding
+    from app.ai.reasoning.tasks import BackgroundLimits
+    from app.ai.background.native import _fit_automatic_finding
 
     store, session, token = scenario
     publish(store, session, *ROOM)

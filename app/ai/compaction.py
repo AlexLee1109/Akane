@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from uuid import UUID, uuid4
 
 from .background.compaction import CompactionExecutor
-from .background.contracts import TaskState
+from .reasoning.tasks import TaskState
 from .background.scheduler import InferenceScheduler
 from .background.residency import LazyL2
 from .contracts import ConversationSession, DelegationRequest

@@ -109,7 +109,7 @@ def memory(app):
 
 
 def setup(app, item, stack):
-    from app.ai.background.contracts import TaskState
+    from app.ai.reasoning.tasks import TaskState
     from scripts import evaluate_step7s5f as f
     key, family = item['id'], item['family']
     store, scheduler = app._store, app._scheduler
@@ -187,7 +187,7 @@ def state(app, key):
     receipt = edit[1] if edit and edit[0] == (session.conversation_id, session.created_at) else None
     return dict(memory=memory(app), revision=session.revision,
                 receipt=asdict(receipt) if receipt else None,
-                tasks=[[app._host._receipt(j).status, j.request.task] for j in jobs],
+                tasks=[[j.receipt_status, j.request.task] for j in jobs],
                 transcript=[[e.role, e.text] for e in entries])
 
 

@@ -18,7 +18,7 @@ from ..conversation.cancellation import CancellationSignal, CancellationToken, G
 from ..conversation.native import NativeModel
 from ..provenance import SourceAttribution
 from .l2_memory import guarded_l2_load
-from .native import BackgroundLimits, _finding_text, prepare_automatic_finding
+from .native import _finding_text, prepare_automatic_finding
 from .remote import (
     HEALTH, LIMITS, MAX_WIRE_BYTES, RESOURCE_HOST, loopback_host, read_task, task_message,
     validate_worker_token, wire_json,
@@ -32,7 +32,7 @@ class _InferenceWorker:
         if not isfinite(timeout) or not 0 < timeout <= 120:
             raise ValueError('Inference timeout must be positive and at most 120 seconds.')
         self.model = model
-        self.limits = BackgroundLimits(LIMITS.prompt_tokens, LIMITS.output_tokens, LIMITS.result_characters, timeout)
+        self.limits = LIMITS.worker_limits(timeout)
         self._lock = Lock()
         self._results = OrderedDict()
 

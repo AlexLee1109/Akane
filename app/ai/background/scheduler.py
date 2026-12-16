@@ -13,9 +13,10 @@ from weakref import ReferenceType, ref
 
 from ..contracts import DelegationRequest, DelegationResult
 from ..conversation.cancellation import CancellationCause, CancellationSignal, CancellationToken, GenerationCancelled
-from .contracts import BackgroundJob, BackgroundResult, TaskState, execution_deadline
+from ..reasoning.tasks import (
+    BackgroundIntelligence, BackgroundJob, BackgroundResult, TaskState, execution_deadline,
+)
 from .residency import LazyL2
-from .worker import BackgroundIntelligence
 
 
 class QueueFull(RuntimeError):

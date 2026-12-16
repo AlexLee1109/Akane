@@ -137,13 +137,16 @@ class WindowApi:
             urljoin(f'{self.app.backend_url}/', 'api/runtime-settings'),
             headers=headers, data=json.dumps(data).encode() if data is not None else None,
         )
+        resetting = isinstance(data, dict) and data.get('forget_all') is True
         try:
-            with urllib.request.urlopen(request, timeout=5) as response:
+            with urllib.request.urlopen(request, timeout=180 if resetting else 5) as response:
                 return json.load(response)
         except HTTPError as error:
             with error:
                 return json.load(error)
         except (OSError, URLError):
+            if resetting:
+                return {'error': 'Reset result unknown. Do not retry automatically.'}
             return {'error': 'Could not reach the local companion.'}
 
     def memory_request(self, method: str, target: str, data: dict | None = None) -> dict:

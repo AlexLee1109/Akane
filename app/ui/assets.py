@@ -5,6 +5,12 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 IMAGES_DIR = PROJECT_ROOT / "images"
 UI_ASSET_PATHS = {
+    "/images/trash.svg": IMAGES_DIR / "trash.svg",
+    "/images/memory.svg": IMAGES_DIR / "memory.svg",
+    "/images/settings.svg": IMAGES_DIR / "settings.svg",
+    "/images/minimize.svg": IMAGES_DIR / "minimize.svg",
+    "/images/close.svg": IMAGES_DIR / "close.svg",
+    "/images/send.svg": IMAGES_DIR / "send.svg",
     "/images/Vtuber_model.png": IMAGES_DIR / "Vtuber_model.png",
     "/images/Chat Icon.png": IMAGES_DIR / "Chat Icon.png",
     "/images/Input Bar.png": IMAGES_DIR / "Input Bar.png",

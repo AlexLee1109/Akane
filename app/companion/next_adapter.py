@@ -183,6 +183,7 @@ class NextCompanion:
         self._delivery = None
         self._waiting_for_delivery = 0
         self._closing = False
+        self._resetting = False
         self._store = self._l1 = self._l2 = self._host = None
         self._remote = None
         self._server_lock = None
@@ -202,6 +203,8 @@ class NextCompanion:
     def _available(self):
         if self._closing:
             raise ApplicationBusy("Akane is shutting down.")
+        if self._resetting:
+            raise ApplicationBusy("Akane is resetting memory.")
 
     def _idle(self):
         self._available()
@@ -251,7 +254,7 @@ class NextCompanion:
         # batch and yields another quiet window before continuing.
         if requested and self.policy.advanced_memory:
             self._recall_pending = True
-        if (not self._recall_pending or self._recall_timer is not None or self._closing
+        if (not self._recall_pending or self._recall_timer is not None or self._closing or self._resetting
                 or self._host is None or self._active is not None or self._l1_lifecycle != 'ready'):
             return
         self._recall_stop = Event()
@@ -361,27 +364,8 @@ class NextCompanion:
                     l2 = _open_runtime(startup, l2_path, role='l2', context_size=settings.next_l2_context_size)
             else:
                 l1 = l2 = _open_runtime(startup, Path(settings.model_path))
-            bounded_reasoning = settings.qualified_local_l2 and settings.deliberate_l2
-            limits = production_limits(
-                bounded_reasoning=bounded_reasoning, remote_timeout=remote.timeout if remote else None,
-                execution_seconds=settings.l2_execution_seconds if self._async and not remote else None,
-            )
-            executor = remote or NativeBackgroundExecutor(_PROFILE_ID, l2.model, l2.scheduler,
-                automatic_limits=limits.worker_limits() if self._auto_delegation else None,
-                deliberate=settings.deliberate_l2,
-                bounded_reasoning=bounded_reasoning,
-                validate_context=partial(check_reasoning_context, store, memory_store))
-            host = ConversationHost(
-                _PROFILE_ID, session.conversation_id, self._interaction(l1.model),
-                l1.scheduler, executor, store=store,
-                automatic_context=self.policy,
-                automatic_delegation=self._auto_delegation, delegation_limits=limits,
-                background_scheduler=l2.scheduler, maintenance_model=l1.model if remote else l2.model,
-                maintenance_scheduler=l1.scheduler if remote else None,
-                asynchronous_delegation=self._async,
-                overlap_safe=(local_overlap if handoff else all(
-                    getattr(runtime.model, 'supports_independent_overlap', False) for runtime in (l1, l2))),
-                foreground_guard=self._guard_foreground if handoff else None,
+            host = self._build_continuity_host(
+                settings, store, session, memory_store, remote, l1, l2, local_overlap, handoff,
             )
             self._l1, self._l2, self._host, self._server_lock = l1, l2, host, lease
             self._remote = remote
@@ -393,9 +377,35 @@ class NextCompanion:
                 self._delivery_thread = Thread(target=self._deliver_ready, name='akane-finding-delivery', daemon=True)
                 self._delivery_thread.start()
 
+    def _build_continuity_host(self, settings, store, session, memory_store, remote,
+                               l1, l2, local_overlap, handoff):
+        bounded_reasoning = settings.qualified_local_l2 and settings.deliberate_l2
+        limits = production_limits(
+            bounded_reasoning=bounded_reasoning, remote_timeout=remote.timeout if remote else None,
+            execution_seconds=settings.l2_execution_seconds if self._async and not remote else None,
+        )
+        executor = remote or NativeBackgroundExecutor(_PROFILE_ID, l2.model, l2.scheduler,
+            automatic_limits=limits.worker_limits() if self._auto_delegation else None,
+            deliberate=settings.deliberate_l2,
+            bounded_reasoning=bounded_reasoning,
+            validate_context=partial(check_reasoning_context, store, memory_store))
+        host = ConversationHost(
+            _PROFILE_ID, session.conversation_id, self._interaction(l1.model),
+            l1.scheduler, executor, store=store,
+            automatic_context=self.policy,
+            automatic_delegation=self._auto_delegation, delegation_limits=limits,
+            background_scheduler=l2.scheduler, maintenance_model=l1.model if remote else l2.model,
+            maintenance_scheduler=l1.scheduler if remote else None,
+            asynchronous_delegation=self._async,
+            overlap_safe=(local_overlap if handoff else all(
+                getattr(runtime.model, 'supports_independent_overlap', False) for runtime in (l1, l2))),
+            foreground_guard=self._guard_foreground if handoff else None,
+        )
+        return host
+
     def _deliver_ready(self):
         with self._lock:
-            if self._closing:
+            if self._closing or self._resetting:
                 return
             try:
                 sessions = self._store.list_sessions()
@@ -406,7 +416,7 @@ class NextCompanion:
                 self._host.restore_task_findings(session)
         while True:
             with self._lock:
-                if self._closing:
+                if self._closing or self._resetting:
                     return
                 job = None
                 if (self._active is None and not self._waiting_for_delivery and self._l1_lifecycle == 'ready'
@@ -450,7 +460,7 @@ class NextCompanion:
     @property
     def ready(self):
         with self._lock:
-            return self._host is not None and not self._closing
+            return self._host is not None and not self._closing and not self._resetting
 
     @property
     def foreground_ready(self):
@@ -564,7 +574,7 @@ class NextCompanion:
                     raise L2ResourceError('Foreground is still active; the local task could not start.')
                 self._lock.wait(0.05)
             cancellation.raise_if_cancelled()
-            if self._closing or self._l1_lifecycle != 'ready':
+            if self._closing or self._resetting or self._l1_lifecycle != 'ready':
                 raise L2ResourceError('The local native slot is unavailable.')
             model = self._l1.model
             self._l1_lifecycle = 'releasing'
@@ -599,7 +609,7 @@ class NextCompanion:
 
     def _retry_foreground(self):
         with self._lock:
-            restore = (not self._closing and self._l1_lifecycle == 'restore_failed'
+            restore = (not self._closing and not self._resetting and self._l1_lifecycle == 'restore_failed'
                        and monotonic() >= self._l1_retry_after)
             if restore:
                 self._l1_lifecycle = 'restoring'
@@ -621,7 +631,7 @@ class NextCompanion:
     def runtime_status(self):
         with self._lock:
             mode = self._settings.next_runtime
-            ready = self._host is not None and not self._closing
+            ready = self._host is not None and not self._closing and not self._resetting
 
             def describe(role, runtime):
                 model = runtime.model if runtime else None
@@ -1018,7 +1028,127 @@ class NextCompanion:
             for runtime in self._runtimes():
                 runtime.scheduler.request_shutdown()
 
+    def forget_all_memory(self):
+        """Drain old owners and replace continuity without reloading resident weights."""
+        from .memory_reset import purge_closed_memory
+        from app.ai.memory.files import _directory, _fence, _lease, closing_fd
+        from app.ai.memory.storage import _create_profile
+
+        # Serialize with close(): shutdown may signal us concurrently, but cannot
+        # dispose of the owners or descriptors while this operation holds the lock.
+        with self._close_lock, ExitStack() as held:
+            with self._lock:
+                self._available()
+                default = next_data_directory(SETTINGS.project_root)
+                if (not validate_storage_path(SETTINGS.project_root, default)
+                        or self.root != default or self._store is None):
+                    raise ValueError('Full reset is available only for the default local memory store.')
+                if self._server_lock is None or self._host is None:
+                    raise ApplicationBusy('Akane must be running before resetting memory.')
+                if self._active is not None or self._l1_lifecycle != 'ready':
+                    return {'memory_reset': False, 'reset_started': False,
+                            'error': 'A reply or native model handoff is active. Try again when Akane is ready.'}
+                held.enter_context(closing_fd(_fence(SETTINGS.project_root, exclusive=False)))
+                directory = os.dup(self._store._profile_dir)
+                held.callback(os.close, directory)
+                lease = os.dup(self._server_lock)
+                held.callback(os.close, lease)
+                info = os.stat(default, follow_symlinks=False)
+                opened = os.fstat(directory)
+                if (info.st_dev, info.st_ino) != (opened.st_dev, opened.st_ino):
+                    raise ValueError('Memory reset refused: directory identity changed.')
+                if {'data', 'profiles'}.intersection(os.listdir(directory)):
+                    raise ValueError('Legacy or multi-profile storage cannot be reset here.')
+                old_host = self._host
+                old_l1, old_l2 = self._l1, self._l2
+                runtimes = self._runtimes()
+                # Prevent any new reply, memory edit, recovery or delivery from
+                # acquiring authority before the old generation has drained.
+                self._resetting = True
+                recall, delivery = self._recall_timer, self._delivery_thread
+            try:
+                with self._lock:
+                    if self._recall_stop is not None:
+                        self._recall_stop.set()
+                    if recall is not None:
+                        recall.cancel()
+                    if self._delivery is not None:
+                        self._delivery[1]._signal.set('memory_reset')
+                    for runtime in runtimes:
+                        runtime.scheduler.request_shutdown()
+                    self._lock.notify_all()
+                # Never join threads while holding the companion condition.
+                if recall is not None:
+                    recall.join()
+                if delivery is not None:
+                    delivery.join()
+                old_host.close()
+                for runtime in runtimes:
+                    runtime.scheduler.shutdown()
+                # A scheduler shutdown may unload the lazy L2 owner. Eager
+                # owners retain their weights and lose their old logical context.
+                for runtime in runtimes:
+                    model = runtime.model
+                    if model is not None and not isinstance(model, LazyL2):
+                        model.clear_conversation_context()
+                with self._lock:
+                    self._host = None
+                    self._delivery_thread = None
+                    self._recall_timer = self._recall_stop = self._recall_store = None
+                    self._recall_pending = False
+                    self._owner = TurnCancellationOwner()
+                    self._request_ids.clear()
+                    self._inference.clear()
+                    self._memory_edit = None
+                    self._pair_baseline = None
+                    self._close_store()
+                    if self._closing:
+                        raise ApplicationBusy('Akane is shutting down.')
+                # The original server lease is still held. Old stores, workers,
+                # sessions, jobs and prompt caches are no longer usable.
+                purge_closed_memory(directory, lease)
+                # Only this drained, lease-owning reset can rebuild a purged root.
+                with closing_fd(_lease(default / '.lock')):
+                    if set(os.listdir(directory)) != {'.server.lock', '.lock'}:
+                        raise ValueError('Memory changed during reset.')
+                    os.close(_directory(directory, 'sessions'))
+                    _create_profile(directory, _PROFILE_ID)
+                with self._lock:
+                    if self._closing:
+                        raise ApplicationBusy('Akane is shutting down.')
+                    store = self._ensure_store()
+                    session = self._session('popup')
+                    memory_store = JSONMemoryStore(store, validate=False)
+                    def renew(runtime):
+                        previous = runtime.scheduler
+                        return replace(runtime, scheduler=InferenceScheduler(
+                            prioritize_tasks=previous._prioritize_tasks,
+                            lazy_l2=previous._lazy_l2,
+                            native_handoff=previous.native_handoff,
+                        ))
+                    self._l1 = renew(old_l1)
+                    self._l2 = self._l1 if old_l2 is old_l1 else renew(old_l2)
+                    self._recall_store = memory_store
+                    self._host = self._build_continuity_host(
+                        self._settings, store, session, memory_store, self._remote,
+                        self._l1, self._l2, self._local_overlap, self._l2.scheduler.native_handoff,
+                    )
+                    if self._async:
+                        self._delivery_thread = Thread(target=self._deliver_ready,
+                            name='akane-finding-delivery', daemon=True)
+                        self._delivery_thread.start()
+                    self._resetting = False
+                    self._lock.notify_all()
+                return {'memory_reset': True, 'restart_required': False}
+            except BaseException:
+                # A partial reset cannot safely resume the old context. Keep
+                # admission closed and let the normal shutdown path clean up.
+                self.begin_shutdown()
+                raise
+
     def reset(self, session="popup", *, forget=False):
+        if forget:
+            raise ValueError('Use Akane Settings > Memory > Delete all memory.')
         with self._lock:
             self._idle()
             store = self._ensure_store()
@@ -1031,8 +1161,6 @@ class NextCompanion:
             replacement = store.create_session(current.conversation_id)
             if active:
                 self._host.switch_session(replacement.conversation_id)
-            if forget:
-                self.edit_memory(clear=True)
 
     def retry_commit(self, session, *, generation_id=''):
         with self._lock:

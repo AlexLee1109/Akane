@@ -71,22 +71,37 @@ function runtimeStatusText(health) {
   ].filter(Boolean).join("\n");
 }
 
-function mountRuntimeSettings({ request, health, changed, showDetails }) {
-  const panel = document.getElementById("runtimeSettings");
+function mountRuntimeSettings({ request, health, changed, showDetails, reviewMemory, afterForget }) {
+  const get = id => document.getElementById(id);
+  const panel = get("runtimeSettings");
   if (!panel) return;
-  const open = document.getElementById("runtimeSettingsOpen");
-  const close = document.getElementById("runtimeSettingsClose");
-  const form = document.getElementById("runtimeSettingsForm");
-  const notice = document.getElementById("runtimeSettingsNotice");
-  const status = document.getElementById("runtimeSettingsStatus");
+  const open = get("runtimeSettingsOpen"), close = get("runtimeSettingsClose");
+  const form = get("runtimeSettingsForm"), notice = get("runtimeSettingsNotice"), status = get("runtimeSettingsStatus");
+  const memory = get("settingsMemory"), runtime = get("settingsRuntime"), appearance = get("settingsAppearance");
+  const tabs = [...panel.querySelectorAll("[data-settings-tab]")];
+  const confirmBox = get("settingsForgetConfirm"), feedback = get("settingsForgetStatus");
   const fields = [...form.querySelectorAll("[name]")];
-  let view;
-  let busy = false;
-
-  const modeLabel = (mode) => mode === "shared" ? "Shared Qwen" : "Independent";
-  const readField = (field) => field.type === "checkbox" ? field.checked
-    : field.type === "number" ? field.valueAsNumber : field.value.trim();
+  let view, busy = false, resetting = false, terminal = false;
+  const selectTab = name => {
+    memory.hidden = name !== "memory";
+    runtime.hidden = name !== "runtime";
+    if (appearance) appearance.hidden = name !== "appearance";
+    for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.settingsTab === name));
+    confirmBox.hidden = true;
+    changed();
+  };
+  const hide = () => {
+    if (resetting) return;
+    confirmBox.hidden = true;
+    panel.hidden = true;
+    open.setAttribute("aria-expanded", "false");
+    open.focus();
+    changed();
+  };
+  const modeLabel = mode => mode === "shared" ? "Shared Qwen" : "Independent";
+  const readField = field => field.type === "checkbox" ? field.checked : field.type === "number" ? field.valueAsNumber : field.value.trim();
   const updateFields = () => {
+    if (!view) return;
     const mode = form.elements.NEXT_RUNTIME.value;
     const remote = form.elements.NEXT_L2_REMOTE_URL.value.trim();
     for (const group of form.querySelectorAll("[data-runtime]")) {
@@ -98,83 +113,115 @@ function mountRuntimeSettings({ request, health, changed, showDetails }) {
       const locked = view.overrides.includes(field.name);
       const unsupported = view.values[field.name] === undefined;
       field.disabled = unsupported || locked || Boolean(remote && field.closest("[data-local-l2]"));
-      field.title = unsupported ? "Requires a newer companion"
-        : locked ? "Set by environment or local configuration" : "";
+      field.title = unsupported ? "Requires a newer companion" : locked ? "Set by environment or local configuration" : "";
     }
   };
-  const populate = (result) => {
+  const populate = result => {
     if (result.error) throw new Error(result.error);
     view = result;
     for (const field of fields) {
       const value = view.values[field.name];
-      if (field.type === "checkbox") field.checked = value;
-      else field.value = value;
+      if (field.type === "checkbox") field.checked = value === true;
+      else field.value = value ?? "";
     }
     updateFields();
     showDetails(view.values.SHOW_INFERENCE_DETAILS === true);
     form.hidden = false;
-    const overrides = view.overrides.some((name) => name !== "MODEL_PATH" || view.configured.mode === "shared");
+    const overrides = view.overrides.some(name => name !== "MODEL_PATH" || view.configured.mode === "shared");
     notice.textContent = `Configured ${modeLabel(view.configured.mode)} · Active ${modeLabel(view.effective.mode)}`
       + (view.restart_required ? "\nRestart the companion to apply saved changes." : "")
-      + (view.prompt?.active && view.prompt?.on_disk && view.prompt.active !== view.prompt.on_disk
-        ? "\nPrompt files changed. Restart the companion to load them." : "")
+      + (view.prompt?.active && view.prompt?.on_disk && view.prompt.active !== view.prompt.on_disk ? "\nPrompt files changed. Restart the companion to load them." : "")
       + (overrides ? "\nFields set by environment or local configuration are locked." : "");
+  };
+  const modelLabel = owner => {
+    if (!owner) return "Unavailable";
+    if (owner.backend === "remote") return "Remote worker";
+    const name = owner.model || owner.configured_model;
+    if (!name) return "Unavailable";
+    if (/gemma[ _.-]*4/i.test(name)) return "Gemma 4";
+    if (/qwen[ _-]*3\.5/i.test(name)) return "Qwen3.5";
+    return String(name).replace(/\.gguf$/i, "");
   };
   const refresh = async () => {
     try {
-      status.textContent = runtimeStatusText(await health());
+      const result = await health();
+      const owners = result.inference;
+      get("settingsL1Model").textContent = modelLabel(owners?.l1);
+      get("settingsL2Model").textContent = modelLabel(owners?.l2);
+      status.textContent = runtimeStatusText(result);
     } catch {
+      get("settingsL1Model").textContent = get("settingsL2Model").textContent = "Unavailable";
       status.textContent = "Runtime status is unavailable.";
     }
   };
-  const update = async (data) => {
-    if (busy) return;
+  const update = async data => {
+    if (busy || resetting || terminal) return;
     busy = true;
     for (const button of form.querySelectorAll("button")) button.disabled = true;
+    get("settingsForgetCommit").disabled = true;
     try {
       populate(await request(data));
       if (!panel.hidden) await refresh();
-    } catch (error) {
-      notice.textContent = error.message || "Could not update runtime preferences.";
-    } finally {
+    } catch (error) { notice.textContent = error.message || "Could not update runtime preferences."; }
+    finally {
       busy = false;
       for (const button of form.querySelectorAll("button")) button.disabled = false;
+      get("settingsForgetCommit").disabled = false;
       changed();
     }
   };
-  const hide = () => {
-    panel.hidden = true;
-    open.setAttribute("aria-expanded", "false");
-    open.focus();
+  for (const tab of tabs) tab.addEventListener("click", () => {
+    if (!resetting && !terminal) { selectTab(tab.dataset.settingsTab); if (tab.dataset.settingsTab === "runtime") void update(); }
+  });
+  get("settingsReviewMemory").addEventListener("click", () => { if (!resetting && !terminal) { hide(); reviewMemory?.(); } });
+  get("settingsForgetAll").addEventListener("click", () => { if (!resetting && !terminal) { confirmBox.hidden = false; get("settingsForgetCancel").focus(); changed(); } });
+  get("settingsForgetCancel").addEventListener("click", () => { confirmBox.hidden = true; get("settingsForgetAll").focus(); changed(); });
+  get("settingsForgetCommit").addEventListener("click", async () => {
+    if (busy || resetting || terminal || confirmBox.hidden) return;
+    resetting = true;
+    for (const control of panel.querySelectorAll("button")) control.disabled = true;
+    feedback.textContent = "Stopping active work and deleting local memory…";
     changed();
-  };
+    try {
+      const result = await request({ forget_all: true });
+      if (result?.reset_started === false) {
+        feedback.textContent = result.error || "Akane is busy. Try again when ready.";
+        for (const control of panel.querySelectorAll("button")) control.disabled = false;
+        return;
+      }
+      if (result?.memory_reset !== true) throw new Error(result?.error || "Memory reset was not confirmed.");
+      if (result.restart_required !== false) throw new Error("Backend does not support live reset. Quit and reopen Akane.");
+      terminal = true;
+      feedback.textContent = "Memory deleted. Starting a fresh conversation…";
+      changed();
+      afterForget?.();
+    } catch (error) {
+      terminal = true;
+      feedback.textContent = (error.message || "Reset failed or unconfirmed.") + " Quit Akane and inspect app/memory before restarting. Do not retry automatically.";
+    } finally { resetting = false; close.disabled = false; changed(); }
+  });
   open.setAttribute("aria-controls", panel.id);
   open.setAttribute("aria-expanded", "false");
   open.addEventListener("click", () => {
+    if (resetting) return;
     if (!panel.hidden) { hide(); return; }
     panel.hidden = false;
     open.setAttribute("aria-expanded", "true");
-    close.focus();
-    changed();
-    void update();
+    if (!terminal) selectTab("memory");
+    close.focus(); changed();
+    if (!terminal) void update();
   });
   close.addEventListener("click", hide);
-  panel.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") { event.stopPropagation(); hide(); }
-  });
+  panel.addEventListener("keydown", event => { if (event.key === "Escape") { event.stopPropagation(); hide(); } });
   form.addEventListener("input", updateFields);
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", event => {
     event.preventDefault();
-    const changes = Object.fromEntries(fields
-      .filter((field) => !field.matches(":disabled"))
-      .map((field) => [field.name, readField(field)])
-      .filter(([key, value]) => value !== view.values[key]));
+    if (!view) return;
+    const changes = Object.fromEntries(fields.filter(field => !field.matches(":disabled")).map(field => [field.name, readField(field)]).filter(([key,value]) => value !== view.values[key]));
     if (Object.keys(changes).length) void update({ changes });
   });
-  document.getElementById("runtimeSettingsReset").addEventListener("click", () => {
-    if (window.confirm("Reset saved runtime preferences to startup defaults?")) void update({ reset: true });
-  });
-  document.getElementById("runtimeSettingsRefresh").addEventListener("click", () => void update());
+  get("runtimeSettingsReset").addEventListener("click", () => { if (window.confirm("Reset saved runtime preferences to startup defaults?")) void update({ reset: true }); });
+  get("runtimeSettingsRefresh").addEventListener("click", () => void update());
   void update();
 }
 

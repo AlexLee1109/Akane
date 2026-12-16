@@ -8,26 +8,25 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="aether-frost.css" />
+  <link rel="stylesheet" href="aether-frost.config.css" />
+  <link rel="stylesheet" href="aether-frost.layout.css" />
+  <link rel="stylesheet" href="aether-frost.readability.css" />
 </head>
 <body data-composer-open="true">
   <main class="shell">
-    <!-- Character art — swap src for your transparent PNG -->
+    <!-- Fixed base artwork and independently toggleable jacket; identical canvas. -->
     <div class="character-wrap" id="characterWrap">
-      <img
-        class="character-art"
-        id="characterArt"
-        src="../../../images/Vtuber_model.png"
-        alt=""
-        onerror="this.onerror=null;this.src='../../../images/Vtuber_model.png';"
-      />
+      <img class="character-art" id="characterArt"
+        src="../../../images/vtuber_model.png" alt="" draggable="false" />
+      <img class="character-art character-jacket" id="characterJacket"
+        src="../../../images/vtuber_jacket.png" alt="" aria-hidden="true" draggable="false" hidden />
       <div class="avatar-hitbox" id="avatarHitbox" aria-hidden="true"></div>
       <div class="avatar-action-dock" aria-label="Akane actions">
         <button class="avatar-action-btn avatar-action-btn-small avatar-action-btn-memory" id="memoryActionButton" type="button" aria-label="Show memory" aria-describedby="memoryReviewStatus" aria-controls="memoryPanel" aria-expanded="false" title="Review memories">M<span class="sr-only" id="memoryReviewStatus"></span></button>
         <button class="avatar-action-btn avatar-action-btn-message" id="messageActionButton" type="button" aria-label="Open chat input" title="Open chat input · Right-click to read responses (Option+↑)" aria-keyshortcuts="Alt+ArrowUp"></button>
-        <button class="avatar-action-btn avatar-action-btn-settings" id="runtimeSettingsOpen" type="button" aria-label="Runtime settings" title="Runtime settings">⚙</button>
-        <button class="avatar-action-btn avatar-action-btn-small avatar-action-btn-minimize" id="minimizeButton" type="button" aria-label="Minimize"></button>
-        <button class="avatar-action-btn avatar-action-btn-small avatar-action-btn-close" id="closeButton" type="button" aria-label="Close"></button>
+        <button class="avatar-action-btn avatar-action-btn-settings" id="runtimeSettingsOpen" type="button" aria-label="Akane settings" title="Akane settings"><img class="akane-control-icon" src="../../../images/settings.svg" alt="" aria-hidden="true" draggable="false" /></button>
+        <button class="avatar-action-btn avatar-action-btn-small avatar-action-btn-minimize" id="minimizeButton" type="button" aria-label="Minimize"><img class="akane-control-icon" src="../../../images/minimize.svg" alt="" aria-hidden="true" draggable="false" /></button>
+        <button class="avatar-action-btn avatar-action-btn-small avatar-action-btn-close" id="closeButton" type="button" aria-label="Close"><img class="akane-control-icon" src="../../../images/close.svg" alt="" aria-hidden="true" draggable="false" /></button>
       </div>
     </div>
 
@@ -38,18 +37,20 @@
       <div class="reply-inference" id="dialogueInference" hidden></div>
     </section>
 
-    <!-- Composer bar -->
-    <section class="background-tasks" id="backgroundTasks" aria-label="Background work" hidden></section>
-    <form class="composer" id="composer">
-      <label class="sr-only" for="messageInput">Ask Akane</label>
-      <textarea
-        id="messageInput"
-        rows="1"
-        placeholder="Talk to Akane…"
-        autocomplete="off"
-      ></textarea>
-      <button class="composer-send" id="sendButton" type="submit" aria-label="Send"></button>
-    </form>
+    <!-- Status and input share one layout row; their interaction IDs are unchanged. -->
+    <div class="companion-controls" id="companionControls">
+      <section class="background-tasks" id="backgroundTasks" aria-label="Background work" hidden></section>
+      <form class="composer" id="composer">
+        <label class="sr-only" for="messageInput">Ask Akane</label>
+        <textarea
+          id="messageInput"
+          rows="1"
+          placeholder="Talk to Akane…"
+          autocomplete="off"
+        ></textarea>
+        <button class="composer-send" id="sendButton" type="submit" aria-label="Send"><img class="akane-control-icon" src="../../../images/send.svg" alt="" aria-hidden="true" draggable="false" /></button>
+      </form>
+    </div>
 
     <p class="notice" id="notice" hidden></p>
 
@@ -75,13 +76,52 @@
     </div>
   </div>
   <section class="runtime-settings" id="runtimeSettings" aria-labelledby="runtimeSettingsTitle" hidden>
-    <header>
-      <h2 id="runtimeSettingsTitle">Runtime settings</h2>
-      <button id="runtimeSettingsClose" type="button" aria-label="Close runtime settings">×</button>
+    <header class="ak-settings-header">
+      <h2 id="runtimeSettingsTitle"><img src="../../../images/settings.svg" alt="" aria-hidden="true">Akane Settings</h2>
+      <button id="runtimeSettingsClose" type="button" aria-label="Close settings">×</button>
     </header>
-    <p id="runtimeSettingsStatus" class="runtime-status" role="status"></p>
-    <p id="runtimeSettingsNotice" role="status"></p>
-    <form id="runtimeSettingsForm" hidden>
+    <nav class="settings-tabs ak-settings-tabs" aria-label="Settings sections">
+      <button type="button" data-settings-tab="memory" aria-pressed="true" aria-controls="settingsMemory">Memory</button>
+      <button type="button" data-settings-tab="runtime" aria-pressed="false" aria-controls="settingsRuntime">Runtime</button>
+      <button type="button" data-settings-tab="appearance" aria-pressed="false" aria-controls="settingsAppearance">Appearance</button>
+    </nav>
+    <section id="settingsAppearance" aria-label="Appearance settings" hidden>
+      <h3>Outfit</h3>
+      <p>Customize Akane's appearance.</p>
+      <div class="ak-appearance-row">
+        <label for="settingsJacketToggle"><strong>Jacket</strong><small>Show Akane's celestial jacket.</small></label>
+        <input class="ak-appearance-switch" id="settingsJacketToggle" type="checkbox" role="switch" checked disabled />
+      </div>
+      <p id="settingsAppearanceStatus" role="status" aria-live="polite"></p>
+    </section>
+    <section id="settingsMemory" aria-label="Personal memory">
+      <h3>Personal memory</h3>
+      <p>Manage Akane's conversations, learned preferences and persistent memories.</p>
+      <button id="settingsReviewMemory" class="ak-settings-review" type="button">
+        <img class="ak-settings-symbol" src="../../../images/memory.svg" alt="" aria-hidden="true">
+        <span><strong>Review memories</strong><small>Inspect stored information</small></span>
+        <span class="ak-settings-chevron" aria-hidden="true">›</span>
+      </button>
+      <div class="ak-settings-divider"></div>
+      <h3>Reset personal data</h3>
+      <p>Return Akane to a fresh state while keeping her character, models and settings.</p>
+      <button id="settingsForgetAll" class="ak-settings-danger" type="button"><img src="../../../images/trash.svg" alt="" aria-hidden="true">Delete all memory</button>
+      <div id="settingsForgetConfirm" class="ak-settings-confirm" hidden>
+        <strong>Permanently delete all memory?</strong>
+        <p>All local conversations, memories, proposals, summaries and findings will be deleted. Akane will stay open and start a fresh conversation. This cannot be undone.</p>
+        <div class="ak-settings-actions"><button id="settingsForgetCancel" type="button">Cancel</button><button id="settingsForgetCommit" class="ak-settings-danger" type="button">Delete all memory</button></div>
+      </div>
+      <p id="settingsForgetStatus" role="status" aria-live="polite"></p>
+    </section>
+    <section id="settingsRuntime" aria-label="Runtime settings" hidden>
+      <div class="ak-settings-model"><span>L1 conversation</span><strong id="settingsL1Model">Loading…</strong></div>
+      <div class="ak-settings-model"><span>L2 reasoning</span><strong id="settingsL2Model">Loading…</strong></div>
+      <p>Manage model configuration, context sizes, delegation and advanced inference settings.</p>
+      <details class="ak-settings-details">
+        <summary>Model and delegation settings</summary>
+        <p id="runtimeSettingsStatus" class="runtime-status" role="status"></p>
+        <p id="runtimeSettingsNotice" role="status"></p>
+        <form id="runtimeSettingsForm" hidden>
       <label for="runtimeMode">Runtime</label>
       <select id="runtimeMode" name="NEXT_RUNTIME">
         <option value="independent">Independent</option>
@@ -120,12 +160,15 @@
         <button id="runtimeSettingsRefresh" type="button">Refresh status</button>
       </div>
     </form>
+      </details>
+    </section>
   </section>
   <template id="emptyState">
     <div class="empty-state" aria-hidden="true"></div>
   </template>
   <script src="subtitles.js" defer></script>
   <script src="background-tasks.js" defer></script>
+  <script src="appearance.js" defer></script>
   <script src="runtime-settings.js" defer></script>
   <script src="app.js" defer></script>
 </body>

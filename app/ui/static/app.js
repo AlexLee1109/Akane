@@ -465,20 +465,23 @@ function layoutDialogue() {
 
   let left = composerLeft;
   let width = Math.max(1, composerRight - composerLeft);
-  if (POPUP_ROLE === "companion") {
-    // Match the combined status + gap + input span. The avatar geometry is
-    // untouched. Keep the response on the visible display if it is clipped.
-    const theme = getComputedStyle(document.body);
-    const statusWidth = parseFloat(theme.getPropertyValue("--af-status-width")) || 116;
-    const rowGap = parseFloat(theme.getPropertyValue("--af-row-gap")) || 6;
-    const right = Math.max(visibleLeft, composerRight);
-    left = Math.min(right, Math.max(visibleLeft, rect.left - statusWidth - rowGap));
+  // CSS Grid is the source of truth for the companion control row.
+  // Even when the status is hidden, its grid track remains reserved.
+  const row = POPUP_ROLE === "companion"
+    ? document.getElementById("companionControls")?.getBoundingClientRect() : null;
+  let anchor = rect.top;
+  if (row?.width > 0) {
+    const right = Math.max(visibleLeft, Math.min(visibleRight, row.right));
+    left = Math.min(right, Math.max(visibleLeft, row.left));
     width = Math.max(1, right - left);
+    anchor = row.top;
+  } else {
+    // Preserve the separate background-work indicator in the full popup.
+    const tasks = elements.backgroundTasks?.getBoundingClientRect();
+    if (tasks?.height && left < tasks.right && left + width > tasks.left) {
+      anchor = Math.min(rect.top, tasks.top);
+    }
   }
-
-  const tasks = elements.backgroundTasks?.getBoundingClientRect();
-  const anchor = tasks?.height && left < tasks.right && left + width > tasks.left
-    ? Math.min(rect.top, tasks.top) : rect.top;
   const bottom = Math.min(anchor - gap, visibleViewport?.bottom ?? window.innerHeight, window.innerHeight);
   root.style.setProperty("--dialogue-left", `${left}px`);
   root.style.setProperty("--dialogue-width", `${width}px`);
@@ -2276,16 +2279,18 @@ async function boot() {
     );
   };
 
-  // Reveal controls when the pointer is over Akane or the controls themselves.
-  // Native hit regions still use the existing avatar and visible dock bounds.
+  // In companion mode only the actual avatar hitbox or revealed dock
+  // should wake the controls, not an overlapping dialogue or composer.
   document.addEventListener("pointermove", event => {
     const contains = (element) => {
       const rect = element?.getBoundingClientRect();
       return rect && event.clientX >= rect.left && event.clientX <= rect.right &&
         event.clientY >= rect.top && event.clientY <= rect.bottom;
     };
-    const visible = contains(elements.actionDock) ||
-      (POPUP_ROLE === "companion" && contains(elements.avatarHitbox));
+    const visible = POPUP_ROLE === "companion"
+      ? Boolean(elements.avatarHitbox?.contains(event.target) ||
+          elements.actionDock?.contains(event.target))
+      : contains(elements.actionDock);
     const value = visible ? "true" : "false";
     if (elements.actionDock && elements.actionDock.dataset.visible !== value) {
       elements.actionDock.dataset.visible = value;
@@ -2371,6 +2376,20 @@ async function boot() {
     },
     async health() {
       return (await apiFetch("/health", { cache: "no-store" })).json();
+    },
+    reviewMemory() { void openMemoryPanel(); },
+    afterForget() {
+      // Reload only the WebView document: discard subtitle, task and request
+      // state without quitting the application or restarting the Python backend.
+      ++stateRequestSequence;
+      isQuitting = true;
+      backgroundTasks.stop();
+      if (refreshStatusIntervalId !== null) window.clearInterval(refreshStatusIntervalId);
+      for (const controller of activeFetchControllers) controller.abort();
+      activeFetchControllers.clear();
+      subtitles?.destroy();
+      window.speechSynthesis?.cancel?.();
+      window.location.reload();
     },
     changed: syncInteractiveRegions,
     showDetails,

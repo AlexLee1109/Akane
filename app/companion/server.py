@@ -263,7 +263,9 @@ def create_app(companion=None):
             response = await asyncio.to_thread(companion.runtime_preferences)
         else:
             data = await payload(request)
-            if data == {'reset': True} and data['reset'] is True:
+            if set(data) == {'forget_all'} and data['forget_all'] is True:
+                response = await asyncio.to_thread(companion.forget_all_memory)
+            elif data == {'reset': True} and data['reset'] is True:
                 response = await asyncio.to_thread(companion.runtime_preferences, reset=True)
             elif set(data) == {'changes'} and isinstance(data['changes'], dict):
                 response = await asyncio.to_thread(companion.runtime_preferences, data['changes'])
@@ -403,10 +405,12 @@ def create_app(companion=None):
         text = data.get('message', '')
         session = session_key(data)
         # Exact slash commands are explicit transport controls, not NLP routing.
-        if text in {'/clear', '/reset_chat', '/forget_me'}:
+        if text == '/forget_me':
+            raise ValueError('Use Akane Settings > Memory > Delete all memory.')
+        if text in {'/clear', '/reset_chat'}:
             if data.get('use_task') is not None:
                 raise ValueError('Task results can only be discussed in a chat message.')
-            await asyncio.to_thread(companion.reset, session, forget=text == '/forget_me')
+            await asyncio.to_thread(companion.reset, session)
             return dict(reply='', messages=[], notice='Chat reset.')
         return None
 

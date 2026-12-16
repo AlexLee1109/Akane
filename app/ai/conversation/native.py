@@ -333,6 +333,18 @@ class NativeModel:
     def discard_prefix(self) -> None:
         self._live_prompt_scope = None
 
+    def clear_conversation_context(self) -> None:
+        """Invalidate reusable dialogue tokens without closing model weights."""
+        if not self._slot.acquire(blocking=False):
+            raise RuntimeError('Stop generation before resetting conversation context.')
+        try:
+            self.discard_prefix()
+            self._release_sampler()
+            self._llm.reset()
+            self.last_metrics = None
+        finally:
+            self._slot.release()
+
     def _prepare_context(self, prompt):
         previous = getattr(self, '_live_prompt_scope', None)
         self.discard_prefix()

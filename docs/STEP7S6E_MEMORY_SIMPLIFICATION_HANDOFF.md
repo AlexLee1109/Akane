@@ -1,10 +1,10 @@
 # Akane 7S6E · Memory, persistence and offline relocation
 
-**PASS WITH LIMITATIONS · 16 December 2026.** L3 now lives in `app/ai/memory/`. Production lost nine Python files and 47 internal dependency edges. All regression, storage and reference gates passed. The guarded Gemma load stopped before recall. Synthetic migration and rollback passed. **Real cutover is blocked pending separate authorization.** The active personal store remains at `/Users/alexanderlee/Documents/Akane/app/memory`.
+**PASS WITH LIMITATIONS · 16 December 2026.** L3 now lives in `app/ai/memory/`. Production lost nine Python files and 47 internal dependency edges. All regression, storage and reference gates passed. Weighted Gemma recall and cold reopening passed on the requested rerun with unchanged guards. Synthetic migration and rollback passed. **Real cutover is blocked pending separate authorization.** The active personal store remains at `/Users/alexanderlee/Documents/Akane/app/memory`.
 
 ## Repository and scope
 
-Main started +30 at `4e35b01f668d81d80805b8373c592ef620250868`, D production `e08ff0a31538d1aacb1ee3f43102536f643b12a4`, app `5c36b29a185462b2cb484d7e781650ba61ad5eea`. Main closes +39 with the documentation-only child of `0e4d420e`. The commit adding this handoff identifies the closing hash. E production **`2030dcce619682341524ca508ce34deb333d6cc8`**, app **`d6b084c9c96a132bd6b94b24d556932f9be24640`**. Empty index at entry and close. No push.
+Main started +30 at `4e35b01f668d81d80805b8373c592ef620250868`, D production `e08ff0a31538d1aacb1ee3f43102536f643b12a4`, app `5c36b29a185462b2cb484d7e781650ba61ad5eea`. E closed at `4206de74` (+39). The requested recall rerun adds one documentation-only checkpoint (+40). E production **`2030dcce619682341524ca508ce34deb333d6cc8`**, app **`d6b084c9c96a132bd6b94b24d556932f9be24640`**. Empty index at entry and close. No push.
 
 | Checkpoint | Verified scope |
 | --- | --- |
@@ -140,7 +140,11 @@ The [crash sweep](step7s6e/crash.py) recovered all 43 forward and 42 reverse for
 | G.3 | 9/9. Bound 6 and 5, required occurrences [1,1,1,1] both. Variable identifiers yielded 1539/1536 tokens versus D 1545/1535. Paired fixed IDs matched D at 1530/1535. Current request, correction, worker-used evidence, retries and overflow controls passed. |
 | Native vocabulary and templates | Both real GGUF vocabularies. C's 21-line prompt and template freeze identical to D, including 499 instruction and 136 routing tokens. llama-cpp-python 0.3.38. |
 
-[One guarded Gemma attempt](step7s6e/recall.py) used independent sequential owners and a synthetic approved sibling preference. Preflight VM pool 10,217,357,312 bytes exceeded 7,516,192,768. macOS pressure rose from 1 to 2 during Gemma initialization. The guard stopped the load before generation. Both holder checks cleared afterward at pressure 1. No weighted answer, retry, guard reduction, Qwen inference or weighted compaction. Deterministic replay selected that preference once after reopening and withheld it after deletion. Gemma 4 E4B QAT 4096 thinking off and Qwen3.5-9B Q4_K_M 2048 qualified thinking on remain configured. Lazy Qwen, default automatic delegation, disable override and concurrency capability are preserved.
+**[Weighted Gemma recall](step7s6e/recall.py) · PASS on rerun.** The first preflight reported 10,217,357,312 VM bytes. Pressure rose from 1 to 2 during initialization and the guard cancelled loading before generation. Both holders cleared. A separate deterministic replay selected the approved sibling preference once after reopening and withheld it after deletion.
+
+The requested rerun used a clean export of `4206de74` with the same sequential policy and disposable profile. Preflight reported 13,356,711,936 VM bytes against the unchanged 7,516,192,768 minimum. Gemma recalled jasmine tea directly. The approved quote appeared once in 903 input tokens with 256 reserved for output. The streamed reply matched the completed reply. A cold reopen verified the exact question, reply and approved memory ID. Qwen stayed unloaded. Both GGUFs were released and postcheck pressure was 1.
+
+This qualifies one cross-session recall turn. Load reliability under pressure, weighted Qwen delivery and weighted compaction remain unqualified by this test. Gemma 4 E4B QAT 4096 thinking off and Qwen3.5-9B Q4_K_M 2048 qualified thinking on remain configured. Lazy Qwen, default automatic delegation, disable override and concurrency capability are preserved.
 
 ## Complexity under A's method
 
@@ -191,7 +195,7 @@ The old package plus five surrounding modules spanned 4,321 lines. E1/E2 removed
 | Withdrawal and supersession | PASS |
 | Exactly-once delivery | PASS |
 | Restart recovery | PASS |
-| Native compatibility | PASS WITH LIMITATIONS |
+| Native compatibility for E vocabulary, templates and weighted Gemma recall | PASS |
 | Regression verification | PASS |
 | Workspace preservation | PASS |
 | Readiness for 7S6F | PASS WITH LIMITATIONS |

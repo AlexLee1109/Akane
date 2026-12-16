@@ -12,7 +12,7 @@ from hashlib import sha256
 from itertools import islice
 import json
 import os
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 from ..background.contracts import validate_finding_text
 from ..contracts import (ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding,

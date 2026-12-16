@@ -1,0 +1,67 @@
+B dev preference 907 907 0
+B dev paraphrase 906 906 0
+B dev topic shift 786 786 0
+B dev project 910 910 0
+B dev implicit 834 834 0
+B dev pressure 3121 3121 0
+B dev memory pressure 3408 3408 0
+B dev reasoning reserve 1489 1489 0
+B dev topical distractor 909 909 0
+B dev correction 908 908 0
+B dev same session 933 933 0
+B dev segments 1021 1021 0
+B dev revoked 784 784 0
+B dev attachment 850 850 0
+B held preference 908 908 0
+B held semantic 906 906 0
+B held empty 785 785 0
+B held two designs 829 829 0
+B held constraint 2481 2481 0
+B held revised 930 930 0
+B held pending 784 784 0
+B held support 870 870 0
+B held historical 1018 1018 0
+D dev exact 1017 1018 1
+D dev recall 985 986 1
+D dev fee 994 995 1
+D dev verify 989 990 1
+D dev compact 1043 1043 0
+D dev semantic 964 965 1
+D dev distractors 1027 1030 3
+D dev wrong savings 963 964 1
+D dev wrong seats 961 962 1
+D dev wrong time 961 962 1
+D dev unrelated 881 882 1
+D dev large 3061 3158 97
+D dev large miss 2954 3051 97
+D held power 961 962 1
+D held fare 963 964 1
+D held rollback 962 963 1
+D held crates 961 962 1
+D held reading 959 960 1
+D held unrelated 852 853 1
+F dev local 912 913 1
+F dev exact 891 891 0
+F dev project 894 894 0
+F dev semantic 887 887 0
+F dev approval 1142 1142 0
+F dev recall 1146 1146 0
+F dev changed 1147 1147 0
+F dev recompute 928 928 0
+F dev correction 895 895 0
+F dev conflict 1204 1204 0
+F dev older 891 891 0
+F dev pressure 3523 3523 0
+F dev unrelated 785 785 0
+F dev deleted 785 785 0
+F dev replaced 785 785 0
+F dev withdrawn 785 785 0
+F dev foreign 785 785 0
+F dev pending 785 785 0
+F dev ancestor 783 783 0
+F held garden 883 883 0
+F held book 882 882 0
+F held fare 946 946 0
+F held satellite 884 884 0
+F held distant 941 941 0
+F held casual 783 783 0

@@ -1,0 +1,191 @@
+--- a/scripts/_historical.py
++++ b/scripts/_historical.py
+@@ -6,0 +7,2 @@
++        if path in (root / 'app/ai/character.md', root / 'app/ai/conversation.md'):
++            path = path.parent / 'conversation' / path.name
+--- a/scripts/calibrate_native_memory.py
++++ b/scripts/calibrate_native_memory.py
+@@ -166 +166 @@
+-             'scripts/step7b6p1_tokens.py', 'app/ai/character.md', 'app/ai/conversation.md',
++             'scripts/step7b6p1_tokens.py', 'app/ai/conversation/character.md', 'app/ai/conversation/conversation.md',
+--- a/scripts/evaluate_conversation_style.py
++++ b/scripts/evaluate_conversation_style.py
+@@ -343 +343 @@
+-            source = prior / f'{name}-A.md' if prior else ROOT / 'app' / 'ai' / f'{name}.md'
++            source = prior / f'{name}-A.md' if prior else ROOT / 'app' / 'ai' / 'conversation' / f'{name}.md'
+@@ -403 +403 @@
+-                _require((ROOT / 'app/ai/character.md').read_bytes() == (archive / 'character-A.md').read_bytes(),
++                _require((ROOT / 'app/ai/conversation/character.md').read_bytes() == (archive / 'character-A.md').read_bytes(),
+--- a/scripts/evaluate_instruction_consolidation.py
++++ b/scripts/evaluate_instruction_consolidation.py
+@@ -73 +73 @@
+-    original = {part: (ROOT / 'app' / 'ai' / f'{part}.md').read_bytes().decode('utf-8')
++    original = {part: (ROOT / 'app' / 'ai' / 'conversation' / f'{part}.md').read_bytes().decode('utf-8')
+@@ -92,3 +92 @@
+-        for module, attr, value in ((character, 'load_character', spec['character']),
+-                                    (interaction, 'load_character', spec['character'])):
+-            stack.enter_context(patch.object(module, attr, return_value=value))
++        stack.enter_context(patch.object(character, 'load_character', return_value=spec['character']))
+--- a/scripts/evaluate_instruction_ownership.py
++++ b/scripts/evaluate_instruction_ownership.py
+@@ -239 +239 @@
+-        _require(baseline[part].encode() == (ROOT / 'app' / 'ai' / f'{part}.md').read_bytes(), f'A differs in {part}.')
++        _require(baseline[part].encode() == (ROOT / 'app' / 'ai' / 'conversation' / f'{part}.md').read_bytes(), f'A differs in {part}.')
+--- a/scripts/evaluate_prompt_memory.py
++++ b/scripts/evaluate_prompt_memory.py
+@@ -96 +96 @@
+-             'app/ai/conversation/gemma.py', 'app/ai/conversation/model.py', 'app/ai/conversation/recent.py',
++             'app/ai/conversation/gemma.py', 'app/ai/conversation/model.py', 'app/ai/conversation/interaction.py',
+--- a/scripts/evaluate_step5b.py
++++ b/scripts/evaluate_step5b.py
+@@ -111,2 +111,2 @@
+-                for path in (BASELINE, ROOT / 'app/ai/character.md',
+-                             ROOT / 'app/ai/conversation.md',
++                for path in (BASELINE, ROOT / 'app/ai/conversation/character.md',
++                             ROOT / 'app/ai/conversation/conversation.md',
+--- a/scripts/evaluate_step7s5a.py
++++ b/scripts/evaluate_step7s5a.py
+@@ -160 +160 @@
+-    scope = [CASES, Path(__file__), ROOT / 'app/ai/character.md', ROOT / 'app/ai/conversation.md',
++    scope = [CASES, Path(__file__), ROOT / 'app/ai/conversation/character.md', ROOT / 'app/ai/conversation/conversation.md',
+--- a/scripts/llama_memory_benchmark.py
++++ b/scripts/llama_memory_benchmark.py
+@@ -146 +146 @@
+-    paths.append(PROJECT / "app" / "ai" / "character.md")
++    paths.append(PROJECT / "app" / "ai" / "conversation" / "character.md")
+@@ -1315,2 +1315,2 @@
+-        "character_sha256_before": initial_hashes.get("app/ai/character.md"),
+-        "character_sha256_after": final_hashes.get("app/ai/character.md"),
++        "character_sha256_before": initial_hashes.get("app/ai/conversation/character.md"),
++        "character_sha256_after": final_hashes.get("app/ai/conversation/character.md"),
+@@ -1381,2 +1381,2 @@
+-            "character_sha256_before": initial_hashes.get("app/ai/character.md"),
+-            "character_sha256_after": _project_hashes().get("app/ai/character.md"),
++            "character_sha256_before": initial_hashes.get("app/ai/conversation/character.md"),
++            "character_sha256_after": _project_hashes().get("app/ai/conversation/character.md"),
+@@ -1431,2 +1431,2 @@
+-        "character_sha256_before": initial_hashes.get("app/ai/character.md"),
+-        "character_sha256_after": final_hashes.get("app/ai/character.md"),
++        "character_sha256_before": initial_hashes.get("app/ai/conversation/character.md"),
++        "character_sha256_after": final_hashes.get("app/ai/conversation/character.md"),
+--- a/scripts/measure_step7b11_context.py
++++ b/scripts/measure_step7b11_context.py
+@@ -12 +12 @@
+-from app.ai.conversation.decisions import GEMMA_INTENT_ONLY_TECHNICAL
++from app.ai.conversation.decisions import INTENT_ONLY_TECHNICAL
+@@ -14 +14 @@
+-from app.ai.conversation.interaction import _GEMMA_RUNTIME_FACT, _TASK_STATUS_CONTEXT
++from app.ai.conversation.context import _RUNTIME_FACT, _TASK_STATUS_GUIDANCE
+@@ -52 +52 @@
+-        runtime = identity + '\n\n' + _GEMMA_RUNTIME_FACT
++        runtime = identity + '\n\n' + _RUNTIME_FACT
+@@ -71 +71 @@
+-                count(runtime + '\n\n' + _TASK_STATUS_CONTEXT, user=user, tools=(status,)) - count(runtime, user=user)),
++                count(runtime + '\n\n' + _TASK_STATUS_GUIDANCE, user=user, tools=(status,)) - count(runtime, user=user)),
+@@ -76 +76 @@
+-            'routing_instruction_marginal_tokens': count(identity + '\n\n' + GEMMA_INTENT_ONLY_TECHNICAL) - count(identity),
++            'routing_instruction_marginal_tokens': count(identity + '\n\n' + INTENT_ONLY_TECHNICAL) - count(identity),
+--- a/scripts/validate_step4b.py
++++ b/scripts/validate_step4b.py
+@@ -159 +159 @@
+-    frozen['app/ai/character.md']=digest(PROJECT/'app'/'ai'/'character.md')
++    frozen['app/ai/conversation/character.md']=digest(PROJECT/'app'/'ai'/'conversation'/'character.md')
+--- a/scripts/validate_step4c1.py
++++ b/scripts/validate_step4c1.py
+@@ -114 +114 @@
+-    if digest(PROJECT/'app'/'ai'/'character.md')!=baseline['src/akane_next/character.md']:
++    if digest(PROJECT/'app'/'ai'/'conversation'/'character.md')!=baseline['src/akane_next/character.md']:
+--- a/scripts/validate_step4c2.py
++++ b/scripts/validate_step4c2.py
+@@ -121 +121 @@
+-    if digest(PROJECT/'app/ai/character.md')!=baseline['src/akane_next/character.md']:
++    if digest(PROJECT/'app/ai/conversation/character.md')!=baseline['src/akane_next/character.md']:
+--- a/scripts/validate_step4c3.py
++++ b/scripts/validate_step4c3.py
+@@ -112 +112 @@
+-    if digest(PROJECT/'app/ai/character.md')!=baseline['src/akane_next/character.md']:raise RuntimeError('Character drift')
++    if digest(PROJECT/'app/ai/conversation/character.md')!=baseline['src/akane_next/character.md']:raise RuntimeError('Character drift')
+--- a/scripts/validate_step5a.py
++++ b/scripts/validate_step5a.py
+@@ -120 +120 @@
+-    if digest(PROJECT/'app/ai/character.md')!=baseline['src/akane_next/character.md']:raise RuntimeError('Character drift')
++    if digest(PROJECT/'app/ai/conversation/character.md')!=baseline['src/akane_next/character.md']:raise RuntimeError('Character drift')
+--- a/scripts/validate_step5c.py
++++ b/scripts/validate_step5c.py
+@@ -135,2 +135,2 @@
+-            [*sorted((ROOT/'app/ai').rglob('*.py')), ROOT/'app/ai/character.md',
+-             ROOT/'app/ai/conversation.md', Path(__file__).resolve()]}})
++            [*sorted((ROOT/'app/ai').rglob('*.py')), ROOT/'app/ai/conversation/character.md',
++             ROOT/'app/ai/conversation/conversation.md', Path(__file__).resolve()]}})
+--- a/scripts/validate_step6a.py
++++ b/scripts/validate_step6a.py
+@@ -281 +281 @@
+-    freeze = [*sorted((ROOT / "app/ai").rglob("*.py")), *sorted((ROOT / "app/ai").glob("*.md")),
++    freeze = [*sorted((ROOT / "app/ai").rglob("*.py")), *sorted((ROOT / "app/ai/conversation").glob("*.md")),
+--- a/scripts/validate_step6c.py
++++ b/scripts/validate_step6c.py
+@@ -210 +210 @@
+-             *sorted((ROOT / "app/ai").glob("*.md")), *sorted((ROOT / "app/ui/static").glob("*.*")),
++             *sorted((ROOT / "app/ai/conversation").glob("*.md")), *sorted((ROOT / "app/ui/static").glob("*.*")),
+--- a/scripts/validate_step6d.py
++++ b/scripts/validate_step6d.py
+@@ -373 +373 @@
+-    frozen += [ROOT / p for p in ("app/ai/character.md", "app/ai/conversation.md",
++    frozen += [ROOT / p for p in ("app/ai/conversation/character.md", "app/ai/conversation/conversation.md",
+--- a/scripts/validate_step7a.py
++++ b/scripts/validate_step7a.py
+@@ -322 +322 @@
+-    return [*sorted((ROOT / 'app/ai').rglob('*.py')), *sorted((ROOT / 'app/ai').glob('*.md')),
++    return [*sorted((ROOT / 'app/ai').rglob('*.py')), *sorted((ROOT / 'app/ai/conversation').glob('*.md')),
+--- a/scripts/validate_step7b5.py
++++ b/scripts/validate_step7b5.py
+@@ -23 +23 @@
+-from app.ai.conversation import interaction
++from app.ai.conversation import decisions, interaction
+@@ -159,2 +159,2 @@
+-        candidate = interaction.INTENT_ONLY_TECHNICAL if stage == 'baseline' else CANDIDATES.get(stage)
+-        if stage.startswith('final') and interaction.GEMMA_INTENT_ONLY_TECHNICAL != CANDIDATES['candidate-1']:
++        candidate = decisions.INTENT_ONLY_TECHNICAL if stage == 'baseline' else CANDIDATES.get(stage)
++        if stage.startswith('final') and decisions.INTENT_ONLY_TECHNICAL != CANDIDATES['candidate-1']:
+@@ -162 +162 @@
+-        context = patch.object(interaction, 'GEMMA_INTENT_ONLY_TECHNICAL', candidate) if candidate is not None else nullcontext()
++        context = patch.object(decisions, 'INTENT_ONLY_TECHNICAL', candidate) if candidate is not None else nullcontext()
+--- a/scripts/validate_step7q1.py
++++ b/scripts/validate_step7q1.py
+@@ -30 +30 @@
+-PROMPT_FILES = ('app/ai/character.md', 'app/ai/conversation.md')
++PROMPT_FILES = ('app/ai/conversation/character.md', 'app/ai/conversation/conversation.md')
+--- a/scripts/validate_step7q2.py
++++ b/scripts/validate_step7q2.py
+@@ -86 +86 @@
+-            guide = Path(plan['sources']['app/ai/conversation.md'])
++            guide = Path(plan['sources']['app/ai/conversation/conversation.md'])
+@@ -125 +125 @@
+-        sources['app/ai/conversation.md'] = args.guide.resolve()
++        sources['app/ai/conversation/conversation.md'] = args.guide.resolve()
+--- a/tests/test_character.py
++++ b/tests/test_character.py
+@@ -97 +97 @@
+-            config['tool']['setuptools']['package-data']['app.ai']))
++            config['tool']['setuptools']['package-data']['app.ai.conversation']))
+--- a/tests/test_decision_calibration.py
++++ b/tests/test_decision_calibration.py
+@@ -67 +67 @@
+-        path=Path(__file__).resolve().parents[1]/'app/ai/character.md'
++        path=Path(__file__).resolve().parents[1]/'app/ai/conversation/character.md'
+--- a/tests/test_gemma_native.py
++++ b/tests/test_gemma_native.py
+@@ -21 +21 @@
+-from app.ai.conversation.decisions import (GEMMA_INTENT_ONLY_TECHNICAL, INTENT_ONLY_FINAL_TECHNICAL,
++from app.ai.conversation.decisions import (MODE_FIRST_FINAL_TECHNICAL,
+@@ -448 +448 @@
+-                ('intent-only', 'decision', GEMMA_INTENT_ONLY_TECHNICAL if family == 'gemma4' else INTENT_ONLY_TECHNICAL),
++                ('intent-only', 'decision', INTENT_ONLY_TECHNICAL),
+@@ -450 +450 @@
+-                ('intent-only', 'final', INTENT_ONLY_FINAL_TECHNICAL),
++                ('intent-only', 'final', MODE_FIRST_FINAL_TECHNICAL),
+--- a/tests/test_startup.py
++++ b/tests/test_startup.py
+@@ -47 +47 @@
+-            "import app.ai.conversation.recent\n"
++            "from app.ai.conversation.interaction import RecentDialogue\n"

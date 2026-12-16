@@ -37,3 +37,33 @@ On the linked B archive ran `python - < docs/step7s6c/reopen.py`. [Stored delive
 ## C3 correction from 7840bbb
 
 Changed gemma.py only in production. Escape each historical entry before combining adjacent public assistant content with two interior LF in the render copy. Skip empty pieces and exclude tool frames. Include separator in the policy fingerprint. Added test_step7s6c. Red on B-style rendering at token index 19, green after correction. [Ordinary](step7s6c/adjacent-after.txt) 33 → 34, [reopened](step7s6c/reopen-after.txt) 32 → 33. Only token 108 added. Frozen nonadjacent rows unchanged. Verified 3712 +384 fits, one extra token refits. Overlay pytest -q -rs tests/test_step7s6c.py tests/test_gemma_native.py tests/test_prompt_diagnostics.py tests/test_session_resume.py tests/test_automatic_finding_delivery.py tests/test_routing_marker_leakage.py tests/test_step7s5g3.py passed 70 +187. Next run final suites and guarded Gemma check.
+
+## Final qualification at 21174c8
+
+Clean Git archive without models passed 248 +215, seven existing vocabulary skips and one new skip. Node --test tests/*.cjs passed 16/16. Rebuilt and separately installed final wheel. Raw resources and joined revision matched at all three origins. Model-free CLI, help and server construction still passed.
+
+Linked clean 256 +215. The first overlay run passed 993 +464 with one stale patch target in local evaluate_instruction_consolidation. Migrated its patch to character.load_character only and corrected remaining dynamic Markdown paths and inventory globs. Focused test_instruction_consolidation passed 3. Full overlay retry passed 994 +464. Used python -m pytest -q -rs tests in each export with ephemeral loopback. Compared --collect-only -q tests against B. Both old ID sets are strict subsets with exactly two additions, gap unchanged at 738. The 134 normalized records show 19 L1 token count changes only. G.3 passed 9. Next verify weighted behavior and isolate the token deltas.
+
+Ran `python -u - < docs/step7s6c/smoke.py` once in the linked archive with macOS holder and resource checks. [Gemma results](step7s6c/weighted.txt) show admission, four direct responses, one native delegation with exact authorization and acknowledgment, and clean release. The historical finding was synthetic. Scheduler paused and work cancelled before dispatch. No Qwen weights loaded.
+
+## Reference and complexity checks · completed 16 December 2026
+
+Used the [A commands](step7s6a/commands.md) in the linked C archive. Ran `AKANE_NEXT_L2_CONCURRENT=false python -m scripts.evaluate_step7s5{b,d,f}` separately for each suffix and `python -m pytest -qs tests/test_step7s5g3.py`. Compared ordered JSON arrays with only top-level *_ms fields omitted. First checked the B arrays against the [original G.6 hashes](STEP7S5G6_FINAL_INTEGRATED_QUALIFICATION_HANDOFF.md). Those references remain unchanged.
+
+| Suite | Equal rows / total | C SHA-256 observed, for diagnosis |
+| --- | ---: | --- |
+| B | 46/46 | `9718cddcac0986831478ef0c17b906d5ffbd6d41d811264793b58d725c11b495` |
+| D | 20/38 | `87520a80e85c69203f2331b84876d506e8c1a44f5ed3c0bb5ff2e6780cc4790d` |
+| F | 49/50 | `f45b036c88ba308f26a387b8193d8220e01017e9d62162898ba1fbfedef19552` |
+
+All 134 matched on every field except 19 L1 token counts. From C run `python - "$B_ARCHIVE" < docs/step7s6c/compare.py` with B_ARCHIVE pointing to an extracted 5de59b0e. The [paired replay](step7s6c/paired.txt) used the same requests, B instructions and real Gemma vocabulary. Columns are suite, split, case, previous tokens, final tokens, inserted boundaries. Checked each against the recorded counts. All 67 L1 cases retained message contents and order, source bindings, reserves and stops. Exactly one 108 per inserted boundary. D adds 1 in 15 cases, 3 in distractors and 97 each in large and large miss (96 seeded parcel deliveries plus one). F local adds 1. The other 115 records, including all 67 L2 rows, match exactly.
+
+G.3 reopened bindings 6/5, occurrences [1,1,1,1] each. Inputs 1386/493/1542 and 1361/500/1527 with variable identifiers. Retry state counts 1,1,2,1,0,0. Withdrawn and consumed include a contiguous acknowledgment and reply, each up one token from B.
+
+Repeated [A inventory rules](step7s6a/baseline.md) on B and C exports. 59 → 58 Python files, 14,962 → 14,974 lines. 67 → 66 source files, 18,976 → 18,988 lines, 17,058 → 17,066 nonblank. 143 classes, 204 → 207 functions, 448 methods. 237 → 235 internal edges. Both retired edges involved recent.py. See [handoff](STEP7S6C_CONVERSATION_SIMPLIFICATION_HANDOFF.md) for scope and acceptance.
+
+## Resume and closure
+
+Resumed at main +23, 21174c89, empty index. Compared all 110 tracked app, test, script and pyproject paths in each export with their respective Git blobs. Verified the tested C overlay against the same production files and local readers. Matched focused and full logs, freeze files, paired replay, smoke code and results, wheel members and installed resources. No inference repeated. Verified unchanged original diff, untracked path set excluding C evidence and helper/appearance checksums. The [workspace patch](step7s6c/workspace.patch) records only the actual edits to 23 untracked development scripts and four untracked tests. Already applied locally. Verified with `git apply --reverse --check --unidiff-zero docs/step7s6c/workspace.patch`. No historical file was added wholesale.
+
+C1 15154933 → C2 assembly f3805f2d → routing defbaf1f → context 7840bbb7 → C3 21174c89 → documentation closure. Stop at C. If D is separately authorized, verify tree 690a28ffe49d6e7b5ad2f0e05ae136b9a0948c77 and begin the D1 consumer inventory.

@@ -1,0 +1,10 @@
+preflight MemoryReading(available=71, pressure=1, swap_mib=374.31, pageout_mib=3871.8125, available_vm_bytes=13282967552) MemoryReading(available=71, pressure=1, swap_mib=374.31, pageout_mib=3871.8125, available_vm_bytes=13283360768)
+minimum 7516192768
+popup R completed [(796, 256)] "The sky came out a little lopsided? Is it more of a gentle tilt, or like it's got some more *personality* to its slant?"
+popup R completed [(845, 256)] 'You finished your first tiny watercolor today.'
+direct R completed [(960, 256)] 'A file extension is essentially a label that tells the operating system and other programs what *kind* of data is inside the file so they know which application should open it.'
+reopen R completed [(905, 256)] 'Silver is the lower-priced fare, saving you $2.'
+adjacent in native input True
+analysis D completed [(857, 256), (686, 64)] "I'll figure out which seat options meet your budget."
+exact task, cancelled before dispatch
+released MemoryReading(available=69, pressure=1, swap_mib=374.31, pageout_mib=3872.359375, available_vm_bytes=12808781824)

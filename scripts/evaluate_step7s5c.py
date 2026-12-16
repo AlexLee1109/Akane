@@ -11,14 +11,14 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import llama_cpp
-from app.ai.background import native
+from app.ai.reasoning.findings import QUALIFIED_REASONING_TOKENS, validated_finding
+from app.ai.reasoning.reasoning import NativeBackgroundExecutor
 from app.ai.background.l2_memory import check_model_holders, guarded_l2_load, guard_sequential_work, local_native_memory, mac_memory
-from app.ai.background.scheduler import InferenceScheduler
+from app.ai.reasoning.scheduler import InferenceScheduler
 from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DetachedBinding, ReasoningContext, ReasoningMemory
 from app.ai.conversation.cancellation import CancellationSignal, CancellationToken
 from app.ai.conversation.native import NativeModel
 from app.ai.reasoning.tasks import BackgroundLimits, QUALIFIED_FINDING_TOKENS, PRODUCTION_AUTODELEGATION_LIMITS
-from app.ai.detached import validated_finding
 from app.ai.provenance import SourceAttribution
 from app.core.config import SETTINGS
 
@@ -45,7 +45,7 @@ def trial(model, scheduler, case, bounds, seed, policy, read, baseline, cancel):
     profile = uuid4()
     request = request_for(case, profile)
     job = request.request_id
-    worker = native.NativeBackgroundExecutor(profile, model, scheduler, automatic_limits=bounds,
+    worker = NativeBackgroundExecutor(profile, model, scheduler, automatic_limits=bounds,
                                              deliberate=True, bounded_reasoning=True)
     execute, generate = worker.execute, model._llm.generate
     times = {}
@@ -129,7 +129,7 @@ def main():
         stack.callback(model.close)
         scheduler = InferenceScheduler(prioritize_tasks=True)
         stack.callback(scheduler.shutdown)
-        print(llama_cpp.__version__, model.device, model.load_seconds, size, native.QUALIFIED_REASONING_TOKENS,
+        print(llama_cpp.__version__, model.device, model.load_seconds, size, QUALIFIED_REASONING_TOKENS,
               bounds, policy.qwen_entry_bytes, args.seed, flush=True)
         for key in args.only or cases:
             token.raise_if_cancelled()

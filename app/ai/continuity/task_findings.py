@@ -52,6 +52,16 @@ def earlier_task_source(entries, turn_id, *, through_revision=None):
     raise ContinuityConflict('The attached message must be an earlier user turn in this conversation.')
 
 
+def committed_origin(store, request, *, delivery=None):
+    if delivery or (request.supporting_source is None and not request.reasoning_context.recent):
+        pair = store.committed_pair(request.conversation_id, request.session_created_at,
+                                    request.snapshot.revision + 1, delivery=delivery)
+        return checked_task_pair(store, request, pair)
+    with store._locked():
+        data, entries = store._load(request.conversation_id)
+        return checked_task_origin(store, data, entries, request)
+
+
 def checked_task_pair(store, request, pair):
     if (request.snapshot.profile_id != store.profile_id or len(pair) != 2
             or pair[0].turn_id != request.turn_id or pair[0].text != request.task

@@ -8,11 +8,11 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.ai.background.scheduler import InferenceScheduler
+from app.ai.reasoning.scheduler import InferenceScheduler
 from app.ai.contracts import DelegationResult, DetachedBinding, TaskReference, required_finding_sources
 from app.ai.continuity.task_findings import archive_finding, check_reasoning_context
 from app.ai.conversation.decisions import DelegateDecision
-from app.ai.detached import validated_finding
+from app.ai.reasoning.findings import validated_finding
 from scripts import evaluate_step7s5b as b, evaluate_step7s5f as f
 
 

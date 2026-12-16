@@ -11,8 +11,8 @@ from uuid import UUID, uuid4
 
 from .reasoning import tasks
 from .automatic_contracts import AutomaticContextPolicy
-from .background.native import NativeBackgroundExecutor
-from .background.scheduler import InferenceScheduler
+from .reasoning.reasoning import NativeBackgroundExecutor
+from .reasoning.scheduler import InferenceScheduler
 from .continuity.json_store import JSONContinuityStore
 from .conversation.cancellation import GenerationCancelled, TurnCancellationOwner
 from .conversation.interaction import InteractionModel

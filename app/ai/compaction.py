@@ -4,7 +4,7 @@ from uuid import UUID, uuid4
 
 from .background.compaction import CompactionExecutor
 from .reasoning.tasks import TaskState
-from .background.scheduler import InferenceScheduler
+from .reasoning.scheduler import InferenceScheduler
 from .background.residency import LazyL2
 from .contracts import ConversationSession, DelegationRequest
 from .continuity.compaction import JSONSummaryStore

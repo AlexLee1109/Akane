@@ -10,7 +10,7 @@ from pathlib import Path
 from stat import S_ISREG
 from urllib.parse import urlsplit
 
-from app.ai.background.remote import remote_worker_url, validate_worker_token
+from app.ai.reasoning.remote import remote_worker_url, validate_worker_token
 from app.ai.continuity.json_store import _publish, _regular, _root
 from app.core.gguf import gguf_architecture
 

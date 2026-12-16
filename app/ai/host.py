@@ -19,10 +19,10 @@ from .reasoning.tasks import (
     AuthorizedTask, AutoDelegationLimits, BackgroundIntelligence, BackgroundJob, BackgroundResult, TaskState,
 )
 from .background.residency import LazyL2
-from .background.scheduler import InferenceScheduler, JobConflict, JobNotFound, QueueFull, SchedulerClosed
+from .reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound, QueueFull, SchedulerClosed
 from .contracts import (
     AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession,
-    DelegationRequest, DeliveryClaim, DetachedBinding, HistoryEntry, InteractionRequest, MemoryOperation,
+    DelegationRequest, DeliveryClaim, HistoryEntry, InteractionRequest, MemoryOperation,
     ReasoningContext, ReasoningMemory, TaskReference,
 )
 from .continuity.store import ContinuityConflict, ContinuityStore, SessionNotFound
@@ -30,13 +30,14 @@ from .continuity.context import ContextAssembler, ContextAssembly
 from .continuity.json_store import JSONContinuityStore
 from .continuity.memory import credential_bearing
 from .continuity.retrieval import RecallFocus, related_exchanges
-from .continuity.task_findings import delivery_uri, recover_findings, withdraw_finding
+from .continuity.task_findings import committed_origin, delivery_uri, recover_findings, withdraw_finding
 from .context_contracts import ContextSelectionStatus
 from .conversation.cancellation import CancellationToken, TurnCancellationOwner
 from .conversation.events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt
 from .conversation.model import ChatMessage, DialogueModel
 from .conversation.cancellation import GenerationCancelled
-from .detached import DetachedExecutor, committed_origin, validated_finding
+from .reasoning.findings import validated_finding
+from .reasoning.reasoning import DetachedExecutor
 from .provenance import SourceAttribution
 from .conversation.interaction import InteractionModel
 
@@ -281,8 +282,7 @@ class ConversationHost:
                 or result.conversation_id != current.conversation_id
                 or request.session_created_at != current.created_at):
             raise JobConflict("Result belongs to another profile, session, or session incarnation.")
-        if (job.invalidated or job.delivered_turn_id is not None
-                or job.status != TaskState.COMPLETED or result.status != TaskState.COMPLETED
+        if (not job.result_ready or result.status != TaskState.COMPLETED
                 or payload is None or payload.status != "completed" or not payload.findings
                 or not any(record.text.strip() for record in payload.findings)):
             raise JobConflict("Result is incomplete, cancelled, invalidated, empty, or consumed.")
@@ -837,10 +837,7 @@ class ConversationHost:
         yield from self._final_events(cancellation, attached=attached, failure=failure, skip_memory=skip_memory)
 
     def _acknowledge(self, authorized, cancellation, *, skip_memory):
-        request = authorized.request
-        request = replace(request, delivery_turn_id=None, source_turn_id=request.turn_id,
-                          detached=DetachedBinding(self.runtime_epoch, sha256(request.task.encode()).hexdigest(),
-                                                   request.reasoning_context.sources))
+        request = authorized.detached_request(self.runtime_epoch)
         self._delegation_audit['authorized'] = replace(authorized, request=request)
         job = self.background_scheduler.submit_background(self.profile_id, request, self._detached_executor,
             budget_seconds=self._delegate_limits.seconds, reserve=True,

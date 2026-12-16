@@ -10,8 +10,8 @@ from uuid import UUID, uuid4
 
 from app.ai.automatic_contracts import AutomaticContextPolicy
 from app.ai.reasoning.tasks import TaskState
-from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA
-from app.ai.background.scheduler import InferenceScheduler, JobConflict, JobNotFound
+from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
+from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
 from app.ai.contracts import HistoryEntry, TaskReference
 from app.ai.conversation.cancellation import TurnCancellationOwner
 from app.ai.host import CommitPending

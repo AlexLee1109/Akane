@@ -273,7 +273,7 @@ def test_cyclic_legacy_findings_cannot_establish_their_own_authority(tmp_path, s
 
 def test_worker_can_only_omit_sources_in_their_authorized_order(sample):
     from app.ai.contracts import DelegationResult
-    from app.ai.detached import validated_finding
+    from app.ai.reasoning.findings import validated_finding
 
     store, a, b, token = sample
     append(store, a, *PROJECT)

@@ -12,7 +12,7 @@ from unittest.mock import patch
 from uuid import UUID, uuid4
 
 from app.ai.reasoning.tasks import QUALIFIED_FINDING_TOKENS
-from app.ai.background.native import QUALIFIED_REASONING_TOKENS
+from app.ai.reasoning.findings import QUALIFIED_REASONING_TOKENS
 from app.ai.background.l2_memory import check_model_holders
 from app.ai.continuity.json_store import JSONContinuityStore
 from app.ai.continuity.task_findings import recover_findings

@@ -9,15 +9,15 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.ai.reasoning.tasks import TaskState
-from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA
-from app.ai.background.scheduler import InferenceScheduler
+from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
+from app.ai.reasoning.scheduler import InferenceScheduler
 from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoryEntry
 from app.ai.continuity.context import ContextAssembler
 from app.ai.continuity.task_findings import recover_findings
 from app.ai.conversation.cancellation import CancellationToken
 from app.ai.conversation.decisions import INTENT_ONLY_SCHEMA
 from app.ai.conversation.model import PreparedPrompt
-from app.ai.detached import DetachedExecutor
+from app.ai.reasoning.reasoning import DetachedExecutor
 from app.ai.provenance import SourceAttribution
 from app.companion import next_adapter
 

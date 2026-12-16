@@ -27,10 +27,10 @@ from app.ai.background.l2_memory import (
     _VM_RESERVE, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work,
     guarded_l2_load, local_native_memory, mac_memory,
 )
-from app.ai.background.native import NativeBackgroundExecutor
-from app.ai.background.remote import RemoteL2
+from app.ai.reasoning.reasoning import NativeBackgroundExecutor
+from app.ai.reasoning.remote import RemoteL2
 from app.ai.background.residency import LazyL2
-from app.ai.background.scheduler import InferenceScheduler, JobConflict, JobNotFound
+from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
 from app.ai.continuity.json_store import JSONContinuityStore
 from app.ai.continuity.memory import JSONMemoryStore, credential_bearing, details_json, memory_details
 from app.ai.continuity.memory_contracts import MemoryApproval
@@ -790,7 +790,7 @@ class NextCompanion:
         elif (not self._remote and job.acquired_monotonic is not None
               and job.status in (TaskState.LOADING, TaskState.RUNNING)):
             progress = self._l2.scheduler.background_progress(_PROFILE_ID, job.job_id)
-        return job.public_data(result, remote=self._remote is not None, progress=progress)
+        return job.public_data(result, remote=bool(self._remote), progress=progress)
 
     def list_tasks(self, session):
         with self._lock:
@@ -925,7 +925,7 @@ class NextCompanion:
                     raise JobNotFound('No accepted task in this session.')
                 self._host.restore_task_findings(current)
                 job = self._host.scoped_task(current, use_task.task_id)
-                if job.status != TaskState.COMPLETED or job.invalidated or job.delivered_turn_id is not None:
+                if not job.result_ready:
                     raise JobConflict('The selected task is unavailable for delivery.')
             previous = self._message_rows(current, entries) if include_messages else None
             operation = self._memory_edit[1] if self._memory_edit and self._memory_edit[0] == key else None

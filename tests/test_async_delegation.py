@@ -20,8 +20,8 @@ import pytest
 
 from app.ai.automatic_contracts import AutomaticContextPolicy
 from app.ai.reasoning.tasks import TaskState
-from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA
-from app.ai.background.scheduler import InferenceScheduler, JobConflict, JobNotFound
+from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
+from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
 from app.ai.conversation.cancellation import TurnCancellationOwner
 from app.ai.conversation.cancellation import GenerationCancelled
 from app.ai.conversation.decisions import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
@@ -640,7 +640,7 @@ class AsyncTests(unittest.TestCase):
 
     def test_finding_archive_failure_prevents_ready_status(self):
         self.create()
-        with patch('app.ai.detached.archive_finding', side_effect=OSError('fixture disk failure')):
+        with patch('app.ai.reasoning.reasoning.archive_finding', side_effect=OSError('fixture disk failure')):
             accepted = self.turn()
             task = UUID(accepted['task']['task_id'])
             result = self.result(task)

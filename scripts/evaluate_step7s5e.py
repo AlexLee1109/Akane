@@ -63,7 +63,7 @@ def cases(split):
 
 
 def measure(app, out, name, task, answer, expected, query='', correction=''):
-    from app.ai.background.native import _finding_text
+    from app.ai.reasoning.findings import _finding_text
     from app.ai.continuity.task_findings import recover_findings
     from app.ai.conversation.native import NativeModel
     from scripts.evaluate_step7s5d import publish

@@ -50,7 +50,7 @@ def qualify(root, mode, controlled):
         os.environ['AKANE_NEXT_AUTO_DELEGATION'] = 'false'
     import llama_cpp
     from app.companion import next_adapter as adapter
-    from app.ai.background import native
+    from app.ai.reasoning import findings
     from app.ai.background.l2_memory import check_model_holders, local_native_memory, mac_memory
     from app.ai.continuity.task_findings import _receipts
     from app.ai.contracts import required_finding_sources
@@ -107,7 +107,7 @@ def qualify(root, mode, controlled):
     record('admitted')
     model = b.NativeModel
     init, close, stream = model.__init__, model.close, model._stream
-    fit, load = native._fit_automatic_finding, adapter.guarded_l2_load
+    fit, load = findings._fit_automatic_finding, adapter.guarded_l2_load
     prompts = []
 
     def construct(owner, path, **kw):
@@ -319,7 +319,7 @@ def qualify(root, mode, controlled):
     try:
         with ExitStack() as stack:
             for obj, name, wrapper in [(model, '__init__', construct), (model, 'close', release),
-                                       (model, '_stream', observe), (native, '_fit_automatic_finding', fitted),
+                                       (model, '_stream', observe), (findings, '_fit_automatic_finding', fitted),
                                        (adapter, 'guarded_l2_load', guarded), (adapter, 'mac_memory', read)]:
                 stack.enter_context(patch.object(obj, name, wrapper))
             app = stack.enter_context(closing(adapter.NextCompanion()))

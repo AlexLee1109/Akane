@@ -13,10 +13,10 @@ from weakref import ReferenceType, ref
 
 from ..contracts import DelegationRequest, DelegationResult
 from ..conversation.cancellation import CancellationCause, CancellationSignal, CancellationToken, GenerationCancelled
-from ..reasoning.tasks import (
-    BackgroundIntelligence, BackgroundJob, BackgroundResult, TaskState, execution_deadline,
+from .tasks import (
+    BackgroundIntelligence, BackgroundJob, BackgroundResult, TaskState, execution_deadline, generation_progress,
 )
-from .residency import LazyL2
+from ..background.residency import LazyL2
 
 
 class QueueFull(RuntimeError):
@@ -50,6 +50,10 @@ class _Background:
     retired_worker: ReferenceType[BackgroundIntelligence] | None = None
     native_borrowed: bool = False
     native_metrics_before: object | None = None
+
+    def update(self, **changes):
+        """Publish a new immutable job snapshot under the scheduler condition."""
+        self.job = replace(self.job, status_version=self.job.status_version + 1, **changes)
 
 
 @dataclass(slots=True)
@@ -228,7 +232,7 @@ class InferenceScheduler:
             if entry.job.request.detached is None:
                 raise JobConflict('Only detached work can be published from a reservation.')
             if entry.job.status == TaskState.RESERVED:
-                entry.job = replace(entry.job, status=TaskState.PENDING, status_version=entry.job.status_version + 1)
+                entry.update(status=TaskState.PENDING)
                 if self._stopping:
                     self._request_cancel(entry, 'shutdown')
                     self._finish(entry, None, None)
@@ -264,8 +268,7 @@ class InferenceScheduler:
         with self._condition:
             self._expire_detached()
             jobs = (entry for entry in self._jobs.values() if entry.job.profile_id == profile_id
-                    and entry.job.request.detached is not None and entry.job.status == TaskState.COMPLETED
-                    and not entry.job.invalidated and entry.job.delivered_turn_id is None
+                    and entry.job.request.detached is not None and entry.job.result_ready
                     and entry.pin_id is None and entry.job.delivery_error is None)
             first = min(jobs, key=lambda entry: entry.result.completed_at, default=None)
             return first.job if first is not None else None
@@ -274,7 +277,7 @@ class InferenceScheduler:
         with self._condition:
             entry = self._entry(profile_id, task_id)
             if entry.job.delivered_turn_id is None:
-                entry.job = replace(entry.job, delivery_error=message, status_version=entry.job.status_version + 1)
+                entry.update(delivery_error=message)
 
     def restore_detached(self, request, payload, completed_at, *, budget_seconds, withdraw=None):
         """Register an already validated archived finding without queuing work."""
@@ -309,8 +312,7 @@ class InferenceScheduler:
     def pin_result(self, profile_id: UUID, job_id: UUID, pin_id: UUID) -> tuple[BackgroundJob, BackgroundResult]:
         with self._condition:
             entry = self._entry(profile_id, job_id)
-            if (entry.result is None or entry.job.status != TaskState.COMPLETED
-                    or entry.job.invalidated or entry.job.delivered_turn_id is not None):
+            if entry.result is None or not entry.job.result_ready:
                 raise JobConflict("Result is incomplete, invalidated, or already delivered.")
             if entry.pin_id not in (None, pin_id):
                 raise JobConflict("Result is already reserved for another delivery.")
@@ -333,8 +335,7 @@ class InferenceScheduler:
             if entry.job.delivered_turn_id not in (None, turn_id):
                 raise JobConflict("Result was delivered to another turn.")
             if entry.job.delivered_turn_id is None:
-                entry.job = replace(entry.job, delivered_turn_id=turn_id, delivery_error=None,
-                                    status_version=entry.job.status_version + 1)
+                entry.update(delivered_turn_id=turn_id, delivery_error=None)
             if release_pin:
                 entry.pin_id = None
             return entry.job
@@ -348,7 +349,7 @@ class InferenceScheduler:
             if not entry.job.invalidated:
                 if entry.withdraw and entry.job.status == TaskState.COMPLETED:
                     entry.withdraw(entry.job.request)
-                entry.job = replace(entry.job, invalidated=True, status_version=entry.job.status_version + 1)
+                entry.update(invalidated=True)
 
     def wait_result(self, profile_id: UUID, job_id: UUID, *, timeout: float | None = None) -> BackgroundResult:
         with self._condition:
@@ -373,8 +374,7 @@ class InferenceScheduler:
 
     def _request_cancel(self, entry: _Background, origin: str) -> None:
         if entry.job.cancellation_requested_monotonic is None:
-            entry.job = replace(entry.job, cancellation_requested_monotonic=self._clock(),
-                                status_version=entry.job.status_version + 1)
+            entry.update(cancellation_requested_monotonic=self._clock())
         entry.signal.set(origin)
 
     def require_background_owner(
@@ -401,7 +401,7 @@ class InferenceScheduler:
         def mark_aborting():
             with self._condition:
                 if self._active is entry and entry.job.status == TaskState.LOADING:
-                    entry.job = replace(entry.job, load_aborting=True, status_version=entry.job.status_version + 1)
+                    entry.update(load_aborting=True)
                     self._condition.notify_all()
 
         model = self._lazy_l2.acquire(cancellation, mark_aborting)
@@ -412,7 +412,7 @@ class InferenceScheduler:
             entry.native_metrics_before = getattr(model, 'last_metrics', None)
             entry.native_borrowed = True
             if entry.job.status == TaskState.LOADING:
-                entry.job = replace(entry.job, status=TaskState.RUNNING, status_version=entry.job.status_version + 1)
+                entry.update(status=TaskState.RUNNING)
                 self._condition.notify_all()
             return model, CancellationToken(cancellation.turn_id, entry.signal, _parent=cancellation,
                 _deadline=self._clock() + entry.job.budget_seconds, _clock=self._clock,
@@ -426,24 +426,7 @@ class InferenceScheduler:
             return {'stage': 'loading' if entry.job.status == TaskState.LOADING else 'acquiring',
                     'sampled_tokens': 0}
         resident, metrics = self._lazy_l2.generation_metrics()
-        if not resident:
-            # The sequential handoff can release the owner before publication.
-            return {'stage': 'releasing'}
-        if metrics is None or metrics is entry.native_metrics_before:
-            return {'stage': 'preparing', 'sampled_tokens': 0}
-        sampled = getattr(metrics, 'sampled_tokens', None)
-        reasoning = getattr(metrics, 'reasoning_tokens', None)
-        finding = getattr(metrics, 'finding_tokens', None)
-        if getattr(metrics, 'generator_exit_monotonic', None) is not None:
-            stage = 'finalizing'
-        elif not (sampled or reasoning or finding):
-            stage = 'prefill_or_first_token'
-        elif reasoning is not None:
-            stage = 'final_generation' if getattr(metrics, 'reasoning_closed', False) else 'reasoning'
-        else:
-            stage = 'generating'
-        return {'stage': stage, 'sampled_tokens': sampled,
-                'reasoning_tokens': reasoning, 'finding_tokens': finding}
+        return generation_progress(resident, metrics, entry.native_metrics_before)
 
     def background_progress(self, profile_id, job_id):
         with self._condition:
@@ -623,7 +606,7 @@ class InferenceScheduler:
             else:
                 status = TaskState.COMPLETED
         entry.commit_finding = None
-        entry.job = replace(entry.job, status=status, status_version=entry.job.status_version + 1)
+        entry.update(status=status)
         entry.result = BackgroundResult(
             entry.job.job_id, entry.job.profile_id, entry.job.conversation_id,
             status, payload, self._timestamp(), error, generation, cancellation_cause=cause,
@@ -716,8 +699,7 @@ class InferenceScheduler:
                         _deadline_origin='background_lease')
                     status = (TaskState.LOADING if self._lazy_l2 is not None and not self._lazy_l2.ready
                               else TaskState.RUNNING)
-                    entry.job = replace(entry.job, cancellation=token, status=status,
-                                        acquired_monotonic=now, status_version=entry.job.status_version + 1)
+                    entry.update(cancellation=token, status=status, acquired_monotonic=now)
                     self._active = entry
             if evict == 'check_pressure':
                 if self._lazy_l2.idle_health_check():

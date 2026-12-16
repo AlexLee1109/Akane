@@ -3,11 +3,12 @@
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from enum import Enum
+from hashlib import sha256
 from math import isfinite
 from typing import Protocol
 from uuid import UUID
 
-from ..contracts import DelegationRequest, DelegationResult, GenerationInfo, TaskStatus
+from ..contracts import DelegationRequest, DelegationResult, DetachedBinding, GenerationInfo, TaskStatus
 from ..conversation.cancellation import CancellationCause, CancellationToken
 from ..conversation.events import TaskReceipt
 
@@ -34,7 +35,7 @@ class BackgroundLimits:
             raise ValueError("Background budgets must be finite and positive.")
 
 
-# Flip only after the declared real-model automatic/streaming acceptance passes.
+# Terminal opt-in is separate from the application default.
 DEFAULT_AUTODELEGATION = False
 
 
@@ -90,6 +91,12 @@ class AuthorizedTask:
     task_tokens: int
     source_tokens: int
 
+    def detached_request(self, runtime_epoch: UUID) -> DelegationRequest:
+        request = self.request
+        binding = DetachedBinding(runtime_epoch, sha256(request.task.encode()).hexdigest(),
+                                  request.reasoning_context.sources)
+        return replace(request, delivery_turn_id=None, source_turn_id=request.turn_id, detached=binding)
+
 
 def production_limits(*, bounded_reasoning, remote_timeout, execution_seconds):
     limits = PRODUCTION_AUTODELEGATION_LIMITS
@@ -107,8 +114,8 @@ def production_limits(*, bounded_reasoning, remote_timeout, execution_seconds):
 def terminal_budgets(decision_protocol: str) -> tuple[BackgroundLimits, AutoDelegationLimits]:
     """One bounded worker budget shared by all terminal chat startup paths."""
     if decision_protocol == "intent-only":
-        return (BackgroundLimits(max_output_tokens=384, max_seconds=40.0),
-                AutoDelegationLimits(task_tokens=1024, output_tokens=384, seconds=40.0))
+        limits = AutoDelegationLimits(task_tokens=1024, output_tokens=384, seconds=40.0)
+        return limits.worker_limits(), limits
     return BackgroundLimits(), AutoDelegationLimits()
 
 
@@ -152,7 +159,6 @@ class BackgroundJob:
     def request_id(self) -> UUID:
         return self.request.request_id
 
-
     @property
     def receipt_status(self) -> str:
         status = self.status.value.lower()
@@ -173,9 +179,13 @@ class BackgroundJob:
                            self.receipt_status, self.status_version)
 
     @property
+    def result_ready(self) -> bool:
+        """Publication state only. Pins and delivery authority are checked separately."""
+        return self.status == TaskState.COMPLETED and not self.invalidated and self.delivered_turn_id is None
+
+    @property
     def public_status(self) -> str:
-        status = self.receipt_status
-        return 'ready' if status == 'completed' else status
+        return 'ready' if self.result_ready else self.receipt_status
 
     @property
     def label(self) -> str:
@@ -264,3 +274,24 @@ class BackgroundResult:
             self.payload.status != "completed" or self.payload.conversation_id != self.conversation_id
         ):
             raise ValueError("Result payload must be completed work from the same conversation.")
+
+
+def generation_progress(resident, metrics, previous):
+    if not resident:
+        # The sequential handoff can release the owner before publication.
+        return {'stage': 'releasing'}
+    if metrics is None or metrics is previous:
+        return {'stage': 'preparing', 'sampled_tokens': 0}
+    sampled = getattr(metrics, 'sampled_tokens', None)
+    reasoning = getattr(metrics, 'reasoning_tokens', None)
+    finding = getattr(metrics, 'finding_tokens', None)
+    if getattr(metrics, 'generator_exit_monotonic', None) is not None:
+        stage = 'finalizing'
+    elif not (sampled or reasoning or finding):
+        stage = 'prefill_or_first_token'
+    elif reasoning is not None:
+        stage = 'final_generation' if getattr(metrics, 'reasoning_closed', False) else 'reasoning'
+    else:
+        stage = 'generating'
+    return {'stage': stage, 'sampled_tokens': sampled,
+            'reasoning_tokens': reasoning, 'finding_tokens': finding}

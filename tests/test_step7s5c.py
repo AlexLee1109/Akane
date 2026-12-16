@@ -6,7 +6,7 @@ from math import isfinite
 
 import pytest
 
-from app.ai.background.native import AUTOMATIC_FINDING_SCHEMA, _finding_text
+from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA, _finding_text
 from app.ai.background.l2_memory import check_model_holders
 from app.core import config
 from app.core.config import SETTINGS
@@ -81,8 +81,8 @@ def test_inventory_length_stop_cannot_publish_even_a_closed_string():
 
     from app.ai.reasoning.tasks import TaskState
     from app.ai.reasoning.tasks import BackgroundLimits
-    from app.ai.background.native import NativeBackgroundExecutor
-    from app.ai.background.scheduler import InferenceScheduler
+    from app.ai.reasoning.reasoning import NativeBackgroundExecutor
+    from app.ai.reasoning.scheduler import InferenceScheduler
     from app.ai.conversation.model import PreparedPrompt
     from app.ai.conversation.native import GenerationMetrics
     from app.ai.contracts import ContextRecord, DelegationRequest, SourceAttribution

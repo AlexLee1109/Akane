@@ -31,11 +31,10 @@ from app.ai.reasoning.reasoning import NativeBackgroundExecutor
 from app.ai.reasoning.remote import RemoteL2
 from app.ai.background.residency import LazyL2
 from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
-from app.ai.continuity.json_store import JSONContinuityStore
-from app.ai.continuity.memory import JSONMemoryStore, credential_bearing, details_json, memory_details
-from app.ai.continuity.memory_contracts import MemoryApproval
-from app.ai.continuity.store import ContinuityConflict, SessionNotFound
-from app.ai.continuity.task_findings import check_reasoning_context, earlier_task_source
+from app.ai.memory.storage import JSONContinuityStore
+from app.ai.memory.memory import JSONMemoryStore, MemoryApproval, credential_bearing, details_json, memory_details
+from app.ai.memory.files import ContinuityConflict, SessionNotFound
+from app.ai.memory.findings import check_reasoning_context, earlier_task_source
 from app.ai.contracts import ContextRecord, MemoryOperation, TaskReference
 from app.ai.conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner
 from app.ai.conversation.character import load_l1_prompt

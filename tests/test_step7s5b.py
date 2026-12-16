@@ -9,7 +9,7 @@ import pytest
 from app.ai.contracts import ContextRecord, InteractionRequest, TaskStatus
 from app.ai.continuity import semantic
 from app.ai.continuity.context import ContextAssembler
-from app.ai.continuity.json_store import JSONContinuityStore
+from app.ai.memory.storage import JSONContinuityStore
 from app.ai.conversation.cancellation import TurnCancellationOwner
 from app.ai.conversation.interaction import InteractionModel
 from app.ai.conversation.model import PreparedPrompt

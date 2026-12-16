@@ -100,7 +100,7 @@ def cases(split):
 
 
 def memory(app):
-    from app.ai.continuity.memory import JSONMemoryStore
+    from app.ai.memory.memory import JSONMemoryStore
     store = JSONMemoryStore(app._store)
     with app._store._locked():
         data, records = store._state(repair=False)
@@ -151,7 +151,7 @@ def setup(app, item, stack):
                 previous = app.edit_memory(previous, proposal=dict(draft, confirmed=True))[0]['id']
                 if family == 'delete':
                     app.edit_memory(previous, delete=True)
-                    from app.ai.continuity.memory import JSONMemoryStore
+                    from app.ai.memory.memory import JSONMemoryStore
                     from uuid import UUID
                     removed = JSONMemoryStore(store).get(UUID(previous), include_inactive=True)
                     assert removed.status == 'deleted' and removed.content is None

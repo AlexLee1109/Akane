@@ -11,13 +11,11 @@ from ..conversation.cancellation import CancellationToken
 from .compaction import JSONSummaryStore
 from .compaction_contracts import SummaryCheckpoint
 from .segment_contracts import SummarySegment
-from .json_store import JSONContinuityStore
-from ..memory.files import _identifier
-from .memory import JSONMemoryStore, credential_bearing
+from ..memory.storage import JSONContinuityStore
+from ..memory.files import ContinuityConflict, _identifier
+from ..memory.memory import JSONMemoryStore, MemoryNotFound, MemoryRecord, credential_bearing
 from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms
-from .task_findings import bound_source, historical_evidence
-from .memory_contracts import MemoryNotFound, MemoryRecord
-from .store import ContinuityConflict
+from ..memory.findings import bound_source, historical_evidence
 
 
 @dataclass(frozen=True, slots=True)
@@ -203,8 +201,7 @@ class ContextAssembler:
             self._summaries = JSONSummaryStore(self.store)
         if (selected or automatic_memory_exclusions is not None) and self._memories is None:
             self._memories = JSONMemoryStore(self.store, validate=not automatic)
-        with self.store._locked(cancellation):
-            data, entries = self.store._load(session.conversation_id)
+        with self.store._locked_session(session.conversation_id, cancellation) as (data, entries):
             current = self.store._session(data)
             if current.created_at != session.created_at:
                 raise ContinuityConflict('Active session was deleted and replaced.')

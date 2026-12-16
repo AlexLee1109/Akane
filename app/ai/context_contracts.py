@@ -6,7 +6,7 @@ from uuid import UUID
 
 from .contracts import ContextRecord, HistoricalAnalysis, HistoryEntry
 from .continuity.compaction_contracts import SummaryEntry
-from .continuity.memory_contracts import MemoryDetails
+from .memory.memory import MemoryDetails
 from .provenance import SourceAttribution
 
 

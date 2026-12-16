@@ -1,33 +1,412 @@
+diff --git a/scripts/continue_step4c2.py b/scripts/continue_step4c2.py
+--- a/scripts/continue_step4c2.py
++++ b/scripts/continue_step4c2.py
+@@ -18 +18 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/evaluate_l2_thinking.py b/scripts/evaluate_l2_thinking.py
+--- a/scripts/evaluate_l2_thinking.py
++++ b/scripts/evaluate_l2_thinking.py
+@@ -527 +527 @@
+-    from app.ai.continuity.task_findings import delivery_uri, recover_findings
++    from app.ai.memory.findings import delivery_uri, recover_findings
+@@ -531 +531 @@
+-    from app.ai.continuity.task_findings import committed_origin
++    from app.ai.memory.findings import committed_origin
+diff --git a/scripts/evaluate_memory_grounding.py b/scripts/evaluate_memory_grounding.py
+--- a/scripts/evaluate_memory_grounding.py
++++ b/scripts/evaluate_memory_grounding.py
+@@ -117 +117 @@
+-    from app.ai.continuity.memory import JSONMemoryStore
++    from app.ai.memory.memory import JSONMemoryStore
+diff --git a/scripts/evaluate_model_configurations.py b/scripts/evaluate_model_configurations.py
+--- a/scripts/evaluate_model_configurations.py
++++ b/scripts/evaluate_model_configurations.py
+@@ -215,3 +215,3 @@
+-                 'app/ai/continuity/context.py', 'app/ai/continuity/memory.py', 'app/ai/continuity/retrieval.py',
+-                 'app/ai/continuity/semantic.py', 'app/ai/continuity/json_store.py',
+-                 'app/ai/continuity/task_findings.py'):
++                 'app/ai/continuity/context.py', 'app/ai/memory/memory.py', 'app/ai/continuity/retrieval.py',
++                 'app/ai/continuity/semantic.py', 'app/ai/memory/storage.py',
++                 'app/ai/memory/findings.py'):
+diff --git a/scripts/evaluate_prompt_memory.py b/scripts/evaluate_prompt_memory.py
+--- a/scripts/evaluate_prompt_memory.py
++++ b/scripts/evaluate_prompt_memory.py
+@@ -98 +98 @@
+-             'app/ai/continuity/json_store.py', 'app/ai/continuity/memory.py', 'app/ai/continuity/retrieval.py',
++             'app/ai/memory/storage.py', 'app/ai/memory/memory.py', 'app/ai/continuity/retrieval.py',
+diff --git a/scripts/evaluate_responsiveness.py b/scripts/evaluate_responsiveness.py
+--- a/scripts/evaluate_responsiveness.py
++++ b/scripts/evaluate_responsiveness.py
+@@ -105 +105 @@
+-    from app.ai.continuity.task_findings import committed_origin
++    from app.ai.memory.findings import committed_origin
+diff --git a/scripts/evaluate_step7a_remaining.py b/scripts/evaluate_step7a_remaining.py
+--- a/scripts/evaluate_step7a_remaining.py
++++ b/scripts/evaluate_step7a_remaining.py
+@@ -11,2 +11 @@
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/scripts/evaluate_step7b7.py b/scripts/evaluate_step7b7.py
+--- a/scripts/evaluate_step7b7.py
++++ b/scripts/evaluate_step7b7.py
+@@ -21 +21 @@
+-from app.ai.continuity.memory import JSONMemoryStore
++from app.ai.memory.memory import JSONMemoryStore
+diff --git a/scripts/llama_memory_benchmark.py b/scripts/llama_memory_benchmark.py
+--- a/scripts/llama_memory_benchmark.py
++++ b/scripts/llama_memory_benchmark.py
+@@ -520,3 +520,3 @@
+-    from app.ai.continuity.json_store import JSONContinuityStore
+-    from app.ai.continuity.memory import JSONMemoryStore
+-    from app.ai.continuity.memory_contracts import MemoryApproval
++    from app.ai.memory.storage import JSONContinuityStore
++    from app.ai.memory.memory import JSONMemoryStore
++    from app.ai.memory.memory import MemoryApproval
+diff --git a/scripts/model_configuration_trials.py b/scripts/model_configuration_trials.py
+--- a/scripts/model_configuration_trials.py
++++ b/scripts/model_configuration_trials.py
+@@ -30 +30 @@
+-from app.ai.continuity.task_findings import committed_origin, delivery_uri, recover_findings
++from app.ai.memory.findings import committed_origin, delivery_uri, recover_findings
+diff --git a/scripts/native_calibration_sequential.py b/scripts/native_calibration_sequential.py
+--- a/scripts/native_calibration_sequential.py
++++ b/scripts/native_calibration_sequential.py
+@@ -14 +14 @@
+-from app.ai.continuity.task_findings import committed_origin, delivery_uri, recover_findings
++from app.ai.memory.findings import committed_origin, delivery_uri, recover_findings
+diff --git a/scripts/profile_step7b6_memory.py b/scripts/profile_step7b6_memory.py
+--- a/scripts/profile_step7b6_memory.py
++++ b/scripts/profile_step7b6_memory.py
+@@ -21 +21 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/profile_step7b6c_memory.py b/scripts/profile_step7b6c_memory.py
+--- a/scripts/profile_step7b6c_memory.py
++++ b/scripts/profile_step7b6c_memory.py
+@@ -28,2 +28 @@
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+@@ -319,2 +318,2 @@
+-               'app/ai/host.py', 'app/ai/continuity/json_store.py', 'app/ai/continuity/context.py',
+-               'app/ai/continuity/memory.py', 'app/companion/next_adapter.py')
++               'app/ai/host.py', 'app/ai/memory/storage.py', 'app/ai/continuity/context.py',
++               'app/ai/memory/memory.py', 'app/companion/next_adapter.py')
+diff --git a/scripts/summarize_step7q2.py b/scripts/summarize_step7q2.py
+--- a/scripts/summarize_step7q2.py
++++ b/scripts/summarize_step7q2.py
+@@ -14,3 +14,3 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.task_findings import delivery_uri, recover_findings
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore
++from app.ai.memory.findings import delivery_uri, recover_findings
+diff --git a/scripts/validate_step3c.py b/scripts/validate_step3c.py
+--- a/scripts/validate_step3c.py
++++ b/scripts/validate_step3c.py
+@@ -18 +18 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/validate_step4b.py b/scripts/validate_step4b.py
+--- a/scripts/validate_step4b.py
++++ b/scripts/validate_step4b.py
+@@ -19,3 +19,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/scripts/validate_step4c1.py b/scripts/validate_step4c1.py
+--- a/scripts/validate_step4c1.py
++++ b/scripts/validate_step4c1.py
+@@ -20,3 +20,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/scripts/validate_step4c2.py b/scripts/validate_step4c2.py
+--- a/scripts/validate_step4c2.py
++++ b/scripts/validate_step4c2.py
+@@ -22 +22 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/validate_step4c3.py b/scripts/validate_step4c3.py
+--- a/scripts/validate_step4c3.py
++++ b/scripts/validate_step4c3.py
+@@ -21,3 +21,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/scripts/validate_step5a.py b/scripts/validate_step5a.py
+--- a/scripts/validate_step5a.py
++++ b/scripts/validate_step5a.py
+@@ -20 +20 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/validate_step5a2.py b/scripts/validate_step5a2.py
+--- a/scripts/validate_step5a2.py
++++ b/scripts/validate_step5a2.py
+@@ -147 +147 @@
+-    from app.ai.continuity.json_store import JSONContinuityStore
++    from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/validate_step5a3.py b/scripts/validate_step5a3.py
+--- a/scripts/validate_step5a3.py
++++ b/scripts/validate_step5a3.py
+@@ -194 +194 @@
+-    from app.ai.continuity.json_store import JSONContinuityStore
++    from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/validate_step5a4.py b/scripts/validate_step5a4.py
+--- a/scripts/validate_step5a4.py
++++ b/scripts/validate_step5a4.py
+@@ -191 +191 @@
+-    from app.ai.continuity.json_store import JSONContinuityStore
++    from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/validate_step5a5.py b/scripts/validate_step5a5.py
+--- a/scripts/validate_step5a5.py
++++ b/scripts/validate_step5a5.py
+@@ -135 +135 @@
+-    from app.ai.continuity.json_store import JSONContinuityStore
++    from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/validate_step5c.py b/scripts/validate_step5c.py
+--- a/scripts/validate_step5c.py
++++ b/scripts/validate_step5c.py
+@@ -25,3 +25,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/scripts/validate_step6a.py b/scripts/validate_step6a.py
+--- a/scripts/validate_step6a.py
++++ b/scripts/validate_step6a.py
+@@ -23,3 +23,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/scripts/validate_step6b.py b/scripts/validate_step6b.py
+--- a/scripts/validate_step6b.py
++++ b/scripts/validate_step6b.py
+@@ -17,3 +17,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/scripts/validate_step6c.py b/scripts/validate_step6c.py
+--- a/scripts/validate_step6c.py
++++ b/scripts/validate_step6c.py
+@@ -202,3 +202,3 @@
+-    from app.ai.continuity.json_store import JSONContinuityStore
+-    from app.ai.continuity.memory import JSONMemoryStore
+-    from app.ai.continuity.memory_contracts import MemoryApproval
++    from app.ai.memory.storage import JSONContinuityStore
++    from app.ai.memory.memory import JSONMemoryStore
++    from app.ai.memory.memory import MemoryApproval
+diff --git a/scripts/validate_step7a.py b/scripts/validate_step7a.py
+--- a/scripts/validate_step7a.py
++++ b/scripts/validate_step7a.py
+@@ -211,2 +211,2 @@
+-    from app.ai.continuity.memory import JSONMemoryStore
+-    from app.ai.continuity.memory_contracts import MemoryApproval
++    from app.ai.memory.memory import JSONMemoryStore
++    from app.ai.memory.memory import MemoryApproval
+diff --git a/scripts/validate_step7b1.py b/scripts/validate_step7b1.py
+--- a/scripts/validate_step7b1.py
++++ b/scripts/validate_step7b1.py
+@@ -19,3 +19,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/scripts/validate_step7b11.py b/scripts/validate_step7b11.py
+--- a/scripts/validate_step7b11.py
++++ b/scripts/validate_step7b11.py
+@@ -120 +120 @@
+-    from app.ai.continuity.json_store import JSONContinuityStore
++    from app.ai.memory.storage import JSONContinuityStore
 diff --git a/scripts/validate_step7b12.py b/scripts/validate_step7b12.py
 --- a/scripts/validate_step7b12.py
 +++ b/scripts/validate_step7b12.py
-@@ -22 +22,2 @@
+@@ -22,3 +22,4 @@
 -from app.ai.continuity.json_store import JSONContinuityStore, _publish
-+from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.task_findings import committed_origin, delivery_uri, recover_findings
++from app.ai.memory.storage import JSONContinuityStore
 +from app.ai.memory.files import _publish
++from app.ai.memory.memory import JSONMemoryStore
++from app.ai.memory.findings import committed_origin, delivery_uri, recover_findings
+diff --git a/scripts/validate_step7b2.py b/scripts/validate_step7b2.py
+--- a/scripts/validate_step7b2.py
++++ b/scripts/validate_step7b2.py
+@@ -24 +24 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/validate_step7b5.py b/scripts/validate_step7b5.py
+--- a/scripts/validate_step7b5.py
++++ b/scripts/validate_step7b5.py
+@@ -19,3 +19,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/scripts/validate_step7b5_archive.py b/scripts/validate_step7b5_archive.py
+--- a/scripts/validate_step7b5_archive.py
++++ b/scripts/validate_step7b5_archive.py
+@@ -14 +14 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/validate_step7b5_models.py b/scripts/validate_step7b5_models.py
+--- a/scripts/validate_step7b5_models.py
++++ b/scripts/validate_step7b5_models.py
+@@ -18 +18 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/validate_step7b6_recovery.py b/scripts/validate_step7b6_recovery.py
+--- a/scripts/validate_step7b6_recovery.py
++++ b/scripts/validate_step7b6_recovery.py
+@@ -29 +29 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/validate_step7b6c2_delegation.py b/scripts/validate_step7b6c2_delegation.py
+--- a/scripts/validate_step7b6c2_delegation.py
++++ b/scripts/validate_step7b6c2_delegation.py
+@@ -22 +22 @@
+-from app.ai.continuity.memory import JSONMemoryStore
++from app.ai.memory.memory import JSONMemoryStore
+@@ -27 +27 @@
+-from app.ai.continuity.task_findings import committed_origin
++from app.ai.memory.findings import committed_origin
+diff --git a/scripts/validate_step7b6c_conversation.py b/scripts/validate_step7b6c_conversation.py
+--- a/scripts/validate_step7b6c_conversation.py
++++ b/scripts/validate_step7b6c_conversation.py
+@@ -19 +19 @@
+-from app.ai.continuity.memory import JSONMemoryStore
++from app.ai.memory.memory import JSONMemoryStore
+diff --git a/scripts/validate_step7b9_duplex.py b/scripts/validate_step7b9_duplex.py
+--- a/scripts/validate_step7b9_duplex.py
++++ b/scripts/validate_step7b9_duplex.py
+@@ -19,2 +19,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore
+@@ -23 +23 @@
+-from app.ai.continuity.task_findings import committed_origin
++from app.ai.memory.findings import committed_origin
+diff --git a/scripts/validate_step7q3.py b/scripts/validate_step7q3.py
+--- a/scripts/validate_step7q3.py
++++ b/scripts/validate_step7q3.py
+@@ -16 +16 @@
+-from app.ai.continuity import memory
++from app.ai.memory import memory
+diff --git a/scripts/verify_step7q3_durability.py b/scripts/verify_step7q3_durability.py
+--- a/scripts/verify_step7q3_durability.py
++++ b/scripts/verify_step7q3_durability.py
+@@ -10,3 +10,3 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.task_findings import delivery_uri, recover_findings
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore
++from app.ai.memory.findings import delivery_uri, recover_findings
+diff --git a/tests/test_advanced_memory.py b/tests/test_advanced_memory.py
+--- a/tests/test_advanced_memory.py
++++ b/tests/test_advanced_memory.py
+@@ -18,3 +18,4 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import InvalidMemorySource, MemoryApproval, MemoryDetails, MemoryNotFound
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import (
++    InvalidMemorySource, JSONMemoryStore, MemoryApproval, MemoryDetails, MemoryNotFound,
++)
+diff --git a/tests/test_autodelegation.py b/tests/test_autodelegation.py
+--- a/tests/test_autodelegation.py
++++ b/tests/test_autodelegation.py
+@@ -19,3 +19,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/tests/test_automatic_context.py b/tests/test_automatic_context.py
+--- a/tests/test_automatic_context.py
++++ b/tests/test_automatic_context.py
+@@ -17 +17 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+@@ -19,3 +19,2 @@
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval, MemoryNotFound
+-from app.ai.continuity.store import ContinuityConflict
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval, MemoryNotFound
++from app.ai.memory.files import ContinuityConflict
+diff --git a/tests/test_character.py b/tests/test_character.py
+--- a/tests/test_character.py
++++ b/tests/test_character.py
+@@ -122 +122 @@
+-        from app.ai.continuity.json_store import JSONContinuityStore
++        from app.ai.memory.storage import JSONContinuityStore
 diff --git a/tests/test_compaction.py b/tests/test_compaction.py
 --- a/tests/test_compaction.py
 +++ b/tests/test_compaction.py
-@@ -375 +375 @@
+@@ -20,4 +20,3 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
+-from app.ai.continuity.store import ContinuityConflict, SessionNotFound
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
++from app.ai.memory.files import ContinuityConflict, SessionNotFound
+@@ -375 +374 @@
 -        with patch('app.ai.continuity.json_store.os.fsync',side_effect=cancel):
 +        with patch('app.ai.memory.files.os.fsync',side_effect=cancel):
-@@ -385,2 +385,2 @@
+@@ -385,2 +384,2 @@
 -        from app.ai.continuity import json_store
 -        sync = json_store._sync_directory
 +        from app.ai.memory import files
 +        sync = files._sync_directory
-@@ -390 +390 @@
+@@ -390 +389 @@
 -        with patch('app.ai.continuity.json_store._sync_directory',side_effect=cancel):
 +        with patch('app.ai.memory.files._sync_directory',side_effect=cancel):
-@@ -403 +403 @@
+@@ -403 +402 @@
 -        with patch('app.ai.continuity.json_store.os.fsync',side_effect=cancel):
 +        with patch('app.ai.memory.files.os.fsync',side_effect=cancel):
-@@ -495 +495 @@
+@@ -495 +494 @@
 -            with patch('app.ai.continuity.json_store.'+name,side_effect=OSError('injected publication failure')):
 +            with patch('app.ai.memory.files.'+name,side_effect=OSError('injected publication failure')):
+@@ -508 +507 @@
+-        from app.ai.continuity import json_store
++        from app.ai.memory import storage as json_store
+diff --git a/tests/test_context_integration.py b/tests/test_context_integration.py
+--- a/tests/test_context_integration.py
++++ b/tests/test_context_integration.py
+@@ -18,4 +18,3 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval, MemoryNotFound
+-from app.ai.continuity.store import ContinuityConflict, SessionNotFound
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval, MemoryNotFound
++from app.ai.memory.files import ContinuityConflict, SessionNotFound
 diff --git a/tests/test_continuity.py b/tests/test_continuity.py
 --- a/tests/test_continuity.py
 +++ b/tests/test_continuity.py
+@@ -14,2 +14,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.store import ContinuityConflict, SessionNotFound
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.files import ContinuityConflict, SessionNotFound
 @@ -149 +149 @@
 -        with patch("app.ai.continuity.json_store.os.fsync", side_effect=OSError("injected write failure")):
 +        with patch("app.ai.memory.files.os.fsync", side_effect=OSError("injected write failure")):
@@ -40,15 +419,75 @@ diff --git a/tests/test_continuity.py b/tests/test_continuity.py
 @@ -253 +253 @@
 -        with patch("app.ai.continuity.json_store.os.replace", side_effect=observe_before_commit):
 +        with patch("app.ai.memory.files.os.replace", side_effect=observe_before_commit):
+@@ -266 +266 @@
+-            "from app.ai.continuity.json_store import JSONContinuityStore\n"
++            "from app.ai.memory.storage import JSONContinuityStore\n"
+diff --git a/tests/test_conversation_style_evaluation.py b/tests/test_conversation_style_evaluation.py
+--- a/tests/test_conversation_style_evaluation.py
++++ b/tests/test_conversation_style_evaluation.py
+@@ -5 +5 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+diff --git a/tests/test_gemma_native.py b/tests/test_gemma_native.py
+--- a/tests/test_gemma_native.py
++++ b/tests/test_gemma_native.py
+@@ -15,3 +15,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/tests/test_incremental_compaction.py b/tests/test_incremental_compaction.py
+--- a/tests/test_incremental_compaction.py
++++ b/tests/test_incremental_compaction.py
+@@ -18,4 +18,3 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
+-from app.ai.continuity.store import ContinuityConflict, SessionNotFound
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
++from app.ai.memory.files import ContinuityConflict, SessionNotFound
+diff --git a/tests/test_instruction_consolidation.py b/tests/test_instruction_consolidation.py
+--- a/tests/test_instruction_consolidation.py
++++ b/tests/test_instruction_consolidation.py
+@@ -7 +7 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+diff --git a/tests/test_intent_only.py b/tests/test_intent_only.py
+--- a/tests/test_intent_only.py
++++ b/tests/test_intent_only.py
+@@ -17 +17 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
 diff --git a/tests/test_json_storage.py b/tests/test_json_storage.py
 --- a/tests/test_json_storage.py
 +++ b/tests/test_json_storage.py
+@@ -15,2 +15,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.store import ContinuityConflict
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.files import ContinuityConflict
+@@ -62 +62 @@
+-        with patch("app.ai.continuity.json_store._publish", side_effect=AssertionError("retry wrote a file")):
++        with patch("app.ai.memory.storage._publish", side_effect=AssertionError("retry wrote a file")):
 @@ -88 +88 @@
 -                "app.ai.continuity.json_store." + name, side_effect=OSError("injected failure"),
 +                "app.ai.memory.files." + name, side_effect=OSError("injected failure"),
 @@ -104 +104 @@
 -        with patch('app.ai.continuity.json_store.json.dump', side_effect=fail_mid_write):
 +        with patch('app.ai.memory.files.json.dump', side_effect=fail_mid_write):
+@@ -228 +228 @@
+-        with patch("app.ai.continuity.json_store.fcntl.flock", side_effect=busy):
++        with patch("app.ai.memory.storage.fcntl.flock", side_effect=busy):
+@@ -259,2 +259,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.store import ContinuityConflict
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.files import ContinuityConflict
+@@ -307 +307 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
 @@ -310 +310 @@
 -with patch('app.ai.continuity.json_store.os.replace', side_effect=lambda *a, **k: os._exit(23)):
 +with patch('app.ai.memory.files.os.replace', side_effect=lambda *a, **k: os._exit(23)):
@@ -60,20 +499,140 @@ diff --git a/tests/test_json_storage.py b/tests/test_json_storage.py
 @@ -324 +324 @@
 -        with patch("app.ai.continuity.json_store.os.fsync", side_effect=OSError(errno.EIO, "disk error")):
 +        with patch("app.ai.memory.files.os.fsync", side_effect=OSError(errno.EIO, "disk error")):
+diff --git a/tests/test_long_session.py b/tests/test_long_session.py
+--- a/tests/test_long_session.py
++++ b/tests/test_long_session.py
+@@ -16,3 +16,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
 diff --git a/tests/test_memory.py b/tests/test_memory.py
 --- a/tests/test_memory.py
 +++ b/tests/test_memory.py
-@@ -338 +338 @@
+@@ -13,5 +13,4 @@
+-from app.ai.contracts import ContextRecord, SourceAttribution
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore, MAX_MEMORY_CHARACTERS
+-from app.ai.continuity.memory_contracts import (
+-    InvalidMemorySource, MemoryApproval, MemoryNotFound,
++from app.ai.contracts import ContextRecord, ConversationContext, InteractionRequest, SourceAttribution
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import (
++    InvalidMemorySource, JSONMemoryStore, MAX_MEMORY_CHARACTERS, MemoryApproval, MemoryNotFound,
+@@ -19 +18 @@
+-from app.ai.continuity.store import ContinuityConflict, SessionNotFound
++from app.ai.memory.files import ContinuityConflict, SessionNotFound
+@@ -22 +20,0 @@
+-from app.ai.contracts import ConversationContext, InteractionRequest
+@@ -202 +200 @@
+-        with patch('app.ai.continuity.memory._publish', side_effect=AssertionError('duplicate wrote')):
++        with patch('app.ai.memory.memory._publish', side_effect=AssertionError('duplicate wrote')):
+@@ -324 +322 @@
+-        with patch('app.ai.continuity.memory._publish', side_effect=OSError('redaction failed')):
++        with patch('app.ai.memory.memory._publish', side_effect=OSError('redaction failed')):
+@@ -338 +336 @@
 -        with patch('app.ai.continuity.json_store.os.unlink', side_effect=fail_session):
 +        with patch('app.ai.memory.files.os.unlink', side_effect=fail_session):
-@@ -351,2 +351,2 @@
+@@ -351,2 +349,2 @@
 -        from app.ai.continuity import json_store
 -        sync = json_store._sync_directory
 +        from app.ai.memory import files
 +        sync = files._sync_directory
-@@ -357 +357 @@
+@@ -357 +355 @@
 -        with patch('app.ai.continuity.json_store._sync_directory', side_effect=cancel_after_publish):
 +        with patch('app.ai.memory.files._sync_directory', side_effect=cancel_after_publish):
-@@ -430 +430 @@
+@@ -367 +365 @@
+-        with patch('app.ai.continuity.memory._publish', side_effect=OSError('cleanup failed')):
++        with patch('app.ai.memory.memory._publish', side_effect=OSError('cleanup failed')):
+@@ -430 +428 @@
 -            with self.subTest(point=point), patch('app.ai.continuity.json_store.'+point,
 +            with self.subTest(point=point), patch('app.ai.memory.files.'+point,
+@@ -440 +438 @@
+-        from app.ai.continuity import json_store
++        from app.ai.memory import storage as json_store
+@@ -445 +443 @@
+-        with patch('app.ai.continuity.memory._publish', side_effect=accepted_then_error):
++        with patch('app.ai.memory.memory._publish', side_effect=accepted_then_error):
+@@ -574,2 +572,2 @@
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore
++from app.ai.memory.storage import JSONContinuityStore
+@@ -595,4 +593,4 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
+-from app.ai.continuity.store import ContinuityConflict
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore
++from app.ai.memory.memory import MemoryApproval
++from app.ai.memory.files import ContinuityConflict
+diff --git a/tests/test_mode_first.py b/tests/test_mode_first.py
+--- a/tests/test_mode_first.py
++++ b/tests/test_mode_first.py
+@@ -16 +16 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+@@ -163,2 +163,2 @@
+-        from app.ai.continuity.memory import JSONMemoryStore
+-        from app.ai.continuity.memory_contracts import MemoryApproval
++        from app.ai.memory.memory import JSONMemoryStore
++        from app.ai.memory.memory import MemoryApproval
+diff --git a/tests/test_native_background.py b/tests/test_native_background.py
+--- a/tests/test_native_background.py
++++ b/tests/test_native_background.py
+@@ -391 +391 @@
+-             patch("app.ai.continuity.json_store._publish", side_effect=AssertionError("storage write")):
++             patch("app.ai.memory.storage._publish", side_effect=AssertionError("storage write")):
+diff --git a/tests/test_periodic_context.py b/tests/test_periodic_context.py
+--- a/tests/test_periodic_context.py
++++ b/tests/test_periodic_context.py
+@@ -18,3 +18,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/tests/test_prompt_diagnostics.py b/tests/test_prompt_diagnostics.py
+--- a/tests/test_prompt_diagnostics.py
++++ b/tests/test_prompt_diagnostics.py
+@@ -18,3 +18,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.memory import JSONMemoryStore
+-from app.ai.continuity.memory_contracts import MemoryApproval
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/tests/test_result_handoff.py b/tests/test_result_handoff.py
+--- a/tests/test_result_handoff.py
++++ b/tests/test_result_handoff.py
+@@ -16,2 +16,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.store import SessionNotFound
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.files import SessionNotFound
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -17 +17 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.storage import JSONContinuityStore
+@@ -511 +511 @@
+-                     patch("app.ai.continuity.json_store._publish", side_effect=AssertionError("L2 wrote storage")):
++                     patch("app.ai.memory.storage._publish", side_effect=AssertionError("L2 wrote storage")):
+diff --git a/tests/test_session_resume.py b/tests/test_session_resume.py
+--- a/tests/test_session_resume.py
++++ b/tests/test_session_resume.py
+@@ -13,2 +13,2 @@
+-from app.ai.continuity.json_store import JSONContinuityStore
+-from app.ai.continuity.store import SessionNotFound
++from app.ai.memory.storage import JSONContinuityStore
++from app.ai.memory.files import SessionNotFound
+diff --git a/tests/test_startup.py b/tests/test_startup.py
+--- a/tests/test_startup.py
++++ b/tests/test_startup.py
+@@ -54,2 +54 @@
+-            "import app.ai.continuity.store\n"
+-            "import app.ai.continuity.json_store\n"
++            "import app.ai.memory.storage\n"

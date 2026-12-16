@@ -11,7 +11,7 @@ from app.ai.contracts import GenerationInfo
 from app.ai.continuity.compaction import JSONSummaryStore
 from app.ai.continuity.compaction_contracts import CompactionLimits
 from app.ai.continuity.segment_contracts import SegmentCandidate
-from app.ai.continuity.task_findings import _receipts, recover_findings
+from app.ai.memory.findings import _receipts, recover_findings
 from app.ai.conversation.cancellation import TurnCancellationOwner
 from app.ai.conversation.decisions import DelegateDecision
 from scripts.native_step7s5a1 import NativeModel, SEED, append_exchange, check_model_holders, run

@@ -18,11 +18,12 @@ from ..contracts import (ContextRecord, ContextSnapshot, DelegationRequest, Dele
                          HistoricalAnalysis, ReasoningContext, ReasoningMemory, required_finding_sources, user_source_turn)
 from ..reasoning.tasks import PRODUCTION_AUTODELEGATION_LIMITS
 from ..provenance import SourceAttribution
-from ..memory.files import (_date, _archive_directory, _identifier, _keys, _publish, _read, _regular, _stored_uuid,
-                         _sync_directory, _timestamp)
+from .files import (
+    ContinuityConflict, SessionNotFound, _archive_directory, _date, _identifier, _keys, _publish, _read,
+    _regular, _stored_uuid, _sync_directory, _timestamp,
+)
 from .memory import JSONMemoryStore, _drafts, _load as _load_memories, credential_bearing, turn_digest
-from .semantic import MAX_INDEXED_RECORDS
-from .store import ContinuityConflict, SessionNotFound
+from ..continuity.semantic import MAX_INDEXED_RECORDS
 
 
 def delivery_uri(task_id):
@@ -44,8 +45,7 @@ def committed_origin(store, request, *, delivery=None):
         pair = store.committed_pair(request.conversation_id, request.session_created_at,
                                     request.snapshot.revision + 1, delivery=delivery)
         return checked_task_pair(store, request, pair)
-    with store._locked():
-        data, entries = store._load(request.conversation_id)
+    with store._locked_session(request.conversation_id) as (data, entries):
         return checked_task_origin(store, data, entries, request)
 
 
@@ -79,14 +79,14 @@ def checked_task_origin(store, data, entries, request):
 
 def check_reasoning_context(store, memories, request, cancellation):
     """Recheck the origin and approvals acquired before a queued or cold load."""
-    with store._locked(cancellation):
-        data, entries = store._load(request.conversation_id)
+    with store._locked_session(request.conversation_id, cancellation) as (data, entries):
         checked_task_origin(store, data, entries, request)
         context = request.reasoning_context
+        archives = {}
         if context.analysis or context.history or context.memories:
             try:
                 if context.analysis or context.history:
-                    memory_data, records = memories._state(source_archive=(data, entries), repair=False)
+                    memory_data, records = memories._state(source_archive=(data, entries), archives=archives, repair=False)
                 else:
                     memory_data, records = _load_memories(store)
             except (OSError, TypeError, ValueError):
@@ -103,7 +103,6 @@ def check_reasoning_context(store, memories, request, cancellation):
                 context = replace(context, history=())
         if context.memories:
             by_id = {record.memory_id: record for record in records}
-            archives = {}
             active = []
             for evidence in context.memories:
                 record = by_id.get(evidence.memory_id)
@@ -167,8 +166,7 @@ def archive_finding(store, request, finding, cancellation):
     # JSON arrays must have the same representation on initial write and retry.
     receipt['finding']['sources'] = list(receipt['finding']['sources'])
     scope = {'schema_version': 1, 'conversation_id': session_id, 'session_created_at': created_at}
-    with store._locked(cancellation):
-        session, entries = store._load(request.conversation_id)
+    with store._locked_session(request.conversation_id, cancellation) as (session, entries):
         checked_task_origin(store, session, entries, request)
         _check_pending_sources(store, session, entries, receipt, used, cancellation)
         receipt['evidence_sha256'] = _receipt_digest(receipt, store._session(session), entries)
@@ -244,8 +242,7 @@ def recover_findings(store, session, runtime_epoch):
     """Rebind a prior runtime's unconsumed, restart-capable receipts."""
     if store.profile_id != session.profile_id:
         raise ContinuityConflict('Finding recovery belongs to another profile.')
-    with store._locked():
-        data, entries = store._load(session.conversation_id)
+    with store._locked_session(session.conversation_id) as (data, entries):
         if data['created_at'] != _timestamp(session.created_at):
             return ()
         try:
@@ -267,7 +264,8 @@ def recover_findings(store, session, runtime_epoch):
                 if row:
                     request, payload, completed = row
                     context = _check_pending_sources(store, data, entries, record,
-                                                     request.detached.context_sources, restore=True)
+                                                     request.detached.context_sources, restore=True,
+                                                     current_receipts=archive['findings'])
                     if context:
                         row = replace(request, reasoning_context=context), payload, completed
             except (ContinuityConflict, OSError, TypeError, ValueError, RecursionError):
@@ -362,7 +360,7 @@ def _approvals(receipt, used, active, deleted):
     return required if required.issubset(used) else None
 
 
-def _check_pending_sources(store, data, entries, receipt, used, cancellation=None, *, restore=False):
+def _check_pending_sources(store, data, entries, receipt, used, cancellation=None, *, restore=False, current_receipts=None):
     """Recheck the fitted subset while holding the same lock as the receipt or transcript."""
     if not used:
         return
@@ -377,7 +375,8 @@ def _check_pending_sources(store, data, entries, receipt, used, cancellation=Non
     required = set(used) - approvals - local
     analyses, earlier = {}, {}
     if required:
-        history = historical_evidence(store, data, entries, memory_data, records, (), cancellation)
+        history = historical_evidence(store, data, entries, memory_data, records, (), cancellation,
+                                      current_receipts=current_receipts)
         analyses = {item.source: item for item in history.findings}
         earlier = {e.source: e.text for pair in history.pairs for e in pair}
         earlier.update((r.sources[0], r.text) for r in history.replies.values())
@@ -403,17 +402,19 @@ def check_delivery(store, data, entries, claim):
             or delivery_uri(task) in _delivered(data, entries)):
         raise ContinuityConflict('Analytical delivery no longer owns this exchange.')
     try:
-        receipt = _receipts(store, session)['findings'].get(str(task))
+        receipts = _receipts(store, session)['findings']
+        receipt = receipts.get(str(task))
         row = _read_finding(store, session, data, entries, str(task), receipt)
         if (not row or receipt['source_sha256'] != claim.source_sha256
                 or sha256(row[1].findings[0].text.encode()).hexdigest() != claim.finding_sha256):
             raise ContinuityConflict('The claimed finding changed or was withdrawn.')
-        _check_pending_sources(store, data, entries, receipt, row[0].detached.context_sources)
+        _check_pending_sources(store, data, entries, receipt, row[0].detached.context_sources,
+                               current_receipts=receipts)
     except (FileNotFoundError, TypeError, ValueError, RecursionError) as error:
         raise ContinuityConflict('The claimed finding is unavailable.') from error
 
 
-def historical_evidence(store, data, entries, memory_data, records, excluded, cancellation):
+def historical_evidence(store, data, entries, memory_data, records, excluded, cancellation, *, current_receipts=None):
     """One locked, read-only window. Never recover jobs while looking up evidence."""
     current = store._session(data)
     archives = [(data, entries), *store._other_sessions(current.conversation_id, cancellation)]
@@ -428,7 +429,8 @@ def historical_evidence(store, data, entries, memory_data, records, excluded, ca
         delivered = _delivered(document, turns)
         if delivered:
             try:
-                receipts = _receipts(store, session)['findings']
+                receipts = (current_receipts if document is data and current_receipts is not None
+                            else _receipts(store, session)['findings'])
             except (OSError, ValueError, ContinuityConflict, RecursionError):
                 receipts = {}
             local = {e.source: i // 2 for i, e in enumerate(turns) if e.outcome == 'completed'}

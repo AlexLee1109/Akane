@@ -30,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
             parser.error("session commands require --data-dir and --profile")
         if arguments.command == "delete-session" and arguments.session is None:
             parser.error("delete-session requires --session")
-        from .continuity.json_store import JSONContinuityStore
+        from .memory.storage import JSONContinuityStore
         try:
             with JSONContinuityStore(arguments.data_dir, arguments.profile) as store:
                 if arguments.command == "delete-session":

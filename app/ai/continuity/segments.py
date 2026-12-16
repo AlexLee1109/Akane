@@ -5,12 +5,13 @@ import json
 
 from ..contracts import GenerationInfo
 from ..provenance import SourceAttribution
-from ..memory.files import _archive_directory
+from ..memory.files import (
+    ContinuityConflict, _archive_directory, _date, _identifier, _keys, _read, _stored_uuid, _timestamp,
+    _unique_object,
+)
 from .compaction import _encode as encode_legacy, _compression, _publish_summary
 from .compaction_contracts import CompactionLimits, SummarySource
-from ..memory.files import _date, _identifier, _keys, _read, _stored_uuid, _timestamp, _unique_object
 from .segment_contracts import SEGMENT_LABEL, SegmentCapture, SegmentCandidate, SummarySegment, SegmentManifest
-from .store import ContinuityConflict
 from .summary_data import data_json, sources_for
 
 
@@ -144,8 +145,7 @@ def capture(summaries, session_id, *, max_exchanges, limits, cancellation):
     _identifier(session_id)
     if type(max_exchanges) is not int or not 1 <= max_exchanges <= 8:
         raise ValueError('Segment capture bound must be between one and eight exchanges.')
-    with summaries._store._locked(cancellation):
-        data,entries=summaries._store._load(session_id)
+    with summaries._store._locked_session(session_id, cancellation) as (data, entries):
         legacy=summaries._read(session_id)
         if legacy: summaries._validate_source(legacy,data,entries)
         manifest=read_validated(summaries,data,entries,legacy)
@@ -167,8 +167,7 @@ def commit(summaries, captured, candidate, *, checkpoint_id, limits, cancellatio
     _identifier(checkpoint_id);validate_candidate(candidate,limits)
     if candidate.exchanges > captured.end-captured.start:
         raise ValueError('Candidate cannot broaden captured segment coverage.')
-    with summaries._store._locked(cancellation):
-        data,entries=summaries._store._load(captured.session.conversation_id)
+    with summaries._store._locked_session(captured.session.conversation_id, cancellation) as (data, entries):
         session=summaries._store._session(data)
         if session.profile_id != captured.session.profile_id or session.created_at != captured.session.created_at or session.revision < captured.session.revision:
             raise ContinuityConflict('Segment source namespace/incarnation changed.')

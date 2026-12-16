@@ -20,7 +20,7 @@ def journey(root, phase):
         return
 
     from app.companion.next_adapter import NextCompanion, SETTINGS
-    from app.ai.continuity.json_store import JSONContinuityStore
+    from app.ai.memory.storage import JSONContinuityStore
     from scripts.evaluate_step7s5f import (CONFLICT, DEV, FEE, LIMIT, OFFERS, PARA, PROJECT, PUBLIC, append,
                                          juniper, prepare)
 

@@ -8,7 +8,7 @@ from uuid import uuid4
 from .automatic_contracts import AutomaticContextPolicy, MaintenanceStatus
 from .compaction import Compactor
 from .continuity.compaction import JSONSummaryStore
-from .continuity.store import ContinuityConflict, SessionNotFound
+from .memory.files import ContinuityConflict, SessionNotFound
 from .conversation.cancellation import GenerationCancelled, TurnCancellationOwner
 
 

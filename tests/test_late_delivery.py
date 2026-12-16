@@ -366,7 +366,7 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(self.deliver(selected)['task']['status'], 'consumed')
 
     def test_withdrawal_between_validation_and_append_blocks_delivery(self):
-        from app.ai.continuity.task_findings import withdraw_finding
+        from app.ai.memory.findings import withdraw_finding
 
         selected = self.ready()
         store = self.companion._store

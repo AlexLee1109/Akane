@@ -83,8 +83,8 @@ def journey(out, mode):
         owners.append('closed ' + model.architecture)
 
     with patch.object(NativeModel, '_stream', observe), patch.object(NativeModel, 'close', release), companion(out) as app:
-        from app.ai.continuity.json_store import JSONContinuityStore
-        from app.ai.continuity.task_findings import _receipts, recover_findings
+        from app.ai.memory.storage import JSONContinuityStore
+        from app.ai.memory.findings import _receipts, recover_findings
         from scripts.evaluate_step7s5d import publish
 
         store, profile = app._store, app._store.profile_id

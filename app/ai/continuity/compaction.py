@@ -12,12 +12,11 @@ from .compaction_contracts import (
     CompactionLimits, CompactionPrefix, SummaryCandidate, SummaryCheckpoint,
     SummaryNotFound, SummarySource,
 )
-from .json_store import JSONContinuityStore
+from ..memory.storage import JSONContinuityStore
 from ..memory.files import (
-    _date, _archive_directory, _identifier, _keys, _read, _publish,
-    _regular, _stored_uuid, _sync_directory, _timestamp,
+    ContinuityConflict, _archive_directory, _date, _identifier, _keys, _publish, _read, _regular, _stored_uuid,
+    _sync_directory, _timestamp,
 )
-from .store import ContinuityConflict
 from .summary_data import LABEL, data_json, parse_output, sources_for, validate_entries
 
 
@@ -184,8 +183,7 @@ class JSONSummaryStore:
 
     def get(self, session_id: UUID) -> SummaryCheckpoint:
         _identifier(session_id)
-        with self._store._locked():
-            data, entries = self._store._load(session_id)
+        with self._store._locked_session(session_id) as (data, entries):
             checkpoint = self._read(session_id)
             if checkpoint is None:
                 raise SummaryNotFound('No summary checkpoint exists for this session/profile.')
@@ -195,8 +193,7 @@ class JSONSummaryStore:
     def capture(self, session_id: UUID, through_turn_id: UUID, *, limits: CompactionLimits,
                 cancellation: CancellationToken, include_diagnostics: bool = False) -> CompactionPrefix:
         _identifier(session_id)
-        with self._store._locked(cancellation):
-            data, entries = self._store._load(session_id)
+        with self._store._locked_session(session_id, cancellation) as (data, entries):
             if type(include_diagnostics) is not bool:
                 raise ValueError("Diagnostic coverage must be explicit.")
             selected = _prefix(entries, through_turn_id, limits.keep_recent_exchanges,
@@ -222,8 +219,7 @@ class JSONSummaryStore:
             2 if prefix.include_diagnostics else 1,
         )
         encoded = _encode(checkpoint)
-        with self._store._locked(cancellation):
-            data, entries = self._store._load(checkpoint.session_id)
+        with self._store._locked_session(checkpoint.session_id, cancellation) as (data, entries):
             self._validate_source(checkpoint, data, entries)
             if prefix.entries != entries[:len(prefix.entries)]:
                 raise ContinuityConflict('Captured source records differ from the original prefix.')
@@ -245,8 +241,7 @@ class JSONSummaryStore:
         return read_validated(self, data, entries, legacy)
 
     def get_segments(self, session_id: UUID):
-        with self._store._locked():
-            data, entries = self._store._load(session_id)
+        with self._store._locked_session(session_id) as (data, entries):
             legacy = self._read(session_id)
             if legacy:
                 self._validate_source(legacy, data, entries)

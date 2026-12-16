@@ -10,8 +10,8 @@ from uuid import UUID
 from ..background.residency import LazyL2
 from ..contracts import (ContextRecord, DelegationRequest, DelegationResult, GenerationInfo,
                          ReasoningContext, required_finding_sources)
-from ..continuity.json_store import JSONContinuityStore
-from ..continuity.task_findings import archive_finding, committed_origin
+from ..memory.storage import JSONContinuityStore
+from ..memory.findings import archive_finding, committed_origin
 from ..conversation.cancellation import CancellationToken, GenerationCancelled
 from ..conversation.model import ContextBudgetExceeded, DialogueModel, PreparedPrompt
 from . import findings

@@ -176,3 +176,11 @@ def _archive_directory(store, name, *, create=False):
         yield descriptor
     finally:
         os.close(descriptor)
+
+
+class ContinuityConflict(RuntimeError):
+    """A write conflicts with an existing turn, session, or snapshot revision."""
+
+
+class SessionNotFound(LookupError):
+    """The session is unavailable to the selected profile."""

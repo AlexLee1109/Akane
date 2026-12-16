@@ -20,7 +20,7 @@ from app.ai.background.l2_memory import (
 )
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA, validated_finding
 from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
-from app.ai.continuity.task_findings import recover_findings
+from app.ai.memory.findings import recover_findings
 from app.ai.contracts import ContextRecord, DelegationRequest, HistoryEntry, SourceAttribution, TaskReference
 from app.ai.conversation.cancellation import GenerationCancelled, TurnCancellationOwner
 from app.ai.conversation.decisions import DelegateDecision, MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
@@ -718,7 +718,7 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertEqual(self.companion.task('popup', task)['status'], 'ready')
 
     def test_sequential_resource_stop_defers_restore_and_discards_partial_work(self):
-        from app.ai.continuity.json_store import JSONContinuityStore
+        from app.ai.memory.storage import JSONContinuityStore
 
         self.create(exclusive=True, concurrent=False, spoken=True)
         app = self.companion

@@ -14,7 +14,7 @@ from app.ai.background.l2_memory import check_model_holders, guard_sequential_wo
 from app.ai.reasoning.findings import _finding_text, validated_finding
 from app.ai.reasoning.scheduler import InferenceScheduler
 from app.ai.contracts import DelegationResult, DetachedBinding, TaskReference, required_finding_sources
-from app.ai.continuity.task_findings import archive_finding, check_reasoning_context
+from app.ai.memory.findings import archive_finding, check_reasoning_context
 from app.ai.conversation import interaction
 from app.ai.conversation.decisions import DelegateDecision
 from app.ai.reasoning.tasks import PRODUCTION_AUTODELEGATION_LIMITS
@@ -235,7 +235,7 @@ def worker(root, out, selected):
     from unittest.mock import patch
     from scripts import evaluate_step7s5c as c
     from app.ai.background.l2_memory import guarded_l2_load
-    from app.ai.continuity.task_findings import committed_origin
+    from app.ai.memory.findings import committed_origin
 
     out.mkdir()
     jobs = {}

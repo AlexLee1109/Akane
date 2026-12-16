@@ -13,7 +13,7 @@ from .reasoning import tasks
 from .automatic_contracts import AutomaticContextPolicy
 from .reasoning.reasoning import NativeBackgroundExecutor
 from .reasoning.scheduler import InferenceScheduler
-from .continuity.json_store import JSONContinuityStore
+from .memory.storage import JSONContinuityStore
 from .conversation.cancellation import GenerationCancelled, TurnCancellationOwner
 from .conversation.interaction import InteractionModel
 from .conversation.native import NativeModel

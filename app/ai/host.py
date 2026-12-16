@@ -25,17 +25,16 @@ from .contracts import (
     DelegationRequest, DeliveryClaim, HistoryEntry, InteractionRequest, MemoryOperation,
     ReasoningContext, ReasoningMemory, TaskReference,
 )
-from .continuity.store import ContinuityConflict, ContinuityStore, SessionNotFound
+from .memory.files import ContinuityConflict, SessionNotFound
+from .memory.storage import ContinuityStore, JSONContinuityStore
 from .continuity.context import ContextAssembler, ContextAssembly
-from .continuity.json_store import JSONContinuityStore
-from .continuity.memory import credential_bearing
+from .memory.memory import credential_bearing
 from .continuity.retrieval import RecallFocus, related_exchanges
-from .continuity.task_findings import committed_origin, delivery_uri, recover_findings, withdraw_finding
+from .memory.findings import committed_origin, delivery_uri, recover_findings, withdraw_finding
 from .context_contracts import ContextSelectionStatus
-from .conversation.cancellation import CancellationToken, TurnCancellationOwner
+from .conversation.cancellation import CancellationToken, GenerationCancelled, TurnCancellationOwner
 from .conversation.events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt
 from .conversation.model import ChatMessage, DialogueModel
-from .conversation.cancellation import GenerationCancelled
 from .reasoning.findings import validated_finding
 from .reasoning.reasoning import DetachedExecutor
 from .provenance import SourceAttribution

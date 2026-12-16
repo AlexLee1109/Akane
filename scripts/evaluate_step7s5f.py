@@ -11,7 +11,7 @@ from uuid import uuid4
 
 from app.ai.contracts import ContextRecord, DelegationRequest, HistoryEntry, InteractionRequest, ReasoningContext
 from app.ai.continuity import context, semantic
-from app.ai.continuity.task_findings import recover_findings, withdraw_finding
+from app.ai.memory.findings import recover_findings, withdraw_finding
 from scripts.evaluate_step7s5b import (BackgroundLimits, ConversationHost, InteractionModel, JSONContinuityStore,
     JSONMemoryStore, MemoryApproval, NOISE, TurnCancellationOwner, _fit_automatic_finding, vocabulary)
 from scripts.evaluate_step7s5d import PIPE, prepare, publish

@@ -14,7 +14,7 @@ from ..continuity.segment_contracts import SegmentCapture, SegmentCandidate
 from ..continuity.segments import parse_segment, segment_content
 from ..continuity.compaction import _compression
 from ..memory.files import _unique_object
-from ..continuity.memory import credential_bearing, memory_details
+from ..memory.memory import credential_bearing, memory_details
 from ..continuity.summary_data import parse_output, source_content, sources_for, summary_content
 from .residency import LazyL2
 

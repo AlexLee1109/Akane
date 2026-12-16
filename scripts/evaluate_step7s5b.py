@@ -18,9 +18,8 @@ from app.ai.contracts import ContextRecord, DelegationRequest, GenerationInfo, H
 from app.ai.continuity.compaction import JSONSummaryStore
 from app.ai.continuity.compaction_contracts import CompactionLimits
 from app.ai.continuity.context import ContextAssembler
-from app.ai.continuity.json_store import JSONContinuityStore
-from app.ai.continuity.memory import JSONMemoryStore
-from app.ai.continuity.memory_contracts import MemoryApproval
+from app.ai.memory.storage import JSONContinuityStore
+from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
 from app.ai.continuity.segment_contracts import SegmentCandidate
 from app.ai.conversation.cancellation import TurnCancellationOwner
 from app.ai.conversation.gemma import format_gemma

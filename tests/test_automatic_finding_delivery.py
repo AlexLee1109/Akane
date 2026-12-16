@@ -13,7 +13,7 @@ from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
 from app.ai.reasoning.scheduler import InferenceScheduler
 from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoryEntry
 from app.ai.continuity.context import ContextAssembler
-from app.ai.continuity.task_findings import recover_findings
+from app.ai.memory.findings import recover_findings
 from app.ai.conversation.cancellation import CancellationToken
 from app.ai.conversation.decisions import INTENT_ONLY_SCHEMA
 from app.ai.conversation.model import PreparedPrompt
@@ -275,7 +275,7 @@ def test_failed_delivery_is_recovered_after_restart_without_regenerating_committ
 
 
 def test_ambiguous_continuation_write_and_replaced_session_cannot_duplicate_delivery(companion, monkeypatch):
-    from app.ai.continuity import json_store
+    from app.ai.memory import storage as json_store
 
     publish = json_store._publish
 
@@ -414,7 +414,7 @@ def test_continuation_fits_real_template_under_history_pressure(companion, monke
 
 
 def test_withdrawal_before_automatic_write_prevents_continuation_and_recovery(companion, monkeypatch):
-    from app.ai.continuity.task_findings import withdraw_finding
+    from app.ai.memory.findings import withdraw_finding
 
     with closing(companion()) as app:
         commit = app._store.commit_continuation

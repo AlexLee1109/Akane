@@ -14,7 +14,7 @@ def run(out, fresh):
     os.environ.update(AKANE_NEXT_DATA_DIR=str(out/'memory'), AKANE_DATA_DIR=str(out/'legacy'),
                       AKANE_NEXT_L2_CONCURRENT='false', AKANE_TIMING='false')
     from app.ai.background.l2_memory import mac_memory
-    from app.ai.continuity.task_findings import _receipts
+    from app.ai.memory.findings import _receipts
     from app.ai.conversation.decisions import DelegateDecision
     from scripts.evaluate_step7s5g2 import companion
     from scripts.evaluate_step7s5g4 import b, f, CHANGE, SEED, preflight, check_model_holders

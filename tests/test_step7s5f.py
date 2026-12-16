@@ -11,8 +11,8 @@ from app.ai.continuity.compaction import JSONSummaryStore
 from app.ai.continuity.compaction_contracts import CompactionLimits
 from app.ai.continuity.context import ContextAssembler
 from app.ai.continuity.segment_contracts import SegmentCandidate
-from app.ai.continuity.store import ContinuityConflict
-from app.ai.continuity.task_findings import archive_finding, check_reasoning_context
+from app.ai.memory.files import ContinuityConflict
+from app.ai.memory.findings import archive_finding, check_reasoning_context
 from app.ai.provenance import SourceAttribution
 from scripts.evaluate_step7s5f import (CONFLICT, FEE, LIMIT, OFFERS, PARA, PIPE, PROJECT, PUBLIC, ContextRecord,
     HistoryEntry, JSONContinuityStore, JSONMemoryStore, MemoryApproval, TurnCancellationOwner, append, juniper,

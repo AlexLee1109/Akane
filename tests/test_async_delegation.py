@@ -22,8 +22,7 @@ from app.ai.automatic_contracts import AutomaticContextPolicy
 from app.ai.reasoning.tasks import TaskState
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
 from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
-from app.ai.conversation.cancellation import TurnCancellationOwner
-from app.ai.conversation.cancellation import GenerationCancelled
+from app.ai.conversation.cancellation import GenerationCancelled, TurnCancellationOwner
 from app.ai.conversation.decisions import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
 from app.ai.conversation.model import ChatMessage
 from app.ai.conversation.native import GenerationMetrics
@@ -108,7 +107,7 @@ class AsyncTests(unittest.TestCase):
             self.companion.edit_memory(proposal={**source, 'confirmed': False})
         self.turn('Did the editor save anything?', 'after_reject')
         self.assertEqual(self.memory_operation(), {'action': 'save', 'outcome': 'rejected without explicit approval'})
-        with (patch('app.ai.continuity.memory._save', side_effect=OSError('Fixture write failed.')),
+        with (patch('app.ai.memory.memory._save', side_effect=OSError('Fixture write failed.')),
               self.assertRaises(OSError)):
             self.companion.edit_memory(proposal={**source, 'confirmed': True})
         self.turn('Did the new attempt work?', 'after_failure')

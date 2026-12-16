@@ -8,10 +8,10 @@ from .reasoning.scheduler import InferenceScheduler
 from .background.residency import LazyL2
 from .contracts import ConversationSession, DelegationRequest
 from .continuity.compaction import JSONSummaryStore
-from .continuity.memory import JSONMemoryStore
+from .memory.memory import JSONMemoryStore
 from .continuity.compaction_contracts import CompactionLimits, CompactionPrefix, SummaryCheckpoint
 from .continuity.segment_contracts import SegmentCapture, SummarySegment
-from .continuity.store import ContinuityConflict
+from .memory.files import ContinuityConflict
 from .conversation.cancellation import CancellationToken, GenerationCancelled
 from .conversation.model import DialogueModel
 

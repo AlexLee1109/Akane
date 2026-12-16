@@ -9,20 +9,64 @@ from itertools import islice
 import os
 from operator import attrgetter
 from pathlib import Path
+from typing import Protocol
 import time
 from uuid import UUID, uuid4, uuid5
 
 from ..contracts import ContextSnapshot, ConversationSession, DeliveryClaim, HistoryEntry, Profile
 from ..conversation.cancellation import CancellationToken
 from ..provenance import SourceAttribution
-from ..memory.files import (_date, _directory, _expected_revision, _identifier, _keys, _publish, _read,
-                            _regular, _root, _stored_uuid, _sync_directory, _timestamp)
-from .semantic import SemanticRecall
-from .store import ContinuityConflict, SessionNotFound
+from .files import (
+    ContinuityConflict, SessionNotFound, _date, _directory, _expected_revision, _identifier, _keys, _publish,
+    _read, _regular, _root, _stored_uuid, _sync_directory, _timestamp,
+)
+from ..continuity.semantic import SemanticRecall
+from .findings import check_delivery, delete_session_findings, delivery_uri
+from .memory import _delete_source_memories
 
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+class ContinuityStore(Protocol):
+    @property
+    def profile_id(self) -> UUID:
+        ...
+
+    def create_session(self, conversation_id: UUID | None = None) -> ConversationSession:
+        ...
+
+    def get_session(self, conversation_id: UUID) -> ConversationSession:
+        ...
+
+    def snapshot(
+        self, conversation_id: UUID, *, max_recent_turns: int,
+        cancellation: CancellationToken,
+    ) -> ContextSnapshot | None:
+        """Return a bounded immutable view, or None when no information exists.
+
+        Recent history contains whole turns, excluding summary coverage. Raises
+        on cancellation or storage failure; callers may run L1 with empty context.
+        """
+        ...
+
+    def append_turn(
+        self, conversation_id: UUID, user: HistoryEntry, reply: HistoryEntry, *,
+        expected_revision: int | None = None, cancellation: CancellationToken | None = None,
+    ) -> int:
+        """Atomically persist a user/reply pair and return the new revision.
+
+        Require matching turn IDs and user/assistant roles. Preserve reply
+        outcome and partial text. Exact retries return their original commit
+        revision without a write; conflicting reuse of a turn ID is rejected.
+        Check an optional expected revision against the latest locked state.
+        Generation cancellation does not cancel diagnostic transcript commits.
+        An optional storage token cancels before publication; cancellation after
+        publication raises too, but the accepted state may already be durable.
+        Retry by turn ID to resolve that uncertainty. Never infer memory from output.
+        """
+        ...
 
 
 class JSONContinuityStore:
@@ -101,6 +145,12 @@ class JSONContinuityStore:
             yield
         finally:
             os.close(descriptor)
+
+    @contextmanager
+    def _locked_session(self, conversation_id: UUID, cancellation: CancellationToken | None = None):
+        """Read once and retain the profile lock through validation and any publication."""
+        with self._locked(cancellation):
+            yield self._load(conversation_id)
 
     def _read_profile(self) -> Profile:
         data = _read(self._profile_dir, "profile.json")
@@ -203,8 +253,8 @@ class JSONContinuityStore:
             return self._session(data)
 
     def get_session(self, conversation_id: UUID) -> ConversationSession:
-        with self._locked():
-            return self._session(self._load(conversation_id)[0])
+        with self._locked_session(conversation_id) as (data, _):
+            return self._session(data)
 
     def _session_id(self, name):
         stem = name[:-5]
@@ -272,8 +322,7 @@ class JSONContinuityStore:
         # Validate the incoming pair before taking the lock; timestamps are
         # finalized against the accepted record on an idempotent retry.
         records = [self._record(entry, conversation_id, self._clock()) for entry in (user, reply)]
-        with self._locked(cancellation):
-            data, entries = self._load(conversation_id)
+        with self._locked_session(conversation_id, cancellation) as (data, entries):
             if expected_created_at is not None and data['created_at'] != _timestamp(expected_created_at):
                 raise ContinuityConflict('Session was deleted and replaced.')
             if any(item['reply']['turn_id'] == str(user.turn_id) for item in data.get('continuations', {}).values()):
@@ -290,7 +339,6 @@ class JSONContinuityStore:
             if expected_revision is not None and expected_revision != data["revision"]:
                 raise ContinuityConflict("Session revision changed; read a fresh snapshot.")
             if delivery is not None:
-                from .task_findings import check_delivery, delivery_uri
                 if reply.turn_id != delivery.target_turn_id or reply.source.uri != delivery_uri(delivery.task.task_id):
                     raise ContinuityConflict('Analytical reply does not match its target.')
                 check_delivery(self, data, entries, delivery)
@@ -307,20 +355,17 @@ class JSONContinuityStore:
 
     def committed_pair(self, conversation_id, created_at, revision, *, delivery=None):
         """Read the exact pair at a committed revision in the expected session."""
-        with self._locked():
-            data, entries = self._load(conversation_id)
+        with self._locked_session(conversation_id) as (data, entries):
             if data['created_at'] != _timestamp(created_at):
                 raise ContinuityConflict('Session was deleted and replaced.')
             if delivery is not None:
-                from .task_findings import check_delivery
                 check_delivery(self, data, entries, delivery)
             first = 2 * (revision - 1)
             return entries[first:first + 2] if 0 < revision <= data['revision'] else ()
 
     def confirm_turn(self, conversation_id, created_at, revision, user, reply):
         """Resolve an ambiguous append without writing another exchange."""
-        with self._locked():
-            data, entries = self._load(conversation_id)
+        with self._locked_session(conversation_id) as (data, entries):
             if data['created_at'] != _timestamp(created_at) or not 0 < revision <= data['revision']:
                 return False
             first = 2 * (revision - 1)
@@ -332,8 +377,8 @@ class JSONContinuityStore:
             return True
 
     def transcript(self, conversation_id: UUID) -> tuple[HistoryEntry, ...]:
-        with self._locked():
-            return self._load(conversation_id)[1]
+        with self._locked_session(conversation_id) as (_, entries):
+            return entries
 
     def _conversation_entries(self, data, entries, *, after=0):
         """Display assistant continuations at their original exchange boundary."""
@@ -348,9 +393,7 @@ class JSONContinuityStore:
 
     def commit_continuation(self, claim: DeliveryClaim, reply: HistoryEntry, cancellation: CancellationToken):
         task = str(claim.task.task_id)
-        with self._locked(cancellation):
-            data, entries = self._load(claim.conversation_id)
-            from .task_findings import check_delivery
+        with self._locked_session(claim.conversation_id, cancellation) as (data, entries):
             if cancellation.turn_id != claim.target_turn_id or reply.turn_id != claim.target_turn_id:
                 raise ContinuityConflict('Analytical continuation does not match its target.')
             check_delivery(self, data, entries, claim)
@@ -361,8 +404,7 @@ class JSONContinuityStore:
             _publish(self._sessions_dir, self._session_stem(claim.conversation_id) + '.json', data, cancellation)
 
     def continuation_committed(self, claim: DeliveryClaim):
-        with self._locked():
-            data, _ = self._load(claim.conversation_id)
+        with self._locked_session(claim.conversation_id) as (data, _):
             saved = data.get('continuations', {}).get(str(claim.task.task_id))
             return (claim.profile_id == self.profile_id and claim.session_created_at == _date(data['created_at'])
                     and saved is not None and saved['reply']['turn_id'] == str(claim.target_turn_id))
@@ -372,8 +414,7 @@ class JSONContinuityStore:
     ) -> ContextSnapshot:
         if type(max_recent_turns) is not int or max_recent_turns < 1:
             raise ValueError("Recent context must allow at least one turn.")
-        with self._locked(cancellation):
-            data, entries = self._load(conversation_id)
+        with self._locked_session(conversation_id, cancellation) as (data, entries):
             selected = tuple(entry for entry in self._conversation_entries(
                 data, entries, after=max(0, data['revision'] - max_recent_turns))
                 if entry.role == 'user' or entry.outcome == 'completed')
@@ -385,8 +426,7 @@ class JSONContinuityStore:
         cancellation: CancellationToken | None = None,
     ) -> None:
         _expected_revision(expected_revision)
-        with self._locked(cancellation):
-            data, _entries = self._load(conversation_id)
+        with self._locked_session(conversation_id, cancellation) as (data, _entries):
             if expected_revision is not None and expected_revision != data["revision"]:
                 raise ContinuityConflict("Session revision changed; deletion was not applied.")
             if cancellation is not None:
@@ -394,11 +434,9 @@ class JSONContinuityStore:
             # Dependent memory is redacted first, under this same profile lock.
             # A failed unlink may conservatively leave history without memory,
             # but cannot leave deleted history backing an active memory record.
-            from .memory import _delete_source_memories
             _delete_source_memories(self, conversation_id, cancellation)
-            from .compaction import _delete_session_summary
+            from ..continuity.compaction import _delete_session_summary
             _delete_session_summary(self, conversation_id)
-            from .task_findings import delete_session_findings
             delete_session_findings(self, conversation_id, data['created_at'])
             if cancellation is not None:
                 cancellation.raise_if_cancelled()

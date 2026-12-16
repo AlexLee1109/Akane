@@ -21,8 +21,8 @@ import uvicorn
 from app.core.config import SETTINGS, coerce_bool
 from app.ui.assets import resolve_ui_asset
 from .next_adapter import ActiveTurn, ApplicationBusy, ForegroundParked, JobConflict, JobNotFound, NextCompanion
-from app.ai.continuity.store import ContinuityConflict, SessionNotFound
-from app.ai.continuity.memory_contracts import MemoryNotFound
+from app.ai.memory.files import ContinuityConflict, SessionNotFound
+from app.ai.memory.memory import MemoryNotFound
 from app.ai.contracts import TaskReference
 from app.ai.conversation.model import ContextBudgetExceeded
 from app.ai.host import CommitPending

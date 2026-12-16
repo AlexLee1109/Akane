@@ -6,12 +6,11 @@ from uuid import uuid4, uuid5
 
 import pytest
 
-from app.ai.contracts import GenerationInfo, ReasoningContext, required_finding_sources
+from app.ai.contracts import GenerationInfo, ReasoningContext, required_finding_sources, SourceAttribution
 from app.ai.memory.compaction import CompactionLimits, JSONSummaryStore, SegmentCandidate
 from app.ai.memory.context import ContextAssembler
 from app.ai.memory.files import ContinuityConflict
 from app.ai.memory.findings import archive_finding, check_reasoning_context
-from app.ai.provenance import SourceAttribution
 from scripts.evaluate_step7s5f import (CONFLICT, FEE, LIMIT, OFFERS, PARA, PIPE, PROJECT, PUBLIC, ContextRecord,
     HistoryEntry, JSONContinuityStore, JSONMemoryStore, MemoryApproval, TurnCancellationOwner, append, juniper,
     prepare, publish, recover_findings, select, withdraw_finding)

@@ -12,8 +12,8 @@ from ..contracts import (ContextRecord, DelegationRequest, DelegationResult, Gen
                          ReasoningContext, required_finding_sources)
 from ..memory.storage import JSONContinuityStore
 from ..memory.findings import archive_finding, committed_origin
-from ..conversation.cancellation import CancellationToken, GenerationCancelled
-from ..conversation.model import ContextBudgetExceeded, DialogueModel, PreparedPrompt
+from ..inference.cancellation import CancellationToken, GenerationCancelled
+from ..inference.model import ContextBudgetExceeded, DialogueModel, PreparedPrompt
 from . import findings
 from .scheduler import InferenceScheduler
 from .tasks import BackgroundIntelligence, BackgroundLimits, TaskState, execution_deadline

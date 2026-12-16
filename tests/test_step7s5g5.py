@@ -6,8 +6,8 @@ import pytest
 from app.ai.background.l2_memory import check_model_holders
 from app.ai.contracts import ConversationContext, MemoryOperation
 from app.ai.conversation.context import application_data
-from app.ai.conversation.gemma import _MEMORY_LABEL
-from app.ai.conversation.model import ChatMessage
+from app.ai.inference.templates import _MEMORY_LABEL
+from app.ai.inference.model import ChatMessage
 from scripts.evaluate_step7s5b import SETTINGS, vocabulary
 
 

@@ -56,9 +56,9 @@ class InteractionRoutingMarkerTests(unittest.TestCase):
         from unittest.mock import patch
         from uuid import uuid4
         from app.ai.contracts import InteractionRequest
-        from app.ai.conversation.cancellation import CancellationToken
+        from app.ai.inference.cancellation import CancellationToken
         from app.ai.conversation.interaction import InteractionModel
-        from app.ai.conversation.model import PreparedPrompt
+        from app.ai.inference.model import PreparedPrompt
 
         class FixtureModel:
             architecture = 'gemma4'
@@ -81,7 +81,7 @@ class InteractionRoutingMarkerTests(unittest.TestCase):
         return interaction, events[-1], text
 
     def test_native_direct_reply_history_and_decision_agree(self):
-        from app.ai.conversation.decisions import DirectDecision
+        from app.ai.contracts import DirectDecision
         interaction, terminal, text = self.run_turn(['R', '.', ' ', "I'm good."])
         self.assertEqual(terminal.kind, 'reply_completed')
         self.assertEqual(text, "I'm good.")
@@ -89,7 +89,7 @@ class InteractionRoutingMarkerTests(unittest.TestCase):
         self.assertEqual(interaction.recent.entries[-1].text, text)
 
     def test_fallback_wire_and_final_json_have_clean_text(self):
-        from app.ai.conversation.decisions import DirectDecision
+        from app.ai.contracts import DirectDecision
         cases = [
             (['R:', ' ', 'D', '.', ' ', 'Hello'], 'decision', False, False),
             (['{"mode":"reply","text":"R.', ' Hello"}'], 'final', True, False),
@@ -104,7 +104,7 @@ class InteractionRoutingMarkerTests(unittest.TestCase):
                 self.assertEqual(interaction.recent.entries[-1].text, text)
 
     def test_true_native_delegation_stays_private(self):
-        from app.ai.conversation.decisions import DelegateDecision
+        from app.ai.contracts import DelegateDecision
         action = DelegateDecision(None, ('u0',))
         interaction, terminal, text = self.run_turn([action])
         self.assertEqual(terminal.kind, 'reply_delegated')
@@ -113,7 +113,7 @@ class InteractionRoutingMarkerTests(unittest.TestCase):
         self.assertEqual(interaction.recent.entries, ())
 
     def test_echo_does_not_authorize_a_mixed_native_action(self):
-        from app.ai.conversation.decisions import DelegateDecision
+        from app.ai.contracts import DelegateDecision
         interaction, terminal, text = self.run_turn(['D. ', DelegateDecision(None, ('u0',))])
         self.assertEqual(terminal.kind, 'reply_failed')
         self.assertEqual(text, '')

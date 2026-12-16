@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 from app.ai.reasoning.remote import remote_worker_url, validate_worker_token
 from app.ai.memory.files import _active_root, _check_path, _within, _publish, _read, _root
-from app.core.gguf import gguf_architecture
+from app.ai.inference.model import gguf_architecture
 
 try:
     from app.secrets import local_secrets as _local_secrets  # type: ignore

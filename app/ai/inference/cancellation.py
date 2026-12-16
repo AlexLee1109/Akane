@@ -116,4 +116,3 @@ class TurnCancellationOwner:
                 return False
             self._active = None
             return True
-

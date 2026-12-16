@@ -54,7 +54,7 @@ def qualify(root, mode, controlled):
     from app.ai.background.l2_memory import check_model_holders, local_native_memory, mac_memory
     from app.ai.memory.findings import _receipts
     from app.ai.contracts import required_finding_sources
-    from app.ai.conversation.decisions import DelegateDecision
+    from app.ai.contracts import DelegateDecision
     from scripts.evaluate_step7s5g4 import b, f, token
     from scripts.native_step7s5d import delegate
 

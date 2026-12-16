@@ -15,9 +15,8 @@ from time import monotonic
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
-from ..contracts import ContextRecord, DelegationResult
-from ..conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled
-from ..provenance import SourceAttribution
+from ..contracts import ContextRecord, DelegationResult, SourceAttribution
+from ..inference.cancellation import CancellationSignal, CancellationToken, GenerationCancelled
 from .findings import _finding_text, prepare_automatic_finding, validate_finding_text
 from .tasks import PRODUCTION_AUTODELEGATION_LIMITS as LIMITS
 
@@ -274,7 +273,7 @@ class _InferenceWorker:
 def create_worker_app(model, token, *, timeout=20.0):
     from fastapi import FastAPI, HTTPException, Request, Response
     from starlette.requests import ClientDisconnect
-    from ..conversation.native import NativeModel
+    from ..inference.model import NativeModel
 
     validate_worker_token(token)
     worker = _InferenceWorker(model, timeout)

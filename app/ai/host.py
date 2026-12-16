@@ -21,21 +21,20 @@ from .reasoning.tasks import (
 from .background.residency import LazyL2
 from .reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound, QueueFull, SchedulerClosed
 from .contracts import (
-    AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession,
-    DelegationRequest, DeliveryClaim, HistoryEntry, InteractionRequest, MemoryOperation,
-    ReasoningContext, ReasoningMemory, TaskReference,
+    AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest,
+    DeliveryClaim, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory,
+    TaskReference, InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt,
+    SourceAttribution,
 )
 from .memory.files import ContinuityConflict, SessionNotFound
 from .memory.storage import ContinuityStore, JSONContinuityStore
 from .memory.memory import credential_bearing
 from .memory.retrieval import RecallFocus, related_exchanges
 from .memory.findings import committed_origin, delivery_uri, recover_findings, withdraw_finding
-from .conversation.cancellation import CancellationToken, GenerationCancelled, TurnCancellationOwner
-from .conversation.events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt
-from .conversation.model import ChatMessage, DialogueModel
+from .inference.cancellation import CancellationToken, GenerationCancelled, TurnCancellationOwner
+from .inference.model import ChatMessage, DialogueModel
 from .reasoning.findings import validated_finding
 from .reasoning.reasoning import DetachedExecutor
-from .provenance import SourceAttribution
 from .conversation.interaction import InteractionModel
 
 

@@ -12,7 +12,7 @@ from uuid import UUID
 from weakref import ReferenceType, ref
 
 from ..contracts import DelegationRequest, DelegationResult
-from ..conversation.cancellation import CancellationCause, CancellationSignal, CancellationToken, GenerationCancelled
+from ..inference.cancellation import CancellationCause, CancellationSignal, CancellationToken, GenerationCancelled
 from .tasks import (
     BackgroundIntelligence, BackgroundJob, BackgroundResult, TaskState, execution_deadline, generation_progress,
 )

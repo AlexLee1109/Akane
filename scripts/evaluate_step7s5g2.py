@@ -69,7 +69,7 @@ def seed(app, case, fixtures):
         return task.turn_id
     if family == 'failed':
         from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DetachedBinding, HistoryEntry
-        from app.ai.provenance import SourceAttribution
+        from app.ai.contracts import SourceAttribution
         from scripts.evaluate_step7s5a1 import PausedWorker
 
         turn, user, session = uuid4(), case['job'], app._session(key)

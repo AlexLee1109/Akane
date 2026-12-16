@@ -36,11 +36,10 @@ from app.ai.memory.memory import JSONMemoryStore, MemoryApproval, credential_bea
 from app.ai.memory.files import LOCAL_PROFILE_ID as _PROFILE_ID, ContinuityConflict, SessionNotFound
 from app.ai.memory.findings import check_reasoning_context, earlier_task_source
 from app.ai.contracts import ContextRecord, MemoryOperation, TaskReference
-from app.ai.conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner
+from app.ai.inference.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner
 from app.ai.conversation.character import load_l1_prompt
 from app.ai.conversation.interaction import InteractionModel
-from app.ai.conversation.model import DialogueModel
-from app.ai.conversation.native import NativeModel
+from app.ai.inference.model import DialogueModel, NativeModel
 from app.ai.host import ConversationHost, InferenceDraining
 
 

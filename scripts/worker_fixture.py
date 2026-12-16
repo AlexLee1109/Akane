@@ -3,7 +3,7 @@
 from collections.abc import Callable
 
 from app.ai.contracts import ContextRecord, DelegationRequest, DelegationResult
-from app.ai.conversation.cancellation import CancellationToken, GenerationCancelled
+from app.ai.inference.cancellation import CancellationToken, GenerationCancelled
 
 
 DelegationHandler = Callable[

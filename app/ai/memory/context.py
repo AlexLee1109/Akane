@@ -5,10 +5,12 @@ from math import isfinite
 from typing import Literal
 from uuid import UUID
 
-from ..contracts import ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, HistoricalAnalysis, HistoryEntry
-from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture
-from ..provenance import SourceAttribution
-from ..conversation.cancellation import CancellationToken
+from ..contracts import (
+    ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, HistoricalAnalysis, HistoryEntry,
+    SourceAttribution,
+)
+from ..inference.templates import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture
+from ..inference.cancellation import CancellationToken
 from .compaction import CompactionLimits, SummaryEntry, JSONSummaryStore, SummaryCheckpoint, SummarySegment
 from .storage import JSONContinuityStore
 from .files import ContinuityConflict, _identifier

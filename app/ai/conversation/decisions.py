@@ -1,18 +1,7 @@
 """One L1 control object; incrementally decode only its visible reply string."""
-from dataclasses import dataclass
 import json
 
-
-@dataclass(frozen=True, slots=True)
-class DirectDecision:
-    text: str
-
-
-@dataclass(frozen=True, slots=True)
-class DelegateDecision:
-    task: str | None
-    context_refs: tuple[str, ...]
-    scope: str = 'provided-information'
+from ..contracts import DelegateDecision, DirectDecision
 
 
 # The binding expands maxLength into nested optional grammar rules. Large bounds
@@ -88,15 +77,6 @@ def json_protocol(protocol, *, final):
         return MODE_FIRST_TECHNICAL, MODE_FIRST_SCHEMA
     return INTENT_ONLY_TECHNICAL, INTENT_ONLY_SCHEMA
 
-# One constrained prefix, followed by spoken text with ordinary Unicode
-# characters. There is no JSON string or hidden task body to sample.
-SPOKEN_REPLY_TOKEN = 'R'
-SPOKEN_REPLY_SEPARATOR = '\n'
-SPOKEN_DELEGATE = 'D'
-SPOKEN_DECISION_GRAMMAR = r"""
-root ::= "R: " spoken | "D"
-spoken ::= [^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+
-""".strip()
 SPOKEN_DECISION_GUIDANCE = 'Start with R: and a space for a visible reply, or write only D for delegation. ' + _ROUTING_POLICY + 'Keep the private decision and prefix out of the visible dialogue.'
 
 TOKEN_DECISION_GUIDANCE = (
@@ -109,7 +89,7 @@ TOKEN_DECISION_GUIDANCE = (
     'Use R to report ongoing or ready work without repeating it, or ask for essential information missing from the available context. '
     'After R and the newline, speak directly. Keep the decision private.'
 )
-NATIVE_DECISION_PREFILL = 'Decision (R or D): '
+
 
 
 class SpokenReplyBody:

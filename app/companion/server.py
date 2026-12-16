@@ -24,7 +24,7 @@ from .next_adapter import ActiveTurn, ApplicationBusy, ForegroundParked, JobConf
 from app.ai.memory.files import ContinuityConflict, SessionNotFound
 from app.ai.memory.memory import MemoryNotFound
 from app.ai.contracts import TaskReference
-from app.ai.conversation.model import ContextBudgetExceeded
+from app.ai.inference.model import ContextBudgetExceeded
 from app.ai.host import CommitPending
 
 STATIC = Path(__file__).resolve().parents[1] / 'ui' / 'static'

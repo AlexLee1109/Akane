@@ -11,7 +11,7 @@ from unittest.mock import patch
 from uuid import UUID, uuid4, uuid5
 
 from scripts.evaluate_step7s5a1 import SEED, append_exchange, check_model_holders
-from app.ai.conversation.cancellation import TurnCancellationOwner
+from app.ai.inference.cancellation import TurnCancellationOwner
 
 
 def cases(split):
@@ -65,7 +65,7 @@ def cases(split):
 def measure(app, out, name, task, answer, expected, query='', correction=''):
     from app.ai.reasoning.findings import _finding_text
     from app.ai.memory.findings import recover_findings
-    from app.ai.conversation.native import NativeModel
+    from app.ai.inference.model import NativeModel
     from scripts.evaluate_step7s5d import publish
 
     if name == 'fee':

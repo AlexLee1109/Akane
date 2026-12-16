@@ -21,10 +21,12 @@ from app.ai.background.l2_memory import (
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA, validated_finding
 from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
 from app.ai.memory.findings import recover_findings
-from app.ai.contracts import ContextRecord, DelegationRequest, HistoryEntry, SourceAttribution, TaskReference
-from app.ai.conversation.cancellation import GenerationCancelled, TurnCancellationOwner
-from app.ai.conversation.decisions import DelegateDecision, MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
-from app.ai.conversation.native import GenerationMetrics, _load_with_checkpoints
+from app.ai.contracts import (
+    ContextRecord, DelegationRequest, HistoryEntry, SourceAttribution, TaskReference, DelegateDecision,
+)
+from app.ai.inference.cancellation import GenerationCancelled, TurnCancellationOwner
+from app.ai.conversation.decisions import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+from app.ai.inference.model import GenerationMetrics, _load_with_checkpoints
 from app.companion import next_adapter, server
 from scripts.gguf_fixture import metadata_only_gguf
 from scripts.native_memory_history import RECALIBRATED_MEMORY

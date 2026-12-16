@@ -22,10 +22,9 @@ from app.ai.memory.context import AutomaticContextPolicy
 from app.ai.reasoning.tasks import TaskState
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
 from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
-from app.ai.conversation.cancellation import GenerationCancelled, TurnCancellationOwner
+from app.ai.inference.cancellation import GenerationCancelled, TurnCancellationOwner
 from app.ai.conversation.decisions import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
-from app.ai.conversation.model import ChatMessage
-from app.ai.conversation.native import GenerationMetrics
+from app.ai.inference.model import ChatMessage, GenerationMetrics
 from app.ai.host import CommitPending
 from app.companion import next_adapter, server
 from app.core import config

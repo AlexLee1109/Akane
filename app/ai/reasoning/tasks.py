@@ -8,9 +8,10 @@ from math import isfinite
 from typing import Protocol
 from uuid import UUID
 
-from ..contracts import DelegationRequest, DelegationResult, DetachedBinding, GenerationInfo, TaskStatus
-from ..conversation.cancellation import CancellationCause, CancellationToken
-from ..conversation.events import TaskReceipt
+from ..contracts import (
+    DelegationRequest, DelegationResult, DetachedBinding, GenerationInfo, TaskStatus, TaskReceipt,
+)
+from ..inference.cancellation import CancellationCause, CancellationToken
 
 
 class BackgroundIntelligence(Protocol):

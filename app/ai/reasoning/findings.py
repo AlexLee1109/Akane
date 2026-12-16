@@ -5,7 +5,7 @@ from itertools import groupby
 import json
 
 from ..contracts import ReasoningContext, required_finding_sources
-from ..conversation.model import ChatMessage, ContextBudgetExceeded
+from ..inference.model import ChatMessage, ContextBudgetExceeded
 
 
 # The binding's default string rule also admits literal JSON control characters.

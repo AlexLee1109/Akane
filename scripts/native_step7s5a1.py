@@ -16,8 +16,8 @@ from app.ai.reasoning.findings import QUALIFIED_REASONING_TOKENS
 from app.ai.background.l2_memory import check_model_holders
 from app.ai.memory.storage import JSONContinuityStore
 from app.ai.memory.findings import recover_findings
-from app.ai.conversation.cancellation import CancellationToken
-from app.ai.conversation.native import NativeModel
+from app.ai.inference.cancellation import CancellationToken
+from app.ai.inference.model import NativeModel
 from scripts.evaluate_step7s5a1 import SEED, append_exchange
 
 

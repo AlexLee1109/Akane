@@ -6,8 +6,8 @@ import os
 from pathlib import Path
 from uuid import uuid4
 
-from ..conversation.cancellation import CancellationSignal, CancellationToken
-from ..conversation.native import NativeModel
+from ..inference.cancellation import CancellationSignal, CancellationToken
+from ..inference.model import NativeModel
 from ..reasoning.remote import create_worker_app, loopback_host, validate_worker_token
 from .l2_memory import guarded_l2_load
 

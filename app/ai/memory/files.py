@@ -10,7 +10,7 @@ from pathlib import Path
 import stat
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
-from ..conversation.cancellation import CancellationToken
+from ..inference.cancellation import CancellationToken
 
 LOCAL_PROFILE_ID = uuid5(NAMESPACE_URL, "https://akane.local/profiles/local-owner")
 

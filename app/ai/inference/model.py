@@ -3,24 +3,191 @@
 from collections.abc import Callable, Generator
 from codecs import getincrementaldecoder
 from contextlib import closing
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
+from datetime import datetime
 import ctypes
 from functools import partial
 import hashlib
 from math import isfinite
 from pathlib import Path
+import os
 import platform
 from secrets import randbits
 from threading import Lock
 from time import perf_counter
+from typing import Literal, Protocol
+from uuid import UUID
 
-from ..prompt_diagnostics import (diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture,
-                                  implementation_identity, preparing_prompt_capture, text_fingerprint)
+from ..contracts import DelegateDecision
 from .cancellation import CancellationToken
-from .decisions import (DelegateDecision, SPOKEN_DECISION_GRAMMAR, SPOKEN_DELEGATE,
-                        SPOKEN_REPLY_SEPARATOR, SPOKEN_REPLY_TOKEN)
-from .gemma import END_TURN, format_gemma, renderer_policy_sha256
-from .model import ChatMessage, ContextBudgetExceeded, PreparedPrompt
+from .templates import (
+    END_TURN, QWEN_THINKING_PREFIX, SPOKEN_DECISION_GRAMMAR, SPOKEN_DELEGATE, SPOKEN_REPLY_SEPARATOR,
+    SPOKEN_REPLY_TOKEN, diagnostic_fingerprint, emit_prompt_diagnostic, format_gemma, get_prompt_capture,
+    implementation_identity, preparing_prompt_capture, qwen_protocol, renderer_policy_sha256, reserved_token, text_fingerprint,
+)
+
+
+INITIAL_MODEL_FILENAME = "Qwen3.5-9B-Q4_K_M.gguf"
+
+
+@dataclass(frozen=True, slots=True)
+class ChatMessage:
+    # Gemma can place per-turn recall and state after the live history.
+    role: Literal["system", "user", "assistant", "tool", "reference", "recall", "state", "routing"]
+    content: str
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedPrompt:
+    messages: tuple[ChatMessage, ...]
+    text: str
+    tokens: tuple[int, ...]
+    max_tokens: int
+    stops: tuple[str, ...] = ()
+    json_schema: str | None = None
+    # Only L1 attaches the validated L3 profile, session, and creation time.
+    reuse_scope: tuple[UUID, UUID, datetime] | None = None
+    # Actual tokens rendered from fixed application text. Mode changes can
+    # reuse only an exact prefix of these IDs. An attachment cannot donate state.
+    static_prefix: tuple[int, ...] = ()
+    retain_prefix: bool = True
+    raw_grammar: str | None = None
+    # Optional renderer observations travel with the candidate they describe.
+    render_evidence: dict | None = field(default=None, compare=False, repr=False)
+    reasoning_tokens: int = 0
+    reasoning_seconds: float = 0.0
+    bounded_reasoning: bool = False
+
+
+class ContextBudgetExceeded(ValueError):
+    """Identity, current input, and output reservation cannot fit together."""
+
+
+class DialogueModel(Protocol):
+    """One local model, borrowed from its runtime owner.
+
+    The adapter receives a complete prompt for each call and does not own
+    conversation history. Calls are serialized by the model's scheduler. Check the
+    token before inference and between generated pieces, raising
+    GenerationCancelled when cancellation is observed. It must release active
+    generation resources when the iterator closes or raises.
+    """
+
+    @property
+    def model_path(self) -> Path:
+        """The explicitly supplied, existing local GGUF file."""
+        ...
+
+    @property
+    def context_size(self) -> int:
+        ...
+
+    def prepare(
+        self, messages: tuple[ChatMessage, ...], *, max_tokens: int
+    ) -> PreparedPrompt:
+        """Render the embedded template and tokenize exactly, without sampling."""
+        ...
+
+    def stream(
+        self, prompt: PreparedPrompt, *, cancellation: CancellationToken
+    ) -> Generator[str, None, None]:
+        """Yield visible reply text. Any reused native state must match the current prompt."""
+        ...
+
+    def close(self) -> None:
+        """Release the model after active generation has stopped."""
+        ...
+
+
+_SCALAR_SIZE = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+_STRING = 8
+_ARRAY = 9
+_METADATA_BYTES = 64 * 1024 * 1024
+_METADATA_FIELDS = 4096
+_STRING_ARRAY_ITEMS = 2_000_000
+
+
+def gguf_architecture(path: Path) -> str:
+    with path.open('rb') as stream:
+        header = stream.read(8)
+        if len(header) != 8 or header[:4] != b'GGUF':
+            raise ValueError('invalid GGUF header')
+        version = int.from_bytes(header[4:], 'little')
+        if version not in (2, 3):
+            raise ValueError(f'unsupported GGUF version {version} (expected 2 or 3)')
+
+        remaining = min(os.fstat(stream.fileno()).st_size - len(header), _METADATA_BYTES)
+
+        def consume(size):
+            nonlocal remaining
+            if size > remaining:
+                raise ValueError('truncated GGUF metadata or metadata beyond the inspection limit')
+            remaining -= size
+
+        def read(size):
+            consume(size)
+            value = stream.read(size)
+            if len(value) != size:
+                raise ValueError('truncated GGUF metadata')
+            return value
+
+        def integer(size):
+            return int.from_bytes(read(size), 'little')
+
+        def skip(size):
+            consume(size)
+            stream.seek(size, os.SEEK_CUR)
+
+        read(8)  # Tensor count. The tensor table and payload are outside this preflight.
+        fields = integer(8)
+        if fields > _METADATA_FIELDS:
+            raise ValueError('GGUF metadata field count exceeds the inspection limit')
+        architecture = None
+        string_items_left = _STRING_ARRAY_ITEMS
+        for _ in range(fields):
+            key_size = integer(8)
+            if not 0 < key_size <= 65535:
+                raise ValueError('malformed GGUF metadata key length')
+            key = read(key_size)
+            if not key.isascii():
+                raise ValueError('malformed GGUF metadata key')
+            kind = integer(4)
+            if key == b'general.architecture':
+                if architecture is not None or kind != _STRING:
+                    raise ValueError('malformed general.architecture GGUF metadata')
+                size = integer(8)
+                if not 0 < size <= 128:
+                    raise ValueError('malformed general.architecture GGUF metadata')
+                value = read(size)
+                if not value.isascii():
+                    raise ValueError('malformed general.architecture GGUF metadata')
+                architecture = value.decode('ascii')
+                if not architecture.isprintable() or any(char.isspace() for char in architecture):
+                    raise ValueError('malformed general.architecture GGUF metadata')
+            elif kind == _STRING:
+                skip(integer(8))
+            elif kind == _ARRAY:
+                item_kind, count = integer(4), integer(8)
+                if item_kind in _SCALAR_SIZE:
+                    skip(count * _SCALAR_SIZE[item_kind])
+                elif item_kind == _STRING:
+                    if count > string_items_left:
+                        raise ValueError('GGUF metadata string array exceeds the inspection limit')
+                    string_items_left -= count
+                    if count > remaining // 8:
+                        raise ValueError('truncated GGUF string array metadata')
+                    for _ in range(count):
+                        skip(integer(8))
+                else:
+                    raise ValueError('unsupported GGUF metadata array type')
+            elif kind in _SCALAR_SIZE:
+                skip(_SCALAR_SIZE[kind])
+            else:
+                raise ValueError('unsupported GGUF metadata type')
+
+        if architecture is None:
+            raise ValueError('missing general.architecture GGUF metadata')
+        return architecture
 
 
 _THINKING = False
@@ -28,9 +195,6 @@ _TEMPERATURE = 0.8
 _SAMPLING = {'top_k': 40, 'top_p': 0.95, 'min_p': 0.05, 'repeat_penalty': 1.05}
 _QWEN_THINKING_SAMPLING = {'temp': 1.0, 'top_k': 20, 'top_p': .95, 'min_p': 0.0,
                            'repeat_penalty': 1.0, 'presence_penalty': 1.5}
-_QWEN_THINKING_PREFIX = '<|im_start|>assistant\n<think>\n'
-
-
 def _checked_grammar(grammar, vocab, api):
     """Reject failed native parsing before the binding can chain a null sampler.
 
@@ -215,8 +379,7 @@ class NativeModel:
                         else:
                             self.spoken_token_grammar = grammar
                         self._spoken_stops = frozenset((*end_turn, self._llm.token_eos()))
-                        reserved = llama_cpp.LLAMA_TOKEN_ATTR_CONTROL | llama_cpp.LLAMA_TOKEN_ATTR_USER_DEFINED
-                        self._spoken_private_token = lambda token: bool(llama_cpp.llama_vocab_get_attr(vocab, token) & reserved)
+                        self._spoken_private_token = reserved_token(llama_cpp, vocab)
             self._formatter = formatter
             self.architecture = family
             self.template = template
@@ -237,28 +400,6 @@ class NativeModel:
             raise
         self.load_seconds = perf_counter() - started
 
-    def _verify_reasoning_protocol(self):
-        if getattr(self, '_qwen_reasoning', None) is not None:
-            return
-        error = 'This native model does not support the verified Qwen reasoning protocol.'
-        if getattr(self, 'architecture', None) != 'qwen35':
-            raise ValueError(error)
-        from llama_cpp import llama_cpp
-
-        binding = self._llm
-        vocab = binding._model.vocab
-        controls = ('<|im_start|>', '<think>', '</think>', '<|im_end|>')
-        ids = [binding.tokenize(marker.encode(), add_bos=False, special=True) for marker in controls]
-        if any(len(tokens) != 1 or binding.detokenize(tokens, special=True) != marker.encode()
-               for tokens, marker in zip(ids, controls)):
-            raise ValueError(error)
-        _, _, boundary, end = (tokens[0] for tokens in ids)
-        if (end != binding.token_eos() or not llama_cpp.llama_vocab_is_eog(vocab, end)
-                or llama_cpp.llama_vocab_is_eog(vocab, boundary)):
-            raise ValueError(error)
-        reserved = llama_cpp.LLAMA_TOKEN_ATTR_CONTROL | llama_cpp.LLAMA_TOKEN_ATTR_USER_DEFINED
-        self._qwen_reasoning = (boundary, end, lambda token: bool(llama_cpp.llama_vocab_get_attr(vocab, token) & reserved))
-
     def prepare(
         self, messages: tuple[ChatMessage, ...], *, max_tokens: int, reasoning_tokens: int = 0,
         reasoning_seconds: float = 0.0,
@@ -269,8 +410,8 @@ class NativeModel:
                 or not isfinite(reasoning_seconds) or reasoning_seconds < 0
                 or bool(reasoning_tokens) != bool(reasoning_seconds)):
             raise ValueError('Thinking requires finite positive token and time allowances.')
-        if reasoning_tokens:
-            self._verify_reasoning_protocol()
+        if reasoning_tokens and getattr(self, '_qwen_reasoning', None) is None:
+            self._qwen_reasoning = qwen_protocol(self._llm, getattr(self, 'architecture', None))
         capture = preparing_prompt_capture()
         options = {}
         if capture is not None and isinstance(self._formatter, partial) and self._formatter.func is format_gemma:
@@ -281,7 +422,7 @@ class NativeModel:
             rendered.prompt.encode("utf-8"), add_bos=not rendered.added_special, special=True,
         )
         if reasoning_tokens:
-            if not rendered.prompt.endswith(_QWEN_THINKING_PREFIX) or tuple(rendered.stop or ()) != ('<|im_end|>',):
+            if not rendered.prompt.endswith(QWEN_THINKING_PREFIX) or tuple(rendered.stop or ()) != ('<|im_end|>',):
                 raise ValueError('Qwen did not render the expected thinking prefix and terminator.')
             reasoning_tokens = min(reasoning_tokens, self.context_size - len(tokens) - max_tokens)
             if reasoning_tokens < 1:
@@ -504,8 +645,7 @@ class NativeModel:
         boundary, end, private = protocol
         binding = self._llm
         grammar = self._grammar_factory(prompt.json_schema)
-        seed = self.seed if self.seed is not None else randbits(32)
-        binding.set_seed(seed)
+        seed = self._start_sampling()
         deadline = perf_counter() + prompt.reasoning_seconds
         metrics.reasoning_tokens = metrics.finding_tokens = 0
         sampling = _QWEN_THINKING_SAMPLING if prompt.bounded_reasoning else {'temp': _TEMPERATURE, **_SAMPLING}
@@ -558,25 +698,10 @@ class NativeModel:
         metrics.reasoning_closed = True
         self._release_sampler()
         cancellation.raise_if_cancelled()
-        decoder = getincrementaldecoder('utf-8')()
         with closing(binding.generate([boundary], reset=False, **sampling, grammar=grammar,
                                       stopping_criteria=self._stopping_criteria([stop_on_cancel]))) as output:
-            for _ in range(prompt.max_tokens):
-                token = next(output, None)
-                cancellation.raise_if_cancelled()
-                if token == end:
-                    decoder.decode(b'', final=True)
-                    metrics.finish_reason = 'stop'
-                    return
-                if token is None or private(token):
-                    raise ValueError('Qwen final finding did not finish with its verified end-of-turn token.')
-                metrics.finding_tokens += 1
-                text = decoder.decode(binding.detokenize([token]))
-                if text:
-                    if metrics.first_text_seconds is None:
-                        metrics.first_text_seconds = perf_counter() - metrics.started_monotonic
-                    yield text
-        metrics.finish_reason = 'length'
+            yield from self._public_tokens(output, metrics, cancellation, prompt.max_tokens, (end,), private,
+                                           finding=True)
 
     def _sample_spoken(self, prompt, metrics, stop_on_cancel, cancellation):
         """Read the private action as native IDs before opening the text decoder."""
@@ -585,8 +710,7 @@ class NativeModel:
         binding = self._llm
         grammar = self._raw_grammar_factory(prompt.raw_grammar)
         cancellation.raise_if_cancelled()
-        seed = self.seed if self.seed is not None else randbits(32)
-        binding.set_seed(seed)
+        seed = self._start_sampling()
         reply, separator, delegate = self._spoken_ids
         tokens = list(prompt.tokens)
         self._observe_native_input(cancellation, prompt, tokens, metrics, seed=seed, entrypoint='generate')
@@ -609,27 +733,41 @@ class NativeModel:
             if line != separator or not self._release_spoken_constraint():
                 raise ValueError('Native reply decision could not open the public stream.')
 
-            decoder = getincrementaldecoder('utf-8')()
-            # The two private positions count against the existing reserve.
-            for _ in range(prompt.max_tokens - 2):
-                token = next(output, None)
-                cancellation.raise_if_cancelled()
+            # Both decision positions count against the spoken reserve.
+            yield from self._public_tokens(output, metrics, cancellation, prompt.max_tokens - 2,
+                                           self._spoken_stops, self._spoken_private_token, finding=False)
+
+    def _start_sampling(self):
+        seed = self.seed if self.seed is not None else randbits(32)
+        self._llm.set_seed(seed)
+        return seed
+
+    def _public_tokens(self, output, metrics, cancellation, limit, stops, private, *, finding):
+        """Decode only public native IDs. Each protocol supplies its own verified stops."""
+        decoder = getincrementaldecoder('utf-8')()
+        for _ in range(limit):
+            token = next(output, None)
+            cancellation.raise_if_cancelled()
+            if token in stops:
+                decoder.decode(b'', final=True)
+                metrics.finish_reason = 'stop'
+                return
+            if token is None or private(token):
+                if finding:
+                    raise ValueError('Qwen final finding did not finish with its verified end-of-turn token.')
                 if token is None:
                     raise ValueError('Native speech ended without an end-of-turn token.')
-                if token in self._spoken_stops:
-                    decoder.decode(b'', final=True)
-                    metrics.finish_reason = 'stop'
-                    return
-                if self._spoken_private_token(token):
-                    raise ValueError('Unexpected native control token in the public reply.')
-                text = decoder.decode(binding.detokenize([token]))
-                if any((ord(char) < 32 and char not in '\t\n\r') or ord(char) == 127 for char in text):
-                    raise ValueError('Invalid control character in the public reply.')
-                if text:
-                    if metrics.first_text_seconds is None and text.strip():
-                        metrics.first_text_seconds = perf_counter() - metrics.started_monotonic
-                    yield text
-            metrics.finish_reason = 'length'
+                raise ValueError('Unexpected native control token in the public reply.')
+            if finding:
+                metrics.finding_tokens += 1
+            text = decoder.decode(self._llm.detokenize([token]))
+            if not finding and any((ord(char) < 32 and char not in '\t\n\r') or ord(char) == 127 for char in text):
+                raise ValueError('Invalid control character in the public reply.')
+            if text:
+                if metrics.first_text_seconds is None and (finding or text.strip()):
+                    metrics.first_text_seconds = perf_counter() - metrics.started_monotonic
+                yield text
+        metrics.finish_reason = 'length'
 
     def _release_spoken_constraint(self) -> bool:
         # At a yielded reply prefix the sampler is idle, and the stream holds

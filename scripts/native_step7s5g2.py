@@ -9,8 +9,8 @@ from time import monotonic
 from unittest.mock import patch
 from uuid import UUID, uuid4
 
-from app.ai.conversation.decisions import DelegateDecision, DirectDecision
-from app.ai.conversation.native import NativeModel
+from app.ai.contracts import DelegateDecision, DirectDecision
+from app.ai.inference.model import NativeModel
 from scripts.evaluate_step7s5g2 import CASES, SEED, CancellationToken, companion
 
 

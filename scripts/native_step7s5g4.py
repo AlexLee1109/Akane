@@ -15,7 +15,7 @@ def run(out, fresh):
                       AKANE_NEXT_L2_CONCURRENT='false', AKANE_TIMING='false')
     from app.ai.background.l2_memory import mac_memory
     from app.ai.memory.findings import _receipts
-    from app.ai.conversation.decisions import DelegateDecision
+    from app.ai.contracts import DelegateDecision
     from scripts.evaluate_step7s5g2 import companion
     from scripts.evaluate_step7s5g4 import b, f, CHANGE, SEED, preflight, check_model_holders
 

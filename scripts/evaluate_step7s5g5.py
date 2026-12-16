@@ -233,14 +233,15 @@ def main(out, split, only):
     os.environ.update(AKANE_NEXT_DATA_DIR=str(out/'memory'), AKANE_DATA_DIR=str(out/'legacy'),
                       AKANE_NEXT_L2_CONCURRENT='false', AKANE_TIMING='false')
     from scripts import evaluate_step7s5g4 as g4
-    from app.ai.conversation import context, decisions, interaction as i
+    from app.ai.conversation import decisions, interaction as i
+    from app.ai.inference.templates import _APPLICATION_CAPABILITIES
     policy, start = g4.preflight('L1')
     with g2.companion(out) as app:
         def count(text):
             return len(app._native_model._llm.tokenize(text.encode(), add_bos=False, special=False))
 
         print('identity runtime capabilities routing synthesis', *map(count, (
-            app._host.interaction._identity, i._GEMMA_RUNTIME_FACT, context._APPLICATION_CAPABILITIES,
+            app._host.interaction._identity, i._GEMMA_RUNTIME_FACT, _APPLICATION_CAPABILITIES,
             decisions.TOKEN_DECISION_GUIDANCE, i._SELECTED_FINDING_GUIDANCE)), flush=True)
         for item in cases(split):
             if only and item['id'] not in only:

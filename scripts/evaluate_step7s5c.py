@@ -15,11 +15,13 @@ from app.ai.reasoning.findings import QUALIFIED_REASONING_TOKENS, validated_find
 from app.ai.reasoning.reasoning import NativeBackgroundExecutor
 from app.ai.background.l2_memory import check_model_holders, guarded_l2_load, guard_sequential_work, local_native_memory, mac_memory
 from app.ai.reasoning.scheduler import InferenceScheduler
-from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DetachedBinding, ReasoningContext, ReasoningMemory
-from app.ai.conversation.cancellation import CancellationSignal, CancellationToken
-from app.ai.conversation.native import NativeModel
+from app.ai.contracts import (
+    ContextRecord, ContextSnapshot, DelegationRequest, DetachedBinding, ReasoningContext, ReasoningMemory,
+    SourceAttribution,
+)
+from app.ai.inference.cancellation import CancellationSignal, CancellationToken
+from app.ai.inference.model import NativeModel
 from app.ai.reasoning.tasks import BackgroundLimits, QUALIFIED_FINDING_TOKENS, PRODUCTION_AUTODELEGATION_LIMITS
-from app.ai.provenance import SourceAttribution
 from app.core.config import SETTINGS
 
 

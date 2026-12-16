@@ -11,9 +11,8 @@ import os
 from typing import TYPE_CHECKING, Literal
 from uuid import UUID
 
-from ..contracts import ConversationSession, GenerationInfo, HistoryEntry
-from ..conversation.cancellation import CancellationToken, GenerationCancelled
-from ..provenance import SourceAttribution
+from ..contracts import ConversationSession, GenerationInfo, HistoryEntry, SourceAttribution
+from ..inference.cancellation import CancellationToken, GenerationCancelled
 from .files import (ContinuityConflict, _archive_directory, _date, _identifier, _keys, _publish,
                     _read, _regular, _stored_uuid, _sync_directory, _timestamp, _unique_object)
 

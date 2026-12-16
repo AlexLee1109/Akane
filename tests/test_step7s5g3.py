@@ -9,9 +9,10 @@ from uuid import UUID, uuid4
 import pytest
 
 from app.ai.reasoning.scheduler import InferenceScheduler
-from app.ai.contracts import DelegationResult, DetachedBinding, TaskReference, required_finding_sources
+from app.ai.contracts import (
+    DelegationResult, DetachedBinding, TaskReference, required_finding_sources, DelegateDecision,
+)
 from app.ai.memory.findings import archive_finding, check_reasoning_context
-from app.ai.conversation.decisions import DelegateDecision
 from app.ai.reasoning.findings import validated_finding
 from scripts import evaluate_step7s5b as b, evaluate_step7s5f as f
 
@@ -203,7 +204,7 @@ def test_visible_dialogue_and_omitted_candidates_are_not_replayed(tmp_path):
 
 def test_retry_evidence_is_separate_from_execution_authority(tmp_path):
     from app.ai.contracts import TaskStatus
-    from app.ai.provenance import SourceAttribution
+    from app.ai.contracts import SourceAttribution
 
     def acknowledge(session, text):
         turn = uuid4()

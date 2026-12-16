@@ -13,10 +13,12 @@ from unittest.mock import patch
 from uuid import UUID, uuid4
 
 from app.ai.background.l2_memory import check_model_holders, local_native_memory, mac_memory
-from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DetachedBinding, HistoryEntry
-from app.ai.conversation.cancellation import CancellationToken
-from app.ai.conversation.decisions import DelegateDecision, DirectDecision
-from app.ai.prompt_diagnostics import capture_prompt_diagnostics
+from app.ai.contracts import (
+    ContextRecord, ContextSnapshot, DelegationRequest, DetachedBinding, HistoryEntry, DelegateDecision,
+    DirectDecision,
+)
+from app.ai.inference.cancellation import CancellationToken
+from app.ai.inference.templates import capture_prompt_diagnostics
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = Path(__file__).with_name('step7s5a1_cases.json')

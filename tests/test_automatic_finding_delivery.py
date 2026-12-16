@@ -11,14 +11,16 @@ import pytest
 from app.ai.reasoning.tasks import TaskState
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
 from app.ai.reasoning.scheduler import InferenceScheduler
-from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoryEntry
+from app.ai.contracts import (
+    ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoryEntry,
+    SourceAttribution,
+)
 from app.ai.memory.context import ContextAssembler
 from app.ai.memory.findings import recover_findings
-from app.ai.conversation.cancellation import CancellationToken
+from app.ai.inference.cancellation import CancellationToken
 from app.ai.conversation.decisions import INTENT_ONLY_SCHEMA
-from app.ai.conversation.model import PreparedPrompt
+from app.ai.inference.model import PreparedPrompt
 from app.ai.reasoning.reasoning import DetachedExecutor
-from app.ai.provenance import SourceAttribution
 from app.companion import next_adapter
 
 

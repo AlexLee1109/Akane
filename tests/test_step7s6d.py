@@ -7,9 +7,10 @@ from uuid import uuid4
 
 import pytest
 
-from app.ai.contracts import (ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult,
-                              required_finding_sources)
-from app.ai.provenance import SourceAttribution
+from app.ai.contracts import (
+    ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, required_finding_sources,
+    SourceAttribution,
+)
 from app.ai.reasoning.findings import validated_finding
 from app.ai.reasoning.scheduler import InferenceScheduler
 from app.ai.reasoning.tasks import AuthorizedTask, TaskState

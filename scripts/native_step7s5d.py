@@ -7,11 +7,10 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from uuid import UUID, uuid4
 
-from app.ai.contracts import GenerationInfo
+from app.ai.contracts import GenerationInfo, DelegateDecision
 from app.ai.memory.compaction import CompactionLimits, JSONSummaryStore, SegmentCandidate
 from app.ai.memory.findings import _receipts, recover_findings
-from app.ai.conversation.cancellation import TurnCancellationOwner
-from app.ai.conversation.decisions import DelegateDecision
+from app.ai.inference.cancellation import TurnCancellationOwner
 from scripts.native_step7s5a1 import NativeModel, SEED, append_exchange, check_model_holders, run
 
 RECALL = 'Which room did we settle on for the Juniper workshop, and how much was left?'

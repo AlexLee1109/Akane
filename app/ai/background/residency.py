@@ -4,7 +4,7 @@ from enum import Enum
 from threading import Lock
 from time import monotonic
 
-from ..conversation.cancellation import GenerationCancelled
+from ..inference.cancellation import GenerationCancelled
 from .l2_memory import L2ResourceError
 
 

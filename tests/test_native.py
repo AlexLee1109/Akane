@@ -6,10 +6,10 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
-from app.ai.conversation.cancellation import GenerationCancelled, TurnCancellationOwner
-from app.ai.conversation.decisions import DelegateDecision, SPOKEN_DECISION_GRAMMAR
-from app.ai.conversation.model import ChatMessage, ContextBudgetExceeded, PreparedPrompt
-from app.ai.conversation.native import NativeModel
+from app.ai.inference.cancellation import GenerationCancelled, TurnCancellationOwner
+from app.ai.contracts import DelegateDecision
+from app.ai.inference.templates import SPOKEN_DECISION_GRAMMAR
+from app.ai.inference.model import ChatMessage, ContextBudgetExceeded, PreparedPrompt, NativeModel
 from uuid import uuid4
 
 
@@ -192,7 +192,7 @@ class NativeAdapterTests(unittest.TestCase):
                 now[0] = prompt.reasoning_seconds
 
         binding.hook = reach_deadline
-        with patch('app.ai.conversation.native.perf_counter', side_effect=lambda: now[0]):
+        with patch('app.ai.inference.model.perf_counter', side_effect=lambda: now[0]):
             self.assertEqual(list(self.native.stream(prompt, cancellation=self.token)), ['{"text":"complete"}'])
         self.assertEqual(binding.evaluated, [])
         self.assertEqual(binding.calls[1][0], (248069,))

@@ -11,12 +11,13 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
 
-from app.ai.contracts import (ContextRecord, ContextSnapshot, DelegationRequest, DeliveryClaim, DetachedBinding,
-                              GenerationInfo, HistoryEntry, InteractionRequest, ReasoningContext, TaskReference,
-                              required_finding_sources)
+from app.ai.contracts import (
+    ContextRecord, ContextSnapshot, DelegationRequest, DeliveryClaim, DetachedBinding, GenerationInfo,
+    HistoryEntry, InteractionRequest, ReasoningContext, TaskReference, required_finding_sources,
+    SourceAttribution,
+)
 from app.ai.memory import retrieval as semantic
 from app.ai.memory.findings import archive_finding, delivery_uri, recover_findings
-from app.ai.provenance import SourceAttribution
 from scripts.evaluate_step7s5b import (BackgroundLimits, CompactionLimits, ContextAssembler, ConversationHost,
     InteractionModel, JSONContinuityStore, JSONSummaryStore, SegmentCandidate, TurnCancellationOwner,
     _fit_automatic_finding, vocabulary)

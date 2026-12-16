@@ -13,9 +13,10 @@ from typing import Protocol
 import time
 from uuid import UUID, uuid4, uuid5
 
-from ..contracts import ContextSnapshot, ConversationSession, DeliveryClaim, HistoryEntry, Profile
-from ..conversation.cancellation import CancellationToken
-from ..provenance import SourceAttribution
+from ..contracts import (
+    ContextSnapshot, ConversationSession, DeliveryClaim, HistoryEntry, Profile, SourceAttribution,
+)
+from ..inference.cancellation import CancellationToken
 from .files import (
     LOCAL_PROFILE_ID, _active_root, _fence, _identity, _save_journal, _within,
     ContinuityConflict, SessionNotFound, _date, _directory, _expected_revision, _identifier, _keys, _publish,

@@ -83,8 +83,8 @@ def test_inventory_length_stop_cannot_publish_even_a_closed_string():
     from app.ai.reasoning.tasks import BackgroundLimits
     from app.ai.reasoning.reasoning import NativeBackgroundExecutor
     from app.ai.reasoning.scheduler import InferenceScheduler
-    from app.ai.conversation.model import PreparedPrompt
-    from app.ai.conversation.native import GenerationMetrics
+    from app.ai.inference.model import PreparedPrompt
+    from app.ai.inference.model import GenerationMetrics
     from app.ai.contracts import ContextRecord, DelegationRequest, SourceAttribution
 
     class Limited:

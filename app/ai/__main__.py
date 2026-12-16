@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 from uuid import UUID
 
-from .conversation.model import INITIAL_MODEL_FILENAME
+from .inference.model import INITIAL_MODEL_FILENAME
 
 
 def main(argv: list[str] | None = None) -> int:

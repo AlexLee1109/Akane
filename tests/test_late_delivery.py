@@ -13,7 +13,7 @@ from app.ai.reasoning.tasks import TaskState
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
 from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
 from app.ai.contracts import HistoryEntry, TaskReference
-from app.ai.conversation.cancellation import TurnCancellationOwner
+from app.ai.inference.cancellation import TurnCancellationOwner
 from app.ai.host import CommitPending
 from app.companion import next_adapter, server
 import test_async_delegation as fixtures

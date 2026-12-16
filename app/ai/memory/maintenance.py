@@ -11,8 +11,8 @@ from uuid import UUID, uuid4
 
 from ..background.residency import LazyL2
 from ..contracts import ConversationSession, DelegationRequest, DelegationResult, GenerationInfo
-from ..conversation.cancellation import CancellationToken, GenerationCancelled, TurnCancellationOwner
-from ..conversation.model import ChatMessage, ContextBudgetExceeded, DialogueModel
+from ..inference.cancellation import CancellationToken, GenerationCancelled, TurnCancellationOwner
+from ..inference.model import ChatMessage, ContextBudgetExceeded, DialogueModel
 from ..reasoning.tasks import TaskState
 from ..reasoning.scheduler import InferenceScheduler
 from .context import AutomaticContextPolicy, MaintenanceStatus

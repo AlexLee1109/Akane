@@ -19,7 +19,7 @@ from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
 from app.ai.reasoning.scheduler import InferenceScheduler, JobNotFound
 from app.ai.contracts import HistoryEntry
 from app.ai.conversation.decisions import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
-from app.ai.conversation.model import PreparedPrompt
+from app.ai.inference.model import PreparedPrompt
 from app.companion import next_adapter
 from app.core import config
 from scripts.gguf_fixture import metadata_only_gguf

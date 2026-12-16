@@ -11,22 +11,36 @@ from time import perf_counter
 from typing import Literal
 from uuid import UUID
 
-from ..contracts import ContextSnapshot, HistoryEntry, InteractionRequest
-from ..prompt_diagnostics import (diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture,
-                                  implementation_identity, text_fingerprint)
-from ..provenance import SourceAttribution
-from .cancellation import CancellationToken, GenerationCancelled
-from .character import combine_l1_instructions, load_l1_instruction_sources
-from .events import (
-    InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyStarted,
-    ReplyTextDelta, ReplyDelegated,
+from ..contracts import (
+    ContextSnapshot, HistoryEntry, InteractionRequest, SourceAttribution, InteractionEvent, ReplyCancelled,
+    ReplyCompleted, ReplyFailed, ReplyStarted, ReplyTextDelta, ReplyDelegated, DelegateDecision, DirectDecision,
 )
-from .model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt
-from .decisions import (DECISION_OUTPUT_TOKENS, NATIVE_DECISION_PREFILL, SPOKEN_DECISION_GRAMMAR,
-                        SPOKEN_DECISION_GUIDANCE, TOKEN_DECISION_GUIDANCE, DecisionDecoder,
-                        DelegateDecision, DirectDecision, SpokenDecisionDecoder, SpokenReplyBody, json_protocol)
-from .context import (_MEMORY_GUIDANCE, _RUNTIME_FACT, _TASK_STATUS_GUIDANCE, compact_background,
-                      data_message, initial_fit_evidence, prepare_automatic, prepare_selected, prepare_snapshot)
+from ..inference.templates import (
+    diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture, implementation_identity,
+    text_fingerprint, NATIVE_DECISION_PREFILL, SPOKEN_DECISION_GRAMMAR, _TASK_STATUS_GUIDANCE,
+)
+from ..inference.cancellation import CancellationToken, GenerationCancelled
+from .character import combine_l1_instructions, load_l1_instruction_sources
+from ..inference.model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt
+from .decisions import (
+    DECISION_OUTPUT_TOKENS,
+    SPOKEN_DECISION_GUIDANCE,
+    TOKEN_DECISION_GUIDANCE,
+    DecisionDecoder,
+    SpokenDecisionDecoder,
+    SpokenReplyBody,
+    json_protocol,
+)
+from .context import (
+    _MEMORY_GUIDANCE,
+    _RUNTIME_FACT,
+    compact_background,
+    data_message,
+    initial_fit_evidence,
+    prepare_automatic,
+    prepare_selected,
+    prepare_snapshot,
+)
 
 
 _GEMMA_RUNTIME_FACT = _RUNTIME_FACT

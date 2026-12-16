@@ -10,9 +10,9 @@ from app.ai.contracts import ContextRecord, InteractionRequest, TaskStatus
 from app.ai.memory import retrieval as semantic
 from app.ai.memory.context import ContextAssembler
 from app.ai.memory.storage import JSONContinuityStore
-from app.ai.conversation.cancellation import TurnCancellationOwner
+from app.ai.inference.cancellation import TurnCancellationOwner
 from app.ai.conversation.interaction import InteractionModel
-from app.ai.conversation.model import PreparedPrompt
+from app.ai.inference.model import PreparedPrompt
 from app.ai.host import ConversationHost
 from scripts.evaluate_step7s5b import Case, DEV, seed
 

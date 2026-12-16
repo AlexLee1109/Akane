@@ -10,8 +10,8 @@ import os
 import re
 from uuid import UUID, uuid4, uuid5
 
-from ..conversation.cancellation import CancellationToken
-from ..provenance import SourceAttribution
+from ..inference.cancellation import CancellationToken
+from ..contracts import SourceAttribution
 from . import retrieval
 from .files import (
     ContinuityConflict, SessionNotFound, _date, _expected_revision, _identifier, _keys, _publish, _read,

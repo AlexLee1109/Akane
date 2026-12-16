@@ -17,6 +17,7 @@ from ..contracts import ContextSnapshot, ConversationSession, DeliveryClaim, His
 from ..conversation.cancellation import CancellationToken
 from ..provenance import SourceAttribution
 from .files import (
+    LOCAL_PROFILE_ID, _active_root, _fence, _identity, _save_journal, _within,
     ContinuityConflict, SessionNotFound, _date, _directory, _expected_revision, _identifier, _keys, _publish,
     _read, _regular, _root, _stored_uuid, _sync_directory, _timestamp,
 )
@@ -28,6 +29,13 @@ from .memory import _delete_source_memories
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def _create_profile(directory, profile_id, clock=_now):
+    _publish(directory, "profile.json", {
+        "schema_version": 1, "profile_id": str(profile_id),
+        "created_at": _timestamp(clock()),
+    }, None)
 
 
 class ContinuityStore(Protocol):
@@ -79,7 +87,7 @@ class JSONContinuityStore:
 
     def __init__(
         self, data_dir: Path, profile_id: UUID, *, clock: Callable[[], datetime] = _now,
-        single_profile: bool = False,
+        single_profile: bool = False, project: Path | None = None,
     ) -> None:
         _identifier(profile_id)
         self._profile_id = profile_id
@@ -91,6 +99,29 @@ class JSONContinuityStore:
         self._exchange_recall = SemanticRecall(lambda pair: pair[0].source, lambda pair: pair[0].text)
         self._descriptors: list[int] = []
         try:
+            project = project or Path(__file__).resolve().parents[3]
+            path = data_dir.absolute()
+            defaults = (project / 'app/memory', project / 'data')
+            fresh = False
+            if path in defaults:
+                if profile_id != LOCAL_PROFILE_ID:
+                    raise ValueError('Default storage belongs to the local profile.')
+                fresh = not os.path.lexists(path)
+                lease = _fence(project, exclusive=fresh)
+                self._descriptors.append(lease)
+                if path != _active_root(project) or fresh == os.path.lexists(path):
+                    raise ValueError('Inactive or changed storage root.')
+                single_profile = True
+                if fresh:
+                    path.mkdir(mode=0o700)
+                    parent = os.open(project, os.O_RDONLY | os.O_DIRECTORY)
+                    try:
+                        _sync_directory(parent)
+                    finally:
+                        os.close(parent)
+            elif any(_within(path, base) for base in (*defaults, project / '.akane-storage',
+                                                           project / 'akane_next/data')):
+                raise ValueError('Reserved storage path.')
             root = _root(data_dir)
             self._descriptors.append(root)
             names = os.listdir(root)
@@ -111,10 +142,12 @@ class JSONContinuityStore:
                 try:
                     self._read_profile()
                 except FileNotFoundError:
-                    _publish(self._profile_dir, "profile.json", {
-                        "schema_version": 1, "profile_id": str(profile_id),
-                        "created_at": _timestamp(clock()),
-                    }, None)
+                    if path in defaults and not fresh:
+                        raise ValueError('Missing local profile.')
+                    _create_profile(self._profile_dir, profile_id, clock)
+            if fresh:
+                _save_journal(project, phase='committed', active='data', identity=_identity(path))
+                fcntl.flock(lease, fcntl.LOCK_SH)
         except BaseException:
             self.close()
             raise

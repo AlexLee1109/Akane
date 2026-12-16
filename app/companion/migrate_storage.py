@@ -9,10 +9,9 @@ import stat
 import subprocess
 from uuid import uuid5
 
-from app.ai.memory.files import _read, _regular, _root, _sync_directory
+from app.ai.memory.files import LOCAL_PROFILE_ID as _PROFILE_ID, _check_path, _fence, _journal, closing_fd, _read, _regular, _root, _sync_directory
 from app.core.config import _PREFERENCE_FILE, read_runtime_preferences
 
-from .next_adapter import _PROFILE_ID
 
 
 def _inventory(root):
@@ -38,6 +37,15 @@ def _sync(path):
 
 
 def migrate_default_storage(root, *, check_idle):
+    with closing_fd(_fence(root)):
+        for name in ('app/memory/data', 'akane_next/data', 'app/runtime'):
+            _check_path(root / name)
+        if _journal(root) or os.path.lexists(root / 'data'):
+            raise ValueError('Conflicting default storage.')
+        _flatten(root, check_idle)
+
+
+def _flatten(root, check_idle):
     target, runtime = root / 'app/memory', root / 'app/runtime'
     marker = root / 'app/.memory-migration'
     old = [path for path in (target / 'data', root / 'akane_next/data') if os.path.lexists(path)]

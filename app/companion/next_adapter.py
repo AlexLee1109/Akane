@@ -14,11 +14,11 @@ import os
 from pathlib import Path
 from threading import Condition, Event, Lock, Thread, Timer
 from time import monotonic
-from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
+from uuid import UUID, uuid4, uuid5
 
 from app.core.config import (
     SETTINGS, load_settings, next_data_directory, next_preferences_directory, read_runtime_preferences,
-    runtime_preference_view, write_runtime_preferences,
+    runtime_preference_view, validate_storage_path, write_runtime_preferences,
 )
 
 from app.ai.memory.context import AutomaticContextPolicy
@@ -33,7 +33,7 @@ from app.ai.background.residency import LazyL2
 from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
 from app.ai.memory.storage import JSONContinuityStore
 from app.ai.memory.memory import JSONMemoryStore, MemoryApproval, credential_bearing, details_json, memory_details
-from app.ai.memory.files import ContinuityConflict, SessionNotFound
+from app.ai.memory.files import LOCAL_PROFILE_ID as _PROFILE_ID, ContinuityConflict, SessionNotFound
 from app.ai.memory.findings import check_reasoning_context, earlier_task_source
 from app.ai.contracts import ContextRecord, MemoryOperation, TaskReference
 from app.ai.conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner
@@ -44,7 +44,6 @@ from app.ai.conversation.native import NativeModel
 from app.ai.host import ConversationHost, InferenceDraining
 
 
-_PROFILE_ID = uuid5(NAMESPACE_URL, "https://akane.local/profiles/local-owner")
 _LOG = logging.getLogger(__name__)
 
 
@@ -221,12 +220,8 @@ class NextCompanion:
 
     def _ensure_store(self):
         if self._store is None:
-            # Source data remains in its own namespace, even with overrides.
-            root, legacy = self.root.resolve(), SETTINGS.data_dir.resolve()
-            if root == legacy or root.is_relative_to(legacy / "companion-v1"):
-                raise ValueError("Akane Next storage must be separate from V2 source data.")
-            self._store = JSONContinuityStore(self.root, _PROFILE_ID,
-                single_profile=root == SETTINGS.project_root / 'app/memory')
+            validate_storage_path(SETTINGS.project_root, self.root)
+            self._store = JSONContinuityStore(self.root, _PROFILE_ID, project=SETTINGS.project_root)
         return self._store
 
     def _session(self, key):

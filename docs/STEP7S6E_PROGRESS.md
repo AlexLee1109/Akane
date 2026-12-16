@@ -28,6 +28,12 @@ All 20 hashes match. pytest -q -rs tests/test_{compaction,incremental_compaction
 
 ## E2 retrieval from 8d1b565
 
-Combined lexical and bounded semantic retrieval in memory/retrieval.py. Combined context assembly and both top-level policy/projection contract modules in memory/context.py. Migrated active imports, dispatch probes, startup strings and source manifests. Deleted remaining continuity sources and marker. No import shims. Nine cohesive modules cover the original fourteen and six additional AI modules. A's projection, shared files, durable receipts and scheduler-facing maintenance remain distinct from the four named principal owners.
+Combined lexical and bounded semantic retrieval in memory/retrieval.py. Combined context assembly and both top-level policy/projection contract modules in memory/context.py. Migrated active imports, dispatch probes, startup strings and source manifests. Deleted remaining continuity sources and marker. No import shims. Nine cohesive modules cover the original fourteen and five additional AI modules. A's projection, shared files, durable receipts and scheduler-facing maintenance remain distinct from the four named principal owners.
 
 Focus with E1 transaction additions plus step7s5b, periodic_context, prompt_diagnostics and long_session passed 472 and 134 subtests. All 20 hashes match. No obsolete active Python paths found. Next E3 resolve explicit legacy and companion roots and add the startup fence, then qualify reversible offline relocation. Personal store untouched.
+
+## E3 path resolution from 341866c
+
+Config resolves explicit legacy and custom paths separately. CLI and adapter validate overrides. files.py handles default discovery, the private journal and parent lease. storage.py rechecks at open, holds the shared migration fence for the handle lifetime, creates a fresh flat data root under exclusion and refuses the inactive root. Existing app/memory stays active pending explicit relocation. Former nested command shares the fence. Ignore .akane-storage. Only the local adapter also carries the necessary default path and drained reset reopening adjustment. No purge or native reset committed or qualified.
+
+pytest -q -rs tests/test_{step7s6e,config,startup,terminal,json_storage,async_delegation,independent_runtime,step7b7_evaluation,automatic_finding_delivery}.py passed 123 and 52 subtests. Rechecked path, config, startup, terminal, JSON and session_resume after CLI and alias guards, 57 and 31 subtests. All 20 hashes equal. Next implement offline relocation, crash recovery and reverse relocation of the latest revision. No personal data writes.

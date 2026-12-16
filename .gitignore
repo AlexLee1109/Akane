@@ -29,3 +29,6 @@ website/dist/
 website/*.tsbuildinfo
 website/vite.config.js
 website/vite.config.d.ts
+
+# Offline L3 journal, restricted backups and unpublished copies
+/.akane-storage/

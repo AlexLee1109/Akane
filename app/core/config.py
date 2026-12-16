@@ -11,7 +11,7 @@ from stat import S_ISREG
 from urllib.parse import urlsplit
 
 from app.ai.reasoning.remote import remote_worker_url, validate_worker_token
-from app.ai.memory.files import _publish, _read, _root
+from app.ai.memory.files import _active_root, _check_path, _within, _publish, _read, _root
 from app.core.gguf import gguf_architecture
 
 try:
@@ -241,27 +241,47 @@ class Settings:
         }
 
 
+def validate_storage_path(root: Path, directory: Path) -> bool:
+    """Identify managed roots and keep explicit legacy namespaces disjoint."""
+    _check_path(directory)
+    legacy = _path(root, _raw('DATA_DIR', 'data') or 'data')
+    defaults = (root / 'app/memory', root / 'data')
+    managed = directory in defaults
+    reserved = [root / name for name in ('app/runtime', 'akane_next/data', '.akane-storage',
+                                        'app/.memory-migration', 'app/secrets')]
+    if not managed:
+        reserved.extend(defaults)
+    if _override('DATA_DIR'):
+        _check_path(legacy)
+        reserved.append(legacy)
+    if any(_within(directory, path) or _within(path, directory) for path in reserved):
+        raise ValueError('Akane storage overlaps a protected directory.')
+    return managed
+
+
 def next_data_directory(root: Path) -> Path:
     override = os.environ.get('AKANE_NEXT_DATA_DIR')
-    default = root / 'app/memory'
-    directory = _path(root, override) if override is not None else default
-    if directory.resolve() in (default / 'data', root / 'akane_next/data'):
-        raise ValueError('Update AKANE_NEXT_DATA_DIR to use app/memory or a custom store.')
-    if (directory.resolve() == default.resolve()
-            and any(os.path.lexists(root / path) for path in
-                    ('app/memory/data', 'akane_next/data', 'app/.memory-migration'))):
-        raise ValueError('Existing Akane data requires offline migration. See the 7S4A storage handoff.')
+    if override is None:
+        directory = _active_root(root)
+        validate_storage_path(root, directory)
+        return directory
+    directory = _path(root, override)
+    if validate_storage_path(root, directory) and directory != _active_root(root):
+        raise ValueError('Update AKANE_NEXT_DATA_DIR to the active store.')
     return directory
 
 
 def next_preferences_directory(root: Path) -> Path:
     override = os.environ.get('AKANE_NEXT_DATA_DIR')
-    if override is None or _path(root, override).resolve() == (root / 'app/memory').resolve():
+    if override is None or _path(root, override) in (root / 'app/memory', root / 'data'):
         return root / 'app/runtime'
     directory = _path(root, override)
+    validate_storage_path(root, directory)
     if os.path.lexists(directory / _PREFERENCE_FILE):
         raise ValueError('Move runtime-settings.json out of the custom L3 store to its .settings sibling before startup.')
-    return directory.parent / (directory.name + '.settings')
+    sibling = directory.parent / (directory.name + '.settings')
+    validate_storage_path(root, sibling)
+    return sibling
 
 
 def _validate_preferences(values) -> None:

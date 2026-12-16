@@ -3,13 +3,16 @@
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import errno
+import fcntl
 import json
 import os
 from pathlib import Path
 import stat
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from ..conversation.cancellation import CancellationToken
+
+LOCAL_PROFILE_ID = uuid5(NAMESPACE_URL, "https://akane.local/profiles/local-owner")
 
 
 def _timestamp(value: datetime) -> str:
@@ -184,3 +187,124 @@ class ContinuityConflict(RuntimeError):
 
 class SessionNotFound(LookupError):
     """The session is unavailable to the selected profile."""
+
+
+def _identity(path):
+    info = path.lstat()
+    return [info.st_dev, info.st_ino]
+
+
+def _private_directory(path):
+    info = path.lstat()
+    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid()
+            or stat.S_IMODE(info.st_mode) != 0o700):
+        raise ValueError('Expected an owned private directory.')
+
+
+def _lease(path, *, exclusive=True):
+    """Return a nonblocking lease. The caller owns the descriptor."""
+    descriptor = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    try:
+        _regular(descriptor)
+        mode = fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH
+        fcntl.flock(descriptor, mode | fcntl.LOCK_NB)
+        info = os.fstat(descriptor)
+        if _identity(path) != [info.st_dev, info.st_ino]:
+            raise ValueError('Storage lease changed.')
+        return descriptor
+    except BaseException:
+        os.close(descriptor)
+        raise
+
+
+def _fence(project, *, exclusive=True):
+    control = project / '.akane-storage'
+    os.close(_root(control))
+    _private_directory(control)
+    return _lease(control / 'lock', exclusive=exclusive)
+
+
+def _journal(project):
+    control = project / '.akane-storage'
+    if not os.path.lexists(control):
+        return None
+    _private_directory(control)
+    with closing_fd(_root(control)) as directory:
+        try:
+            state = _read(directory, 'state.json')
+        except FileNotFoundError:
+            if set(os.listdir(directory)) - {'lock'}:
+                raise ValueError('Incomplete offline storage journal.')
+            return None
+    if (not isinstance(state, dict) or type(state.get('version')) is not int
+            or state['version'] != 1 or state.get('active') not in ('app/memory', 'data')):
+        raise ValueError('Unknown storage journal.')
+    return state
+
+
+@contextmanager
+def closing_fd(descriptor):
+    try:
+        yield descriptor
+    finally:
+        os.close(descriptor)
+
+
+def _save_journal(project, **state):
+    with closing_fd(_root(project / '.akane-storage')) as directory:
+        _publish(directory, 'state.json', dict(version=1, **state), None)
+
+
+def _within(path, parent):
+    # Conservatively protect case-insensitive volumes, including absent leaves.
+    return Path(str(path).casefold()).is_relative_to(str(parent).casefold())
+
+
+def _check_path(path):
+    if '..' in path.parts or path.absolute() != path.resolve():
+        raise ValueError('Storage paths must be canonical and free of links.')
+
+
+def _check_defaults(project):
+    for name in ('app/memory', 'data', 'app/runtime', '.akane-storage', 'akane_next/data'):
+        _check_path(project / name)
+    if any(os.path.lexists(project / name) for name in (
+            'app/memory/data', 'akane_next/data', 'app/.memory-migration')):
+        raise ValueError('Resolve the former offline migration before starting Akane.')
+
+
+def _temporary(name):
+    if not (name.startswith('.') and name.endswith('.tmp')):
+        return False
+    _stored_uuid(name[1:-4])
+    return True
+
+
+def _active_root(project):
+    """Read-only discovery. Repeat under the parent lease before opening a store."""
+    _check_defaults(project)
+    state = _journal(project)
+    old, new = project / 'app/memory', project / 'data'
+    present = [path for path in (old, new) if os.path.lexists(path)]
+    if state is not None:
+        path = project / state['active']
+        if (state.get('phase') != 'committed' or present != [path]
+                or state.get('identity') != _identity(path)):
+            raise ValueError('Interrupted or conflicting storage relocation. Resolve offline.')
+    elif not present:
+        return new
+    elif present == [old]:
+        path = old
+    else:
+        raise ValueError('Occupied or unverified storage destination. Resolve offline.')
+    _private_directory(path)
+    names = set(os.listdir(path))
+    allowed = {'profile.json', 'memories.json', 'sessions', 'findings', 'summaries', '.server.lock', '.lock'}
+    if any(not _temporary(name) for name in names - allowed) or not {'profile.json', 'sessions'} <= names:
+        raise ValueError('Incomplete or mixed single-profile store.')
+    for name in names & {'sessions', 'findings', 'summaries'}:
+        _private_directory(path / name)
+    for name in names - {'sessions', 'findings', 'summaries'}:
+        with closing_fd(os.open(path / name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)) as descriptor:
+            _regular(descriptor)
+    return path

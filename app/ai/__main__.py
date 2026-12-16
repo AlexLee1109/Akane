@@ -25,6 +25,12 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--data-dir and --profile must be supplied together")
     if arguments.session is not None and arguments.data_dir is None:
         parser.error("--session requires --data-dir and --profile")
+    if arguments.data_dir is not None:
+        from app.core.config import validate_storage_path
+        try:
+            validate_storage_path(Path(__file__).resolve().parents[2], arguments.data_dir.absolute())
+        except (ValueError, OSError) as error:
+            parser.exit(1, f"Akane Next: {error}\n")
     if arguments.command in ("sessions", "delete-session"):
         if arguments.data_dir is None:
             parser.error("session commands require --data-dir and --profile")

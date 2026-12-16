@@ -69,7 +69,7 @@ def companion(tmp_path, monkeypatch):
         next_auto_delegation=True, next_async_delegation=True, next_l2_lazy_load=False,
         next_l1_model_path=l1, next_l2_model_path=l2))
     monkeypatch.setattr(next_adapter, 'NativeModel', Model)
-    monkeypatch.setattr('app.core.config.gguf_architecture', lambda path: 'gemma4' if path == l1 else 'qwen35')
+    monkeypatch.setattr('app.ai.inference.model.gguf_architecture', lambda path: 'gemma4' if path == l1 else 'qwen35')
 
     def open_runtime(startup, path, *, role, **options):
         scheduler = InferenceScheduler()
@@ -386,7 +386,7 @@ def test_continuation_keeps_original_task_and_later_correction_distinct(companio
 @pytest.mark.parametrize('corrected', [True, False])
 def test_continuation_fits_real_template_under_history_pressure(companion, monkeypatch, corrected):
     from app.core.config import SETTINGS
-    from app.ai.background.l2_memory import check_model_holders
+    from app.ai.inference.resources import check_model_holders
     from scripts.evaluate_step7s5b import vocabulary
 
     if not SETTINGS.next_l1_model_path or not SETTINGS.next_l1_model_path.is_file():

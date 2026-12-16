@@ -1,6 +1,6 @@
 """Admission settings for reproducing retired native experiments."""
 
-from app.ai.background.l2_memory import NativeMemoryPolicy
+from app.ai.inference.resources import NativeMemoryPolicy
 
 GEMMA_SOLO_ENTRY_BYTES = 12_199_198_720
 QWEN_SOLO_ENTRY_BYTES = 12_976_652_288 + 512 * 2**20

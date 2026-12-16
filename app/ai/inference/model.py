@@ -13,6 +13,7 @@ from pathlib import Path
 import os
 import platform
 from secrets import randbits
+from stat import S_ISREG
 from threading import Lock
 from time import perf_counter
 from typing import Literal, Protocol
@@ -105,6 +106,44 @@ _ARRAY = 9
 _METADATA_BYTES = 64 * 1024 * 1024
 _METADATA_FIELDS = 4096
 _STRING_ARRAY_ITEMS = 2_000_000
+
+
+ROLE_FAMILY = {'L1': 'gemma4', 'L2': 'qwen35'}
+
+
+def validate_gguf_files(files):
+    """Check file identities before scanning any metadata or allocating native handles."""
+    checks = []
+    identities = {}
+    for role, path, setting in files:
+        architectures = tuple(ROLE_FAMILY.values()) if role == 'Shared' else (ROLE_FAMILY[role],)
+        label = f'{role} model file {path} (expected {" or ".join(architectures)})'
+        hint = f'Set {setting} or the corresponding model path in Runtime Settings.'
+        try:
+            status = path.stat()
+        except (FileNotFoundError, NotADirectoryError):
+            raise FileNotFoundError(f'{label} does not exist. {hint}') from None
+        except OSError as error:
+            raise OSError(f'{label} could not be accessed. {hint}') from error
+        if not S_ISREG(status.st_mode):
+            raise ValueError(f'{label} is not a regular file. {hint}')
+        identity = (status.st_dev, status.st_ino)
+        if identity in identities:
+            raise ValueError(f'Independent L1 and L2 require distinct GGUF files. '
+                             f'{identities[identity]} and {label} resolve to the same file. {hint}')
+        identities[identity] = label
+        checks.append((path, label, architectures, hint))
+
+    for path, label, architectures, hint in checks:
+        try:
+            architecture = gguf_architecture(path)
+        except OSError as error:
+            raise OSError(f'{label} could not be read. {hint}') from error
+        except ValueError as error:
+            raise ValueError(f'{label} has {error}. {hint}') from error
+        if architecture not in architectures:
+            reason = ('wrong-role' if architecture in ROLE_FAMILY.values() else 'unsupported')
+            raise ValueError(f'{label} has {reason} architecture {architecture!r}. {hint}')
 
 
 def gguf_architecture(path: Path) -> str:
@@ -345,7 +384,7 @@ class NativeModel:
             if not template:
                 raise RuntimeError("The GGUF has no embedded chat template.")
             family = self._llm.metadata.get("general.architecture")
-            if family not in {"qwen35", "gemma4"}:
+            if family not in ROLE_FAMILY.values():
                 raise RuntimeError(f"Unsupported GGUF architecture: {family!r}.")
 
             def special(token_id: int) -> str:

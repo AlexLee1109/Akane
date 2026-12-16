@@ -7,7 +7,7 @@ from threading import Event
 from time import monotonic
 from uuid import UUID
 
-from ..background.residency import LazyL2
+from ..inference.resources import LazyL2
 from ..contracts import (ContextRecord, DelegationRequest, DelegationResult, GenerationInfo,
                          ReasoningContext, required_finding_sources)
 from ..memory.storage import JSONContinuityStore

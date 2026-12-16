@@ -9,7 +9,7 @@ from threading import Condition, Event, Thread, TIMEOUT_MAX
 from time import monotonic, perf_counter
 from uuid import UUID, uuid4
 
-from ..background.residency import LazyL2
+from ..inference.resources import LazyL2
 from ..contracts import ConversationSession, DelegationRequest, DelegationResult, GenerationInfo
 from ..inference.cancellation import CancellationToken, GenerationCancelled, TurnCancellationOwner
 from ..inference.model import ChatMessage, ContextBudgetExceeded, DialogueModel

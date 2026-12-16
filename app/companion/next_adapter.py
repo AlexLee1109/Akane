@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import OrderedDict
-from contextlib import ExitStack, closing, contextmanager, suppress
+from contextlib import ExitStack, closing, suppress
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 import fcntl
@@ -23,13 +23,13 @@ from app.core.config import (
 
 from app.ai.memory.context import AutomaticContextPolicy
 from app.ai.reasoning.tasks import TaskState, production_limits, receipt_data
-from app.ai.background.l2_memory import (
-    _VM_RESERVE, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work,
-    guarded_l2_load, local_native_memory, mac_memory,
+from app.ai.inference import resources
+from app.ai.inference.resources import (
+    L2ResourceError, LocalResidency, NativeMemoryPolicy, guarded_l2_load, load_model, local_native_memory,
+    LazyL2,
 )
 from app.ai.reasoning.reasoning import NativeBackgroundExecutor
 from app.ai.reasoning.remote import RemoteL2
-from app.ai.background.residency import LazyL2
 from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
 from app.ai.memory.storage import JSONContinuityStore
 from app.ai.memory.memory import JSONMemoryStore, MemoryApproval, credential_bearing, details_json, memory_details
@@ -95,20 +95,15 @@ def _open_runtime(startup, path: Path, *, role: str = 'shared', context_size: in
         model = NativeModel(path)
         startup.callback(model.close)
     else:
-        family = {'l1': 'gemma4', 'l2': 'qwen35'}[role]
         try:
             if role == 'l2':
-                model = guarded_l2_load(
-                    lambda cancelled: NativeModel(path, context_size=context_size, load_cancelled=cancelled),
-                    CancellationToken(uuid4(), Event()), lambda: None, model_path=path,
-                )
+                model = load_model(NativeModel, path, context_size, 'L2', guard=guarded_l2_load,
+                                   cancellation=CancellationToken(uuid4(), Event()), on_abort=lambda: None)
             elif native_stop is not None:
                 model = _load_gemma(path, context_size, native_stop, memory_policy=native_memory_policy)
             else:
-                model = NativeModel(path, context_size=context_size)
+                model = load_model(NativeModel, path, context_size, 'L1', guard=None)
             startup.callback(model.close)
-            if model.architecture != family:
-                raise ValueError(f'Expected {family} metadata, found {model.architecture!r}.')
         except Exception as error:
             raise RuntimeError(f'{role.upper()} initialization failed for {path.name}: {error}') from error
     scheduler = InferenceScheduler(prioritize_tasks=True) if role == 'l2' else InferenceScheduler()
@@ -116,26 +111,19 @@ def _open_runtime(startup, path: Path, *, role: str = 'shared', context_size: in
     return _ModelRuntime(model, scheduler)
 
 
-def _load_gemma(path, context_size, stop, *, memory_policy=None, wait_for_reclaim=False):
+def _load_gemma(path, context_size, stop, *, memory_policy=None, restoring=False):
     memory = ({} if memory_policy is None else
               {'allocation_bytes': memory_policy.gemma_allocation_bytes, 'memory_policy': memory_policy})
-    return guarded_l2_load(
-        lambda cancelled: NativeModel(path, context_size=context_size, load_cancelled=cancelled),
-        CancellationToken(uuid4(), stop), lambda: None, model_path=path, name='Gemma L1',
-        wait_for_reclaim=wait_for_reclaim, **memory,
+    return load_model(
+        NativeModel, path, context_size, 'L1', guard=guarded_l2_load, exact_context=restoring,
+        cancellation=CancellationToken(uuid4(), stop), on_abort=lambda: None, name='Gemma L1',
+        wait_for_reclaim=restoring, **memory,
     )
 
 
 def _open_lazy_runtime(startup, path, *, context_size, idle_seconds, native_handoff=None, native_memory_policy=None,
                        idle_health_check=None, reclaim_after_release=None):
-    model_factory, guard = NativeModel, guarded_l2_load
-
-    def factory(cancelled):
-        model = model_factory(path, context_size=context_size, load_cancelled=cancelled)
-        if model.architecture != 'qwen35' or model.context_size != context_size:
-            model.close()
-            raise ValueError('L2 metadata or context does not match the configured Qwen owner.')
-        return model
+    acquire = partial(load_model, NativeModel, path, context_size, 'L2', guard=guarded_l2_load, exact_context=True)
 
     def load(cancellation, on_abort):
         options = {}
@@ -143,7 +131,7 @@ def _open_lazy_runtime(startup, path, *, context_size, idle_seconds, native_hand
             options.update(allocation_bytes=native_memory_policy.qwen_allocation_bytes,
                            memory_policy=native_memory_policy,
                            wait_for_reclaim=reclaim_after_release())
-        return guard(factory, cancellation, on_abort, model_path=path, **options)
+        return acquire(cancellation=cancellation, on_abort=on_abort, **options)
 
     owner = LazyL2(path, context_size, idle_seconds, load, idle_health_check=idle_health_check)
     scheduler = InferenceScheduler(prioritize_tasks=True, lazy_l2=owner, native_handoff=native_handoff)
@@ -164,14 +152,10 @@ class NextCompanion:
             policy = AutomaticContextPolicy(segment_exchanges=4, advanced_memory=True, periodic_interval_seconds=float(
                 os.environ.get("AKANE_NEXT_REFRESH_SECONDS", "300")))
         self.policy = policy
-        self._native_memory_policy = native_memory_policy
-        self._local_overlap = False
-        self._pair_baseline = None  # Only the L2 lease owner accesses this reading.
         self._lock = Condition()
         self._close_lock = Lock()
         self._native_stop = Event()
-        self._l1_lifecycle = 'ready'
-        self._l1_retry_after = 0.0
+        self._residency = LocalResidency(self._lock, native_memory_policy)
         self._owner = TurnCancellationOwner()
         self._active: ActiveTurn | None = None
         self._recall_pending = False
@@ -254,7 +238,7 @@ class NextCompanion:
         if requested and self.policy.advanced_memory:
             self._recall_pending = True
         if (not self._recall_pending or self._recall_timer is not None or self._closing or self._resetting
-                or self._host is None or self._active is not None or self._l1_lifecycle != 'ready'):
+                or self._host is None or self._active is not None or self._residency.phase != 'ready'):
             return
         self._recall_stop = Event()
         token = CancellationToken(uuid4(), self._recall_stop)
@@ -272,16 +256,16 @@ class NextCompanion:
         try:
             with self._lock:
                 token.raise_if_cancelled()
-                if (self._active is not None or self._delivery is not None or self._l1_lifecycle != 'ready'
+                if (self._active is not None or self._delivery is not None or self._residency.phase != 'ready'
                         or any(any(runtime.scheduler.background_activity().values()) for runtime in self._runtimes())):
                     defer = True
                     return
                 self._recall_pending = False
-            reading = mac_memory()
-            if self._native_memory_policy is not None:
-                self._native_memory_policy.check(reading, reading)
+            reading = resources.mac_memory()
+            if self._residency.policy is not None:
+                self._residency.policy.check(reading, reading)
             elif (reading.pressure not in (0, 1) or reading.available < 6
-                    or (reading.available_vm_bytes or 0) < _VM_RESERVE):
+                    or (reading.available_vm_bytes or 0) < resources._VM_RESERVE):
                 defer = True
                 return
             token.raise_if_cancelled()
@@ -325,7 +309,7 @@ class NextCompanion:
                 warm_memory = False
             remote = None
             local_overlap = False
-            native_memory_policy = self._native_memory_policy
+            native_memory_policy = self._residency.policy
             handoff = None
             if settings.next_runtime == 'independent':
                 l1_path, l2_path = settings.next_l1_model_path, settings.next_l2_model_path
@@ -346,7 +330,7 @@ class NextCompanion:
                                  and getattr(NativeModel, 'supports_independent_overlap', False) is True
                                  and settings.next_l1_context_size <= 4096 and settings.next_l2_context_size <= 2048)
                 if handoff is not None:
-                    check_model_holders(l2_path)
+                    resources.check_model_holders(l2_path)
                 l1 = _open_runtime(startup, l1_path, role='l1', context_size=settings.next_l1_context_size,
                                    native_stop=self._native_stop if handoff else None,
                                    native_memory_policy=native_memory_policy)
@@ -357,8 +341,8 @@ class NextCompanion:
                     l2 = _open_lazy_runtime(startup, l2_path, context_size=settings.next_l2_context_size,
                                             idle_seconds=settings.next_l2_idle_unload_seconds, native_handoff=handoff,
                                             native_memory_policy=native_memory_policy if handoff else None,
-                                            idle_health_check=self._pair_healthy if local_overlap else None,
-                                            reclaim_after_release=self._foreground_parked_for_worker)
+                                            idle_health_check=self._residency.pair_healthy if local_overlap else None,
+                                            reclaim_after_release=self._residency.parked)
                 else:
                     l2 = _open_runtime(startup, l2_path, role='l2', context_size=settings.next_l2_context_size)
             else:
@@ -368,7 +352,7 @@ class NextCompanion:
             )
             self._l1, self._l2, self._host, self._server_lock = l1, l2, host, lease
             self._remote = remote
-            self._local_overlap, self._native_memory_policy = local_overlap, native_memory_policy
+            self._residency.overlap, self._residency.policy = local_overlap, native_memory_policy
             self._recall_store = memory_store
             startup.pop_all()
             self._schedule_recall_warm(requested=warm_memory)
@@ -418,7 +402,7 @@ class NextCompanion:
                 if self._closing or self._resetting:
                     return
                 job = None
-                if (self._active is None and not self._waiting_for_delivery and self._l1_lifecycle == 'ready'
+                if (self._active is None and not self._waiting_for_delivery and self._residency.phase == 'ready'
                         and self._host.pending_commit_generation is None):
                     job = self._l2.scheduler.ready_delivery(_PROFILE_ID)
                 if job is None:
@@ -464,156 +448,64 @@ class NextCompanion:
     @property
     def foreground_ready(self):
         with self._lock:
-            return self.ready and self._l1_lifecycle == 'ready'
+            return self.ready and self._residency.phase == 'ready'
 
     def _guard_foreground(self, token):
-        scheduler = self._l2.scheduler if self._local_overlap else None
-        reclaim = partial(scheduler.reclaim_for_foreground, token) if scheduler else None
-        return guard_sequential_work(token, read=mac_memory, memory_policy=self._native_memory_policy,
-                                     foreground=True, reclaim=reclaim,
-                                     yield_background=scheduler.request_foreground_reclaim if scheduler else None)
+        return self._residency.guard_foreground(token, self._l2.scheduler)
 
-    def _foreground_parked_for_worker(self):
-        with self._lock:
-            return self._l1_lifecycle == 'background'
+    def _park_foreground(self, cancellation, deadline):
+        # The shared condition excludes new turns until residency marks the slot releasing.
+        while self._active is not None or self._delivery is not None:
+            cancellation.raise_if_cancelled()
+            if monotonic() >= deadline:
+                raise L2ResourceError('Foreground is still active; the local task could not start.')
+            self._lock.wait(0.05)
+        cancellation.raise_if_cancelled()
+        if self._closing or self._resetting or self._residency.phase != 'ready':
+            raise L2ResourceError('The local native slot is unavailable.')
+        if self._recall_stop is not None:
+            self._recall_stop.set()
+        return self._l1.model
+
+    def _detach_foreground(self):
+        self._l1 = replace(self._l1, model=None)
+
+    def _install_foreground(self, model):
+        if self._closing:
+            return False
+        interaction = self._interaction(model)
+        self._l1 = replace(self._l1, model=model)
+        self._host.interaction = interaction
+        self._residency.phase = 'ready'
+        self._schedule_recall_warm()
+        return True
 
     def _restore_foreground(self):
         settings = self._settings
-        model = None
-        try:
-            check_model_holders(settings.next_l2_model_path)
-            model = _load_gemma(settings.next_l1_model_path, settings.next_l1_context_size, self._native_stop,
-                                memory_policy=self._native_memory_policy, wait_for_reclaim=True)
-            if model.architecture != 'gemma4' or model.context_size != settings.next_l1_context_size:
-                raise ValueError('Reconstructed Gemma does not match the configured foreground owner.')
-            interaction = self._interaction(model)
-            with self._lock:
-                if not self._closing:
-                    self._l1 = replace(self._l1, model=model)
-                    self._host.interaction = interaction
-                    self._l1_lifecycle = 'ready'
-                    self._schedule_recall_warm()
-                    model = None
-        except Exception as error:
-            _LOG.warning('Gemma restoration failed (%s): %s', type(error).__name__, error)
-            with self._lock:
-                self._l1_lifecycle = 'restore_failed'
-                self._l1_retry_after = monotonic() + 5.0
-        finally:
-            try:
-                if model is not None:
-                    model.close()
-            except Exception:
-                with self._lock:
-                    self._l1_lifecycle = 'release_failed'
-                raise
-            finally:
-                with self._lock:
-                    if self._closing and self._l1_lifecycle == 'restoring':
-                        self._l1_lifecycle = 'stopped'
-                    self._lock.notify_all()
+        load = partial(_load_gemma, settings.next_l1_model_path, settings.next_l1_context_size,
+                       self._native_stop, memory_policy=self._residency.policy, restoring=True)
+        self._residency.restore(settings.next_l2_model_path, load, self._install_foreground)
 
-    @contextmanager
+    def _finish_handoff(self):
+        with self._lock:
+            if self._closing:
+                self._residency.phase = 'stopped'
+                return
+            self._residency.phase = 'restoring'
+        self._restore_foreground()
+
     def _local_worker_lease(self, cancellation):
-        """Keep Gemma resident when concurrent admission cannot fit Qwen."""
-        owner = self._l2.model
-        owner.require_cold_start_available()
-        cancellation.raise_if_cancelled()
-        policy = self._native_memory_policy
-        if self._local_overlap:
-            with ExitStack() as guards:
-                cold = not owner.ready
-                try:
-                    reading = mac_memory()
-                    baseline = reading if cold else self._pair_baseline
-                    policy.check(reading, baseline, entry=cold,
-                                 allocation_bytes=policy.qwen_allocation_bytes if cold else 0)
-                    guards.enter_context(guard_sequential_work(cancellation, read=mac_memory, memory_policy=policy,
-                                                               baseline=baseline))
-                except L2ResourceError:
-                    owner.unload('resource_pressure')
-                    self._pair_baseline = None
-                    raise
-                else:
-                    self._pair_baseline = baseline
-                    try:
-                        yield
-                        guards.close()
-                    except L2ResourceError:
-                        owner.unload('resource_pressure')
-                        raise
-                    finally:
-                        if cancellation.cause and cancellation.cause.origin == 'native_resource_guard':
-                            owner.unload('resource_pressure')
-                    return
-        reading = mac_memory()
-        policy.check(reading, reading)
-        with self._sequential_worker_lease(cancellation):
-            yield
-
-    def _pair_healthy(self):
-        try:
-            self._native_memory_policy.check(mac_memory(), self._pair_baseline)
-        except L2ResourceError:
-            return False
-        return True
-
-    @contextmanager
-    def _sequential_worker_lease(self, cancellation):
-        """The existing L2 scheduler borrows the only local native slot."""
-        deadline = monotonic() + 20.0
-        cancellation.raise_if_cancelled()
-        check_model_holders(self._settings.next_l2_model_path)
-        with self._lock:
-            owner = self._l2.model
-            owner.require_cold_start_available()
-            while self._active is not None or self._delivery is not None:
-                cancellation.raise_if_cancelled()
-                if monotonic() >= deadline:
-                    raise L2ResourceError('Foreground is still active; the local task could not start.')
-                self._lock.wait(0.05)
-            cancellation.raise_if_cancelled()
-            if self._closing or self._resetting or self._l1_lifecycle != 'ready':
-                raise L2ResourceError('The local native slot is unavailable.')
-            model = self._l1.model
-            self._l1_lifecycle = 'releasing'
-            if self._recall_stop is not None:
-                self._recall_stop.set()
-        try:
-            model.close()
-            with self._lock:
-                self._l1 = replace(self._l1, model=None)
-            check_model_holders(self._settings.next_l1_model_path, name='Gemma L1')
-        except BaseException:
-            with self._lock:
-                self._l1_lifecycle = 'release_failed'
-            raise
-        with self._lock:
-            self._l1_lifecycle = 'background'
-        try:
-            with guard_sequential_work(cancellation, read=mac_memory, memory_policy=self._native_memory_policy):
-                yield
-        finally:
-            try:
-                owner.unload('foreground_handoff')
-            except BaseException:
-                with self._lock:
-                    self._l1_lifecycle = 'release_failed'
-                raise
-            with self._lock:
-                restore = not self._closing
-                self._l1_lifecycle = 'restoring' if restore else 'stopped'
-            if restore:
-                self._restore_foreground()
+        return self._residency.worker_lease(
+            self._l2.model, cancellation, foreground_path=self._settings.next_l1_model_path,
+            park=self._park_foreground, detach=self._detach_foreground, restore=self._finish_handoff,
+        )
 
     def _retry_foreground(self):
         with self._lock:
-            restore = (not self._closing and not self._resetting and self._l1_lifecycle == 'restore_failed'
-                       and monotonic() >= self._l1_retry_after)
-            if restore:
-                self._l1_lifecycle = 'restoring'
-        if restore:
-            self._restore_foreground()
+            if self._closing or self._resetting or not self._residency.retry_due():
+                return
+            self._residency.phase = 'restoring'
+        self._restore_foreground()
 
     @property
     def _native_model(self):
@@ -652,8 +544,8 @@ class NextCompanion:
                 l1.update(ready=self.foreground_ready, loaded=self._l1.model is not None,
                           model=self._settings.next_l1_model_path.name,
                           architecture='gemma4', context_size=self._settings.next_l1_context_size,
-                          lifecycle_state=self._l1_lifecycle)
-                l2['execution_policy'] = 'concurrent_when_admitted' if self._local_overlap else 'sequential'
+                          lifecycle_state=self._residency.phase)
+                l2['execution_policy'] = 'concurrent_when_admitted' if self._residency.overlap else 'sequential'
             if mode == 'shared':
                 # Both roles describe the very same native owner.
                 l1 = l2 = {**l2, 'loaded': ready, 'lifecycle_state': 'ready' if ready else 'unavailable'}
@@ -804,7 +696,7 @@ class NextCompanion:
                 'backend': 'local', 'configured_model': owner['model'], 'residency': owner['lifecycle_state'],
             }
             if self._l2.scheduler.native_handoff is not None:
-                worker.update(execution_policy=owner['execution_policy'], foreground=self._l1_lifecycle)
+                worker.update(execution_policy=owner['execution_policy'], foreground=self._residency.phase)
             # Report actual foreground ownership, not merely model residency.
             worker['foreground_busy'] = self._active is not None
             if self._delivery is not None and any(job.job_id == self._delivery[0] for job in jobs):
@@ -887,11 +779,11 @@ class NextCompanion:
             self._idle()
             if self._recall_stop is not None:
                 self._recall_stop.set()
-            if self._l1_lifecycle != 'ready':
-                if self._l1_lifecycle in ('releasing', 'background'):
+            if self._residency.phase != 'ready':
+                if self._residency.phase in ('releasing', 'background'):
                     self._l2.scheduler.request_foreground_reclaim()
-                _LOG.warning('Gemma could not accept foreground inference during lifecycle state %s.', self._l1_lifecycle)
-                if self._l1_lifecycle in ('release_failed', 'restore_failed'):
+                _LOG.warning('Gemma could not accept foreground inference during lifecycle state %s.', self._residency.phase)
+                if self._residency.phase in ('release_failed', 'restore_failed'):
                     raise ForegroundParked('Gemma is unavailable after local analysis. Your message is still a draft.')
                 raise ForegroundParked('Gemma pauses during local analysis. Send your draft when Gemma is ready.')
             if context_turn_id is not None and (not self._async or self._remote is not None or use_task is not None):
@@ -1044,7 +936,7 @@ class NextCompanion:
                     raise ValueError('Full reset is available only for the default local memory store.')
                 if self._server_lock is None or self._host is None:
                     raise ApplicationBusy('Akane must be running before resetting memory.')
-                if self._active is not None or self._l1_lifecycle != 'ready':
+                if self._active is not None or self._residency.phase != 'ready':
                     return {'memory_reset': False, 'reset_started': False,
                             'error': 'A reply or native model handoff is active. Try again when Akane is ready.'}
                 held.enter_context(closing_fd(_fence(SETTINGS.project_root, exclusive=False)))
@@ -1099,7 +991,7 @@ class NextCompanion:
                     self._request_ids.clear()
                     self._inference.clear()
                     self._memory_edit = None
-                    self._pair_baseline = None
+                    self._residency.baseline = None
                     self._close_store()
                     if self._closing:
                         raise ApplicationBusy('Akane is shutting down.')
@@ -1130,7 +1022,7 @@ class NextCompanion:
                     self._recall_store = memory_store
                     self._host = self._build_continuity_host(
                         self._settings, store, session, memory_store, self._remote,
-                        self._l1, self._l2, self._local_overlap, self._l2.scheduler.native_handoff,
+                        self._l1, self._l2, self._residency.overlap, self._l2.scheduler.native_handoff,
                     )
                     if self._async:
                         self._delivery_thread = Thread(target=self._deliver_ready,
@@ -1351,7 +1243,7 @@ class NextCompanion:
             cleanup.callback(self._clear_runtime)
             with self._lock:
                 self._lock.wait_for(lambda: self._active is None and self._delivery is None
-                                    and self._l1_lifecycle != 'restoring')
+                                    and self._residency.phase != 'restoring')
                 if self._server_lock is not None:
                     cleanup.callback(os.close, self._server_lock)
                     self._server_lock = None

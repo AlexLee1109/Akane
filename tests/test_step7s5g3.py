@@ -55,7 +55,7 @@ def test_repeated_reply_keeps_both_user_facts(tmp_path):
 
 @pytest.mark.parametrize('older', [True, False])
 def test_recovered_synthesis_includes_fitted_inputs(tmp_path, older):
-    from app.ai.background.l2_memory import check_model_holders
+    from app.ai.inference.resources import check_model_holders
     if not all(path and path.is_file() for path in (b.SETTINGS.next_l1_model_path, b.SETTINGS.next_l2_model_path)):
         pytest.skip('requires both local vocabularies')
     pytest.importorskip('llama_cpp')
@@ -212,7 +212,7 @@ def test_retry_evidence_is_separate_from_execution_authority(tmp_path):
         store.append_turn(session.conversation_id, user, f.HistoryEntry(turn, 'assistant', 'Synthetic acknowledgment.'))
         return turn
 
-    from app.ai.background.l2_memory import check_model_holders
+    from app.ai.inference.resources import check_model_holders
 
     if not b.SETTINGS.next_l1_model_path or not b.SETTINGS.next_l1_model_path.is_file():
         pytest.skip('requires local Gemma vocabulary')

@@ -7,7 +7,7 @@ from math import isfinite
 import pytest
 
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA, _finding_text
-from app.ai.background.l2_memory import check_model_holders
+from app.ai.inference.resources import check_model_holders
 from app.core import config
 from app.core.config import SETTINGS
 

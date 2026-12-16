@@ -22,7 +22,7 @@ def companion(out):
     os.environ.update(AKANE_NEXT_DATA_DIR=str(out / 'memory'), AKANE_DATA_DIR=str(out / 'legacy'),
                       AKANE_NEXT_L2_CONCURRENT='false', AKANE_TIMING='false')
     from app.companion.next_adapter import NextCompanion, SETTINGS as s
-    from app.ai.background.l2_memory import local_native_memory, mac_memory
+    from app.ai.inference.resources import local_native_memory, mac_memory
 
     assert s.next_runtime == 'independent' and s.next_auto_delegation and s.next_async_delegation
     assert s.next_l2_lazy_load and not s.next_l2_concurrent and not s.next_l2_remote_url and s.deliberate_l2

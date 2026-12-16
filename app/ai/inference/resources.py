@@ -1,14 +1,19 @@
-"""Host pressure checks for local native loading and execution."""
+"""Local native admission, guarded construction and per-companion residency."""
 
 from collections.abc import Callable
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
+from enum import Enum
+from functools import partial
 import logging
 from math import isfinite
 import re
 import subprocess
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 from time import monotonic
+
+from .cancellation import GenerationCancelled
+from .model import ROLE_FAMILY
 
 
 _VM_RESERVE = 5 * 2**30
@@ -367,3 +372,268 @@ def guard_sequential_work(cancellation, *, read=mac_memory, interval=0.4, memory
         finished.set()
         watcher.join()
     cancellation.raise_if_cancelled()
+
+
+def load_model(factory, path, context_size, role, *, guard, cancellation=None, on_abort=None,
+               exact_context=False, **options):
+    """One role-checked native acquisition. Transfer ownership only after validation."""
+    family = ROLE_FAMILY[role]
+
+    def construct(cancelled=None):
+        hooks = {} if cancelled is None else {'load_cancelled': cancelled}
+        model = factory(path, context_size=context_size, **hooks)
+        try:
+            if model.architecture != family:
+                raise ValueError(f'Expected {family} metadata, found {model.architecture!r}.')
+            if exact_context and model.context_size != context_size:
+                raise ValueError(f'Expected {context_size} context positions, found {model.context_size!r}.')
+            return model
+        except BaseException:
+            model.close()
+            raise
+
+    if guard is None:
+        return construct()
+    return guard(construct, cancellation, on_abort, model_path=path, **options)
+
+
+class Residency(str, Enum):
+    UNLOADED = 'unloaded'
+    LOADING = 'loading'
+    ABORTING = 'aborting'
+    READY = 'ready'
+    UNLOADING = 'unloading'
+    UNLOAD_FAILED = 'unload_failed'
+
+
+class LazyL2:
+    architecture = 'qwen35'
+
+    def __init__(self, path, context_size, idle_seconds, load, *, clock=monotonic, retry_seconds=60,
+                 idle_health_check=None):
+        self.model_path = path
+        self.context_size = context_size
+        self.idle_seconds = idle_seconds
+        self._load, self._clock, self._retry_seconds = load, clock, retry_seconds
+        self.idle_health_check = idle_health_check
+        self._lock = Lock()
+        self._model = None
+        self._state = Residency.UNLOADED
+        self._retry_after = None
+        self._failure = None
+        self._cold_starts = self._warm_starts = 0
+        self._last_load_seconds = self._last_unload_reason = None
+
+    @property
+    def ready(self):
+        with self._lock:
+            return self._state == Residency.READY
+
+    def require_cold_start_available(self):
+        with self._lock:
+            if self._state not in (Residency.UNLOADED, Residency.READY):
+                raise L2ResourceError('L2 has an incomplete native lifecycle operation.')
+            if self._retry_after is not None and self._clock() < self._retry_after:
+                raise L2ResourceError('L2 is cooling down after a failed cold start.')
+
+    def acquire(self, cancellation, mark_aborting):
+        cancellation.raise_if_cancelled()
+        started = self._clock()
+        with self._lock:
+            if self._state == Residency.READY:
+                self._warm_starts += 1
+                return self._model
+            if self._state != Residency.UNLOADED:
+                raise RuntimeError('L2 is unavailable after an incomplete lifecycle operation.')
+            if self._retry_after is not None and started < self._retry_after:
+                raise L2ResourceError('L2 is cooling down after a failed cold start.')
+            self._cold_starts += 1
+            self._state = Residency.LOADING
+
+        def on_abort():
+            with self._lock:
+                self._state = Residency.ABORTING
+            mark_aborting()
+
+        try:
+            model = self._load(cancellation, on_abort)
+        except GenerationCancelled:
+            raise
+        except Exception as error:
+            failure = (str(error) if isinstance(error, L2ResourceError) else 'Qwen L2 initialization failed.')
+            with self._lock:
+                self._failure = failure
+                self._retry_after = self._clock() + self._retry_seconds
+            raise L2ResourceError(failure) from error
+        else:
+            # A successfully guarded model can serve another job if this task was
+            # cancelled just after initialization. No cancelled task uses it.
+            with self._lock:
+                self._model = model
+                self._state = Residency.READY
+                self._failure = self._retry_after = None
+            cancellation.raise_if_cancelled()
+            return model
+        finally:
+            with self._lock:
+                self._last_load_seconds = self._clock() - started
+                if self._state in (Residency.LOADING, Residency.ABORTING):
+                    self._state = Residency.UNLOADED
+
+    def unload(self, reason):
+        with self._lock:
+            model = self._model
+            if model is None:
+                return
+            self._state = Residency.UNLOADING
+        try:
+            model.close()
+        except Exception:
+            with self._lock:
+                self._failure = 'Qwen L2 shutdown failed.'
+                self._state = Residency.UNLOAD_FAILED
+            raise
+        else:
+            with self._lock:
+                self._model = None
+                self._state = Residency.UNLOADED
+                self._last_unload_reason = reason
+
+    def generation_metrics(self):
+        """Read Python-side telemetry only; never acquire a native inference slot."""
+        with self._lock:
+            return self._model is not None, getattr(self._model, 'last_metrics', None)
+
+    def snapshot(self):
+        with self._lock:
+            return {'lifecycle_state': self._state.value, 'loaded': self._model is not None,
+                    'cold_start_count': self._cold_starts, 'warm_start_count': self._warm_starts,
+                    'last_load_seconds': self._last_load_seconds, 'last_unload_reason': self._last_unload_reason,
+                    'idle_unload_seconds': self.idle_seconds, 'last_load_failure': self._failure}
+
+
+class LocalResidency:
+    """Share the host condition for phase transitions, never a native execution slot."""
+
+    def __init__(self, condition, policy):
+        self._lock = condition
+        self.policy = policy
+        self.overlap = False
+        self.baseline = None  # Accessed by the L2 lease owner, cleared after drain.
+        self.phase = 'ready'
+        self.retry_after = 0.0
+
+    def guard_foreground(self, token, scheduler):
+        if not self.overlap:
+            scheduler = None
+        reclaim = partial(scheduler.reclaim_for_foreground, token) if scheduler else None
+        return guard_sequential_work(token, read=mac_memory, memory_policy=self.policy,
+                                     foreground=True, reclaim=reclaim,
+                                     yield_background=scheduler.request_foreground_reclaim if scheduler else None)
+
+    def parked(self):
+        with self._lock:
+            return self.phase == 'background'
+
+    def retry_due(self):
+        # The host checks shutdown and reset under the same condition.
+        return self.phase == 'restore_failed' and monotonic() >= self.retry_after
+
+    def restore(self, worker_path, load, install):
+        model = None
+        try:
+            check_model_holders(worker_path)
+            model = load()
+            with self._lock:
+                if install(model):
+                    model = None
+        except Exception as error:
+            _LOG.warning('Gemma restoration failed (%s): %s', type(error).__name__, error)
+            with self._lock:
+                self.phase = 'restore_failed'
+                self.retry_after = monotonic() + 5.0
+        finally:
+            try:
+                if model is not None:
+                    model.close()
+            except Exception:
+                with self._lock:
+                    self.phase = 'release_failed'
+                raise
+            finally:
+                with self._lock:
+                    if self.phase == 'restoring':
+                        self.phase = 'stopped'
+                    self._lock.notify_all()
+
+    @contextmanager
+    def worker_lease(self, owner, cancellation, *, foreground_path, park, detach, restore):
+        """Admit an independent pair or lend the protected slot to the worker."""
+        owner.require_cold_start_available()
+        cancellation.raise_if_cancelled()
+        policy = self.policy
+        if self.overlap:
+            with ExitStack() as guards:
+                cold = not owner.ready
+                try:
+                    reading = mac_memory()
+                    baseline = reading if cold else self.baseline
+                    policy.check(reading, baseline, entry=cold,
+                                 allocation_bytes=policy.qwen_allocation_bytes if cold else 0)
+                    guards.enter_context(guard_sequential_work(cancellation, read=mac_memory, memory_policy=policy,
+                                                               baseline=baseline))
+                except L2ResourceError:
+                    owner.unload('resource_pressure')
+                    self.baseline = None
+                    raise
+                else:
+                    self.baseline = baseline
+                    try:
+                        yield
+                        guards.close()
+                    except L2ResourceError:
+                        owner.unload('resource_pressure')
+                        raise
+                    finally:
+                        if cancellation.cause and cancellation.cause.origin == 'native_resource_guard':
+                            owner.unload('resource_pressure')
+                    return
+        reading = mac_memory()
+        policy.check(reading, reading)
+
+        deadline = monotonic() + 20.0
+        cancellation.raise_if_cancelled()
+        check_model_holders(owner.model_path)
+        with self._lock:
+            owner.require_cold_start_available()
+            model = park(cancellation, deadline)
+            self.phase = 'releasing'
+        try:
+            model.close()
+            with self._lock:
+                detach()
+            check_model_holders(foreground_path, name='Gemma L1')
+        except BaseException:
+            with self._lock:
+                self.phase = 'release_failed'
+            raise
+        with self._lock:
+            self.phase = 'background'
+        try:
+            with guard_sequential_work(cancellation, read=mac_memory, memory_policy=self.policy):
+                yield
+        finally:
+            try:
+                owner.unload('foreground_handoff')
+            except BaseException:
+                with self._lock:
+                    self.phase = 'release_failed'
+                raise
+            restore()
+
+    def pair_healthy(self):
+        try:
+            self.policy.check(mac_memory(), self.baseline)
+        except L2ResourceError:
+            return False
+        return True

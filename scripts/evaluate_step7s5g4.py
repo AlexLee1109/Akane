@@ -10,7 +10,7 @@ from threading import Event
 from time import sleep
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
-from app.ai.background.l2_memory import check_model_holders, guard_sequential_work, local_native_memory, mac_memory
+from app.ai.inference.resources import check_model_holders, guard_sequential_work, local_native_memory, mac_memory
 from app.ai.reasoning.findings import _finding_text, validated_finding
 from app.ai.reasoning.scheduler import InferenceScheduler
 from app.ai.contracts import (
@@ -235,7 +235,7 @@ def worker(root, out, selected):
     """Use C's guarded scheduler trial with a host-authorized task in place of its standalone fixture."""
     from unittest.mock import patch
     from scripts import evaluate_step7s5c as c
-    from app.ai.background.l2_memory import guarded_l2_load
+    from app.ai.inference.resources import guarded_l2_load
     from app.ai.memory.findings import committed_origin
 
     out.mkdir()

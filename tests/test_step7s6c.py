@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.ai.background.l2_memory import check_model_holders
+from app.ai.inference.resources import check_model_holders
 from app.ai.contracts import ConversationContext, HistoryEntry, InteractionRequest
 from app.ai.conversation.character import load_l1_prompt
 from app.ai.inference.templates import NATIVE_DECISION_PREFILL

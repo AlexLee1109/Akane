@@ -18,7 +18,7 @@ from .memory.context import AutomaticContextPolicy, ContextAssembler, ContextAss
 from .reasoning.tasks import (
     AuthorizedTask, AutoDelegationLimits, BackgroundIntelligence, BackgroundJob, BackgroundResult, TaskState,
 )
-from .background.residency import LazyL2
+from .inference.resources import LazyL2
 from .reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound, QueueFull, SchedulerClosed
 from .contracts import (
     AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest,

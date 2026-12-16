@@ -7,15 +7,22 @@ diff --git a/scripts/background_run.py b/scripts/background_run.py
 diff --git a/scripts/calibrate_native_memory.py b/scripts/calibrate_native_memory.py
 --- a/scripts/calibrate_native_memory.py
 +++ b/scripts/calibrate_native_memory.py
+@@ -31 +31 @@
+-from app.ai.background.l2_memory import (
++from app.ai.inference.resources import (
 @@ -38,3 +38,2 @@
 -from app.ai.conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled
 -from app.ai.conversation.model import ChatMessage
 -from app.ai.conversation.native import NativeModel
 +from app.ai.inference.cancellation import CancellationSignal, CancellationToken, GenerationCancelled
 +from app.ai.inference.model import ChatMessage, NativeModel
-@@ -168 +167 @@
+@@ -168,3 +167,3 @@
 -             'app/ai/conversation/decisions.py', 'app/ai/conversation/interaction.py', 'app/ai/conversation/native.py',
+-             'app/ai/reasoning/reasoning.py', 'app/ai/reasoning/findings.py', 'app/ai/background/l2_memory.py',
+-             'app/ai/reasoning/scheduler.py', 'app/ai/background/residency.py',
 +             'app/ai/conversation/decisions.py', 'app/ai/conversation/interaction.py', 'app/ai/inference/model.py',
++             'app/ai/reasoning/reasoning.py', 'app/ai/reasoning/findings.py', 'app/ai/inference/resources.py',
++             'app/ai/reasoning/scheduler.py',
 diff --git a/scripts/continue_step4c2.py b/scripts/continue_step4c2.py
 --- a/scripts/continue_step4c2.py
 +++ b/scripts/continue_step4c2.py
@@ -65,6 +72,9 @@ diff --git a/scripts/evaluate_instruction_ownership.py b/scripts/evaluate_instru
 diff --git a/scripts/evaluate_l2_thinking.py b/scripts/evaluate_l2_thinking.py
 --- a/scripts/evaluate_l2_thinking.py
 +++ b/scripts/evaluate_l2_thinking.py
+@@ -32 +32 @@
+-    from app.ai.background.l2_memory import NativeMemoryPolicy
++    from app.ai.inference.resources import NativeMemoryPolicy
 @@ -104,2 +104,2 @@
 -    from app.ai.conversation.model import ChatMessage
 -    from app.ai.conversation.native import NativeModel, _checked_grammar
@@ -78,6 +88,9 @@ diff --git a/scripts/evaluate_l2_thinking.py b/scripts/evaluate_l2_thinking.py
 -    from app.ai.conversation.model import ChatMessage
 +    from app.ai.inference.cancellation import CancellationSignal, CancellationToken, GenerationCancelled
 +    from app.ai.inference.model import ChatMessage
+@@ -297 +297 @@
+-    from app.ai.background.l2_memory import guard_sequential_work, guarded_l2_load
++    from app.ai.inference.resources import guard_sequential_work, guarded_l2_load
 @@ -304,3 +304,3 @@
 -    from app.ai.conversation.cancellation import CancellationSignal, CancellationToken
 -    from app.ai.conversation.native import NativeModel
@@ -88,6 +101,9 @@ diff --git a/scripts/evaluate_l2_thinking.py b/scripts/evaluate_l2_thinking.py
 @@ -309 +309 @@
 -    from app.ai.provenance import SourceAttribution
 +    from app.ai.contracts import SourceAttribution
+@@ -525 +525 @@
+-    from app.ai.background.l2_memory import guard_sequential_work
++    from app.ai.inference.resources import guard_sequential_work
 @@ -529,2 +529,2 @@
 -    from app.ai.conversation import native as adapter
 -    from app.ai.conversation.native import NativeModel
@@ -96,8 +112,24 @@ diff --git a/scripts/evaluate_l2_thinking.py b/scripts/evaluate_l2_thinking.py
 @@ -533 +533 @@
 -    from app.ai.prompt_diagnostics import capture_prompt_diagnostics
 +    from app.ai.inference.templates import capture_prompt_diagnostics
-@@ -864 +864 @@
+@@ -566 +566 @@
+-    load, work = next_adapter.guarded_l2_load, next_adapter.guard_sequential_work
++    load, work = next_adapter.guarded_l2_load, next_adapter.resources.guard_sequential_work
+@@ -687 +687 @@
+-          patch.object(next_adapter, 'guard_sequential_work', monitored_work),
++          patch.object(next_adapter.resources, 'guard_sequential_work', monitored_work),
+@@ -693,2 +693,2 @@
+-            from app.ai.background.l2_memory import UNIFIED_NATIVE_MEMORY
+-            if app._native_memory_policy is not UNIFIED_NATIVE_MEMORY:
++            from app.ai.inference.resources import UNIFIED_NATIVE_MEMORY
++            if app._residency.policy is not UNIFIED_NATIVE_MEMORY:
+@@ -696 +696 @@
+-            data['memory_policy'] = asdict(app._native_memory_policy)
++            data['memory_policy'] = asdict(app._residency.policy)
+@@ -863,2 +863,2 @@
+-            from app.ai.background.l2_memory import L2ResourceError, check_model_holders, mac_memory
 -            from app.ai.conversation.cancellation import GenerationCancelled
++            from app.ai.inference.resources import L2ResourceError, check_model_holders, mac_memory
 +            from app.ai.inference.cancellation import GenerationCancelled
 diff --git a/scripts/evaluate_memory_grounding.py b/scripts/evaluate_memory_grounding.py
 --- a/scripts/evaluate_memory_grounding.py
@@ -108,6 +140,9 @@ diff --git a/scripts/evaluate_memory_grounding.py b/scripts/evaluate_memory_grou
 diff --git a/scripts/evaluate_model_configurations.py b/scripts/evaluate_model_configurations.py
 --- a/scripts/evaluate_model_configurations.py
 +++ b/scripts/evaluate_model_configurations.py
+@@ -23 +23 @@
+-from app.ai.background.l2_memory import (
++from app.ai.inference.resources import (
 @@ -26,4 +26,4 @@
 -from app.ai.conversation.decisions import SPOKEN_DELEGATE, SPOKEN_REPLY_SEPARATOR, SPOKEN_REPLY_TOKEN
 -from app.ai.conversation.gemma import END_TURN, format_gemma
@@ -136,9 +171,18 @@ diff --git a/scripts/evaluate_prompt_memory.py b/scripts/evaluate_prompt_memory.
 -    from app.ai.conversation.decisions import DelegateDecision, DirectDecision
 +    from app.ai.inference.cancellation import CancellationToken
 +    from app.ai.contracts import DelegateDecision, DirectDecision
+@@ -200 +200 @@
+-    from app.ai.background.l2_memory import UNIFIED_NATIVE_MEMORY, check_model_holders, mac_memory
++    from app.ai.inference.resources import UNIFIED_NATIVE_MEMORY, check_model_holders, mac_memory
 diff --git a/scripts/evaluate_responsiveness.py b/scripts/evaluate_responsiveness.py
 --- a/scripts/evaluate_responsiveness.py
 +++ b/scripts/evaluate_responsiveness.py
+@@ -31 +31 @@
+-    from app.ai.background.l2_memory import NativeMemoryPolicy
++    from app.ai.inference.resources import NativeMemoryPolicy
+@@ -99 +99 @@
+-    from app.ai.background.l2_memory import UNIFIED_NATIVE_MEMORY, L2ResourceError, guard_sequential_work
++    from app.ai.inference.resources import UNIFIED_NATIVE_MEMORY, L2ResourceError, guard_sequential_work
 @@ -101 +101 @@
 -    from app.ai.conversation.cancellation import CancellationSignal, CancellationToken
 +    from app.ai.inference.cancellation import CancellationSignal, CancellationToken
@@ -148,6 +192,15 @@ diff --git a/scripts/evaluate_responsiveness.py b/scripts/evaluate_responsivenes
 @@ -107 +107 @@
 -    from app.ai.prompt_diagnostics import capture_prompt_diagnostics
 +    from app.ai.inference.templates import capture_prompt_diagnostics
+@@ -142 +142 @@
+-    work = next_adapter.guard_sequential_work
++    work = next_adapter.resources.guard_sequential_work
+@@ -299 +299 @@
+-            (next_adapter, 'guard_sequential_work', observed_guard),
++            (next_adapter.resources, 'guard_sequential_work', observed_guard),
+@@ -392 +392 @@
+-    from app.ai.background.l2_memory import check_model_holders
++    from app.ai.inference.resources import check_model_holders
 diff --git a/scripts/evaluate_sampling_history.py b/scripts/evaluate_sampling_history.py
 --- a/scripts/evaluate_sampling_history.py
 +++ b/scripts/evaluate_sampling_history.py
@@ -196,11 +249,13 @@ diff --git a/scripts/evaluate_step7b7.py b/scripts/evaluate_step7b7.py
 diff --git a/scripts/evaluate_step7s5a.py b/scripts/evaluate_step7s5a.py
 --- a/scripts/evaluate_step7s5a.py
 +++ b/scripts/evaluate_step7s5a.py
-@@ -14,4 +14,6 @@
+@@ -13,5 +13,7 @@
+-from app.ai.background.l2_memory import check_model_holders, local_native_memory, mac_memory
 -from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DetachedBinding, HistoryEntry
 -from app.ai.conversation.cancellation import CancellationToken
 -from app.ai.conversation.decisions import DelegateDecision, DirectDecision
 -from app.ai.prompt_diagnostics import capture_prompt_diagnostics
++from app.ai.inference.resources import check_model_holders, local_native_memory, mac_memory
 +from app.ai.contracts import (
 +    ContextRecord, ContextSnapshot, DelegationRequest, DetachedBinding, HistoryEntry, DelegateDecision,
 +    DirectDecision,
@@ -255,9 +310,18 @@ diff --git a/scripts/model_configuration_qat.py b/scripts/model_configuration_qa
 -from app.ai.conversation.decisions import SPOKEN_DELEGATE, SPOKEN_REPLY_TOKEN
 -from app.ai.conversation.gemma import END_TURN
 +from app.ai.inference.templates import SPOKEN_DELEGATE, SPOKEN_REPLY_TOKEN, END_TURN
+diff --git a/scripts/model_configuration_qualification.py b/scripts/model_configuration_qualification.py
+--- a/scripts/model_configuration_qualification.py
++++ b/scripts/model_configuration_qualification.py
+@@ -7 +7 @@
+-from app.ai.background.l2_memory import UNIFIED_NATIVE_MEMORY
++from app.ai.inference.resources import UNIFIED_NATIVE_MEMORY
 diff --git a/scripts/model_configuration_trials.py b/scripts/model_configuration_trials.py
 --- a/scripts/model_configuration_trials.py
 +++ b/scripts/model_configuration_trials.py
+@@ -21 +21 @@
+-from app.ai.background.l2_memory import (
++from app.ai.inference.resources import (
 @@ -31,5 +31,5 @@
 -from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DetachedBinding
 -from app.ai.conversation.cancellation import CancellationSignal, CancellationToken
@@ -269,6 +333,21 @@ diff --git a/scripts/model_configuration_trials.py b/scripts/model_configuration
 +)
 +from app.ai.inference.cancellation import CancellationSignal, CancellationToken
 +from app.ai.inference.model import GenerationMetrics, NativeModel
+@@ -437 +437 @@
+-                require(app._native_memory_policy == UNIFIED_NATIVE_MEMORY,
++                require(app._residency.policy == UNIFIED_NATIVE_MEMORY,
+diff --git a/scripts/native_calibration_sequential.py b/scripts/native_calibration_sequential.py
+--- a/scripts/native_calibration_sequential.py
++++ b/scripts/native_calibration_sequential.py
+@@ -12 +12 @@
+-from app.ai.background.l2_memory import L2ResourceError, check_model_holders
++from app.ai.inference.resources import L2ResourceError, check_model_holders
+diff --git a/scripts/native_calibration_telemetry.py b/scripts/native_calibration_telemetry.py
+--- a/scripts/native_calibration_telemetry.py
++++ b/scripts/native_calibration_telemetry.py
+@@ -13 +13 @@
+-from app.ai.background.l2_memory import MemoryReading, mac_memory
++from app.ai.inference.resources import MemoryReading, mac_memory
 diff --git a/scripts/profile_step7b6_memory.py b/scripts/profile_step7b6_memory.py
 --- a/scripts/profile_step7b6_memory.py
 +++ b/scripts/profile_step7b6_memory.py
@@ -294,6 +373,12 @@ diff --git a/scripts/profile_step7b6c_owner.py b/scripts/profile_step7b6c_owner.
 @@ -13 +13 @@
 -from app.ai.conversation import native
 +from app.ai.inference import model as native
+diff --git a/scripts/step7b6p1_admission.py b/scripts/step7b6p1_admission.py
+--- a/scripts/step7b6p1_admission.py
++++ b/scripts/step7b6p1_admission.py
+@@ -7 +7 @@
+-from app.ai.background.l2_memory import MemoryReading
++from app.ai.inference.resources import MemoryReading
 diff --git a/scripts/step7b6p1_tokens.py b/scripts/step7b6p1_tokens.py
 --- a/scripts/step7b6p1_tokens.py
 +++ b/scripts/step7b6p1_tokens.py
@@ -530,6 +615,9 @@ diff --git a/scripts/validate_step7b11.py b/scripts/validate_step7b11.py
 diff --git a/scripts/validate_step7b12.py b/scripts/validate_step7b12.py
 --- a/scripts/validate_step7b12.py
 +++ b/scripts/validate_step7b12.py
+@@ -20 +20 @@
+-from app.ai.background.l2_memory import L2ResourceError
++from app.ai.inference.resources import L2ResourceError
 @@ -27 +27 @@
 -from app.ai.conversation.cancellation import TurnCancellationOwner
 +from app.ai.inference.cancellation import TurnCancellationOwner
@@ -627,6 +715,9 @@ diff --git a/scripts/validate_step7b6_recovery.py b/scripts/validate_step7b6_rec
 diff --git a/scripts/validate_step7b6c2_delegation.py b/scripts/validate_step7b6c2_delegation.py
 --- a/scripts/validate_step7b6c2_delegation.py
 +++ b/scripts/validate_step7b6c2_delegation.py
+@@ -20 +20 @@
+-from app.ai.background.l2_memory import L2LoadTimeout, L2ResourceError, MemoryReading, guarded_l2_load, mac_memory
++from app.ai.inference.resources import L2LoadTimeout, L2ResourceError, MemoryReading, guarded_l2_load, mac_memory
 @@ -24 +24 @@
 -from app.ai.conversation.cancellation import CancellationToken
 +from app.ai.inference.cancellation import CancellationToken
@@ -645,6 +736,9 @@ diff --git a/scripts/validate_step7b6c_conversation.py b/scripts/validate_step7b
 diff --git a/scripts/validate_step7b6p1.py b/scripts/validate_step7b6p1.py
 --- a/scripts/validate_step7b6p1.py
 +++ b/scripts/validate_step7b6p1.py
+@@ -18 +18 @@
+-from app.ai.background.l2_memory import L2LoadTimeout, L2ResourceError, guarded_l2_load
++from app.ai.inference.resources import L2LoadTimeout, L2ResourceError, guarded_l2_load
 @@ -21,4 +21,4 @@
 -from app.ai.conversation.cancellation import CancellationSignal, GenerationCancelled, TurnCancellationOwner
 -from app.ai.conversation.decisions import DecisionDecoder, DelegateDecision
@@ -657,6 +751,9 @@ diff --git a/scripts/validate_step7b6p1.py b/scripts/validate_step7b6p1.py
 diff --git a/scripts/validate_step7b9_duplex.py b/scripts/validate_step7b9_duplex.py
 --- a/scripts/validate_step7b9_duplex.py
 +++ b/scripts/validate_step7b9_duplex.py
+@@ -18 +18 @@
+-from app.ai.background.l2_memory import L2ResourceError, guarded_l2_load
++from app.ai.inference.resources import L2ResourceError, guarded_l2_load
 @@ -21,2 +21,2 @@
 -from app.ai.conversation.cancellation import TurnCancellationOwner
 -from app.ai.conversation.native import NativeModel
@@ -877,9 +974,58 @@ diff --git a/tests/test_json_storage.py b/tests/test_json_storage.py
 diff --git a/tests/test_l2_reserve_evaluation.py b/tests/test_l2_reserve_evaluation.py
 --- a/tests/test_l2_reserve_evaluation.py
 +++ b/tests/test_l2_reserve_evaluation.py
-@@ -8 +8 @@
+@@ -7,2 +7,2 @@
+-from app.ai.background import l2_memory
 -from app.ai.conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled
++from app.ai.inference import resources
 +from app.ai.inference.cancellation import CancellationSignal, CancellationToken, GenerationCancelled
+@@ -17 +17 @@
+-    safe = l2_memory.MemoryReading(31, 1, 100.0, 10.0, available_vm_bytes=floor)
++    safe = resources.MemoryReading(31, 1, 100.0, 10.0, available_vm_bytes=floor)
+@@ -19 +19 @@
+-    with pytest.raises(l2_memory.L2ResourceError, match='VM pool'):
++    with pytest.raises(resources.L2ResourceError, match='VM pool'):
+@@ -25 +25 @@
+-    safe = l2_memory.MemoryReading(6, 1, 100.0, 10.0, available_vm_bytes=3 * 2**30)
++    safe = resources.MemoryReading(6, 1, 100.0, 10.0, available_vm_bytes=3 * 2**30)
+@@ -35 +35 @@
+-        with pytest.raises(l2_memory.L2ResourceError):
++        with pytest.raises(resources.L2ResourceError):
+@@ -42,3 +42,3 @@
+-    monkeypatch.setattr(l2_memory.subprocess, 'check_output', lambda *args, **kwargs: '19327352832\nApple M3 Pro\n')
+-    policy = l2_memory.local_native_memory(gemma, qwen, 4096, 2048)
+-    assert policy is l2_memory.UNIFIED_NATIVE_MEMORY
++    monkeypatch.setattr(resources.subprocess, 'check_output', lambda *args, **kwargs: '19327352832\nApple M3 Pro\n')
++    policy = resources.local_native_memory(gemma, qwen, 4096, 2048)
++    assert policy is resources.UNIFIED_NATIVE_MEMORY
+@@ -46 +46 @@
+-    effective = l2_memory.local_native_memory(gemma, larger, 4096, 4096)
++    effective = resources.local_native_memory(gemma, larger, 4096, 4096)
+@@ -59 +59 @@
+-    policy = l2_memory.UNIFIED_NATIVE_MEMORY
++    policy = resources.UNIFIED_NATIVE_MEMORY
+@@ -63 +63 @@
+-    safe = l2_memory.MemoryReading(45, 1, 100.0, 10.0, available_vm_bytes=required)
++    safe = resources.MemoryReading(45, 1, 100.0, 10.0, available_vm_bytes=required)
+@@ -65 +65 @@
+-    with pytest.raises(l2_memory.L2CapacityError, match='VM pool'):
++    with pytest.raises(resources.L2CapacityError, match='VM pool'):
+@@ -76 +76 @@
+-        return l2_memory.MemoryReading(31, 1, 100.0, 10.0,
++        return resources.MemoryReading(31, 1, 100.0, 10.0,
+@@ -83 +83 @@
+-        l2_memory.guarded_l2_load(allocate, cancellation, lambda: None, read=read,
++        resources.guarded_l2_load(allocate, cancellation, lambda: None, read=read,
+@@ -90,2 +90,2 @@
+-    policy = l2_memory.UNIFIED_NATIVE_MEMORY
+-    safe = l2_memory.MemoryReading(40, 1, 100.0, 10.0, available_vm_bytes=policy.qwen_entry_bytes)
++    policy = resources.UNIFIED_NATIVE_MEMORY
++    safe = resources.MemoryReading(40, 1, 100.0, 10.0, available_vm_bytes=policy.qwen_entry_bytes)
+@@ -103,2 +103,2 @@
+-    with pytest.raises(l2_memory.L2ResourceError, match=match):
+-        l2_memory.guarded_l2_load(allocate, token, lambda: None, read=lambda: next(readings),
++    with pytest.raises(resources.L2ResourceError, match=match):
++        resources.guarded_l2_load(allocate, token, lambda: None, read=lambda: next(readings),
 diff --git a/tests/test_long_session.py b/tests/test_long_session.py
 --- a/tests/test_long_session.py
 +++ b/tests/test_long_session.py
@@ -915,6 +1061,9 @@ diff --git a/tests/test_mode_first.py b/tests/test_mode_first.py
 diff --git a/tests/test_model_configuration_evaluation.py b/tests/test_model_configuration_evaluation.py
 --- a/tests/test_model_configuration_evaluation.py
 +++ b/tests/test_model_configuration_evaluation.py
+@@ -15 +15 @@
+-from app.ai.background.l2_memory import L2ResourceError, MemoryReading
++from app.ai.inference.resources import L2ResourceError, MemoryReading
 @@ -17,3 +17,3 @@
 -from app.ai.conversation.decisions import DelegateDecision, INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
 -from app.ai.conversation.model import ChatMessage, PreparedPrompt
@@ -922,6 +1071,17 @@ diff --git a/tests/test_model_configuration_evaluation.py b/tests/test_model_con
 +from app.ai.contracts import DelegateDecision
 +from app.ai.conversation.decisions import INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
 +from app.ai.inference.model import ChatMessage, PreparedPrompt, GenerationMetrics
+@@ -349,2 +349,2 @@
+-    monkeypatch.setattr(trials.next_adapter, 'mac_memory', lambda: host_memory)
+-    monkeypatch.setattr(trials.next_adapter, 'check_model_holders', lambda *_args, **_kwargs: None)
++    monkeypatch.setattr(trials.next_adapter.resources, 'mac_memory', lambda: host_memory)
++    monkeypatch.setattr(trials.next_adapter.resources, 'check_model_holders', lambda *_args, **_kwargs: None)
+@@ -352 +352 @@
+-    actual_running_guard = trials.next_adapter.guard_sequential_work
++    actual_running_guard = trials.next_adapter.resources.guard_sequential_work
+@@ -355 +355 @@
+-    monkeypatch.setattr(trials.next_adapter, 'guard_sequential_work', lambda cancellation, **kwargs: actual_running_guard(
++    monkeypatch.setattr(trials.next_adapter.resources, 'guard_sequential_work', lambda cancellation, **kwargs: actual_running_guard(
 diff --git a/tests/test_native_background.py b/tests/test_native_background.py
 --- a/tests/test_native_background.py
 +++ b/tests/test_native_background.py
@@ -934,6 +1094,20 @@ diff --git a/tests/test_native_background.py b/tests/test_native_background.py
 @@ -390 +390 @@
 -        with patch("app.ai.conversation.native.NativeModel", side_effect=AssertionError("second model")), \
 +        with patch("app.ai.inference.model.NativeModel", side_effect=AssertionError("second model")), \
+diff --git a/tests/test_native_calibration.py b/tests/test_native_calibration.py
+--- a/tests/test_native_calibration.py
++++ b/tests/test_native_calibration.py
+@@ -9,2 +9,2 @@
+-from app.ai.background import l2_memory
+-from app.ai.background.l2_memory import L2ResourceError, MemoryReading
++from app.ai.inference import resources
++from app.ai.inference.resources import L2ResourceError, MemoryReading
+@@ -305 +305 @@
+-    monkeypatch.setattr(l2_memory, 'check_model_holders', record)
++    monkeypatch.setattr(resources, 'check_model_holders', record)
+@@ -310 +310 @@
+-                        lambda *args, **kwargs: l2_memory.guarded_l2_load(*args, quiet_seconds=0, **kwargs))
++                        lambda *args, **kwargs: resources.guarded_l2_load(*args, quiet_seconds=0, **kwargs))
 diff --git a/tests/test_periodic_context.py b/tests/test_periodic_context.py
 --- a/tests/test_periodic_context.py
 +++ b/tests/test_periodic_context.py
@@ -1004,8 +1178,10 @@ diff --git a/tests/test_step7b6c_memory.py b/tests/test_step7b6c_memory.py
 diff --git a/tests/test_step7b6p1_admission.py b/tests/test_step7b6p1_admission.py
 --- a/tests/test_step7b6p1_admission.py
 +++ b/tests/test_step7b6p1_admission.py
-@@ -13 +13 @@
+@@ -12,2 +12,2 @@
+-from app.ai.background.l2_memory import L2ResourceError, MemoryReading, guarded_l2_load
 -from app.ai.conversation.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner
++from app.ai.inference.resources import L2ResourceError, MemoryReading, guarded_l2_load
 +from app.ai.inference.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner
 diff --git a/tests/test_terminal.py b/tests/test_terminal.py
 --- a/tests/test_terminal.py

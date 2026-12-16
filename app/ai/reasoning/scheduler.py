@@ -16,7 +16,7 @@ from ..inference.cancellation import CancellationCause, CancellationSignal, Canc
 from .tasks import (
     BackgroundIntelligence, BackgroundJob, BackgroundResult, TaskState, execution_deadline, generation_progress,
 )
-from ..background.residency import LazyL2
+from ..inference.resources import LazyL2
 
 
 class QueueFull(RuntimeError):

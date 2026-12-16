@@ -15,7 +15,7 @@ from uuid import UUID, uuid4
 from app.ai.memory.context import AutomaticContextPolicy
 from app.ai.memory.maintenance import SEGMENT_SCHEMA
 from app.ai.reasoning.tasks import TaskState
-from app.ai.background.l2_memory import (
+from app.ai.inference.resources import (
     UNIFIED_NATIVE_MEMORY, L2ResourceError, MemoryReading, check_memory, guard_sequential_work, guarded_l2_load,
 )
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA, validated_finding
@@ -47,7 +47,7 @@ class NativeAdmissionTests(unittest.TestCase):
             reading = SimpleNamespace(available=35, pressure=1, swap_mib=659, pageout_mib=1919,
                                       available_vm_bytes=6 * 2**30)
             token = TurnCancellationOwner().begin(uuid4())
-            with (patch('app.ai.background.l2_memory.check_model_holders'),
+            with (patch('app.ai.inference.resources.check_model_holders'),
                   self.assertRaisesRegex(L2ResourceError, 'VM pool')):
                 guarded_l2_load(lambda _: self.fail('Second model reached the native constructor.'),
                                 token, Event().set, model_path=model_path, read=lambda: reading, quiet_seconds=0)
@@ -60,7 +60,7 @@ class NativeAdmissionTests(unittest.TestCase):
             reading = iter((entry, entry, replace(entry, available_vm_bytes=4 * 2**30)))
             token = TurnCancellationOwner().begin(uuid4())
             released = Event()
-            with (patch('app.ai.background.l2_memory.check_model_holders'),
+            with (patch('app.ai.inference.resources.check_model_holders'),
                   self.assertRaisesRegex(L2ResourceError, 'VM pool')):
                 guarded_l2_load(lambda _: SimpleNamespace(close=released.set), token, Event().set,
                                 model_path=model_path, read=lambda: next(reading), quiet_seconds=0)
@@ -143,7 +143,7 @@ class NativeAdmissionTests(unittest.TestCase):
     def test_resident_foreground_logs_critical_pressure_during_generation(self):
         reading = replace(NORMAL, pressure=2, available_vm_bytes=2 * 2**30)
         token = TurnCancellationOwner().begin(uuid4())
-        with (self.assertLogs('app.ai.background.l2_memory', 'WARNING') as logs,
+        with (self.assertLogs('app.ai.inference.resources', 'WARNING') as logs,
               self.assertRaises(GenerationCancelled),
               guard_sequential_work(token, read=lambda: reading, interval=.001,
                                     memory_policy=UNIFIED_NATIVE_MEMORY, foreground=True)):
@@ -239,11 +239,10 @@ class LazyDuplexTests(unittest.TestCase):
                                          lambda **kw: InferenceScheduler(clock=lambda: self.now, **kw))):
                 patches.enter_context(patcher)
             if exclusive:
-                patches.enter_context(patch.object(next_adapter, 'check_model_holders'))
-                patches.enter_context(patch('app.ai.background.l2_memory.check_model_holders'))
+                patches.enter_context(patch('app.ai.inference.resources.check_model_holders'))
                 patches.enter_context(patch.object(next_adapter, 'local_native_memory', return_value=UNIFIED_NATIVE_MEMORY))
-                patches.enter_context(patch.object(next_adapter, 'mac_memory', lambda: self.read()))
-                patches.enter_context(patch.object(next_adapter, 'guard_sequential_work',
+                patches.enter_context(patch.object(next_adapter.resources, 'mac_memory', lambda: self.read()))
+                patches.enter_context(patch.object(next_adapter.resources, 'guard_sequential_work',
                     lambda token, **options: guard_sequential_work(token, interval=.01, **options)))
             self.companion = next_adapter.NextCompanion(policy=AutomaticContextPolicy(
                 segment_exchanges=4, advanced_memory=spoken, periodic_interval_seconds=None),
@@ -371,7 +370,7 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertTrue(self.companion.foreground_ready)
         self.assertEqual(self.turn('warning-chat', 'Hello.')['outcome'], 'completed')
         self.read = lambda: replace(NORMAL, pressure=4, available_vm_bytes=7 * 2**30)
-        with self.assertLogs('app.ai.background.l2_memory', level='WARNING') as logs:
+        with self.assertLogs('app.ai.inference.resources', level='WARNING') as logs:
             self.assertEqual(self.turn('critical-chat', 'Hello.')['outcome'], 'failed')
         self.assertTrue(any('Resident Gemma rejected' in row and 'pressure level 4' in row for row in logs.output))
         self.read = lambda: replace(NORMAL, available_vm_bytes=7 * 2**30)
@@ -738,14 +737,14 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertEqual(result.cancellation_cause.origin, 'native_resource_guard')
         self.assertIsNone(result.payload)
         self.assertEqual(app.task('popup', task)['failure'], 'l2_resources')
-        self.assertEqual(app._l1_lifecycle, 'restore_failed')
+        self.assertEqual(app._residency.phase, 'restore_failed')
         self.assertEqual([m.closed for m in self.models], [1, 1])
         self.assertEqual(self.status()['active_jobs'], 0)
         self.assertFalse(self.status()['loaded'])
         with self.assertRaises(next_adapter.ForegroundParked):
             self.turn('too-soon', 'Hello.')
         self.read = healthy
-        with patch.object(next_adapter, 'monotonic', return_value=app._l1_retry_after + 1):
+        with patch.object(next_adapter.resources, 'monotonic', return_value=app._residency.retry_after + 1):
             self.assertEqual(self.turn('safe', 'Hello.')['outcome'], 'completed')
         self.assertTrue(app.foreground_ready)
         session = app._session('popup')

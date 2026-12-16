@@ -51,7 +51,7 @@ def qualify(root, mode, controlled):
     import llama_cpp
     from app.companion import next_adapter as adapter
     from app.ai.reasoning import findings
-    from app.ai.background.l2_memory import check_model_holders, local_native_memory, mac_memory
+    from app.ai.inference.resources import check_model_holders, local_native_memory, mac_memory
     from app.ai.memory.findings import _receipts
     from app.ai.contracts import required_finding_sources
     from app.ai.contracts import DelegateDecision
@@ -286,7 +286,7 @@ def qualify(root, mode, controlled):
         finding = result.payload.findings[0] if result.payload else None
         request = app._scheduler.get_job(profile, job).request
         record('result', state=result.status.value, error=result.error, cause=result.cancellation_cause,
-               foreground=app._l1_lifecycle, finding=finding.text if finding else None,
+               foreground=app._residency.phase, finding=finding.text if finding else None,
                used=[asdict(s) for s in finding.sources[len(required_finding_sources(request)):]] if finding else [])
         if finding:
             with app._lock:
@@ -306,7 +306,7 @@ def qualify(root, mode, controlled):
         sample = read()
         sleep(2)
         current = read()
-        record('post_worker', state=app._l1_lifecycle, reading=asdict(current))
+        record('post_worker', state=app._residency.phase, reading=asdict(current))
         if current.pressure == sample.pressure == 1:
             policy.check(current, sample, entry=not app.foreground_ready,
                          allocation_bytes=0 if app.foreground_ready else policy.gemma_allocation_bytes)
@@ -320,7 +320,7 @@ def qualify(root, mode, controlled):
         with ExitStack() as stack:
             for obj, name, wrapper in [(model, '__init__', construct), (model, 'close', release),
                                        (model, '_stream', observe), (findings, '_fit_automatic_finding', fitted),
-                                       (adapter, 'guarded_l2_load', guarded), (adapter, 'mac_memory', read)]:
+                                       (adapter, 'guarded_l2_load', guarded), (adapter.resources, 'mac_memory', read)]:
                 stack.enter_context(patch.object(obj, name, wrapper))
             app = stack.enter_context(closing(adapter.NextCompanion()))
             assert app.root.resolve()==root/'memory'

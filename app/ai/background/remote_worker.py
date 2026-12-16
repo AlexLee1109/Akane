@@ -9,7 +9,7 @@ from uuid import uuid4
 from ..inference.cancellation import CancellationSignal, CancellationToken
 from ..inference.model import NativeModel
 from ..reasoning.remote import create_worker_app, loopback_host, validate_worker_token
-from .l2_memory import guarded_l2_load
+from ..inference.resources import guarded_l2_load, load_model
 
 
 def main():
@@ -33,9 +33,9 @@ def main():
 
     signal = CancellationSignal()
     cancellation = CancellationToken(uuid4(), signal)
-    with closing(guarded_l2_load(
-        lambda cancelled: NativeModel(args.model, context_size=args.context_size, load_cancelled=cancelled),
-        cancellation, signal.set, model_path=args.model,
+    with closing(load_model(
+        NativeModel, args.model, args.context_size, 'L2', guard=guarded_l2_load,
+        cancellation=cancellation, on_abort=signal.set,
     )) as model:
         app = create_worker_app(model, token, timeout=args.timeout)
         uvicorn.run(app, host=args.host, port=args.port, ssl_certfile=args.tls_cert, ssl_keyfile=args.tls_key,

@@ -7,12 +7,11 @@ import os
 from dataclasses import dataclass, field
 from math import isfinite
 from pathlib import Path
-from stat import S_ISREG
 from urllib.parse import urlsplit
 
 from app.ai.reasoning.remote import remote_worker_url, validate_worker_token
 from app.ai.memory.files import _active_root, _check_path, _within, _publish, _read, _root
-from app.ai.inference.model import gguf_architecture
+from app.ai.inference.model import validate_gguf_files
 
 try:
     from app.secrets import local_secrets as _local_secrets  # type: ignore
@@ -22,11 +21,7 @@ except ImportError:  # pragma: no cover - optional local file
 
 _GEMMA_PATH = 'models/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf'
 _QWEN_PATH = 'models/Qwen3.5-9B-Q4_K_M.gguf'
-_MODEL_ROLES = {
-    'L1': (('gemma4',), 'AKANE_NEXT_L1_MODEL_PATH'),
-    'L2': (('qwen35',), 'AKANE_NEXT_L2_MODEL_PATH'),
-    'Shared': (('gemma4', 'qwen35'), 'AKANE_MODEL_PATH'),
-}
+_MODEL_PATH_SETTINGS = {'L1': 'AKANE_NEXT_L1_MODEL_PATH', 'L2': 'AKANE_NEXT_L2_MODEL_PATH', 'Shared': 'AKANE_MODEL_PATH'}
 _LOCAL_L2_EXECUTION_SECONDS = 75.0
 _QUALIFIED_L2_EXECUTION_SECONDS = 120.0
 _PREFERENCE_FILE = 'runtime-settings.json'
@@ -188,38 +183,7 @@ class Settings:
 
     def validate_model_files(self, *, headers=False) -> None:
         """Check local model roles before construction, including for legacy headers callers."""
-        checks = []
-        identities = {}
-        for role, path in self.model_files():
-            architectures, setting = _MODEL_ROLES[role]
-            label = f'{role} model file {path} (expected {" or ".join(architectures)})'
-            hint = f'Set {setting} or the corresponding model path in Runtime Settings.'
-            try:
-                status = path.stat()
-            except (FileNotFoundError, NotADirectoryError):
-                raise FileNotFoundError(f'{label} does not exist. {hint}') from None
-            except OSError as error:
-                raise OSError(f'{label} could not be accessed. {hint}') from error
-            if not S_ISREG(status.st_mode):
-                raise ValueError(f'{label} is not a regular file. {hint}')
-            identity = (status.st_dev, status.st_ino)
-            if identity in identities:
-                raise ValueError(f'Independent L1 and L2 require distinct GGUF files. '
-                                 f'{identities[identity]} and {label} resolve to the same file. {hint}')
-            identities[identity] = label
-            checks.append((path, label, architectures, hint))
-
-        for path, label, architectures, hint in checks:
-            try:
-                architecture = gguf_architecture(path)
-            except OSError as error:
-                raise OSError(f'{label} could not be read. {hint}') from error
-            except ValueError as error:
-                raise ValueError(f'{label} has {error}. {hint}') from error
-            if architecture not in architectures:
-                reason = ('wrong-role' if architecture in _MODEL_ROLES['Shared'][0]
-                          else 'unsupported')
-                raise ValueError(f'{label} has {reason} architecture {architecture!r}. {hint}')
+        validate_gguf_files((role, path, _MODEL_PATH_SETTINGS[role]) for role, path in self.model_files())
 
     def runtime_configuration(self):
         independent = self.next_runtime == 'independent'

@@ -13,7 +13,7 @@ from uuid import uuid4
 import llama_cpp
 from app.ai.reasoning.findings import QUALIFIED_REASONING_TOKENS, validated_finding
 from app.ai.reasoning.reasoning import NativeBackgroundExecutor
-from app.ai.background.l2_memory import check_model_holders, guarded_l2_load, guard_sequential_work, local_native_memory, mac_memory
+from app.ai.inference.resources import check_model_holders, guarded_l2_load, guard_sequential_work, local_native_memory, mac_memory
 from app.ai.reasoning.scheduler import InferenceScheduler
 from app.ai.contracts import (
     ContextRecord, ContextSnapshot, DelegationRequest, DetachedBinding, ReasoningContext, ReasoningMemory,

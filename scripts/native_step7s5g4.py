@@ -13,7 +13,7 @@ from uuid import UUID, uuid4
 def run(out, fresh):
     os.environ.update(AKANE_NEXT_DATA_DIR=str(out/'memory'), AKANE_DATA_DIR=str(out/'legacy'),
                       AKANE_NEXT_L2_CONCURRENT='false', AKANE_TIMING='false')
-    from app.ai.background.l2_memory import mac_memory
+    from app.ai.inference.resources import mac_memory
     from app.ai.memory.findings import _receipts
     from app.ai.contracts import DelegateDecision
     from scripts.evaluate_step7s5g2 import companion
@@ -80,7 +80,7 @@ def run(out, fresh):
         return task
 
     with (patch.object(b.NativeModel, '_stream', observe), patch.object(b.NativeModel, 'close', release),
-          patch('app.companion.next_adapter.mac_memory', measured_memory), companion(out) as app):
+          patch('app.companion.next_adapter.resources.mac_memory', measured_memory), companion(out) as app):
         store, profile = app._store, app._store.profile_id
         original = app._session('earlier')
         if fresh:
@@ -102,7 +102,7 @@ def run(out, fresh):
             finding = result.payload.findings[0] if result.payload and result.payload.findings else None
             record(status=result.status.value, finding=finding.text if finding else None,
                    used=len(finding.sources)-2 if finding else 0,
-                   failure=app.task('current', job).get('failure'), foreground=app._l1_lifecycle)
+                   failure=app.task('current', job).get('failure'), foreground=app._residency.phase)
             if finding:
                 with app._lock:
                     app._lock.wait_for(lambda: app.task('current', job)['status'] == 'consumed'
@@ -124,7 +124,7 @@ def run(out, fresh):
                 extra = send('What is a good name for a sleepy orange cat? Just one suggestion, please answer directly.')
                 if extra:
                     app.task('current', UUID(extra['task_id']), cancel=True)
-            record(restored=app.foreground_ready, lifecycle=app._l1_lifecycle)
+            record(restored=app.foreground_ready, lifecycle=app._residency.phase)
     record(holders_released=True, peak_pressure=max(r.pressure for r in readings),
            minimum_pool=min(r.available_vm_bytes for r in readings),
            swap_growth=max(r.swap_mib for r in readings)-start.swap_mib,

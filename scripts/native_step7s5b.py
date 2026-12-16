@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from uuid import UUID, uuid4
 
-from app.ai.background.l2_memory import check_model_holders, mac_memory
+from app.ai.inference.resources import check_model_holders, mac_memory
 from app.ai.contracts import DelegateDecision
 from app.ai.inference.model import NativeModel
 

@@ -20,7 +20,7 @@ from .files import (
     ContinuityConflict, SessionNotFound, _date, _directory, _expected_revision, _identifier, _keys, _publish,
     _read, _regular, _root, _stored_uuid, _sync_directory, _timestamp,
 )
-from ..continuity.semantic import SemanticRecall
+from .retrieval import SemanticRecall
 from .compaction import _delete_session_summary
 from .findings import check_delivery, delete_session_findings, delivery_uri
 from .memory import _delete_source_memories

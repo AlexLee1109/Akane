@@ -21,7 +21,7 @@ from app.core.config import (
     runtime_preference_view, write_runtime_preferences,
 )
 
-from app.ai.automatic_contracts import AutomaticContextPolicy
+from app.ai.memory.context import AutomaticContextPolicy
 from app.ai.reasoning.tasks import TaskState, production_limits, receipt_data
 from app.ai.background.l2_memory import (
     _VM_RESERVE, L2ResourceError, NativeMemoryPolicy, check_model_holders, guard_sequential_work,

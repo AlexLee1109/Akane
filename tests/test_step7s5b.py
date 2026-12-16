@@ -7,8 +7,8 @@ from uuid import uuid4
 import pytest
 
 from app.ai.contracts import ContextRecord, InteractionRequest, TaskStatus
-from app.ai.continuity import semantic
-from app.ai.continuity.context import ContextAssembler
+from app.ai.memory import retrieval as semantic
+from app.ai.memory.context import ContextAssembler
 from app.ai.memory.storage import JSONContinuityStore
 from app.ai.conversation.cancellation import TurnCancellationOwner
 from app.ai.conversation.interaction import InteractionModel

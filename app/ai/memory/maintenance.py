@@ -15,7 +15,7 @@ from ..conversation.cancellation import CancellationToken, GenerationCancelled, 
 from ..conversation.model import ChatMessage, ContextBudgetExceeded, DialogueModel
 from ..reasoning.tasks import TaskState
 from ..reasoning.scheduler import InferenceScheduler
-from ..automatic_contracts import AutomaticContextPolicy, MaintenanceStatus
+from .context import AutomaticContextPolicy, MaintenanceStatus
 from .compaction import (
     CompactionLimits, CompactionPrefix, JSONSummaryStore, SegmentCapture, SegmentCandidate,
     SummaryCandidate, SummaryCheckpoint, SummarySegment, _compression, parse_output, parse_segment,

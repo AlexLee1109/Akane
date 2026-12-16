@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 from uuid import UUID, uuid4
 
-from app.ai.automatic_contracts import AutomaticContextPolicy
+from app.ai.memory.context import AutomaticContextPolicy
 from app.ai.memory.maintenance import SEGMENT_SCHEMA
 from app.ai.reasoning.tasks import TaskState
 from app.ai.background.l2_memory import (

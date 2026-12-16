@@ -16,7 +16,7 @@ from app.ai.reasoning.tasks import BackgroundLimits
 from app.ai.reasoning.findings import _fit_automatic_finding
 from app.ai.contracts import ContextRecord, DelegationRequest, GenerationInfo, HistoryEntry, InteractionRequest
 from app.ai.memory.compaction import CompactionLimits, JSONSummaryStore, SegmentCandidate
-from app.ai.continuity.context import ContextAssembler
+from app.ai.memory.context import ContextAssembler
 from app.ai.memory.storage import JSONContinuityStore
 from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
 from app.ai.conversation.cancellation import TurnCancellationOwner

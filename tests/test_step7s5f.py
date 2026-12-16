@@ -8,7 +8,7 @@ import pytest
 
 from app.ai.contracts import GenerationInfo, ReasoningContext, required_finding_sources
 from app.ai.memory.compaction import CompactionLimits, JSONSummaryStore, SegmentCandidate
-from app.ai.continuity.context import ContextAssembler
+from app.ai.memory.context import ContextAssembler
 from app.ai.memory.files import ContinuityConflict
 from app.ai.memory.findings import archive_finding, check_reasoning_context
 from app.ai.provenance import SourceAttribution

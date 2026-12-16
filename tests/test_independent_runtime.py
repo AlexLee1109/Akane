@@ -12,7 +12,7 @@ from unittest.mock import patch
 from uuid import UUID, uuid4
 from weakref import ref
 
-from app.ai.automatic_contracts import AutomaticContextPolicy, AutomaticPromptInfo
+from app.ai.memory.context import AutomaticContextPolicy, AutomaticPromptInfo
 from app.ai.memory.maintenance import SEGMENT_SCHEMA
 from app.ai.reasoning.tasks import TaskState
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA

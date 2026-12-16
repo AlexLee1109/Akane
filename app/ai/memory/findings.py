@@ -23,7 +23,7 @@ from .files import (
     _regular, _stored_uuid, _sync_directory, _timestamp,
 )
 from .memory import JSONMemoryStore, _drafts, _load as _load_memories, credential_bearing, turn_digest
-from ..continuity.semantic import MAX_INDEXED_RECORDS
+from .retrieval import MAX_INDEXED_RECORDS
 
 
 def delivery_uri(task_id):

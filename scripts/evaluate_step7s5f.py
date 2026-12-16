@@ -10,7 +10,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from app.ai.contracts import ContextRecord, DelegationRequest, HistoryEntry, InteractionRequest, ReasoningContext
-from app.ai.continuity import context, semantic
+from app.ai.memory import context, retrieval as semantic
 from app.ai.memory.findings import recover_findings, withdraw_finding
 from scripts.evaluate_step7s5b import (BackgroundLimits, ConversationHost, InteractionModel, JSONContinuityStore,
     JSONMemoryStore, MemoryApproval, NOISE, TurnCancellationOwner, _fit_automatic_finding, vocabulary)

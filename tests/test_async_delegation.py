@@ -18,7 +18,7 @@ from weakref import ref
 
 import pytest
 
-from app.ai.automatic_contracts import AutomaticContextPolicy
+from app.ai.memory.context import AutomaticContextPolicy
 from app.ai.reasoning.tasks import TaskState
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
 from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound

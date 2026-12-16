@@ -10,8 +10,8 @@ from time import perf_counter
 from unittest.mock import patch
 from uuid import uuid4
 
-from app.ai.continuity import context, semantic
-from app.ai.continuity.retrieval import subject_terms
+from app.ai.memory import context, retrieval as semantic
+from app.ai.memory.retrieval import subject_terms
 from scripts import evaluate_step7s5b as b, evaluate_step7s5d as d, evaluate_step7s5f as f
 
 

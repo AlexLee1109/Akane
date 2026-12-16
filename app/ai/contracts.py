@@ -11,7 +11,7 @@ from .conversation.events import InteractionEvent
 from .provenance import SourceAttribution
 
 if TYPE_CHECKING:
-    from .context_contracts import L3Projection
+    from .memory.context import L3Projection
 
 
 __all__ = [

@@ -25,3 +25,9 @@ Focus plus session_resume, startup, terminal, automatic_context, step7s5g3 and r
 Extended the original D freeze by hashing both v1 and v2 prefix summaries before this move. The first 18 rows are unchanged. Consolidated both summary formats, validation, capture and commit in memory/compaction.py. Shared source encoder/decoder and range digest, removed three segment forwarding methods and reverse imports. Consolidated background executor, Compactor and automatic admission into memory/maintenance.py. No scheduling, prompt or lease change. Removed five continuity and three AI/worker files. Updated import, fault injection and source manifest consumers.
 
 All 20 hashes match. pytest -q -rs tests/test_{compaction,incremental_compaction,automatic_context,periodic_context,context_integration,lazy_duplex,advanced_memory,session_resume,long_session,startup}.py passed 246 with 35 subtests. Next E2 finish retrieval, projections and old package retirement.
+
+## E2 retrieval from 8d1b565
+
+Combined lexical and bounded semantic retrieval in memory/retrieval.py. Combined context assembly and both top-level policy/projection contract modules in memory/context.py. Migrated active imports, dispatch probes, startup strings and source manifests. Deleted remaining continuity sources and marker. No import shims. Nine cohesive modules cover the original fourteen and six additional AI modules. A's projection, shared files, durable receipts and scheduler-facing maintenance remain distinct from the four named principal owners.
+
+Focus with E1 transaction additions plus step7s5b, periodic_context, prompt_diagnostics and long_session passed 472 and 134 subtests. All 20 hashes match. No obsolete active Python paths found. Next E3 resolve explicit legacy and companion roots and add the startup fence, then qualify reversible offline relocation. Personal store untouched.

@@ -2,9 +2,9 @@
 from dataclasses import asdict
 import json
 
-from ..context_contracts import ContextTokenBudget
+from ..memory.context import ContextTokenBudget
 from ..contracts import ReasoningContext, historical_dialogue, required_finding_sources
-from ..continuity.retrieval import related_exchanges, subject_terms
+from ..memory.retrieval import related_exchanges, subject_terms
 from ..prompt_diagnostics import text_fingerprint
 from ..provenance import SourceAttribution
 from .model import ChatMessage
@@ -385,7 +385,7 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
                       spoken=False, routing=(), evidence=None):
     """One normal preparation, plus only bounded quote/attachment/overflow checks."""
     from time import perf_counter
-    from ..automatic_contracts import AutomaticPromptInfo
+    from ..memory.context import AutomaticPromptInfo
     projection, snapshot = request.context.l3_projection, request.context.snapshot
     gemma = getattr(model, 'architecture', None) == 'gemma4'
     conversation = gemma and (request.control_mode == 'plain' or spoken) and background is None

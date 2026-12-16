@@ -10,7 +10,7 @@ from time import perf_counter
 from uuid import UUID, uuid4
 
 from .reasoning import tasks
-from .automatic_contracts import AutomaticContextPolicy
+from .memory.context import AutomaticContextPolicy
 from .reasoning.reasoning import NativeBackgroundExecutor
 from .reasoning.scheduler import InferenceScheduler
 from .memory.storage import JSONContinuityStore

@@ -1,19 +1,187 @@
 """Capture validated L3 context and its source references under the profile lock."""
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
+from datetime import date, datetime
+from math import isfinite
 from typing import Literal
 from uuid import UUID
 
-from ..contracts import ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, HistoryEntry
+from ..contracts import ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, HistoricalAnalysis, HistoryEntry
 from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture
 from ..provenance import SourceAttribution
-from ..context_contracts import ContextReference, L3Projection, ProjectedMemory, ProjectedSegment
 from ..conversation.cancellation import CancellationToken
-from ..memory.compaction import JSONSummaryStore, SummaryCheckpoint, SummarySegment
-from ..memory.storage import JSONContinuityStore
-from ..memory.files import ContinuityConflict, _identifier
-from ..memory.memory import JSONMemoryStore, MemoryNotFound, MemoryRecord, credential_bearing
+from .compaction import CompactionLimits, SummaryEntry, JSONSummaryStore, SummaryCheckpoint, SummarySegment
+from .storage import JSONContinuityStore
+from .files import ContinuityConflict, _identifier
+from .memory import JSONMemoryStore, MemoryDetails, MemoryNotFound, MemoryRecord, credential_bearing
 from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms
-from ..memory.findings import bound_source, historical_evidence
+from .findings import bound_source, historical_evidence
+
+
+@dataclass(frozen=True, slots=True)
+class AutomaticContextPolicy:
+    high_water: float = .78
+    low_water: float = .60
+    headroom_tokens: int = 128
+    future_input_tokens: int = 128
+    memory_tokens: int = 256
+    max_memories: int = 4
+    protected_exchanges: int = 2
+    retry_advance_exchanges: int = 2
+    segment_exchanges: int | None = None  # Legacy library policy; durable terminal opts into four.
+    max_summary_segments: int = 4
+    summary_tokens: int = 768
+    compaction: CompactionLimits = field(default_factory=CompactionLimits)
+    periodic_interval_seconds: float | None = 300.0
+    advanced_memory: bool = False
+
+    def __post_init__(self):
+        if type(self.advanced_memory) is not bool:
+            raise ValueError('Advanced memory policy must be Boolean.')
+        if not (isfinite(self.low_water) and isfinite(self.high_water)
+                and 0 < self.low_water < self.high_water < 1):
+            raise ValueError('Pressure thresholds must satisfy 0 < low < high < 1.')
+        if any(type(value) is not int or value < 1 for value in (
+            self.headroom_tokens, self.future_input_tokens, self.memory_tokens,
+            self.max_memories, self.protected_exchanges, self.retry_advance_exchanges,
+            self.max_summary_segments, self.summary_tokens,
+        )):
+            raise ValueError('Automatic context bounds must be positive integers.')
+        if self.segment_exchanges is not None and (type(self.segment_exchanges) is not int or not 1 <= self.segment_exchanges <= 8):
+            raise ValueError('Segment bound must be between one and eight exchanges.')
+        interval = self.periodic_interval_seconds
+        if interval is not None and (type(interval) not in (int, float)
+                                     or not isfinite(interval) or interval <= 0):
+            raise ValueError('Periodic interval must be finite and positive or disabled with None.')
+
+
+@dataclass(frozen=True, slots=True)
+class AutomaticPromptInfo:
+    requested_prompt_tokens: int
+    prompt_tokens: int
+    output_tokens: int
+    memory_tokens: int
+    included_memories: tuple[str, ...]
+    excluded_memories: tuple[str, ...]
+    fallback: bool
+    summary_used: bool
+    retained_turn_ids: tuple[UUID, ...]
+    prepare_seconds: float
+    error: str | None = None
+    summary_tokens: int = 0
+    included_segments: tuple[str, ...] = ()
+    omitted_segments: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class MaintenanceStatus:
+    session_id: UUID
+    state: str = 'idle'
+    job_id: UUID | None = None
+    source_revision: int | None = None
+    boundary_exchanges: int = 0
+    attempts: int = 0
+    pressure: float | None = None
+    error: str | None = None
+    trigger: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectedMemory:
+    reference: str
+    quote: str
+    correction: bool
+    details: MemoryDetails | None = None
+    recorded_at: datetime | None = None
+    supporting_refs: tuple[str, ...] = ()
+    retrieval: Literal['related', 'followup', 'pinned'] | None = None
+    pinned: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class ContextReference:
+    alias: str
+    session_id: UUID
+    turn_id: UUID
+    role: Literal['user', 'assistant']
+    source: SourceAttribution
+    outcome: str = "completed"
+
+
+@dataclass(frozen=True, slots=True)
+class ProjectedSegment:
+    reference: str
+    text: str | None
+    source: SourceAttribution
+    entries: tuple[SummaryEntry, ...] = ()
+    incomplete: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class L3Projection:
+    profile_id: UUID
+    session_id: UUID
+    session_created_at: datetime
+    revision: int
+    summary_id: UUID | None
+    summary: tuple[SummaryEntry, ...]
+    covered_turn_ids: tuple[UUID, ...]
+    memories: tuple[ProjectedMemory, ...]
+    references: tuple[ContextReference, ...]
+    baseline_dialogue: tuple[HistoryEntry, ...]
+    automatic: bool = False
+    memory_token_budget: int = 256
+    protected_exchanges: int = 2
+    incomplete_turns: tuple[tuple[UUID, str], ...] = ()
+    segment_mode: bool = False
+    segments: tuple[ProjectedSegment, ...] = ()
+    max_summary_segments: int = 4
+    summary_token_budget: int = 768
+    memory_date: date | None = None
+    analysis: HistoricalAnalysis | None = None
+    history: tuple[ContextRecord, ...] = ()
+    historical_summary: ContextRecord | None = None
+
+    def history_groups(self, supplied, analysis):
+        # Whole exchanges followed by the selected analysis's public continuation, if any.
+        # Keep the existing boundary against importing a sibling exchange whose
+        # reply is already in the local context. Within history, deduplicate per record.
+        local = supplied.copy()
+        if analysis:
+            supplied.update((analysis.task, analysis.finding.text))
+        for i in range(0, len(self.history), 2):
+            group = self.history[i:i+2]
+            if (len(group) == 1 and not analysis) or group[-1].text in local:
+                continue
+            if distinct := tuple(r for r in group if r.text not in supplied):
+                yield distinct
+
+
+@dataclass(frozen=True, slots=True)
+class ContextTokenBudget:
+    # All counterfactuals use the same identity/current input/output reserve and
+    # L2 carrier. Baseline uses original dialogue without L3 audit metadata.
+    baseline_tokens: int
+    summary_augmented_tokens: int
+    memory_augmented_tokens: int
+    combined_tokens: int
+    summary_contribution: int
+    memory_contribution: int
+    combined_memory_contribution: int
+    summary_replacement_savings: int
+    net_replacement_savings: int
+    l2_contribution: int
+    output_reservation: int
+    context_size: int
+
+
+@dataclass(frozen=True, slots=True)
+class ContextSelectionStatus:
+    profile_id: UUID
+    session_id: UUID
+    summary_enabled: bool
+    memory_ids: tuple[UUID, ...]
+    last_summary_state: Literal['disabled', 'missing', 'selected'] | None
+    last_token_budget: ContextTokenBudget | None
 
 
 @dataclass(frozen=True, slots=True)

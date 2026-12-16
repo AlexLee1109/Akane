@@ -1,14 +1,19 @@
 diff --git a/scripts/continue_step4c2.py b/scripts/continue_step4c2.py
 --- a/scripts/continue_step4c2.py
 +++ b/scripts/continue_step4c2.py
+@@ -14 +14 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -18 +18 @@
 -from app.ai.continuity.json_store import JSONContinuityStore
 +from app.ai.memory.storage import JSONContinuityStore
 diff --git a/scripts/evaluate_l2_thinking.py b/scripts/evaluate_l2_thinking.py
 --- a/scripts/evaluate_l2_thinking.py
 +++ b/scripts/evaluate_l2_thinking.py
-@@ -159 +159 @@
+@@ -158,2 +158,2 @@
+-    names = ('app/core/config.py', 'app/ai/conversation/model.py', 'app/ai/continuity/semantic.py',
 -             'app/ai/background/compaction.py', 'scripts/evaluate_l2_thinking.py')
++    names = ('app/core/config.py', 'app/ai/conversation/model.py', 'app/ai/memory/retrieval.py',
 +             'app/ai/memory/maintenance.py', 'scripts/evaluate_l2_thinking.py')
 @@ -527 +527 @@
 -    from app.ai.continuity.task_findings import delivery_uri, recover_findings
@@ -27,33 +32,43 @@ diff --git a/scripts/evaluate_memory_grounding.py b/scripts/evaluate_memory_grou
 @@ -117 +117 @@
 -    from app.ai.continuity.memory import JSONMemoryStore
 +    from app.ai.memory.memory import JSONMemoryStore
+@@ -182 +182 @@
+-        _require(changed == {'app/ai/continuity/semantic.py'}, 'The confirmation requires exactly the semantic floor change.')
++        _require(changed == {'app/ai/memory/retrieval.py'}, 'The confirmation requires exactly the semantic floor change.')
 @@ -247 +247 @@
 -               'app/ai/continuity/segments.py', 'app/ai/continuity/compaction.py', 'app/ai/background/compaction.py')
 +               'app/ai/memory/compaction.py', 'app/ai/memory/maintenance.py')
 diff --git a/scripts/evaluate_model_configurations.py b/scripts/evaluate_model_configurations.py
 --- a/scripts/evaluate_model_configurations.py
 +++ b/scripts/evaluate_model_configurations.py
-@@ -213 +213 @@
+@@ -213,5 +213,5 @@
 -                 'app/companion/server.py', 'app/core/config.py', 'app/ai/contracts.py', 'app/ai/automatic.py',
-+                 'app/companion/server.py', 'app/core/config.py', 'app/ai/contracts.py', 'app/ai/memory/maintenance.py',
-@@ -215,3 +215,3 @@
+-                 'app/ai/automatic_contracts.py', 'app/ai/reasoning/reasoning.py', 'app/ai/reasoning/findings.py', 'app/ai/reasoning/tasks.py',
 -                 'app/ai/continuity/context.py', 'app/ai/continuity/memory.py', 'app/ai/continuity/retrieval.py',
 -                 'app/ai/continuity/semantic.py', 'app/ai/continuity/json_store.py',
 -                 'app/ai/continuity/task_findings.py'):
-+                 'app/ai/continuity/context.py', 'app/ai/memory/memory.py', 'app/ai/continuity/retrieval.py',
-+                 'app/ai/continuity/semantic.py', 'app/ai/memory/storage.py',
++                 'app/companion/server.py', 'app/core/config.py', 'app/ai/contracts.py', 'app/ai/memory/maintenance.py',
++                 'app/ai/memory/files.py', 'app/ai/reasoning/reasoning.py', 'app/ai/reasoning/findings.py', 'app/ai/reasoning/tasks.py',
++                 'app/ai/memory/context.py', 'app/ai/memory/memory.py', 'app/ai/memory/retrieval.py',
++                 'app/ai/memory/storage.py',
 +                 'app/ai/memory/findings.py'):
 diff --git a/scripts/evaluate_prompt_memory.py b/scripts/evaluate_prompt_memory.py
 --- a/scripts/evaluate_prompt_memory.py
 +++ b/scripts/evaluate_prompt_memory.py
-@@ -98 +98 @@
+@@ -97,3 +97,3 @@
+-             'app/ai/automatic_contracts.py', 'app/ai/context_contracts.py', 'app/ai/continuity/context.py',
 -             'app/ai/continuity/json_store.py', 'app/ai/continuity/memory.py', 'app/ai/continuity/retrieval.py',
-+             'app/ai/memory/storage.py', 'app/ai/memory/memory.py', 'app/ai/continuity/retrieval.py',
+-             'app/ai/continuity/semantic.py', 'app/core/config.py', 'scripts/evaluate_prompt_memory.py',
++             'app/ai/memory/files.py', 'app/ai/memory/context.py',
++             'app/ai/memory/storage.py', 'app/ai/memory/memory.py', 'app/ai/memory/retrieval.py',
++             'app/core/config.py', 'scripts/evaluate_prompt_memory.py',
 diff --git a/scripts/evaluate_responsiveness.py b/scripts/evaluate_responsiveness.py
 --- a/scripts/evaluate_responsiveness.py
 +++ b/scripts/evaluate_responsiveness.py
-@@ -105 +105 @@
+@@ -104,2 +104,2 @@
+-    from app.ai.continuity import context as continuity
 -    from app.ai.continuity.task_findings import committed_origin
++    from app.ai.memory import context as continuity
 +    from app.ai.memory.findings import committed_origin
 diff --git a/scripts/evaluate_step7a_remaining.py b/scripts/evaluate_step7a_remaining.py
 --- a/scripts/evaluate_step7a_remaining.py
@@ -65,22 +80,25 @@ diff --git a/scripts/evaluate_step7a_remaining.py b/scripts/evaluate_step7a_rema
 diff --git a/scripts/evaluate_step7b7.py b/scripts/evaluate_step7b7.py
 --- a/scripts/evaluate_step7b7.py
 +++ b/scripts/evaluate_step7b7.py
-@@ -21 +21 @@
+@@ -20,2 +20,2 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
 -from app.ai.continuity.memory import JSONMemoryStore
++from app.ai.memory.context import AutomaticContextPolicy
 +from app.ai.memory.memory import JSONMemoryStore
 diff --git a/scripts/llama_memory_benchmark.py b/scripts/llama_memory_benchmark.py
 --- a/scripts/llama_memory_benchmark.py
 +++ b/scripts/llama_memory_benchmark.py
-@@ -517,2 +517,2 @@
+@@ -517,7 +517,7 @@
 -    from app.ai.continuity.compaction import JSONSummaryStore
 -    from app.ai.continuity.compaction_contracts import CompactionLimits
-+    from app.ai.memory.compaction import JSONSummaryStore
-+    from app.ai.memory.compaction import CompactionLimits
-@@ -520,4 +520,4 @@
+-    from app.ai.continuity.context import ContextAssembler
 -    from app.ai.continuity.json_store import JSONContinuityStore
 -    from app.ai.continuity.memory import JSONMemoryStore
 -    from app.ai.continuity.memory_contracts import MemoryApproval
 -    from app.ai.continuity.segment_contracts import SegmentCandidate
++    from app.ai.memory.compaction import JSONSummaryStore
++    from app.ai.memory.compaction import CompactionLimits
++    from app.ai.memory.context import ContextAssembler
 +    from app.ai.memory.storage import JSONContinuityStore
 +    from app.ai.memory.memory import JSONMemoryStore
 +    from app.ai.memory.memory import MemoryApproval
@@ -88,20 +106,28 @@ diff --git a/scripts/llama_memory_benchmark.py b/scripts/llama_memory_benchmark.
 diff --git a/scripts/model_configuration_trials.py b/scripts/model_configuration_trials.py
 --- a/scripts/model_configuration_trials.py
 +++ b/scripts/model_configuration_trials.py
+@@ -20 +20 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -30 +30 @@
 -from app.ai.continuity.task_findings import committed_origin, delivery_uri, recover_findings
 +from app.ai.memory.findings import committed_origin, delivery_uri, recover_findings
 diff --git a/scripts/native_calibration_sequential.py b/scripts/native_calibration_sequential.py
 --- a/scripts/native_calibration_sequential.py
 +++ b/scripts/native_calibration_sequential.py
+@@ -11 +11 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -14 +14 @@
 -from app.ai.continuity.task_findings import committed_origin, delivery_uri, recover_findings
 +from app.ai.memory.findings import committed_origin, delivery_uri, recover_findings
 diff --git a/scripts/profile_step7b6_memory.py b/scripts/profile_step7b6_memory.py
 --- a/scripts/profile_step7b6_memory.py
 +++ b/scripts/profile_step7b6_memory.py
-@@ -14 +14 @@
+@@ -13,2 +13,2 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
 -from app.ai.background.compaction import SEGMENT_SCHEMA
++from app.ai.memory.context import AutomaticContextPolicy
 +from app.ai.memory.maintenance import Compactor, SEGMENT_SCHEMA
 @@ -19,3 +19,2 @@
 -from app.ai.compaction import Compactor
@@ -112,8 +138,10 @@ diff --git a/scripts/profile_step7b6_memory.py b/scripts/profile_step7b6_memory.
 diff --git a/scripts/profile_step7b6c_memory.py b/scripts/profile_step7b6c_memory.py
 --- a/scripts/profile_step7b6c_memory.py
 +++ b/scripts/profile_step7b6c_memory.py
-@@ -24 +24 @@
+@@ -23,2 +23,2 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
 -from app.ai.background.compaction import SEGMENT_SCHEMA
++from app.ai.memory.context import AutomaticContextPolicy
 +from app.ai.memory.maintenance import SEGMENT_SCHEMA
 @@ -28,2 +28 @@
 -from app.ai.continuity.memory import JSONMemoryStore
@@ -122,7 +150,7 @@ diff --git a/scripts/profile_step7b6c_memory.py b/scripts/profile_step7b6c_memor
 @@ -319,2 +318,2 @@
 -               'app/ai/host.py', 'app/ai/continuity/json_store.py', 'app/ai/continuity/context.py',
 -               'app/ai/continuity/memory.py', 'app/companion/next_adapter.py')
-+               'app/ai/host.py', 'app/ai/memory/storage.py', 'app/ai/continuity/context.py',
++               'app/ai/host.py', 'app/ai/memory/storage.py', 'app/ai/memory/context.py',
 +               'app/ai/memory/memory.py', 'app/companion/next_adapter.py')
 diff --git a/scripts/summarize_step7q2.py b/scripts/summarize_step7q2.py
 --- a/scripts/summarize_step7q2.py
@@ -168,6 +196,9 @@ diff --git a/scripts/validate_step4c1.py b/scripts/validate_step4c1.py
 diff --git a/scripts/validate_step4c2.py b/scripts/validate_step4c2.py
 --- a/scripts/validate_step4c2.py
 +++ b/scripts/validate_step4c2.py
+@@ -17 +17 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -21,2 +21,2 @@
 -from app.ai.continuity.compaction_contracts import CompactionLimits
 -from app.ai.continuity.json_store import JSONContinuityStore
@@ -176,8 +207,10 @@ diff --git a/scripts/validate_step4c2.py b/scripts/validate_step4c2.py
 diff --git a/scripts/validate_step4c3.py b/scripts/validate_step4c3.py
 --- a/scripts/validate_step4c3.py
 +++ b/scripts/validate_step4c3.py
-@@ -17 +17 @@
+@@ -16,2 +16,2 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
 -from app.ai.background.compaction import SEGMENT_SYSTEM
++from app.ai.memory.context import AutomaticContextPolicy
 +from app.ai.memory.maintenance import SEGMENT_SYSTEM
 @@ -21,4 +21,3 @@
 -from app.ai.continuity.json_store import JSONContinuityStore
@@ -190,36 +223,54 @@ diff --git a/scripts/validate_step4c3.py b/scripts/validate_step4c3.py
 diff --git a/scripts/validate_step5a.py b/scripts/validate_step5a.py
 --- a/scripts/validate_step5a.py
 +++ b/scripts/validate_step5a.py
+@@ -16 +16 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -20 +20 @@
 -from app.ai.continuity.json_store import JSONContinuityStore
 +from app.ai.memory.storage import JSONContinuityStore
 diff --git a/scripts/validate_step5a2.py b/scripts/validate_step5a2.py
 --- a/scripts/validate_step5a2.py
 +++ b/scripts/validate_step5a2.py
+@@ -143 +143 @@
+-    from app.ai.automatic_contracts import AutomaticContextPolicy
++    from app.ai.memory.context import AutomaticContextPolicy
 @@ -147 +147 @@
 -    from app.ai.continuity.json_store import JSONContinuityStore
 +    from app.ai.memory.storage import JSONContinuityStore
 diff --git a/scripts/validate_step5a3.py b/scripts/validate_step5a3.py
 --- a/scripts/validate_step5a3.py
 +++ b/scripts/validate_step5a3.py
+@@ -190 +190 @@
+-    from app.ai.automatic_contracts import AutomaticContextPolicy
++    from app.ai.memory.context import AutomaticContextPolicy
 @@ -194 +194 @@
 -    from app.ai.continuity.json_store import JSONContinuityStore
 +    from app.ai.memory.storage import JSONContinuityStore
 diff --git a/scripts/validate_step5a4.py b/scripts/validate_step5a4.py
 --- a/scripts/validate_step5a4.py
 +++ b/scripts/validate_step5a4.py
+@@ -187 +187 @@
+-    from app.ai.automatic_contracts import AutomaticContextPolicy
++    from app.ai.memory.context import AutomaticContextPolicy
 @@ -191 +191 @@
 -    from app.ai.continuity.json_store import JSONContinuityStore
 +    from app.ai.memory.storage import JSONContinuityStore
 diff --git a/scripts/validate_step5a5.py b/scripts/validate_step5a5.py
 --- a/scripts/validate_step5a5.py
 +++ b/scripts/validate_step5a5.py
+@@ -130 +130 @@
+-    from app.ai.automatic_contracts import AutomaticContextPolicy
++    from app.ai.memory.context import AutomaticContextPolicy
 @@ -135 +135 @@
 -    from app.ai.continuity.json_store import JSONContinuityStore
 +    from app.ai.memory.storage import JSONContinuityStore
 diff --git a/scripts/validate_step5c.py b/scripts/validate_step5c.py
 --- a/scripts/validate_step5c.py
 +++ b/scripts/validate_step5c.py
+@@ -19 +19 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -22 +22 @@
 -from app.ai.compaction import Compactor
 +from app.ai.memory.maintenance import Compactor
@@ -234,6 +285,9 @@ diff --git a/scripts/validate_step5c.py b/scripts/validate_step5c.py
 diff --git a/scripts/validate_step6a.py b/scripts/validate_step6a.py
 --- a/scripts/validate_step6a.py
 +++ b/scripts/validate_step6a.py
+@@ -18 +18 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -22,4 +22,3 @@
 -from app.ai.continuity.compaction import JSONSummaryStore
 -from app.ai.continuity.json_store import JSONContinuityStore
@@ -245,6 +299,9 @@ diff --git a/scripts/validate_step6a.py b/scripts/validate_step6a.py
 diff --git a/scripts/validate_step6b.py b/scripts/validate_step6b.py
 --- a/scripts/validate_step6b.py
 +++ b/scripts/validate_step6b.py
+@@ -14 +14 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -17,3 +17,2 @@
 -from app.ai.continuity.json_store import JSONContinuityStore
 -from app.ai.continuity.memory import JSONMemoryStore
@@ -264,32 +321,54 @@ diff --git a/scripts/validate_step6c.py b/scripts/validate_step6c.py
 +    from app.ai.memory.storage import JSONContinuityStore
 +    from app.ai.memory.memory import JSONMemoryStore
 +    from app.ai.memory.memory import MemoryApproval
+diff --git a/scripts/validate_step6d.py b/scripts/validate_step6d.py
+--- a/scripts/validate_step6d.py
++++ b/scripts/validate_step6d.py
+@@ -127 +127 @@
+-    from app.ai.continuity.context import ContextAssembler
++    from app.ai.memory.context import ContextAssembler
 diff --git a/scripts/validate_step7a.py b/scripts/validate_step7a.py
 --- a/scripts/validate_step7a.py
 +++ b/scripts/validate_step7a.py
-@@ -211,2 +211,2 @@
+@@ -210,3 +210,3 @@
+-    from app.ai.automatic_contracts import AutomaticContextPolicy
 -    from app.ai.continuity.memory import JSONMemoryStore
 -    from app.ai.continuity.memory_contracts import MemoryApproval
++    from app.ai.memory.context import AutomaticContextPolicy
 +    from app.ai.memory.memory import JSONMemoryStore
 +    from app.ai.memory.memory import MemoryApproval
 diff --git a/scripts/validate_step7b1.py b/scripts/validate_step7b1.py
 --- a/scripts/validate_step7b1.py
 +++ b/scripts/validate_step7b1.py
+@@ -16 +16 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -19,3 +19,2 @@
 -from app.ai.continuity.json_store import JSONContinuityStore
 -from app.ai.continuity.memory import JSONMemoryStore
 -from app.ai.continuity.memory_contracts import MemoryApproval
 +from app.ai.memory.storage import JSONContinuityStore
 +from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
+diff --git a/scripts/validate_step7b10_remote.py b/scripts/validate_step7b10_remote.py
+--- a/scripts/validate_step7b10_remote.py
++++ b/scripts/validate_step7b10_remote.py
+@@ -18 +18 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 diff --git a/scripts/validate_step7b11.py b/scripts/validate_step7b11.py
 --- a/scripts/validate_step7b11.py
 +++ b/scripts/validate_step7b11.py
-@@ -120 +120 @@
+@@ -119,2 +119,2 @@
+-    from app.ai.continuity.context import ContextAssembler
 -    from app.ai.continuity.json_store import JSONContinuityStore
++    from app.ai.memory.context import ContextAssembler
 +    from app.ai.memory.storage import JSONContinuityStore
 diff --git a/scripts/validate_step7b12.py b/scripts/validate_step7b12.py
 --- a/scripts/validate_step7b12.py
 +++ b/scripts/validate_step7b12.py
+@@ -18 +18 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -22,3 +22,4 @@
 -from app.ai.continuity.json_store import JSONContinuityStore, _publish
 -from app.ai.continuity.memory import JSONMemoryStore
@@ -301,6 +380,9 @@ diff --git a/scripts/validate_step7b12.py b/scripts/validate_step7b12.py
 diff --git a/scripts/validate_step7b2.py b/scripts/validate_step7b2.py
 --- a/scripts/validate_step7b2.py
 +++ b/scripts/validate_step7b2.py
+@@ -20 +20 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -24 +24 @@
 -from app.ai.continuity.json_store import JSONContinuityStore
 +from app.ai.memory.storage import JSONContinuityStore
@@ -321,31 +403,52 @@ diff --git a/scripts/validate_step7b5.py b/scripts/validate_step7b5.py
 diff --git a/scripts/validate_step7b5_archive.py b/scripts/validate_step7b5_archive.py
 --- a/scripts/validate_step7b5_archive.py
 +++ b/scripts/validate_step7b5_archive.py
-@@ -14 +14 @@
+@@ -13,2 +13,2 @@
+-from app.ai.continuity.context import ContextAssembler
 -from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.context import ContextAssembler
 +from app.ai.memory.storage import JSONContinuityStore
 diff --git a/scripts/validate_step7b5_models.py b/scripts/validate_step7b5_models.py
 --- a/scripts/validate_step7b5_models.py
 +++ b/scripts/validate_step7b5_models.py
-@@ -18 +18 @@
+@@ -17,2 +17,2 @@
+-from app.ai.continuity.context import ContextAssembler
 -from app.ai.continuity.json_store import JSONContinuityStore
++from app.ai.memory.context import ContextAssembler
 +from app.ai.memory.storage import JSONContinuityStore
+diff --git a/scripts/validate_step7b6.py b/scripts/validate_step7b6.py
+--- a/scripts/validate_step7b6.py
++++ b/scripts/validate_step7b6.py
+@@ -17 +17 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
+diff --git a/scripts/validate_step7b6_lazy.py b/scripts/validate_step7b6_lazy.py
+--- a/scripts/validate_step7b6_lazy.py
++++ b/scripts/validate_step7b6_lazy.py
+@@ -15 +15 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 diff --git a/scripts/validate_step7b6_recovery.py b/scripts/validate_step7b6_recovery.py
 --- a/scripts/validate_step7b6_recovery.py
 +++ b/scripts/validate_step7b6_recovery.py
-@@ -21 +21 @@
+@@ -20,2 +20,2 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
 -from app.ai.background.compaction import SEGMENT_SYSTEM
++from app.ai.memory.context import AutomaticContextPolicy, ContextAssembler
 +from app.ai.memory.maintenance import SEGMENT_SYSTEM
-@@ -27 +27 @@
+@@ -27,4 +27,2 @@
 -from app.ai.continuity.compaction_contracts import CompactionLimits
-+from app.ai.memory.compaction import CompactionLimits, source_content
-@@ -29,2 +29 @@
+-from app.ai.continuity.context import ContextAssembler
 -from app.ai.continuity.json_store import JSONContinuityStore
 -from app.ai.continuity.summary_data import source_content
++from app.ai.memory.compaction import CompactionLimits, source_content
 +from app.ai.memory.storage import JSONContinuityStore
 diff --git a/scripts/validate_step7b6c2_delegation.py b/scripts/validate_step7b6c2_delegation.py
 --- a/scripts/validate_step7b6c2_delegation.py
 +++ b/scripts/validate_step7b6c2_delegation.py
+@@ -18 +18 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -22 +22 @@
 -from app.ai.continuity.memory import JSONMemoryStore
 +from app.ai.memory.memory import JSONMemoryStore
@@ -355,12 +458,17 @@ diff --git a/scripts/validate_step7b6c2_delegation.py b/scripts/validate_step7b6
 diff --git a/scripts/validate_step7b6c_conversation.py b/scripts/validate_step7b6c_conversation.py
 --- a/scripts/validate_step7b6c_conversation.py
 +++ b/scripts/validate_step7b6c_conversation.py
-@@ -19 +19 @@
+@@ -18,2 +18,2 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
 -from app.ai.continuity.memory import JSONMemoryStore
++from app.ai.memory.context import AutomaticContextPolicy
 +from app.ai.memory.memory import JSONMemoryStore
 diff --git a/scripts/validate_step7b9_duplex.py b/scripts/validate_step7b9_duplex.py
 --- a/scripts/validate_step7b9_duplex.py
 +++ b/scripts/validate_step7b9_duplex.py
+@@ -16 +16 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -19,2 +19,2 @@
 -from app.ai.continuity.json_store import JSONContinuityStore
 -from app.ai.continuity.memory import JSONMemoryStore
@@ -393,21 +501,50 @@ diff --git a/tests/test_advanced_memory.py b/tests/test_advanced_memory.py
 +from app.ai.memory.maintenance import Compactor, MEMORY_SEGMENT_SCHEMA, _with_suggestions
 @@ -13 +12,0 @@
 -from app.ai.compaction import Compactor
-@@ -15,2 +14 @@
+@@ -15,6 +14,6 @@
 -from app.ai.continuity.compaction import JSONSummaryStore
 -from app.ai.continuity.compaction_contracts import CompactionLimits
-+from app.ai.memory.compaction import CompactionLimits, JSONSummaryStore
-@@ -18,3 +16,4 @@
+-from app.ai.continuity.context import ContextAssembler
 -from app.ai.continuity.json_store import JSONContinuityStore
 -from app.ai.continuity.memory import JSONMemoryStore
 -from app.ai.continuity.memory_contracts import InvalidMemorySource, MemoryApproval, MemoryDetails, MemoryNotFound
++from app.ai.memory.compaction import CompactionLimits, JSONSummaryStore
++from app.ai.memory.context import ContextAssembler
 +from app.ai.memory.storage import JSONContinuityStore
 +from app.ai.memory.memory import (
 +    InvalidMemorySource, JSONMemoryStore, MemoryApproval, MemoryDetails, MemoryNotFound,
 +)
+@@ -195,2 +194,2 @@
+-        with (patch('app.ai.continuity.semantic._encoder', return_value=object()),
+-              patch('app.ai.continuity.semantic._encode', side_effect=lambda _, text: vectors[text]) as encode):
++        with (patch('app.ai.memory.retrieval._encoder', return_value=object()),
++              patch('app.ai.memory.retrieval._encode', side_effect=lambda _, text: vectors[text]) as encode):
+@@ -214,2 +213,2 @@
+-        with (patch('app.ai.continuity.semantic._encoder', return_value=object()),
+-              patch('app.ai.continuity.semantic._encode', side_effect=lambda _, text: vectors[text])):
++        with (patch('app.ai.memory.retrieval._encoder', return_value=object()),
++              patch('app.ai.memory.retrieval._encode', side_effect=lambda _, text: vectors[text])):
+@@ -222,2 +221,2 @@
+-        with (patch('app.ai.continuity.semantic._encoder', return_value=object()),
+-              patch('app.ai.continuity.semantic._encode', side_effect=lambda _, text: vectors[text])):
++        with (patch('app.ai.memory.retrieval._encoder', return_value=object()),
++              patch('app.ai.memory.retrieval._encode', side_effect=lambda _, text: vectors[text])):
+@@ -240,2 +239,2 @@
+-        with (patch('app.ai.continuity.semantic._encoder', return_value=object()),
+-              patch('app.ai.continuity.semantic._encode', side_effect=lambda _, text: vectors[text]) as encode):
++        with (patch('app.ai.memory.retrieval._encoder', return_value=object()),
++              patch('app.ai.memory.retrieval._encode', side_effect=lambda _, text: vectors[text]) as encode):
+@@ -264,2 +263,2 @@
+-        with (patch('app.ai.continuity.semantic._encoder', return_value=object()),
+-              patch('app.ai.continuity.semantic._encode', side_effect=encode) as transform):
++        with (patch('app.ai.memory.retrieval._encoder', return_value=object()),
++              patch('app.ai.memory.retrieval._encode', side_effect=encode) as transform):
 diff --git a/tests/test_autodelegation.py b/tests/test_autodelegation.py
 --- a/tests/test_autodelegation.py
 +++ b/tests/test_autodelegation.py
+@@ -13 +13 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -19,3 +19,2 @@
 -from app.ai.continuity.json_store import JSONContinuityStore
 -from app.ai.continuity.memory import JSONMemoryStore
@@ -421,12 +558,17 @@ diff --git a/tests/test_autodelegation.py b/tests/test_autodelegation.py
 +        from app.ai.memory.maintenance import Compactor
 +        from app.ai.memory.compaction import JSONSummaryStore
 +        from app.ai.memory.compaction import CompactionLimits
-@@ -566 +565 @@
+@@ -565,2 +564,2 @@
+-        from app.ai.automatic_contracts import AutomaticPromptInfo
 -        from app.ai.continuity.compaction_contracts import CompactionLimits
++        from app.ai.memory.context import AutomaticPromptInfo
 +        from app.ai.memory.compaction import CompactionLimits
 diff --git a/tests/test_automatic_context.py b/tests/test_automatic_context.py
 --- a/tests/test_automatic_context.py
 +++ b/tests/test_automatic_context.py
+@@ -12 +12 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy, AutomaticPromptInfo
++from app.ai.memory.context import AutomaticContextPolicy, AutomaticPromptInfo
 @@ -16,6 +16,4 @@
 -from app.ai.continuity.compaction import JSONSummaryStore
 -from app.ai.continuity.json_store import JSONContinuityStore
@@ -438,6 +580,9 @@ diff --git a/tests/test_automatic_context.py b/tests/test_automatic_context.py
 +from app.ai.memory.storage import JSONContinuityStore
 +from app.ai.memory.memory import JSONMemoryStore, MemoryApproval, MemoryNotFound
 +from app.ai.memory.files import ContinuityConflict
+@@ -330 +328 @@
+-                from app.ai.continuity.context import ContextAssembler
++                from app.ai.memory.context import ContextAssembler
 @@ -382 +380 @@
 -        from app.ai.compaction import Compactor
 +        from app.ai.memory.maintenance import Compactor
@@ -512,15 +657,16 @@ diff --git a/tests/test_context_integration.py b/tests/test_context_integration.
 @@ -13 +13 @@
 -from app.ai.compaction import Compactor
 +from app.ai.memory.maintenance import Compactor
-@@ -15,2 +15 @@
+@@ -15,7 +15,5 @@
 -from app.ai.continuity.compaction import JSONSummaryStore
 -from app.ai.continuity.compaction_contracts import CompactionLimits
-+from app.ai.memory.compaction import CompactionLimits, JSONSummaryStore
-@@ -18,4 +17,3 @@
+-from app.ai.continuity.context import ContextAssembler
 -from app.ai.continuity.json_store import JSONContinuityStore
 -from app.ai.continuity.memory import JSONMemoryStore
 -from app.ai.continuity.memory_contracts import MemoryApproval, MemoryNotFound
 -from app.ai.continuity.store import ContinuityConflict, SessionNotFound
++from app.ai.memory.compaction import CompactionLimits, JSONSummaryStore
++from app.ai.memory.context import ContextAssembler
 +from app.ai.memory.storage import JSONContinuityStore
 +from app.ai.memory.memory import JSONMemoryStore, MemoryApproval, MemoryNotFound
 +from app.ai.memory.files import ContinuityConflict, SessionNotFound
@@ -559,7 +705,11 @@ diff --git a/tests/test_conversation_style_evaluation.py b/tests/test_conversati
 diff --git a/tests/test_gemma_native.py b/tests/test_gemma_native.py
 --- a/tests/test_gemma_native.py
 +++ b/tests/test_gemma_native.py
-@@ -15,3 +15,2 @@
+@@ -11 +11 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy, ContextAssembler
+@@ -14,4 +14,2 @@
+-from app.ai.continuity.context import ContextAssembler
 -from app.ai.continuity.json_store import JSONContinuityStore
 -from app.ai.continuity.memory import JSONMemoryStore
 -from app.ai.continuity.memory_contracts import MemoryApproval
@@ -568,39 +718,42 @@ diff --git a/tests/test_gemma_native.py b/tests/test_gemma_native.py
 diff --git a/tests/test_incremental_compaction.py b/tests/test_incremental_compaction.py
 --- a/tests/test_incremental_compaction.py
 +++ b/tests/test_incremental_compaction.py
+@@ -10 +10 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy, AutomaticPromptInfo
++from app.ai.memory.context import AutomaticContextPolicy, AutomaticPromptInfo, ContextAssembler
 @@ -13 +13 @@
 -from app.ai.compaction import Compactor
 +from app.ai.memory.maintenance import Compactor
-@@ -15,2 +15 @@
+@@ -15,8 +15,4 @@
 -from app.ai.continuity.compaction import JSONSummaryStore
 -from app.ai.continuity.compaction_contracts import CompactionLimits
-+from app.ai.memory.compaction import CompactionLimits, JSONSummaryStore, parse_segment
-@@ -18,5 +17,3 @@
+-from app.ai.continuity.context import ContextAssembler
 -from app.ai.continuity.json_store import JSONContinuityStore
 -from app.ai.continuity.memory import JSONMemoryStore
 -from app.ai.continuity.memory_contracts import MemoryApproval
 -from app.ai.continuity.store import ContinuityConflict, SessionNotFound
 -from app.ai.continuity.segments import parse_segment
++from app.ai.memory.compaction import CompactionLimits, JSONSummaryStore, parse_segment
 +from app.ai.memory.storage import JSONContinuityStore
 +from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
 +from app.ai.memory.files import ContinuityConflict, SessionNotFound
-@@ -240 +237 @@
+@@ -240 +236 @@
 -        with patch('app.ai.continuity.compaction._publish',side_effect=OSError('disk full')):
 +        with patch('app.ai.memory.compaction._publish',side_effect=OSError('disk full')):
-@@ -301,2 +298,2 @@
+@@ -301,2 +297,2 @@
 -        from app.ai.background.compaction import SEGMENT_SYSTEM
 -        from app.ai.continuity.summary_data import source_content
 +        from app.ai.memory.maintenance import SEGMENT_SYSTEM
 +        from app.ai.memory.compaction import source_content
-@@ -448,2 +445,2 @@
+@@ -448,2 +444,2 @@
 -        from app.ai.continuity.summary_data import parse_output
 -        from app.ai.continuity.compaction_contracts import SummarySource
 +        from app.ai.memory.compaction import parse_output
 +        from app.ai.memory.compaction import SummarySource
-@@ -467 +464 @@
+@@ -467 +463 @@
 -        from app.ai.continuity.compaction import _publish
 +        from app.ai.memory.compaction import _publish
-@@ -470 +467 @@
+@@ -470 +466 @@
 -        with patch('app.ai.continuity.compaction._publish',publish):
 +        with patch('app.ai.memory.compaction._publish',publish):
 diff --git a/tests/test_instruction_consolidation.py b/tests/test_instruction_consolidation.py
@@ -657,6 +810,9 @@ diff --git a/tests/test_json_storage.py b/tests/test_json_storage.py
 diff --git a/tests/test_long_session.py b/tests/test_long_session.py
 --- a/tests/test_long_session.py
 +++ b/tests/test_long_session.py
+@@ -11 +11 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -15,4 +15,3 @@
 -from app.ai.continuity.compaction import JSONSummaryStore
 -from app.ai.continuity.json_store import JSONContinuityStore
@@ -729,6 +885,9 @@ diff --git a/tests/test_memory.py b/tests/test_memory.py
 diff --git a/tests/test_mode_first.py b/tests/test_mode_first.py
 --- a/tests/test_mode_first.py
 +++ b/tests/test_mode_first.py
+@@ -12 +12 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 @@ -16 +16 @@
 -from app.ai.continuity.json_store import JSONContinuityStore
 +from app.ai.memory.storage import JSONContinuityStore
@@ -752,6 +911,9 @@ diff --git a/tests/test_native_background.py b/tests/test_native_background.py
 diff --git a/tests/test_periodic_context.py b/tests/test_periodic_context.py
 --- a/tests/test_periodic_context.py
 +++ b/tests/test_periodic_context.py
+@@ -13 +13 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy, AutomaticPromptInfo
++from app.ai.memory.context import AutomaticContextPolicy, AutomaticPromptInfo
 @@ -17,4 +17,3 @@
 -from app.ai.continuity.compaction_contracts import CompactionLimits
 -from app.ai.continuity.json_store import JSONContinuityStore
@@ -766,12 +928,27 @@ diff --git a/tests/test_periodic_context.py b/tests/test_periodic_context.py
 diff --git a/tests/test_prompt_diagnostics.py b/tests/test_prompt_diagnostics.py
 --- a/tests/test_prompt_diagnostics.py
 +++ b/tests/test_prompt_diagnostics.py
-@@ -18,3 +18,2 @@
+@@ -12 +12 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy, ContextAssembler, ProjectedSegment
+@@ -15,7 +15,4 @@
+-from app.ai.context_contracts import ProjectedSegment
+-from app.ai.continuity import semantic
+-from app.ai.continuity.context import ContextAssembler
 -from app.ai.continuity.json_store import JSONContinuityStore
 -from app.ai.continuity.memory import JSONMemoryStore
 -from app.ai.continuity.memory_contracts import MemoryApproval
+-from app.ai.continuity.retrieval import RecallFocus
++from app.ai.memory import retrieval as semantic
 +from app.ai.memory.storage import JSONContinuityStore
 +from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
++from app.ai.memory.retrieval import RecallFocus
+diff --git a/tests/test_remote_l2.py b/tests/test_remote_l2.py
+--- a/tests/test_remote_l2.py
++++ b/tests/test_remote_l2.py
+@@ -20 +20 @@
+-from app.ai.automatic_contracts import AutomaticContextPolicy
++from app.ai.memory.context import AutomaticContextPolicy
 diff --git a/tests/test_result_handoff.py b/tests/test_result_handoff.py
 --- a/tests/test_result_handoff.py
 +++ b/tests/test_result_handoff.py
@@ -800,7 +977,15 @@ diff --git a/tests/test_session_resume.py b/tests/test_session_resume.py
 diff --git a/tests/test_startup.py b/tests/test_startup.py
 --- a/tests/test_startup.py
 +++ b/tests/test_startup.py
-@@ -54,2 +54 @@
+@@ -53,3 +53,2 @@
+-            "import app.ai.continuity\n"
 -            "import app.ai.continuity.store\n"
 -            "import app.ai.continuity.json_store\n"
++            "import app.ai.memory\n"
 +            "import app.ai.memory.storage\n"
+diff --git a/tests/test_step7b6c_memory.py b/tests/test_step7b6c_memory.py
+--- a/tests/test_step7b6c_memory.py
++++ b/tests/test_step7b6c_memory.py
+@@ -7 +7 @@
+-from app.ai.context_contracts import L3Projection
++from app.ai.memory.context import L3Projection

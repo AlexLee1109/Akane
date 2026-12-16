@@ -8,7 +8,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 from uuid import UUID, uuid4
 
-from app.ai.automatic_contracts import AutomaticContextPolicy
+from app.ai.memory.context import AutomaticContextPolicy
 from app.ai.reasoning.tasks import TaskState
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
 from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound

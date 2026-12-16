@@ -12,12 +12,12 @@ from uuid import UUID, uuid4, uuid5
 
 from ..conversation.cancellation import CancellationToken
 from ..provenance import SourceAttribution
-from ..continuity import semantic
+from . import retrieval
 from .files import (
     ContinuityConflict, SessionNotFound, _date, _expected_revision, _identifier, _keys, _publish, _read,
     _stored_uuid, _timestamp,
 )
-from ..continuity.retrieval import semantic_candidates
+from .retrieval import semantic_candidates
 
 if TYPE_CHECKING:
     from .storage import JSONContinuityStore
@@ -511,7 +511,7 @@ class JSONMemoryStore:
         cancellation.raise_if_cancelled()
         # Opening the system encoder can take longer than a batch. Keep it
         # outside the store lock so reads and writes can still proceed.
-        encoder = semantic._encoder()
+        encoder = retrieval._encoder()
         if encoder is None:
             return False
         with self._store._locked(cancellation):

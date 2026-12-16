@@ -12,7 +12,7 @@ from app.ai.reasoning.tasks import TaskState
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
 from app.ai.reasoning.scheduler import InferenceScheduler
 from app.ai.contracts import ContextRecord, ContextSnapshot, DelegationRequest, DelegationResult, DetachedBinding, HistoryEntry
-from app.ai.continuity.context import ContextAssembler
+from app.ai.memory.context import ContextAssembler
 from app.ai.memory.findings import recover_findings
 from app.ai.conversation.cancellation import CancellationToken
 from app.ai.conversation.decisions import INTENT_ONLY_SCHEMA

@@ -14,7 +14,7 @@ from time import monotonic
 from uuid import UUID, uuid4
 
 from .memory.maintenance import AutomaticContextManager
-from .automatic_contracts import AutomaticContextPolicy
+from .memory.context import AutomaticContextPolicy, ContextAssembler, ContextAssembly, ContextSelectionStatus
 from .reasoning.tasks import (
     AuthorizedTask, AutoDelegationLimits, BackgroundIntelligence, BackgroundJob, BackgroundResult, TaskState,
 )
@@ -27,11 +27,9 @@ from .contracts import (
 )
 from .memory.files import ContinuityConflict, SessionNotFound
 from .memory.storage import ContinuityStore, JSONContinuityStore
-from .continuity.context import ContextAssembler, ContextAssembly
 from .memory.memory import credential_bearing
-from .continuity.retrieval import RecallFocus, related_exchanges
+from .memory.retrieval import RecallFocus, related_exchanges
 from .memory.findings import committed_origin, delivery_uri, recover_findings, withdraw_finding
-from .context_contracts import ContextSelectionStatus
 from .conversation.cancellation import CancellationToken, GenerationCancelled, TurnCancellationOwner
 from .conversation.events import InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt
 from .conversation.model import ChatMessage, DialogueModel

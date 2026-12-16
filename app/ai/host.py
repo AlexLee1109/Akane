@@ -13,7 +13,7 @@ from hashlib import sha256
 from time import monotonic
 from uuid import UUID, uuid4
 
-from .automatic import AutomaticContextManager
+from .memory.maintenance import AutomaticContextManager
 from .automatic_contracts import AutomaticContextPolicy
 from .reasoning.tasks import (
     AuthorizedTask, AutoDelegationLimits, BackgroundIntelligence, BackgroundJob, BackgroundResult, TaskState,

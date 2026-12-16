@@ -8,9 +8,7 @@ from ..prompt_diagnostics import diagnostic_fingerprint, emit_prompt_diagnostic,
 from ..provenance import SourceAttribution
 from ..context_contracts import ContextReference, L3Projection, ProjectedMemory, ProjectedSegment
 from ..conversation.cancellation import CancellationToken
-from .compaction import JSONSummaryStore
-from .compaction_contracts import SummaryCheckpoint
-from .segment_contracts import SummarySegment
+from ..memory.compaction import JSONSummaryStore, SummaryCheckpoint, SummarySegment
 from ..memory.storage import JSONContinuityStore
 from ..memory.files import ContinuityConflict, _identifier
 from ..memory.memory import JSONMemoryStore, MemoryNotFound, MemoryRecord, credential_bearing

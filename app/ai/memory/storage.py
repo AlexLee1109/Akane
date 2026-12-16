@@ -21,6 +21,7 @@ from .files import (
     _read, _regular, _root, _stored_uuid, _sync_directory, _timestamp,
 )
 from ..continuity.semantic import SemanticRecall
+from .compaction import _delete_session_summary
 from .findings import check_delivery, delete_session_findings, delivery_uri
 from .memory import _delete_source_memories
 
@@ -435,7 +436,6 @@ class JSONContinuityStore:
             # A failed unlink may conservatively leave history without memory,
             # but cannot leave deleted history backing an active memory record.
             _delete_source_memories(self, conversation_id, cancellation)
-            from ..continuity.compaction import _delete_session_summary
             _delete_session_summary(self, conversation_id)
             delete_session_findings(self, conversation_id, data['created_at'])
             if cancellation is not None:

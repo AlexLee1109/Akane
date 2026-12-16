@@ -7,10 +7,8 @@ from uuid import uuid4, uuid5
 import pytest
 
 from app.ai.contracts import GenerationInfo, ReasoningContext, required_finding_sources
-from app.ai.continuity.compaction import JSONSummaryStore
-from app.ai.continuity.compaction_contracts import CompactionLimits
+from app.ai.memory.compaction import CompactionLimits, JSONSummaryStore, SegmentCandidate
 from app.ai.continuity.context import ContextAssembler
-from app.ai.continuity.segment_contracts import SegmentCandidate
 from app.ai.memory.files import ContinuityConflict
 from app.ai.memory.findings import archive_finding, check_reasoning_context
 from app.ai.provenance import SourceAttribution

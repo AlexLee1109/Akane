@@ -5,7 +5,7 @@ from typing import Literal
 from uuid import UUID
 
 from .contracts import ContextRecord, HistoricalAnalysis, HistoryEntry
-from .continuity.compaction_contracts import SummaryEntry
+from .memory.compaction import SummaryEntry
 from .memory.memory import MemoryDetails
 from .provenance import SourceAttribution
 

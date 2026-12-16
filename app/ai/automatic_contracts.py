@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from math import isfinite
 from uuid import UUID
 
-from .continuity.compaction_contracts import CompactionLimits
+from .memory.compaction import CompactionLimits
 
 
 @dataclass(frozen=True, slots=True)

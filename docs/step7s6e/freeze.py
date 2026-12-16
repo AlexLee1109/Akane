@@ -103,3 +103,23 @@ with TemporaryDirectory() as tmp:
         m.write_bytes(json.dumps(data).encode())
         snapshot('legacy-redaction', m)
         assert not b.JSONMemoryStore(store).list_active(repair=False).records
+
+# V1 omits per-source outcomes. V2 preserves them.
+if Path('app/ai/memory/compaction.py').exists():
+    from app.ai.memory.compaction import SummaryCandidate, SummaryEntry
+else:
+    from app.ai.continuity.compaction_contracts import SummaryCandidate, SummaryEntry
+for version in (1, 2):
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        with open_store() as store:
+            session = store.create_session(cid)
+            ids = [f.append(store, session, str(i), 'OK') for i in range(3)]
+            ss = b.JSONSummaryStore(store)
+            prefix = ss.capture(cid, ids[0], limits=limits, cancellation=token, include_diagnostics=version == 2)
+            item = SummaryEntry('mixed', 'First exchange.', ('u1', 'a1'))
+            candidate = SummaryCandidate((item,), when, 'fixture', None, 256, 64, b.GenerationInfo(300,64,64,1,2))
+            ss.commit(prefix, candidate, checkpoint_id=key(), limits=limits, cancellation=token)
+            snapshot(f'checkpoint-v{version}', root/'summaries'/f'{cid}.json')
+        with open_store() as store:
+            assert b.JSONSummaryStore(store).get(cid).schema_version == version

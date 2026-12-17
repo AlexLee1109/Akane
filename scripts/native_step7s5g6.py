@@ -247,14 +247,14 @@ def qualify(root, mode, controlled):
         record('reply', state=route, outcome=result['outcome'], turn=turn, public=reply, task=task,
                exact=text in prompts[index], streamed=''.join(chunks)==reply, chunks=len(chunks),
                ttft=round(times[0]-start, 4) if times else None, seconds=round(monotonic()-start, 4),
-               tokens=len(app._native_model._llm.tokenize(reply.encode(), add_bos=False, special=False)),
+               tokens=len(app._l1.model._llm.tokenize(reply.encode(), add_bos=False, special=False)),
                memory=memories(store))
         assert previous == memories(store)
         if result['outcome']=='completed':
             assert ''.join(chunks)==reply and app.messages(session)[-1]['content']==reply
         if task:
             job = UUID(task['task_id'])
-            item = app._scheduler.get_job(profile, job)
+            item = app._l2.scheduler.get_job(profile, job)
             request = item.request
             assert job == turn == request.request_id == request.turn_id == request.source_turn_id
             assert item.profile_id == request.snapshot.profile_id == profile
@@ -272,19 +272,19 @@ def qualify(root, mode, controlled):
         end = monotonic()+200
         stage = None
         while monotonic()<end:
-            progress = app._scheduler.background_progress(profile, job) or {}
+            progress = app._l2.scheduler.background_progress(profile, job) or {}
             if progress and progress['stage'] != stage:
                 stage = progress['stage']
                 record('progress', state=stage, **progress)
             if mode=='cancel' and stage=='reasoning' and (progress.get('reasoning_tokens') or 0)>=12:
                 record('cancel', progress=progress, status=app.task(session, job, cancel=True))
                 break
-            if app._scheduler.get_result(profile, job):
+            if app._l2.scheduler.get_result(profile, job):
                 break
             sleep(.05)
-        result = app._scheduler.wait_result(profile, job, timeout=40)
+        result = app._l2.scheduler.wait_result(profile, job, timeout=40)
         finding = result.payload.findings[0] if result.payload else None
-        request = app._scheduler.get_job(profile, job).request
+        request = app._l2.scheduler.get_job(profile, job).request
         record('result', state=result.status.value, error=result.error, cause=result.cancellation_cause,
                foreground=app._residency.phase, finding=finding.text if finding else None,
                used=[asdict(s) for s in finding.sources[len(required_finding_sources(request)):]] if finding else [])
@@ -296,10 +296,10 @@ def qualify(root, mode, controlled):
         snap = app.snapshot(session)
         delivered = snap['turns'][-1]['content'] if task['status']=='consumed' else None
         record('delivery', state=task['status'], task=task, version=snap['version'], revision=snap['revision'],
-               delivered=delivered, consumed_by=app._scheduler.get_job(profile, job).delivered_turn_id,
-               public_tokens=len(app._native_model._llm.tokenize(delivered.encode(), add_bos=False,
+               delivered=delivered, consumed_by=app._l2.scheduler.get_job(profile, job).delivered_turn_id,
+               public_tokens=len(app._l1.model._llm.tokenize(delivered.encode(), add_bos=False,
                                                                  special=False)) if delivered else None,
-               active=app._scheduler.background_activity())
+               active=app._l2.scheduler.background_activity())
         check_model_holders(cfg.next_l2_model_path)
         if not app.foreground_ready:
             sleep(7)
@@ -310,7 +310,7 @@ def qualify(root, mode, controlled):
         if current.pressure == sample.pressure == 1:
             policy.check(current, sample, entry=not app.foreground_ready,
                          allocation_bytes=0 if app.foreground_ready else policy.gemma_allocation_bytes)
-            with app._scheduler.pause_background(cancellation=token()):
+            with app._l2.scheduler.pause_background(cancellation=token()):
                 send('Did the plan comparison stop, or is it still running?' if mode=='cancel' else AFTER)
                 if mode=='cancel':
                     send(AFTER)
@@ -337,7 +337,7 @@ def qualify(root, mode, controlled):
             before = seed() if mode=='C' else None
             snapshot(store, 'initial')
             job = None
-            with app._scheduler.pause_background(cancellation=token()):
+            with app._l2.scheduler.pause_background(cancellation=token()):
                 if mode=='A':
                     for user in CHAT:
                         send(user, url=url)
@@ -363,7 +363,7 @@ def qualify(root, mode, controlled):
                 record('http_state', version=state['version'], messages=len(state['messages']))
             data = snapshot(store, 'final')
             approved = memories(store)
-            record('idle', activity=app._scheduler.background_activity(), **resources())
+            record('idle', activity=app._l2.scheduler.background_activity(), **resources())
     finally:
         check_free()
         record('cleanup', holders=[], leases=[], peak=max(x.pressure for x in readings),

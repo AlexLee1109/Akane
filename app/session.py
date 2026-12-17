@@ -379,7 +379,7 @@ class Application:
             asynchronous_delegation=self._async,
             overlap_safe=(local_overlap if handoff else all(
                 getattr(runtime.model, 'supports_independent_overlap', False) for runtime in (l1, l2))),
-            foreground_guard=self._guard_foreground if handoff else None,
+            foreground_guard=partial(self._residency.guard_foreground, scheduler=l2.scheduler) if handoff else None,
         )
 
     def _deliver_ready(self):
@@ -446,9 +446,6 @@ class Application:
         with self._lock:
             return self.ready and self._residency.phase == 'ready'
 
-    def _guard_foreground(self, token):
-        return self._residency.guard_foreground(token, self._l2.scheduler)
-
     def _park_foreground(self, cancellation, deadline):
         # The shared condition excludes new turns until residency marks the slot releasing.
         while self._active is not None or self._delivery is not None:
@@ -476,46 +473,35 @@ class Application:
         self._schedule_recall_warm()
         return True
 
-    def _restore_foreground(self):
+    def _restore_foreground(self, *, retry=False):
+        with self._lock:
+            if retry and (self._closing or self._resetting or not self._residency.retry_due()):
+                return
+            if self._closing:
+                self._residency.phase = 'stopped'
+                return
+            self._residency.phase = 'restoring'
         settings = self.settings
         load = partial(_load_gemma, settings.next_l1_model_path, settings.next_l1_context_size,
                        self._native_stop, memory_policy=self._residency.policy, restoring=True)
         self._residency.restore(settings.next_l2_model_path, load, self._install_foreground)
 
-    def _finish_handoff(self):
-        with self._lock:
-            if self._closing:
-                self._residency.phase = 'stopped'
-                return
-            self._residency.phase = 'restoring'
-        self._restore_foreground()
-
     def _local_worker_lease(self, cancellation):
         return self._residency.worker_lease(
             self._l2.model, cancellation, foreground_path=self.settings.next_l1_model_path,
-            park=self._park_foreground, detach=self._detach_foreground, restore=self._finish_handoff,
+            park=self._park_foreground, detach=self._detach_foreground, restore=self._restore_foreground,
         )
-
-    def _retry_foreground(self):
-        with self._lock:
-            if self._closing or self._resetting or not self._residency.retry_due():
-                return
-            self._residency.phase = 'restoring'
-        self._restore_foreground()
-
-    @property
-    def _native_model(self):
-        return self._l1.model if self._l1 is not None else None
-
-    @property
-    def _scheduler(self):
-        return self._l2.scheduler if self._l2 is not None else None
 
     def _runtimes(self):
         return tuple(runtime for runtime in (self._l1, self._l2 if self._l2 is not self._l1 else None)
                      if runtime is not None)
 
-    def runtime_status(self):
+    def runtime_status(self, *, check_remote=False):
+        if check_remote:
+            with self._lock:
+                worker = self._remote
+            if worker is not None:
+                worker.check_ready()
         with self._lock:
             mode = self.settings.next_runtime
             ready = self.ready
@@ -573,12 +559,6 @@ class Application:
             result['prompt'] = {'active': loaded, 'on_disk': on_disk}
             return result
 
-    def check_remote_readiness(self):
-        with self._lock:
-            worker = self._remote
-        if worker is not None:
-            worker.check_ready()
-
     def _select(self, session, *, current=None):
         if self._host is None:
             raise ApplicationBusy("Akane is not ready.")
@@ -607,12 +587,19 @@ class Application:
             turns.append(message)
         return turns
 
-    def snapshot(self, session="popup", *, include_messages=True):
+    def snapshot(self, session="popup", *, include_messages=True, include_runtime=False):
         with self._lock:
             self._available()
             current, entries = self._session(session, with_entries=True)
             view = {"revision": current.revision, "version": len(entries) - current.revision,
                     "session_id": str(current.conversation_id)}
+            if include_runtime:
+                view["model"] = {"loaded": self.foreground_ready}
+                if self._async and self.ready:
+                    capability = {"runtime_epoch": str(self._host.runtime_epoch)}
+                    if self._remote is None:
+                        capability["local_task_context"] = True
+                    view["background_tasks"] = capability
             if include_messages:
                 view["turns"] = self._message_rows(current, entries)
             if (self._active is None and self._host is not None
@@ -624,15 +611,6 @@ class Application:
 
     def messages(self, session="popup"):
         return self.snapshot(session)["turns"]
-
-    def task_capability(self):
-        with self._lock:
-            if not self._async or not self.ready:
-                return None
-            value = {'runtime_epoch': str(self._host.runtime_epoch)}
-            if self._remote is None:
-                value['local_task_context'] = True
-            return value
 
     def _task_session(self, session):
         self._available()
@@ -713,7 +691,7 @@ class Application:
         return self._remember_inference(host.session, active.turn_id, route, task_id)
 
     def reserve(self, session, request_id, *, include_messages, text=None, use_task=None, context_turn_id=None):
-        self._retry_foreground()
+        self._restore_foreground(retry=True)
         with self._lock:
             self._idle()
             if self._recall_stop is not None:

@@ -111,10 +111,10 @@ def seed_job(app, key='popup', *, invalid=False, status='completed'):
                                     (ContextRecord('The total is nine.', (source,) if invalid else (source, user)),))
 
     worker = DetachedExecutor(app._store, Worker(), 2048)
-    job = app._scheduler.submit_background(session.profile_id, request, worker, budget_seconds=5,
+    job = app._l2.scheduler.submit_background(session.profile_id, request, worker, budget_seconds=5,
                                           reserve=True, commit_finding=worker.commit_finding)
-    app._scheduler.publish_reserved(session.profile_id, job.job_id, queue_seconds=5)
-    result = app._scheduler.wait_result(session.profile_id, job.job_id, timeout=3)
+    app._l2.scheduler.publish_reserved(session.profile_id, job.job_id, queue_seconds=5)
+    result = app._l2.scheduler.wait_result(session.profile_id, job.job_id, timeout=3)
     assert result.status == (TaskState.FAILED if invalid else TaskState(status.upper()))
     return job.job_id
 
@@ -126,7 +126,7 @@ def wait_for(app, predicate):
 
 def test_controlled_delegation_runs_worker_and_delivers_without_another_request(companion):
     with closing(companion()) as app:
-        app._native_model.delegate = True
+        app._l1.model.delegate = True
         text = 'Compare the fixture workshop supplies, calculate the available units, and explain the total.'
         active = app.reserve('popup', 'work', include_messages=False, text=text)
         accepted = app.run_turn(active, text, skip_memory=False, on_delta=lambda _: None)
@@ -134,15 +134,15 @@ def test_controlled_delegation_runs_worker_and_delivers_without_another_request(
         wait_for(app, lambda: len(app.messages()) == 3)
         assert [row['role'] for row in app.messages()] == ['user', 'assistant', 'assistant']
         assert app.messages()[-1]['content'] == 'The verified fixture total is nine.'
-        assert app._native_model.deliveries[0].max_tokens == 384
+        assert app._l1.model.deliveries[0].max_tokens == 384
 
 
 @pytest.mark.parametrize('scope', ['same', 'new_support', 'newer_exchange', 'other_session'])
 def test_exact_pending_repeat_uses_existing_status_within_its_source_scope(companion, scope):
-    with closing(companion()) as app, app._scheduler.pause_background(
+    with closing(companion()) as app, app._l2.scheduler.pause_background(
         cancellation=CancellationToken(uuid4(), Event()),
     ):
-        model = app._native_model
+        model = app._l1.model
         text = 'Check the fixture’s packing constraints and calculate the total.'
 
         def send(key, request_id, message, *, context_turn_id=None):
@@ -203,7 +203,7 @@ def test_idle_delivery_is_durable_assistant_only_and_does_not_cross_sessions(com
     with closing(companion()) as restarted:
         assert len(restarted.messages('popup')) == 3
         assert len(restarted.messages('other')) == 3
-        assert len(restarted._native_model.deliveries) == 0
+        assert len(restarted._l1.model.deliveries) == 0
         for key in ('cancelled', 'failed', 'malformed'):
             assembly = ContextAssembler(restarted._store).assemble(restarted._session(key),
                 use_summary=False, memory_ids=(), max_recent_turns=8, cancellation=CancellationToken(uuid4(), Event()),
@@ -218,7 +218,7 @@ def test_idle_delivery_is_durable_assistant_only_and_does_not_cross_sessions(com
 def test_delivery_waits_for_user_and_a_new_user_preempts_running_delivery(companion):
     with closing(companion()) as app:
         entered, release = Event(), Event()
-        app._native_model.before_reply = lambda _: (entered.set(), release.wait(3))
+        app._l1.model.before_reply = lambda _: (entered.set(), release.wait(3))
         with app._lock:
             task = seed_job(app)
             foreground = app.reserve('popup', 'first-user', include_messages=False, text='Current user input.')
@@ -235,7 +235,7 @@ def test_delivery_waits_for_user_and_a_new_user_preempts_running_delivery(compan
             assert cancellation._parent._signal.wait(3)
             cancellation.raise_if_cancelled()
 
-        app._native_model.before_delivery = wait_for_preemption
+        app._l1.model.before_delivery = wait_for_preemption
         release.set()
         reply.join(3)
         assert not reply.is_alive()
@@ -244,7 +244,7 @@ def test_delivery_waits_for_user_and_a_new_user_preempts_running_delivery(compan
         assert app.list_tasks('popup')['worker']['delivering_task'] == str(task)
         active = app.reserve('popup', 'second-user', include_messages=False, text='New correction.')
         assert app.task('popup', task)['status'] == 'ready'
-        app._native_model.before_delivery = lambda _: None
+        app._l1.model.before_delivery = lambda _: None
         result = app.run_turn(active, 'New correction.', skip_memory=False, on_delta=lambda _: None)
         assert result['outcome'] == 'completed'
         wait_for(app, lambda: app.task('popup', task)['status'] == 'consumed')
@@ -252,7 +252,7 @@ def test_delivery_waits_for_user_and_a_new_user_preempts_running_delivery(compan
         assert [entry['content'] for entry in history if entry['role'] == 'user'][-2:] == [
             'Current user input.', 'New correction.']
         assert len([entry for entry in history if entry['content'] == 'The verified fixture total is nine.']) == 1
-        delivery_prompt = app._native_model.deliveries[-1]
+        delivery_prompt = app._l1.model.deliveries[-1]
         assert [message.content for message in delivery_prompt.messages if message.role == 'user'][-1] == 'New correction.'
         assert any(message.role == 'tool' and json.loads(message.content) == {'finding_delivery': True}
                    for message in delivery_prompt.messages)
@@ -262,7 +262,7 @@ def test_failed_delivery_is_recovered_after_restart_without_regenerating_committ
     with closing(companion()) as app:
         def fail(_):
             raise RuntimeError('Fixture synthesis failed.')
-        app._native_model.before_delivery = fail
+        app._l1.model.before_delivery = fail
         task = seed_job(app)
         wait_for(app, lambda: app.task('popup', task).get('delivery_error'))
         assert len(app.messages()) == 2
@@ -270,10 +270,10 @@ def test_failed_delivery_is_recovered_after_restart_without_regenerating_committ
     with closing(companion()) as restarted:
         wait_for(restarted, lambda: len(restarted.messages()) == 3)
         assert restarted.task('popup', task)['status'] == 'consumed'
-        assert len(restarted._native_model.deliveries) == 1
+        assert len(restarted._l1.model.deliveries) == 1
     with closing(companion()) as restarted:
         assert len(restarted.messages()) == 3
-        assert not restarted._native_model.deliveries
+        assert not restarted._l1.model.deliveries
 
 
 def test_ambiguous_continuation_write_and_replaced_session_cannot_duplicate_delivery(companion, monkeypatch):
@@ -297,7 +297,7 @@ def test_ambiguous_continuation_write_and_replaced_session_cannot_duplicate_deli
         with pytest.raises(session_runtime.JobNotFound):
             app.task('removed', removed)
         assert len(app.messages()) == 3
-        assert len(app._native_model.deliveries) == 1
+        assert len(app._l1.model.deliveries) == 1
 
 
 @pytest.mark.parametrize('prior', ['completed', 'failed', 'cancelled'])
@@ -306,8 +306,8 @@ def test_repeat_guard_distinguishes_available_work_from_terminal_failures(compan
     with closing(companion()) as app, app._lock:
         original = seed_job(app, status=prior)
         message = app.messages('popup')[0]['content']
-        app._native_model.delegate = True
-        with app._scheduler.pause_background(cancellation=CancellationToken(uuid4(), Event())):
+        app._l1.model.delegate = True
+        with app._l2.scheduler.pause_background(cancellation=CancellationToken(uuid4(), Event())):
             active = app.reserve('popup', 'retry', include_messages=False, text=message)
             response = app.run_turn(active, message, skip_memory=False, on_delta=lambda _: None)
             first = app._host.delegation_status()['passes'][0]
@@ -332,13 +332,13 @@ def test_consumption_does_not_block_recall_but_explicit_withdrawal_survives_rest
             automatic_memory_exclusions=(), memory_query=text).context.l3_projection.analysis
 
     with closing(companion()) as app:
-        app._native_model.delegate = True
+        app._l1.model.delegate = True
         active = app.reserve('popup', 'withdraw', include_messages=False, text=text)
         accepted = app.run_turn(active, text, skip_memory=False, on_delta=lambda _: None)
         job = UUID(accepted['task']['task_id'])
         wait_for(app, lambda: app.task('popup', job)['status'] == 'consumed')
         assert analysis(app).task_id == job
-        app._scheduler.invalidate_result(app._host.profile_id, job)
+        app._l2.scheduler.invalidate_result(app._host.profile_id, job)
         assert analysis(app) is None
     with closing(companion()) as app:
         assert not analysis(app) and not app.list_tasks('popup')['tasks']
@@ -354,7 +354,7 @@ def test_continuation_retains_prior_dialogue_without_repeating_audit_ids(compani
                                    HistoryEntry(key, 'assistant', f'Response {index}.'))
         job = seed_job(app)
         wait_for(app, lambda: app.task('popup', job)['status'] == 'consumed')
-        prompt, = app._native_model.deliveries
+        prompt, = app._l1.model.deliveries
         assert 'history_metadata' not in prompt.text and prompt.max_tokens == 384
         assert str(job) in prompt.text and 'The total is nine.' in prompt.text
         assert all(f'Constraint {index}.' in prompt.text for index in range(7))
@@ -370,7 +370,7 @@ def test_continuation_keeps_original_task_and_later_correction_distinct(companio
             app._store.append_turn(session.conversation_id, HistoryEntry(turn, 'user', correction),
                                    HistoryEntry(turn, 'assistant', 'Understood.'))
         wait_for(app, lambda: app.task('popup', job)['status'] == 'consumed')
-        prompt, = app._native_model.deliveries
+        prompt, = app._l1.model.deliveries
         assert prompt.max_tokens == 384
         system = prompt.messages[0].content
         assert 'hard limits and later corrections' in system and 'missing' in system
@@ -394,7 +394,7 @@ def test_continuation_fits_real_template_under_history_pressure(companion, monke
     pytest.importorskip('llama_cpp')
     check_model_holders(SETTINGS.next_l1_model_path, name='L1')
     with vocabulary('L1') as model, closing(companion()) as app:
-        monkeypatch.setattr(app._native_model, 'prepare', model.prepare)
+        monkeypatch.setattr(app._l1.model, 'prepare', model.prepare)
         with app._lock:
             session = app._session('popup')
             for index in range(6):
@@ -408,7 +408,7 @@ def test_continuation_fits_real_template_under_history_pressure(companion, monke
                 app._store.append_turn(session.conversation_id, HistoryEntry(key, 'user', correction),
                                        HistoryEntry(key, 'assistant', 'OK.'))
         wait_for(app, lambda: app.task('popup', job)['status'] == 'consumed')
-        prompt, = app._native_model.deliveries
+        prompt, = app._l1.model.deliveries
         assert len(prompt.tokens) + prompt.max_tokens <= 4096 and prompt.max_tokens == 384
         assert 'Old 0.' not in prompt.text and 'Old 5.' in prompt.text and 'history_metadata' not in prompt.text
         assert (correction in prompt.text) == corrected and 'The total is nine.' in prompt.text
@@ -431,4 +431,4 @@ def test_withdrawal_before_automatic_write_prevents_continuation_and_recovery(co
         assert len(app.messages()) == 2
     with closing(companion()) as restarted:
         assert not recover_findings(restarted._store, restarted._session('popup'), uuid4())
-        assert len(restarted.messages()) == 2 and not restarted._native_model.deliveries
+        assert len(restarted.messages()) == 2 and not restarted._l1.model.deliveries

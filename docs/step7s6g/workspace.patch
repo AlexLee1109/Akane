@@ -13,15 +13,41 @@ diff --git a/scripts/check_step7a_functional.py b/scripts/check_step7a_functiona
 @@ -29 +29 @@
 -            identifier = NextCompanion._session_uuid(row['session'])
 +            identifier = Application._session_uuid(row['session'])
+diff --git a/scripts/evaluate_context_interpretation.py b/scripts/evaluate_context_interpretation.py
+--- a/scripts/evaluate_context_interpretation.py
++++ b/scripts/evaluate_context_interpretation.py
+@@ -101 +101 @@
+-        private[0]['id'] == app._native_model._spoken_ids[2] and private[1]['stop'] and
++        private[0]['id'] == app._l1.model._spoken_ids[2] and private[1]['stop'] and
 diff --git a/scripts/evaluate_conversation_style.py b/scripts/evaluate_conversation_style.py
 --- a/scripts/evaluate_conversation_style.py
 +++ b/scripts/evaluate_conversation_style.py
+@@ -105 +105 @@
+-        with patch.object(app._host, 'interaction', app._interaction(app._native_model)):
++        with patch.object(app._host, 'interaction', app._interaction(app._l1.model)):
 @@ -226 +226 @@
 -            from app.companion.next_adapter import NextCompanion
 +            from app.session import Application
 @@ -229 +229 @@
 -            with closing(NextCompanion()) as source_app:
 +            with closing(Application()) as source_app:
+diff --git a/scripts/evaluate_instruction_consolidation.py b/scripts/evaluate_instruction_consolidation.py
+--- a/scripts/evaluate_instruction_consolidation.py
++++ b/scripts/evaluate_instruction_consolidation.py
+@@ -136 +136 @@
+-    model, engine, events = app._native_model, app._host.interaction, []
++    model, engine, events = app._l1.model, app._host.interaction, []
+@@ -184,2 +184,2 @@
+-            result['static_routed_tokens'] = _static_tokens(app._native_model, result['routed'])
+-            result['static_plain_tokens'] = _static_tokens(app._native_model, result['plain'])
++            result['static_routed_tokens'] = _static_tokens(app._l1.model, result['routed'])
++            result['static_plain_tokens'] = _static_tokens(app._l1.model, result['plain'])
+diff --git a/scripts/evaluate_instruction_ownership.py b/scripts/evaluate_instruction_ownership.py
+--- a/scripts/evaluate_instruction_ownership.py
++++ b/scripts/evaluate_instruction_ownership.py
+@@ -121 +121 @@
+-    result['static_routed_tokens'] = _static_tokens(app._native_model, result['routed'])
++    result['static_routed_tokens'] = _static_tokens(app._l1.model, result['routed'])
 diff --git a/scripts/evaluate_l2_thinking.py b/scripts/evaluate_l2_thinking.py
 --- a/scripts/evaluate_l2_thinking.py
 +++ b/scripts/evaluate_l2_thinking.py
@@ -39,6 +65,9 @@ diff --git a/scripts/evaluate_l2_thinking.py b/scripts/evaluate_l2_thinking.py
 @@ -566 +566 @@
 -    load, work = next_adapter.guarded_l2_load, next_adapter.resources.guard_sequential_work
 +    load, work = session_runtime.guarded_l2_load, session_runtime.resources.guard_sequential_work
+@@ -661 +661 @@
+-        app._native_model.seed = seed
++        app._l1.model.seed = seed
 @@ -682 +682 @@
 -    with (patch.object(next_adapter, 'SETTINGS', settings),
 +    with (patch.object(session_runtime, 'SETTINGS', settings),
@@ -54,6 +83,21 @@ diff --git a/scripts/evaluate_l2_thinking.py b/scripts/evaluate_l2_thinking.py
 @@ -690 +690 @@
 -          closing(next_adapter.NextCompanion()) as app):
 +          closing(session_runtime.Application()) as app):
+@@ -698 +698 @@
+-        first_gemma = app._native_model
++        first_gemma = app._l1.model
+@@ -726 +726 @@
+-        result = app._scheduler.wait_result(session.profile_id, reference.task_id, timeout=140)
++        result = app._l2.scheduler.wait_result(session.profile_id, reference.task_id, timeout=140)
+@@ -729 +729 @@
+-        data['foreground_restored'] = app.foreground_ready and app._native_model is not first_gemma
++        data['foreground_restored'] = app.foreground_ready and app._l1.model is not first_gemma
+diff --git a/scripts/evaluate_memory_grounding.py b/scripts/evaluate_memory_grounding.py
+--- a/scripts/evaluate_memory_grounding.py
++++ b/scripts/evaluate_memory_grounding.py
+@@ -80 +80 @@
+-        encode = app._native_model._llm.tokenize
++        encode = app._l1.model._llm.tokenize
 diff --git a/scripts/evaluate_model_configurations.py b/scripts/evaluate_model_configurations.py
 --- a/scripts/evaluate_model_configurations.py
 +++ b/scripts/evaluate_model_configurations.py
@@ -72,6 +116,9 @@ diff --git a/scripts/evaluate_prompt_memory.py b/scripts/evaluate_prompt_memory.
 @@ -126 +126 @@
 -    # Apply these before anything imports app.core.config and reads preferences.
 +    # Apply these before anything imports app.config and reads preferences.
+@@ -160 +160 @@
+-    app._native_model.seed = seed
++    app._l1.model.seed = seed
 @@ -201 +201 @@
 -    from app.companion import next_adapter
 +    from app import session as session_runtime
@@ -81,6 +128,9 @@ diff --git a/scripts/evaluate_prompt_memory.py b/scripts/evaluate_prompt_memory.
 @@ -223 +223 @@
 -        _require(app.root.resolve() == root and app._settings.data_dir.is_relative_to(root.parent),
 +        _require(app.root.resolve() == root and app.settings.data_dir.is_relative_to(root.parent),
+@@ -232 +232 @@
+-        model = app._native_model
++        model = app._l1.model
 @@ -254 +254 @@
 -        settings = next_adapter.SETTINGS
 +        settings = session_runtime.SETTINGS
@@ -107,6 +157,11 @@ diff --git a/scripts/evaluate_responsiveness.py b/scripts/evaluate_responsivenes
 +    work = session_runtime.resources.guard_sequential_work
 +    reserve = session_runtime.Application.reserve
 +    run_turn = session_runtime.Application.run_turn
+@@ -195,2 +195,2 @@
+-        if app._native_model:
+-            app._native_model.seed = 320
++        if app._l1.model:
++            app._l1.model.seed = 320
 @@ -200 +200 @@
 -        from app.companion.next_adapter import ActiveTurn
 +        from app.session import ActiveTurn
@@ -126,9 +181,27 @@ diff --git a/scripts/evaluate_responsiveness.py b/scripts/evaluate_responsivenes
 @@ -325 +325 @@
 -        app = next_adapter.NextCompanion()
 +        app = session_runtime.Application()
+@@ -342 +342 @@
+-        with app._scheduler.pause_background(cancellation=pause):
++        with app._l2.scheduler.pause_background(cancellation=pause):
+@@ -366 +366 @@
+-        result = app._scheduler.wait_result(session.profile_id, UUID(task['task_id']), timeout=145)
++        result = app._l2.scheduler.wait_result(session.profile_id, UUID(task['task_id']), timeout=145)
 @@ -405 +405 @@
 -        'scripts/evaluate_responsiveness.py', 'app/companion/server.py', 'app/ui/static/app.js',
 +        'scripts/evaluate_responsiveness.py', 'app/server.py', 'app/ui/static/app.js',
+diff --git a/scripts/evaluate_sampling_history.py b/scripts/evaluate_sampling_history.py
+--- a/scripts/evaluate_sampling_history.py
++++ b/scripts/evaluate_sampling_history.py
+@@ -138 +138 @@
+-    model = app._native_model
++    model = app._l1.model
+@@ -183 +183 @@
+-    model = app._native_model
++    model = app._l1.model
+@@ -242 +242 @@
+-        model = app._native_model
++        model = app._l1.model
 diff --git a/scripts/evaluate_step7a_remaining.py b/scripts/evaluate_step7a_remaining.py
 --- a/scripts/evaluate_step7a_remaining.py
 +++ b/scripts/evaluate_step7a_remaining.py
@@ -156,6 +229,23 @@ diff --git a/scripts/evaluate_step7b7.py b/scripts/evaluate_step7b7.py
 -          closing(next_adapter.NextCompanion(policy=AutomaticContextPolicy(segment_exchanges=4,
 +    with (patch.object(session_runtime, 'SETTINGS', settings), patch.object(session_runtime, 'NativeModel', ObservedGemma),
 +          closing(session_runtime.Application(policy=AutomaticContextPolicy(segment_exchanges=4,
+@@ -390 +390 @@
+-            model = companion._native_model
++            model = companion._l1.model
+@@ -409 +409 @@
+-                companion._native_model.seed = 78762 if phase_8 and group == 'analytical' else manifest['first_seed'] + seed_offset
++                companion._l1.model.seed = 78762 if phase_8 and group == 'analytical' else manifest['first_seed'] + seed_offset
+@@ -432 +432 @@
+-                    companion._native_model.first_preparation = None
++                    companion._l1.model.first_preparation = None
+@@ -443 +443 @@
+-                    row['visible_tokens'] = len(companion._native_model._llm.tokenize(
++                    row['visible_tokens'] = len(companion._l1.model._llm.tokenize(
+@@ -476,2 +476,2 @@
+-                    companion._scheduler.wait_result(store.profile_id, task, timeout=5)
+-                    source = companion._scheduler.get_job(store.profile_id, task).request
++                    companion._l2.scheduler.wait_result(store.profile_id, task, timeout=5)
++                    source = companion._l2.scheduler.get_job(store.profile_id, task).request
 @@ -602,2 +602,2 @@
 -    paths = sorted([*(ROOT / 'app/ai').rglob('*.py'), ROOT / 'app/companion/next_adapter.py',
 -                    ROOT / 'app/companion/server.py', ROOT / 'app/core/config.py', Path(__file__).resolve(),
@@ -164,6 +254,17 @@ diff --git a/scripts/evaluate_step7b7.py b/scripts/evaluate_step7b7.py
 diff --git a/scripts/evaluate_step7s5a.py b/scripts/evaluate_step7s5a.py
 --- a/scripts/evaluate_step7s5a.py
 +++ b/scripts/evaluate_step7s5a.py
+@@ -62,2 +62,2 @@
+-        app._scheduler.submit_background(session.profile_id, task, PausedWorker(), budget_seconds=5, reserve=True)
+-        app._scheduler.publish_reserved(session.profile_id, turn, queue_seconds=60)
++        app._l2.scheduler.submit_background(session.profile_id, task, PausedWorker(), budget_seconds=5, reserve=True)
++        app._l2.scheduler.publish_reserved(session.profile_id, turn, queue_seconds=60)
+@@ -69 +69 @@
+-    app._native_model.seed = seed
++    app._l1.model.seed = seed
+@@ -120 +120 @@
+-        with app._scheduler.pause_background(cancellation=CancellationToken(uuid4(), Event())):
++        with app._l2.scheduler.pause_background(cancellation=CancellationToken(uuid4(), Event())):
 @@ -148,2 +148,2 @@
 -    from app.companion.next_adapter import NextCompanion
 -    from app.core.config import SETTINGS
@@ -172,6 +273,9 @@ diff --git a/scripts/evaluate_step7s5a.py b/scripts/evaluate_step7s5a.py
 @@ -171 +171 @@
 -    with closing(NextCompanion()) as app:
 +    with closing(Application()) as app:
+@@ -174 +174 @@
+-        assert app._native_model.supports_spoken_decisions
++        assert app._l1.model.supports_spoken_decisions
 diff --git a/scripts/model_configuration_qat.py b/scripts/model_configuration_qat.py
 --- a/scripts/model_configuration_qat.py
 +++ b/scripts/model_configuration_qat.py
@@ -207,12 +311,20 @@ diff --git a/scripts/model_configuration_trials.py b/scripts/model_configuration
 @@ -457 +457 @@
 -            with closing(next_adapter.NextCompanion()) as reopened:
 +            with closing(session_runtime.Application()) as reopened:
+@@ -490,2 +490,2 @@
+-        if self.app._native_model is not None and not self.qualification:
+-            self.app._native_model.seed = seed
++        if self.app._l1.model is not None and not self.qualification:
++            self.app._l1.model.seed = seed
 diff --git a/scripts/native_calibration_sequential.py b/scripts/native_calibration_sequential.py
 --- a/scripts/native_calibration_sequential.py
 +++ b/scripts/native_calibration_sequential.py
 @@ -17 +17 @@
 -from app.companion import next_adapter
 +from app import session as session_runtime
+@@ -55 +55 @@
+-    model = app._native_model
++    model = app._l1.model
 @@ -117 +117 @@
 -    settings = replace(next_adapter.SETTINGS, next_runtime='independent', next_l1_model_path=gemma,
 +    settings = replace(session_runtime.SETTINGS, next_runtime='independent', next_l1_model_path=gemma,
@@ -227,12 +339,32 @@ diff --git a/scripts/native_calibration_sequential.py b/scripts/native_calibrati
 @@ -165 +165 @@
 -              closing(next_adapter.NextCompanion(policy=AutomaticContextPolicy(
 +              closing(session_runtime.Application(policy=AutomaticContextPolicy(
+@@ -199 +199 @@
+-                original_gemma = app._native_model
++                original_gemma = app._l1.model
+@@ -229 +229 @@
+-                if not app.foreground_ready or app._native_model is original_gemma or loads != [gemma, qwen, gemma]:
++                if not app.foreground_ready or app._l1.model is original_gemma or loads != [gemma, qwen, gemma]:
 diff --git a/scripts/profile_step7b6c_memory.py b/scripts/profile_step7b6c_memory.py
 --- a/scripts/profile_step7b6c_memory.py
 +++ b/scripts/profile_step7b6c_memory.py
 @@ -32 +32 @@
 -from app.companion import next_adapter
 +from app import session as session_runtime
+@@ -102,2 +102,2 @@
+-        with companion._scheduler._condition:
+-            rows = companion._scheduler._jobs.values()
++        with companion._l2.scheduler._condition:
++            rows = companion._l2.scheduler._jobs.values()
+@@ -107 +107 @@
+-            row['pending_jobs'] = companion._scheduler.pending_background_count()
++            row['pending_jobs'] = companion._l2.scheduler.pending_background_count()
+@@ -127 +127 @@
+-    model = companion._native_model
++    model = companion._l1.model
+@@ -142 +142 @@
+-    root, store, scheduler = companion.root, companion._store, companion._scheduler
++    root, store, scheduler = companion.root, companion._store, companion._l2.scheduler
 @@ -279 +279 @@
 -        settings = replace(next_adapter.SETTINGS, next_runtime='independent', next_async_delegation=True,
 +        settings = replace(session_runtime.SETTINGS, next_runtime='independent', next_async_delegation=True,
@@ -325,9 +457,11 @@ diff --git a/scripts/validate_step7a.py b/scripts/validate_step7a.py
 @@ -221 +221 @@
 -        companion = next_adapter.NextCompanion(policy=AutomaticContextPolicy(segment_exchanges=4, periodic_interval_seconds=300))
 +        companion = session_runtime.Application(policy=AutomaticContextPolicy(segment_exchanges=4, periodic_interval_seconds=300))
-@@ -278 +278 @@
+@@ -278,2 +278,2 @@
 -    from app.companion.next_adapter import _PROFILE_ID
+-    result = companion._scheduler.wait_result(_PROFILE_ID, UUID(job_id), timeout=25)
 +    from app.session import _PROFILE_ID
++    result = companion._l2.scheduler.wait_result(_PROFILE_ID, UUID(job_id), timeout=25)
 @@ -323 +323 @@
 -            *sorted((ROOT / 'app/companion').glob('*.py')), ROOT / 'app/core/config.py', Path(__file__).resolve(),
 +            ROOT / 'app/session.py', ROOT / 'app/server.py', ROOT / 'app/config.py', Path(__file__).resolve(),
@@ -379,6 +513,9 @@ diff --git a/scripts/validate_step7b10_remote.py b/scripts/validate_step7b10_rem
 -              closing(next_adapter.NextCompanion(policy=AutomaticContextPolicy(periodic_interval_seconds=None))) as companion):
 +        with (patch.object(session_runtime, 'SETTINGS', settings), patch.object(session_runtime, 'NativeModel', observed),
 +              closing(session_runtime.Application(policy=AutomaticContextPolicy(periodic_interval_seconds=None))) as companion):
+@@ -104 +104 @@
+-            host, native = companion._host, companion._native_model
++            host, native = companion._host, companion._l1.model
 diff --git a/scripts/validate_step7b12.py b/scripts/validate_step7b12.py
 --- a/scripts/validate_step7b12.py
 +++ b/scripts/validate_step7b12.py
@@ -396,6 +533,9 @@ diff --git a/scripts/validate_step7b12.py b/scripts/validate_step7b12.py
 -          closing(next_adapter.NextCompanion(policy=policy)) as companion):
 +    with (patch.object(session_runtime, 'SETTINGS', settings),
 +          closing(session_runtime.Application(policy=policy)) as companion):
+@@ -106 +106 @@
+-    model = companion._native_model
++    model = companion._l1.model
 @@ -179 +179 @@
 -        runtime = next_adapter._open_lazy_runtime(
 +        runtime = session_runtime._open_lazy_runtime(
@@ -496,12 +636,21 @@ diff --git a/scripts/validate_step7b6_lazy.py b/scripts/validate_step7b6_lazy.py
 -        with closing(next_adapter.NextCompanion(policy=AutomaticContextPolicy(periodic_interval_seconds=None))) as companion:
 +    with patch.object(session_runtime, 'SETTINGS', settings), patch.object(session_runtime, 'NativeModel', ObservedModel):
 +        with closing(session_runtime.Application(policy=AutomaticContextPolicy(periodic_interval_seconds=None))) as companion:
+@@ -91 +91 @@
+-            gemma = companion._native_model
++            gemma = companion._l1.model
 @@ -106 +106 @@
 -                job = companion._scheduler.get_job(next_adapter._PROFILE_ID, task)
-+                job = companion._scheduler.get_job(session_runtime._PROFILE_ID, task)
++                job = companion._l2.scheduler.get_job(session_runtime._PROFILE_ID, task)
 @@ -111 +111 @@
 -                result = companion._scheduler.wait_result(next_adapter._PROFILE_ID, task, timeout=44)
-+                result = companion._scheduler.wait_result(session_runtime._PROFILE_ID, task, timeout=44)
++                result = companion._l2.scheduler.wait_result(session_runtime._PROFILE_ID, task, timeout=44)
+@@ -122 +122 @@
+-                scheduler = companion._scheduler
++                scheduler = companion._l2.scheduler
+@@ -127 +127 @@
+-                assert not report['after_idle']['inference']['l2']['loaded'] and companion._native_model is gemma
++                assert not report['after_idle']['inference']['l2']['loaded'] and companion._l1.model is gemma
 diff --git a/scripts/validate_step7b6_recovery.py b/scripts/validate_step7b6_recovery.py
 --- a/scripts/validate_step7b6_recovery.py
 +++ b/scripts/validate_step7b6_recovery.py
@@ -555,6 +704,21 @@ diff --git a/scripts/validate_step7b6c2_delegation.py b/scripts/validate_step7b6
 -        with closing(next_adapter.NextCompanion(policy=POLICY)) as companion:
 +        stack.enter_context(patch.object(session_runtime, 'guarded_l2_load', observed_admission))
 +        with closing(session_runtime.Application(policy=POLICY)) as companion:
+@@ -264 +264 @@
+-            host, store, model = companion._host, companion._store, companion._native_model
++            host, store, model = companion._host, companion._store, companion._l1.model
+@@ -306 +306 @@
+-                job = companion._scheduler.get_job(store.profile_id, task)
++                job = companion._l2.scheduler.get_job(store.profile_id, task)
+@@ -375 +375 @@
+-                result = companion._scheduler.wait_result(store.profile_id, task, timeout=3)
++                result = companion._l2.scheduler.wait_result(store.profile_id, task, timeout=3)
+@@ -432 +432 @@
+-                scheduler = companion._scheduler
++                scheduler = companion._l2.scheduler
+@@ -439 +439 @@
+-                assert report['ready_after_idle']['status'] == 'ready' and companion._native_model is model
++                assert report['ready_after_idle']['status'] == 'ready' and companion._l1.model is model
 @@ -489 +489 @@
 -        with closing(next_adapter.NextCompanion(policy=POLICY)) as reopened:
 +        with closing(session_runtime.Application(policy=POLICY)) as reopened:
@@ -575,11 +739,14 @@ diff --git a/scripts/validate_step7b6c_conversation.py b/scripts/validate_step7b
 -        with closing(next_adapter.NextCompanion(policy=AutomaticContextPolicy(segment_exchanges=4,
 +    with patch.object(session_runtime, 'SETTINGS', settings), patch.object(session_runtime, 'NativeModel', ObservedGemma):
 +        with closing(session_runtime.Application(policy=AutomaticContextPolicy(segment_exchanges=4,
+@@ -166 +166 @@
+-                    companion._native_model.seed = FIRST_SEED + index - 1
++                    companion._l1.model.seed = FIRST_SEED + index - 1
 @@ -188,2 +188,2 @@
 -                        result = companion._scheduler.wait_result(next_adapter._PROFILE_ID, task, timeout=3)
 -                        authorized = companion._scheduler.get_job(next_adapter._PROFILE_ID, task).request
-+                        result = companion._scheduler.wait_result(session_runtime._PROFILE_ID, task, timeout=3)
-+                        authorized = companion._scheduler.get_job(session_runtime._PROFILE_ID, task).request
++                        result = companion._l2.scheduler.wait_result(session_runtime._PROFILE_ID, task, timeout=3)
++                        authorized = companion._l2.scheduler.get_job(session_runtime._PROFILE_ID, task).request
 @@ -233,2 +233,2 @@
 -        sources += [Path(__file__).resolve(), ROOT / 'app/companion/next_adapter.py', ROOT / 'app/companion/server.py',
 -                    ROOT / 'app/core/config.py', ROOT / 'docs/STEP7B6_CONVERSATION_MEMORY_PLAN.md', ORIGIN]
@@ -629,6 +796,15 @@ diff --git a/scripts/validate_step7b9_duplex.py b/scripts/validate_step7b9_duple
 +          patch.object(session_runtime, 'PRODUCTION_AUTODELEGATION_LIMITS', limits),
 +          patch.object(session_runtime, 'NativeModel', constructor),
 +          closing(session_runtime.Application(policy=AutomaticContextPolicy(periodic_interval_seconds=None))) as companion):
+@@ -248 +248 @@
+-        host, store, gemma = companion._host, companion._store, companion._native_model
++        host, store, gemma = companion._host, companion._store, companion._l1.model
+diff --git a/scripts/validate_step7q1.py b/scripts/validate_step7q1.py
+--- a/scripts/validate_step7q1.py
++++ b/scripts/validate_step7q1.py
+@@ -174 +174 @@
+-                native = companion._native_model
++                native = companion._l1.model
 diff --git a/scripts/validate_step7q2.py b/scripts/validate_step7q2.py
 --- a/scripts/validate_step7q2.py
 +++ b/scripts/validate_step7q2.py
@@ -716,7 +892,7 @@ diff --git a/tests/test_remote_l2.py b/tests/test_remote_l2.py
 +            app = session_runtime.Application(policy=AutomaticContextPolicy(periodic_interval_seconds=None))
 @@ -115 +115 @@
 -        return app._scheduler.wait_result(next_adapter._PROFILE_ID, UUID(task['task_id']), timeout=5)
-+        return app._scheduler.wait_result(session_runtime._PROFILE_ID, UUID(task['task_id']), timeout=5)
++        return app._l2.scheduler.wait_result(session_runtime._PROFILE_ID, UUID(task['task_id']), timeout=5)
 @@ -124 +124 @@
 -        self.assertNotIn(TOKEN, repr(replace(next_adapter.SETTINGS, next_l2_remote_token=TOKEN)))
 +        self.assertNotIn(TOKEN, repr(replace(session_runtime.SETTINGS, next_l2_remote_token=TOKEN)))

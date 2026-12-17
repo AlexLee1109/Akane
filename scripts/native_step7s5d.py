@@ -83,11 +83,11 @@ def follow_up():
                                      'fixture', None, 256, 64, GenerationInfo(300, 64, 64, 1, 2))
         summaries.commit_segment(capture, candidate, checkpoint_id=uuid4(), limits=limits, cancellation=token)
         print('Reopened and compacted. Unforced recall followed by unforced changed request.')
-        with app._scheduler.pause_background(cancellation=token):
+        with app._l2.scheduler.pause_background(cancellation=token):
             extra = send(RECALL)
             if extra:
                 print('Recall routed to worker. Cancelling unnecessary work.')
-                app._scheduler.cancel_background(session.profile_id, UUID(extra['task_id']))
+                app._l2.scheduler.cancel_background(session.profile_id, UUID(extra['task_id']))
         assert 'qwen35' not in events
         receipt = send(CHANGE)
         if not receipt:
@@ -95,7 +95,7 @@ def follow_up():
             with patch.object(NativeModel, '_sample_spoken', delegate):
                 receipt = send(CHANGE)
         job = UUID(receipt['task_id'])
-        result = app._scheduler.wait_result(session.profile_id, job, timeout=165)
+        result = app._l2.scheduler.wait_result(session.profile_id, job, timeout=165)
         assert result.payload, (result.status, result.error)
         print('Finding', result.payload.findings[0].text)
         with app._lock:

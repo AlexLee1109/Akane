@@ -80,7 +80,7 @@ def measure(app, out, name, task, answer, expected, query='', correction=''):
         publish(app._store, session, task, answer, deliver=bool(query))
     if correction:
         append_exchange(app, name, correction, 'Understood.')
-    model = app._native_model
+    model = app._l1.model
     model.seed = SEED
     prepare, stream = model.prepare, NativeModel._stream
     renders, samples = [], []
@@ -100,12 +100,12 @@ def measure(app, out, name, task, answer, expected, query='', correction=''):
         started = monotonic()
         if query:
             token = TurnCancellationOwner().begin(uuid4())
-            with app._scheduler.pause_background(cancellation=token):
+            with app._l2.scheduler.pause_background(cancellation=token):
                 active = app.reserve(name, str(uuid4()), include_messages=False, text=query)
                 result = app.run_turn(active, query, skip_memory=False, on_delta=lambda _: None)
                 reply = result['reply']
                 if result.get('task'):
-                    app._scheduler.cancel_background(session.profile_id, UUID(result['task']['task_id']))
+                    app._l2.scheduler.cancel_background(session.profile_id, UUID(result['task']['task_id']))
                     reply = ''
         else:
             with app._lock:
@@ -148,7 +148,7 @@ def main():
         with closing(Application()) as app:
             assert app.root.resolve() == Path(directory).resolve()/'memory'
             app.start()
-            model = app._native_model
+            model = app._l1.model
             assert model.context_size == 4096 and model.supports_spoken_decisions
             assert len(model._llm.tokenize(load_l1_prompt().encode(), add_bos=False)) == 499
             for case in cases(args.split):

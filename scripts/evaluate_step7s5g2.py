@@ -37,7 +37,7 @@ def companion(out):
     with closing(Application()) as app:
         assert app.root.resolve() == out / 'memory'
         app.start()
-        assert app._native_model.supports_spoken_decisions
+        assert app._l1.model.supports_spoken_decisions
         yield app
     for role, path in s.model_files():
         check_model_holders(path, name=role)
@@ -81,8 +81,8 @@ def seed(app, case, fixtures):
             source_turn_id=turn, source_context=(ContextRecord(user, (source,)),),
             session_created_at=session.created_at,
             detached=DetachedBinding(app._host.runtime_epoch, sha256(user.encode()).hexdigest()))
-        app._scheduler.submit_background(session.profile_id, task, PausedWorker(), budget_seconds=5, reserve=True)
-        app._scheduler.publish_reserved(session.profile_id, turn, queue_seconds=0.000001)
+        app._l2.scheduler.submit_background(session.profile_id, task, PausedWorker(), budget_seconds=5, reserve=True)
+        app._l2.scheduler.publish_reserved(session.profile_id, turn, queue_seconds=0.000001)
         assert app.task(key, turn)['status'] == 'failed'
         return
     if 'job' in case:
@@ -94,7 +94,7 @@ def seed(app, case, fixtures):
 
 def measure(app, case, out):
     key = case['id']
-    model = app._native_model
+    model = app._l1.model
     sample = model._llm.sample
     prefix = []
 
@@ -146,7 +146,7 @@ def evaluate(app, out, partitions, only):
 
     fixtures = json.loads(CASES.read_text())
     assert fixtures['seed'] == SEED
-    tokens = app._native_model._llm.tokenize
+    tokens = app._l1.model._llm.tokenize
     print('Guide', sha256(guide.encode()).hexdigest(), len(tokens(guide.encode(), add_bos=False, special=False)),
           'base', len(tokens(app._host.interaction._identity.encode(), add_bos=False, special=False)), flush=True)
     for part in partitions:
@@ -154,20 +154,20 @@ def evaluate(app, out, partitions, only):
             key = case['id']
             if only and key not in only:
                 continue
-            with app._scheduler.pause_background(cancellation=CancellationToken(uuid4(), Event())):
+            with app._l2.scheduler.pause_background(cancellation=CancellationToken(uuid4(), Event())):
                 family = case['family']
                 with app._lock:
                     prior = seed(app, case, fixtures)
                     session = app._session(key)
                     if family == 'ready':
                         pin = uuid4()
-                        app._scheduler.pin_result(session.profile_id, prior, pin)
+                        app._l2.scheduler.pin_result(session.profile_id, prior, pin)
                 row = measure(app, case, out)
                 if prior:
                     if family == 'ready':
                         with app._lock:
-                            app._scheduler.unpin_result(session.profile_id, prior, pin)
-                            app._scheduler.invalidate_result(session.profile_id, prior)
+                            app._l2.scheduler.unpin_result(session.profile_id, prior, pin)
+                            app._l2.scheduler.invalidate_result(session.profile_id, prior)
                     elif family != 'cancelled':
                         assert app.task(key, prior)['status'] == 'queued'
                         assert app.task(key, prior, cancel=True)['status'] == 'cancelled'

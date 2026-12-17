@@ -54,7 +54,7 @@ def run(root):
         print('released', model.architecture, flush=True)
 
     def send(session, text):
-        app._native_model.seed = 320
+        app._l1.model.seed = 320
         active = app.reserve(session, str(uuid4()), include_messages=False, text=text)
         result = app.run_turn(active, text, skip_memory=False, on_delta=lambda _: None)
         print(text, result['outcome'], result['reply'], flush=True)
@@ -86,7 +86,7 @@ def run(root):
             _, receipt = send('popup', TASK)
         assert receipt
         job = UUID(receipt['task_id'])
-        result = app._scheduler.wait_result(app._host.session.profile_id, job, timeout=165)
+        result = app._l2.scheduler.wait_result(app._host.session.profile_id, job, timeout=165)
         assert result.payload, (result.status, result.error)
         print('Finding', result.payload.findings[0].text, flush=True)
         with app._lock:

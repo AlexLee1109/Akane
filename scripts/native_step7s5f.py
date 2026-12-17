@@ -72,7 +72,7 @@ def journey(root, phase):
         prior = first['finding']['text']
         print('Original archived conclusion', prior)
         assert not recover_findings(store, a, uuid4())
-        with app._scheduler.pause_background(cancellation=token):
+        with app._l2.scheduler.pause_background(cancellation=token):
             probes = [('followup', RECALL, (prior, LIMIT, OFFERS, 'unverified'))]
             if phase == 'judgment':
                 probes = [('review', CONFLICT, (FEE, PUBLIC, LIMIT, OFFERS)),
@@ -81,7 +81,7 @@ def journey(root, phase):
                 task = send(key, query, evidence)
                 if task:
                     print('Unnecessary delegation cancelled before load.')
-                    app._scheduler.cancel_background(a.profile_id, UUID(task['task_id']))
+                    app._l2.scheduler.cancel_background(a.profile_id, UUID(task['task_id']))
         assert 'qwen35' not in calls
         if phase == 'second':
             evidence = (prior, OFFERS, LIMIT)
@@ -91,7 +91,7 @@ def journey(root, phase):
                 with patch.object(NativeModel, '_sample_spoken', delegate):
                     task = send('followup', CHANGE, evidence)
             job = UUID(task['task_id'])
-            result = app._scheduler.wait_result(a.profile_id, job, timeout=165)
+            result = app._l2.scheduler.wait_result(a.profile_id, job, timeout=165)
             assert result.payload, (result.status, result.error)
             print('Worker', result.payload.findings[0].text)
             with app._lock:

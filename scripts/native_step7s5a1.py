@@ -91,7 +91,7 @@ def run(root, case='fee'):
         assert ''.join(deltas) == reply['reply'] and reply.get('task'), 'No native admission'
         job = UUID(reply['task']['task_id'])
         profile, session = app._host.session.profile_id, app._host.session.conversation_id
-        result = app._scheduler.wait_result(profile, job, timeout=SETTINGS.l2_execution_seconds + 45)
+        result = app._l2.scheduler.wait_result(profile, job, timeout=SETTINGS.l2_execution_seconds + 45)
         assert result.payload, (result.status, result.error)
         print('Finding', result.payload.findings[0].text)
         with app._lock:

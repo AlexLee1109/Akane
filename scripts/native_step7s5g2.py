@@ -104,7 +104,7 @@ def journey(out, mode):
                     seen.append(round(monotonic() - start, 4))
                 pieces.append(delta)
 
-            with (app._scheduler.pause_background(cancellation=CancellationToken(uuid4(), Event()))
+            with (app._l2.scheduler.pause_background(cancellation=CancellationToken(uuid4(), Event()))
                   if controlled else nullcontext()):
                 active = app.reserve(key, str(uuid4()), include_messages=False, text=text)
                 start = monotonic()
@@ -138,7 +138,7 @@ def journey(out, mode):
                     app._host.switch_session(app._session_uuid('popup'))
                     store.delete_session(app._session_uuid(key))
                     continue
-                result = app._scheduler.wait_result(profile, job, timeout=180)
+                result = app._l2.scheduler.wait_result(profile, job, timeout=180)
                 if not result.payload or not result.payload.findings:
                     status = app.task(key, job)
                     record(dict(status=result.status.value, calls=calls, failure=status.get('failure'),

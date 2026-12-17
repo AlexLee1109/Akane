@@ -98,7 +98,7 @@ def run(out, fresh):
         task = send(text)
         if task:
             job = UUID(task['task_id'])
-            result = app._scheduler.wait_result(profile, job, timeout=190)
+            result = app._l2.scheduler.wait_result(profile, job, timeout=190)
             finding = result.payload.findings[0] if result.payload and result.payload.findings else None
             record(status=result.status.value, finding=finding.text if finding else None,
                    used=len(finding.sources)-2 if finding else 0,

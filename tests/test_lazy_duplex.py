@@ -250,7 +250,7 @@ class LazyDuplexTests(unittest.TestCase):
             self.companion.root = root / 'state'
             self.addCleanup(self.companion.close)
             self.companion.start()
-        self.scheduler = self.companion._scheduler
+        self.scheduler = self.companion._l2.scheduler
         self.gemma = self.models[0]
 
     def status(self):

@@ -245,10 +245,7 @@ def create_app(companion=None):
 
     @app.get('/health')
     async def health():
-        owners = companion.runtime_status()
-        if owners['l2'].get('backend') == 'remote':
-            await asyncio.to_thread(companion.check_remote_readiness)
-            owners = companion.runtime_status()
+        owners = await asyncio.to_thread(companion.runtime_status, check_remote=True)
         ready = owners['l1']['ready']
         status = ('degraded' if owners['background'] in ('load_failed', 'unavailable') else 'ok') if ready else ('busy' if companion.ready else 'stopping')
         flags = companion.settings.runtime_configuration()
@@ -285,17 +282,12 @@ def create_app(companion=None):
     async def state(session_id='popup', conversation_id='', include_messages='1', profile_id=''):
         session = conversation_id or session_id
         include = coerce_bool(include_messages, True)
-        snapshot = await asyncio.to_thread(companion.snapshot, session, include_messages=include)
-        result = dict(version=snapshot.get('version', snapshot['revision']), session_id=snapshot['session_id'],
-                      model=dict(loaded=companion.foreground_ready), internal_state={})
+        view = await asyncio.to_thread(companion.snapshot, session, include_messages=include, include_runtime=True)
+        result = {key: view[key] for key in ('version', 'session_id', 'model', 'pending_commit', 'background_tasks')
+                  if key in view}
         if include:
-            result['messages'] = snapshot['turns']
-        if 'pending_commit' in snapshot:
-            result['pending_commit'] = snapshot['pending_commit']
-        capability = companion.task_capability()
-        if capability is not None:
-            result['background_tasks'] = capability
-        return result
+            result['messages'] = view['turns']
+        return dict(result, internal_state={})
 
     @app.post('/api/session')
     async def select_session(request: Request):

@@ -61,8 +61,8 @@ def prepare_case(app, key, context, inventory):
             session_created_at=session.created_at,
             detached=DetachedBinding(app._host.runtime_epoch, sha256(inventory.encode()).hexdigest()),
         )
-        app._scheduler.submit_background(session.profile_id, task, PausedWorker(), budget_seconds=5, reserve=True)
-        app._scheduler.publish_reserved(session.profile_id, turn, queue_seconds=60 if context == 'pending' else 0.000001)
+        app._l2.scheduler.submit_background(session.profile_id, task, PausedWorker(), budget_seconds=5, reserve=True)
+        app._l2.scheduler.publish_reserved(session.profile_id, turn, queue_seconds=60 if context == 'pending' else 0.000001)
         if context == 'failed':
             assert app.task(key, turn)['status'] == 'failed'
             return None
@@ -71,13 +71,13 @@ def prepare_case(app, key, context, inventory):
 
 
 def run_turn(app, key, request, *, seed):
-    app._native_model.seed = seed
+    app._l1.model.seed = seed
     active = app.reserve(key, key, include_messages=False, text=request)
     session = app._host.session
     events = []
     # Observe only the first two candidate logits, before the binding samples.
-    binding = app._native_model._llm
-    reply, separator, delegate = app._native_model._spoken_ids
+    binding = app._l1.model._llm
+    reply, separator, delegate = app._l1.model._spoken_ids
     sample = binding.sample
     scores, deltas, visible = {}, [], []
 
@@ -143,7 +143,7 @@ def routing(app, out, partition, seed, only):
         if only and key not in only or partition == 'matched' and key.startswith('H') or (
                 partition == 'heldout' and not key.startswith('H')):
             continue
-        with app._scheduler.pause_background(cancellation=CancellationToken(uuid4(), Event())):
+        with app._l2.scheduler.pause_background(cancellation=CancellationToken(uuid4(), Event())):
             origin = prepare_case(app, key, extra[0] if extra else None, inventory)
             row = run_turn(app, key, user, seed=seed)
             created = row['result'].get('task')
@@ -200,7 +200,7 @@ def main():
     with closing(Application()) as app:
         assert app.root.resolve() == out / 'memory'
         app.start()
-        assert app._native_model.supports_spoken_decisions
+        assert app._l1.model.supports_spoken_decisions
         routing(app, out, args.partition, args.seed, args.only)
     for role, path in files:
         check_model_holders(path, name=role)

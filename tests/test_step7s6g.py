@@ -110,7 +110,7 @@ def test_forgetting_drains_and_keeps_the_owner(application):
     assert app.forget_all_memory() == {'memory_reset': True, 'restart_required': False}
     assert app.messages() == [] and app.memories() == []
     assert app._session('popup').created_at != session.created_at
-    assert app.ready and app._native_model is model
+    assert app.ready and app._l1.model is model
     model.clear_conversation_context.assert_called_once_with()
     model.close.assert_not_called()
     app.close()

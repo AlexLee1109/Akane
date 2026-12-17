@@ -112,7 +112,7 @@ def setup(app, item, stack):
     from app.ai.reasoning.tasks import TaskState
     from scripts import evaluate_step7s5f as f
     key, family = item['id'], item['family']
-    store, scheduler = app._store, app._scheduler
+    store, scheduler = app._store, app._l2.scheduler
     target = app._session(key)
     if family == 'juniper':
         source = app._session('workshop')
@@ -182,7 +182,7 @@ def setup(app, item, stack):
 
 def state(app, key):
     session, entries = app._capture_session(key)
-    jobs = app._scheduler.detached_jobs(session.profile_id, session.conversation_id, session.created_at)
+    jobs = app._l2.scheduler.detached_jobs(session.profile_id, session.conversation_id, session.created_at)
     edit = app._memory_edit
     receipt = edit[1] if edit and edit[0] == (session.conversation_id, session.created_at) else None
     return dict(memory=memory(app), revision=session.revision,
@@ -194,7 +194,7 @@ def state(app, key):
 def run(app, item, out):
     from uuid import UUID
     key = item['id']
-    with app._scheduler.pause_background(cancellation=g2.CancellationToken(uuid4(), g2.Event())), ExitStack() as stack:
+    with app._l2.scheduler.pause_background(cancellation=g2.CancellationToken(uuid4(), g2.Event())), ExitStack() as stack:
         with app._lock:
             initial = memory(app)
             with patch.object(app._store, '_clock', return_value=datetime(2026, 12, 10, tzinfo=timezone.utc)):
@@ -238,7 +238,7 @@ def main(out, split, only):
     policy, start = g4.preflight('L1')
     with g2.companion(out) as app:
         def count(text):
-            return len(app._native_model._llm.tokenize(text.encode(), add_bos=False, special=False))
+            return len(app._l1.model._llm.tokenize(text.encode(), add_bos=False, special=False))
 
         print('identity runtime capabilities routing synthesis', *map(count, (
             app._host.interaction._identity, i._GEMMA_RUNTIME_FACT, _APPLICATION_CAPABILITIES,

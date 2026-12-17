@@ -838,6 +838,18 @@ diff --git a/tests/test_config.py b/tests/test_config.py
 @@ -12 +12 @@
 -from app.core import config
 +from app import config
+diff --git a/tests/test_conversation_style_evaluation.py b/tests/test_conversation_style_evaluation.py
+--- a/tests/test_conversation_style_evaluation.py
++++ b/tests/test_conversation_style_evaluation.py
+@@ -45 +45 @@
+-    app = SimpleNamespace(_native_model=model, _host=SimpleNamespace(interaction=original), _interaction=InteractionModel)
++    app = SimpleNamespace(_l1=SimpleNamespace(model=model), _host=SimpleNamespace(interaction=original), _interaction=InteractionModel)
+diff --git a/tests/test_instruction_consolidation.py b/tests/test_instruction_consolidation.py
+--- a/tests/test_instruction_consolidation.py
++++ b/tests/test_instruction_consolidation.py
+@@ -28 +28 @@
+-    app = SimpleNamespace(_native_model=model, _host=SimpleNamespace(interaction=original), _interaction=InteractionModel)
++    app = SimpleNamespace(_l1=SimpleNamespace(model=model), _host=SimpleNamespace(interaction=original), _interaction=InteractionModel)
 diff --git a/tests/test_model_configuration_evaluation.py b/tests/test_model_configuration_evaluation.py
 --- a/tests/test_model_configuration_evaluation.py
 +++ b/tests/test_model_configuration_evaluation.py

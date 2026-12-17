@@ -19,7 +19,7 @@ def journey(root, phase):
             run(root, 'juniper')
         return
 
-    from app.companion.next_adapter import NextCompanion, SETTINGS
+    from app.session import Application, SETTINGS
     from app.ai.memory.storage import JSONContinuityStore
     from scripts.evaluate_step7s5f import (CONFLICT, DEV, FEE, LIMIT, OFFERS, PARA, PROJECT, PUBLIC, append,
                                          juniper, prepare)
@@ -57,7 +57,7 @@ def journey(root, phase):
         return reply.get('task')
 
     token = TurnCancellationOwner().begin(uuid4())
-    with patch.object(NativeModel, '_stream', observe), closing(NextCompanion()) as app:
+    with patch.object(NativeModel, '_stream', observe), closing(Application()) as app:
         assert app.root.resolve() == root / 'memory'
         app.start()
         store = app._store

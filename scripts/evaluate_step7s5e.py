@@ -139,13 +139,13 @@ def main():
         directory = str(Path(directory).resolve())
         os.environ.update(AKANE_NEXT_DATA_DIR=directory+'/memory', AKANE_DATA_DIR=directory+'/legacy',
                           AKANE_NEXT_L2_CONCURRENT='false', AKANE_TIMING='false')
-        from app.companion.next_adapter import NextCompanion, SETTINGS
+        from app.session import Application, SETTINGS
         from app.ai.conversation.character import load_l1_prompt
         assert SETTINGS.next_runtime == 'independent' and SETTINGS.next_auto_delegation and SETTINGS.next_async_delegation
         assert SETTINGS.next_l2_lazy_load and not SETTINGS.next_l2_concurrent and not SETTINGS.next_l2_remote_url
         for role, path in SETTINGS.model_files():
             check_model_holders(path, name=role)
-        with closing(NextCompanion()) as app:
+        with closing(Application()) as app:
             assert app.root.resolve() == Path(directory).resolve()/'memory'
             app.start()
             model = app._native_model

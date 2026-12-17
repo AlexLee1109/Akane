@@ -20,7 +20,7 @@ from app.ai.reasoning.scheduler import InferenceScheduler, JobNotFound
 from app.ai.contracts import HistoryEntry
 from app.ai.conversation.decisions import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
 from app.ai.inference.model import PreparedPrompt
-from app.companion import next_adapter
+from app import session as session_runtime
 from app import config
 from scripts.gguf_fixture import metadata_only_gguf
 
@@ -97,10 +97,10 @@ class RuntimeTests(unittest.TestCase):
             self.schedulers.append(instance)
             return instance
 
-        for patcher in (patch.object(config, '_local_secrets', None), patch.object(next_adapter, 'NativeModel', model),
-                        patch.object(next_adapter, 'guarded_l2_load',
+        for patcher in (patch.object(config, '_local_secrets', None), patch.object(session_runtime, 'NativeModel', model),
+                        patch.object(session_runtime, 'guarded_l2_load',
                                      lambda factory, *_args, **_kwargs: factory(lambda: False)),
-                        patch.object(next_adapter, 'InferenceScheduler', scheduler)):
+                        patch.object(session_runtime, 'InferenceScheduler', scheduler)):
             patcher.start()
             self.addCleanup(patcher.stop)
 
@@ -109,8 +109,8 @@ class RuntimeTests(unittest.TestCase):
                     'AKANE_NEXT_L2_MODEL_PATH': str(self.l2), 'AKANE_MODEL_PATH': str(self.l2),
                     'AKANE_NEXT_ASYNC_DELEGATION': 'false', 'AKANE_NEXT_L2_LAZY_LOAD': 'false',
                     'AKANE_NEXT_DATA_DIR': str(self.root / 'state'), **env}
-        with patch.dict(os.environ, settings, clear=True), patch.object(next_adapter, 'SETTINGS', config.load_settings()):
-            companion = next_adapter.NextCompanion(policy=AutomaticContextPolicy(
+        with patch.dict(os.environ, settings, clear=True), patch.object(session_runtime, 'SETTINGS', config.load_settings()):
+            companion = session_runtime.Application(policy=AutomaticContextPolicy(
                 segment_exchanges=2, periodic_interval_seconds=None))
         self.addCleanup(companion.close)
         return companion
@@ -151,11 +151,11 @@ class RuntimeTests(unittest.TestCase):
                 self.factory_overrides[gemma] = 'gemma4'
                 companion = self.companion(AKANE_NEXT_L1_MODEL_PATH=str(gemma), AKANE_NEXT_L2_MODEL_PATH=str(qwen),
                                            AKANE_NEXT_L2_LAZY_LOAD='true', AKANE_NEXT_ASYNC_DELEGATION='true')
-                with patch.object(next_adapter, 'NativeModel', wraps=next_adapter.NativeModel) as constructor:
+                with patch.object(session_runtime, 'NativeModel', wraps=session_runtime.NativeModel) as constructor:
                     companion.start()
                     constructor.assert_called_once_with(gemma, context_size=4096)
                 self.assertEqual(companion.runtime_status()['l2']['lifecycle_state'], 'unloaded')
-                self.assertEqual(companion.runtime_configuration()['l2_model_path'], str(qwen))
+                self.assertEqual(companion.settings.runtime_configuration()['l2_model_path'], str(qwen))
                 companion.close()
 
     def test_repeated_independent_shutdown_releases_owners_and_store_lease(self):
@@ -216,7 +216,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertIsNone(self.calls[0][1].json_schema)
         job = companion.submit_job('popup', 'Read the fixture.', UUID(companion.messages('popup')[0]['id']))
         identifier = UUID(job['job_id'])
-        self.assertEqual(background.wait_result(next_adapter._PROFILE_ID, identifier, timeout=3).status, TaskState.COMPLETED)
+        self.assertEqual(background.wait_result(session_runtime._PROFILE_ID, identifier, timeout=3).status, TaskState.COMPLETED)
         self.assertEqual(companion.job('popup', identifier)['findings'][0].sources[-1].owner, 'user')
 
         store, manager = companion._store, companion._host.automatic
@@ -277,7 +277,7 @@ class RuntimeTests(unittest.TestCase):
             ('L2', valid, ValueError, "wrong-role architecture 'gemma4'"),
         )
         for index, (role, content, failure, reason) in enumerate(cases):
-            with self.subTest(role=role, reason=reason), patch.object(next_adapter, 'NativeModel') as native:
+            with self.subTest(role=role, reason=reason), patch.object(session_runtime, 'NativeModel') as native:
                 path = self.root / f'invalid-{index}.gguf'
                 if content is not None:
                     path.write_bytes(content)
@@ -297,7 +297,7 @@ class RuntimeTests(unittest.TestCase):
         symlink.symlink_to(self.l1)
         os.link(self.l1, hardlink)
         for alias in (self.l1, symlink, hardlink):
-            with self.subTest(path=alias), patch.object(next_adapter, 'NativeModel') as native:
+            with self.subTest(path=alias), patch.object(session_runtime, 'NativeModel') as native:
                 companion = self.companion(AKANE_NEXT_L2_MODEL_PATH=str(alias))
                 with self.assertRaisesRegex(ValueError, 'L1 and L2 require distinct GGUF files') as error:
                     companion.start()
@@ -330,10 +330,10 @@ class RuntimeTests(unittest.TestCase):
         self.assertTrue(companion.cancel('popup'))
         thread.join(2)
         self.assertEqual(seen[0]['outcome'], 'cancelled')
-        self.assertEqual(background.get_job(next_adapter._PROFILE_ID, job).status, TaskState.RUNNING)
+        self.assertEqual(background.get_job(session_runtime._PROFILE_ID, job).status, TaskState.RUNNING)
         self.assertEqual([family for family, _ in self.calls], ['qwen35'])
         release.set()
-        self.assertEqual(background.wait_result(next_adapter._PROFILE_ID, job, timeout=3).status, TaskState.COMPLETED)
+        self.assertEqual(background.wait_result(session_runtime._PROFILE_ID, job, timeout=3).status, TaskState.COMPLETED)
         self.assertEqual(self.turn(companion, 'Hello again.', 'recovery')['outcome'], 'completed')
 
     def test_shutdown_cancels_active_and_pending_jobs_before_closing_models(self):
@@ -353,12 +353,12 @@ class RuntimeTests(unittest.TestCase):
         self.assertTrue(entered.wait(2))
         second = UUID(companion.submit_job('popup', 'A queued task.')['job_id'])
         companion.begin_shutdown()
-        with self.assertRaises(next_adapter.ApplicationBusy):
+        with self.assertRaises(session_runtime.ApplicationBusy):
             companion.submit_job('popup', 'Rejected during shutdown.')
         companion.close()
         self.assertTrue(cancelled.is_set())
         background = self.schedulers[1]
         for job in (first, second):
-            self.assertEqual(background.get_result(next_adapter._PROFILE_ID, job).status, TaskState.CANCELLED)
+            self.assertEqual(background.get_result(session_runtime._PROFILE_ID, job).status, TaskState.CANCELLED)
         self.assertEqual([model.closed for model in self.models], [1, 1])
         self.assertEqual([scheduler.stops for scheduler in self.schedulers], [1, 1])

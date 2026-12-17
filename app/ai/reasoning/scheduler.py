@@ -2,7 +2,7 @@
 
 from collections import deque
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager, nullcontext
+from contextlib import contextmanager, nullcontext, suppress
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from math import isfinite
@@ -158,6 +158,16 @@ class InferenceScheduler:
         else:
             self._background.append(entry)
         self._condition.notify_all()
+
+    def task_status(self, job, *, remote):
+        result = progress = None
+        if job.status in (TaskState.COMPLETED, TaskState.FAILED, TaskState.CANCELLED):
+            with suppress(JobNotFound):
+                result = self.get_result(job.profile_id, job.job_id)
+        elif (not remote and job.acquired_monotonic is not None
+              and job.status in (TaskState.LOADING, TaskState.RUNNING)):
+            progress = self.background_progress(job.profile_id, job.job_id)
+        return job.public_data(result, remote=remote, progress=progress)
 
     def submit_background(
         self, profile_id: UUID, request: DelegationRequest, worker: BackgroundIntelligence, *,

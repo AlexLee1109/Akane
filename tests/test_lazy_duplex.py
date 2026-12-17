@@ -27,7 +27,7 @@ from app.ai.contracts import (
 from app.ai.inference.cancellation import GenerationCancelled, TurnCancellationOwner
 from app.ai.conversation.decisions import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
 from app.ai.inference.model import GenerationMetrics, _load_with_checkpoints
-from app.companion import next_adapter, server
+from app import server, session as session_runtime
 from scripts.gguf_fixture import metadata_only_gguf
 from scripts.native_memory_history import RECALIBRATED_MEMORY
 from test_independent_runtime import Model, SOURCE
@@ -179,7 +179,7 @@ class SpokenModel(TrackedModel):
 
 class LazyDuplexTests(unittest.TestCase):
     def create(self, *, enabled=True, exclusive=False, memory_policy=None, overlap=False, concurrent=True, spoken=False):
-        self.enterContext(patch.object(next_adapter.NextCompanion, '_deliver_ready', lambda companion: None))
+        self.enterContext(patch.object(session_runtime.Application, '_deliver_ready', lambda companion: None))
         exclusive = exclusive or overlap
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -226,25 +226,25 @@ class LazyDuplexTests(unittest.TestCase):
 
         factory.requires_exclusive_local_memory = exclusive
         factory.supports_independent_overlap = overlap
-        settings = replace(next_adapter.SETTINGS, next_runtime='independent', next_l2_lazy_load=True,
+        settings = replace(session_runtime.SETTINGS, next_runtime='independent', next_l2_lazy_load=True,
             next_auto_delegation=enabled, next_async_delegation=enabled, next_l1_model_path=l1,
             next_l2_model_path=l2, next_l1_context_size=4096, next_l2_context_size=2048, next_l2_idle_unload_seconds=60,
             next_l2_concurrent=concurrent)
         with ExitStack() as startup:
             patches = self.enterContext(ExitStack()) if exclusive else startup
-            for patcher in (patch.object(next_adapter, 'SETTINGS', settings),
-                            patch.object(next_adapter, 'NativeModel', factory),
-                            patch.object(next_adapter, 'guarded_l2_load', guard),
-                            patch.object(next_adapter, 'InferenceScheduler',
+            for patcher in (patch.object(session_runtime, 'SETTINGS', settings),
+                            patch.object(session_runtime, 'NativeModel', factory),
+                            patch.object(session_runtime, 'guarded_l2_load', guard),
+                            patch.object(session_runtime, 'InferenceScheduler',
                                          lambda **kw: InferenceScheduler(clock=lambda: self.now, **kw))):
                 patches.enter_context(patcher)
             if exclusive:
                 patches.enter_context(patch('app.ai.inference.resources.check_model_holders'))
-                patches.enter_context(patch.object(next_adapter, 'local_native_memory', return_value=UNIFIED_NATIVE_MEMORY))
-                patches.enter_context(patch.object(next_adapter.resources, 'mac_memory', lambda: self.read()))
-                patches.enter_context(patch.object(next_adapter.resources, 'guard_sequential_work',
+                patches.enter_context(patch.object(session_runtime, 'local_native_memory', return_value=UNIFIED_NATIVE_MEMORY))
+                patches.enter_context(patch.object(session_runtime.resources, 'mac_memory', lambda: self.read()))
+                patches.enter_context(patch.object(session_runtime.resources, 'guard_sequential_work',
                     lambda token, **options: guard_sequential_work(token, interval=.01, **options)))
-            self.companion = next_adapter.NextCompanion(policy=AutomaticContextPolicy(
+            self.companion = session_runtime.Application(policy=AutomaticContextPolicy(
                 segment_exchanges=4, advanced_memory=spoken, periodic_interval_seconds=None),
                 native_memory_policy=memory_policy)
             self.companion.root = root / 'state'
@@ -261,7 +261,7 @@ class LazyDuplexTests(unittest.TestCase):
         return self.companion.run_turn(active, message, skip_memory=skip_memory, on_delta=lambda _: None)
 
     def finish(self, task_id):
-        return self.scheduler.wait_result(next_adapter._PROFILE_ID, task_id, timeout=3)
+        return self.scheduler.wait_result(session_runtime._PROFILE_ID, task_id, timeout=3)
 
     def expire_idle(self, model):
         with self.scheduler._condition:
@@ -319,7 +319,7 @@ class LazyDuplexTests(unittest.TestCase):
         resume.set()
         self.assertTrue(reasoning.wait(2))
         self.assertEqual(self.turn('running', 'Hello again.')['outcome'], 'completed')
-        self.assertIsNone(self.scheduler.get_result(next_adapter._PROFILE_ID, task))
+        self.assertIsNone(self.scheduler.get_result(session_runtime._PROFILE_ID, task))
         self.assertEqual(self.gemma.closed, 0)
         complete.set()
         self.assertEqual(self.finish(task).status, TaskState.COMPLETED)
@@ -352,7 +352,7 @@ class LazyDuplexTests(unittest.TestCase):
         entered, resume = self.held_load()
         task = UUID(self.turn()['task']['task_id'])
         self.assertTrue(entered.wait(2))
-        with self.assertRaises(next_adapter.ForegroundParked):
+        with self.assertRaises(session_runtime.ForegroundParked):
             self.turn('parked', 'Hello.')
         resume.set()
         result = self.finish(task)
@@ -448,7 +448,7 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertEqual(self.companion.task('popup', task, cancel=True)['status'], 'cancelling')
         self.assertEqual(self.turn('cancelled-load-chat', 'Hello.')['outcome'], 'completed')
         self.assertFalse(self.gemma.closed)
-        self.assertIsNone(self.scheduler.get_result(next_adapter._PROFILE_ID, task))
+        self.assertIsNone(self.scheduler.get_result(session_runtime._PROFILE_ID, task))
         resume.set()
         self.assertEqual(self.finish(task).status, TaskState.CANCELLED)
         self.assertFalse(self.status()['loaded'])
@@ -475,7 +475,7 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertTrue(foreground_started.wait(2))
         self.companion.begin_shutdown()
         self.assertTrue(all(not model.closed for model in self.models))
-        self.assertIsNone(self.scheduler.get_result(next_adapter._PROFILE_ID, task))
+        self.assertIsNone(self.scheduler.get_result(session_runtime._PROFILE_ID, task))
         release.set()
         reply.join(3)
         self.assertEqual(results[0]['outcome'], 'cancelled')
@@ -500,7 +500,7 @@ class LazyDuplexTests(unittest.TestCase):
         task = UUID(self.turn('followup', followup)['task']['task_id'])
         result = self.finish(task)
         self.assertEqual(result.status, TaskState.COMPLETED, result.error)
-        request = self.scheduler.get_job(next_adapter._PROFILE_ID, task).request
+        request = self.scheduler.get_job(session_runtime._PROFILE_ID, task).request
         record = self.companion._recall_store.get(UUID(approved['id']))
         prompt = json.loads(self.companion._host.executor.last_prompt.messages[-1].content)
         self.assertEqual(prompt, {'task': followup, 'recent_dialogue': [
@@ -611,7 +611,7 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertTrue(entered.wait(2))
         self.assertEqual(self.companion.task('popup', task, cancel=True)['status'], 'cancelling')
         following = UUID(self.companion.submit_job('popup', 'A separate task.')['job_id'])
-        self.assertIsNone(self.scheduler.get_result(next_adapter._PROFILE_ID, task))
+        self.assertIsNone(self.scheduler.get_result(session_runtime._PROFILE_ID, task))
         self.assertEqual(self.status()['pending_jobs'], 1)
         self.loader = lambda _stop: None
         resume.set()
@@ -659,7 +659,7 @@ class LazyDuplexTests(unittest.TestCase):
         self.read = lambda: replace(NORMAL, pressure=2)
         with self.scheduler._condition:
             self.assertTrue(self.scheduler._condition.wait_for(
-                lambda: self.scheduler.get_job(next_adapter._PROFILE_ID, task).load_aborting, 2))
+                lambda: self.scheduler.get_job(session_runtime._PROFILE_ID, task).load_aborting, 2))
         self.assertEqual(self.companion.task('popup', task)['status'], 'cancelling')
         resume.set()
         result = self.finish(task)
@@ -741,10 +741,10 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertEqual([m.closed for m in self.models], [1, 1])
         self.assertEqual(self.status()['active_jobs'], 0)
         self.assertFalse(self.status()['loaded'])
-        with self.assertRaises(next_adapter.ForegroundParked):
+        with self.assertRaises(session_runtime.ForegroundParked):
             self.turn('too-soon', 'Hello.')
         self.read = healthy
-        with patch.object(next_adapter.resources, 'monotonic', return_value=app._residency.retry_after + 1):
+        with patch.object(session_runtime.resources, 'monotonic', return_value=app._residency.retry_after + 1):
             self.assertEqual(self.turn('safe', 'Hello.')['outcome'], 'completed')
         self.assertTrue(app.foreground_ready)
         session = app._session('popup')
@@ -791,8 +791,8 @@ class LazyDuplexTests(unittest.TestCase):
         fake_now[0] = 21.0
         with self.scheduler._condition:
             self.assertTrue(self.scheduler._condition.wait_for(
-                lambda: self.scheduler.get_job(next_adapter._PROFILE_ID, task).load_aborting, 2))
-        self.assertIsNone(self.scheduler.get_result(next_adapter._PROFILE_ID, task))
+                lambda: self.scheduler.get_job(session_runtime._PROFILE_ID, task).load_aborting, 2))
+        self.assertIsNone(self.scheduler.get_result(session_runtime._PROFILE_ID, task))
         resume.set()
         result = self.finish(task)
         self.assertEqual(result.status, TaskState.FAILED)
@@ -862,7 +862,7 @@ class LazyDuplexTests(unittest.TestCase):
                 self.assertTrue(self.scheduler._condition.wait_for(lambda: self.scheduler._stopping, 2))
             self.assertTrue(closer.is_alive())
             self.assertEqual(self.gemma.closed, 0)
-            self.assertIsNone(self.scheduler.get_result(next_adapter._PROFILE_ID, task))
+            self.assertIsNone(self.scheduler.get_result(session_runtime._PROFILE_ID, task))
         finally:
             resume.set()
             closer.join(3)

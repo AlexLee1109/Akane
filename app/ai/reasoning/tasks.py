@@ -205,6 +205,10 @@ class BackgroundJob:
             stage = 'while queued' if self.acquired_monotonic is None else 'after worker dispatch began'
         return TaskStatus(state, self.label, stage, self.request.turn_id, cause, repeats_request)
 
+    def manual_data(self):
+        return {"job_id": str(self.job_id), "status": self.status.value,
+                "source_turn_id": self.request.source_turn_id, "delivered_turn_id": self.delivered_turn_id}
+
     def public_data(self, result, *, remote, progress):
         data = receipt_data(self.receipt())
         data.update(status=self.public_status, label=self.label)

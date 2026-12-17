@@ -174,7 +174,7 @@ def main():
     out.mkdir(mode=0o700, parents=True)
     os.environ.update(AKANE_NEXT_DATA_DIR=str(out / 'memory'), AKANE_DATA_DIR=str(out / 'legacy'),
                       AKANE_NEXT_L2_CONCURRENT='false', AKANE_TIMING='false')
-    from app.companion.next_adapter import NextCompanion
+    from app.session import Application
     from app.config import SETTINGS
 
     assert SETTINGS.next_runtime == 'independent' and SETTINGS.next_auto_delegation
@@ -197,7 +197,7 @@ def main():
         'sources': {str(path.relative_to(ROOT)): sha256(path.read_bytes()).hexdigest() for path in scope},
         'seed': args.seed,
     }, default=str, indent=2) + '\n')
-    with closing(NextCompanion()) as app:
+    with closing(Application()) as app:
         assert app.root.resolve() == out / 'memory'
         app.start()
         assert app._native_model.supports_spoken_decisions

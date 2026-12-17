@@ -182,7 +182,7 @@ REBIND = 'i tried it. `def f(xs): xs = []` then `a = [1]; f(a); print(a)` printe
 
 
 def gemma(root, out, selected, plain):
-    from app.companion.next_adapter import _load_gemma
+    from app.session import _load_gemma
 
     if not plain:
         inputs = {r['case']: r for r in map(json.loads, (root/'inputs.jsonl').read_text().splitlines())}

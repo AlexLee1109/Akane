@@ -23,7 +23,7 @@ TASK = ('Please check the Juniper workshop rooms in the background against the w
 def run(root):
     os.environ.update(AKANE_NEXT_DATA_DIR=str(root / 'memory'), AKANE_DATA_DIR=str(root / 'legacy'),
                       AKANE_NEXT_L2_CONCURRENT='false', AKANE_TIMING='false')
-    from app.companion.next_adapter import NextCompanion
+    from app.session import Application
     from app.config import SETTINGS
 
     assert SETTINGS.next_auto_delegation and SETTINGS.next_async_delegation and SETTINGS.deliberate_l2
@@ -63,7 +63,7 @@ def run(root):
             assert not result.get('task')
         return active.turn_id, result.get('task')
 
-    with closing(NextCompanion()) as app, patch.object(NativeModel, '_stream', observe), patch.object(NativeModel, 'close', release):
+    with closing(Application()) as app, patch.object(NativeModel, '_stream', observe), patch.object(NativeModel, 'close', release):
         assert app.root.resolve() == root / 'memory'
         app.start()
         for quote in (DRINK, HIKING):

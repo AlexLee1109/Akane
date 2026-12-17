@@ -1,4 +1,4 @@
-"""Application ownership and transport mapping for Akane Next."""
+"""Own one application lifetime, its active turn and session-scoped replay state."""
 
 from __future__ import annotations
 
@@ -31,9 +31,9 @@ from app.ai.reasoning.reasoning import NativeBackgroundExecutor
 from app.ai.reasoning.remote import RemoteL2
 from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
 from app.ai.memory.storage import JSONContinuityStore, reset_profile
-from app.ai.memory.memory import JSONMemoryStore, MemoryApproval, credential_bearing, details_json, memory_details
+from app.ai.memory.memory import JSONMemoryStore, MemoryApproval, memory_details
 from app.ai.memory.files import LOCAL_PROFILE_ID as _PROFILE_ID, ContinuityConflict, SessionNotFound
-from app.ai.memory.findings import check_reasoning_context, earlier_task_source
+from app.ai.memory.findings import check_reasoning_context
 from app.ai.contracts import ContextRecord, MemoryOperation, TaskReference
 from app.ai.inference.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner
 from app.ai.conversation.character import load_l1_prompt
@@ -138,15 +138,16 @@ def _open_lazy_runtime(startup, path, *, context_size, idle_seconds, native_hand
     return _ModelRuntime(owner, scheduler)
 
 
-class NextCompanion:
-    """Application host with one active turn and shared or independent model ownership."""
+class Application:
+    """Coordinate startup, reset and shutdown around one ConversationHost."""
 
     runtime_name = "akane_next"
 
     def __init__(self, *, policy: AutomaticContextPolicy | None = None,
                  native_memory_policy: NativeMemoryPolicy | None = None) -> None:
-        self.root = next_data_directory(SETTINGS.project_root)
-        self.preferences = next_preferences_directory(SETTINGS.project_root)
+        self.settings = SETTINGS
+        self.root = next_data_directory(self.settings.project_root)
+        self.preferences = next_preferences_directory(self.settings.project_root)
         if policy is None:
             policy = AutomaticContextPolicy(segment_exchanges=4, advanced_memory=True, periodic_interval_seconds=float(
                 os.environ.get("AKANE_NEXT_REFRESH_SECONDS", "300")))
@@ -169,10 +170,9 @@ class NextCompanion:
         self._store = self._l1 = self._l2 = self._host = None
         self._remote = None
         self._server_lock = None
-        self._settings = SETTINGS
-        self._auto_delegation = self._settings.next_auto_delegation
-        self._async = (self._settings.next_runtime == 'independent' and self._auto_delegation
-                       and self._settings.next_async_delegation)
+        self._auto_delegation = self.settings.next_auto_delegation
+        self._async = (self.settings.next_runtime == 'independent' and self._auto_delegation
+                       and self.settings.next_async_delegation)
         self._request_ids: OrderedDict[tuple[UUID, datetime], OrderedDict[str, _RequestRecord]] = OrderedDict()
         self._memory_edit: tuple[tuple[UUID, datetime], MemoryOperation] | None = None
         # Route observations belong to this companion, not the durable dialogue or worker archive.
@@ -205,12 +205,12 @@ class NextCompanion:
 
     def _ensure_store(self):
         if self._store is None:
-            validate_storage_path(SETTINGS.project_root, self.root)
-            self._store = JSONContinuityStore(self.root, _PROFILE_ID, project=SETTINGS.project_root)
+            validate_storage_path(self.settings.project_root, self.root)
+            self._store = JSONContinuityStore(self.root, _PROFILE_ID, project=self.settings.project_root)
         return self._store
 
-    def _session(self, key):
-        return self._ensure_store().open_session(self._session_uuid(key))
+    def _session(self, key, *, with_entries=False):
+        return self._ensure_store().open_session(self._session_uuid(key), with_entries=with_entries)
 
     def _close_store(self):
         if self._store is not None:
@@ -279,7 +279,7 @@ class NextCompanion:
             self._available()
             if self._host is not None:
                 return
-            settings = self._settings
+            settings = self.settings
             settings.validate()
             settings.validate_model_files()
             store = self._ensure_store()
@@ -345,11 +345,17 @@ class NextCompanion:
             self._remote = remote
             self._residency.overlap, self._residency.policy = local_overlap, native_memory_policy
             self._recall_store = memory_store
+            startup.callback(self._clear_runtime)
+            startup.callback(host.close)
+            self._start_delivery()
             startup.pop_all()
             self._schedule_recall_warm(requested=warm_memory)
-            if self._async:
-                self._delivery_thread = Thread(target=self._deliver_ready, name='akane-finding-delivery', daemon=True)
-                self._delivery_thread.start()
+
+    def _start_delivery(self):
+        if self._async:
+            thread = Thread(target=self._deliver_ready, name='akane-finding-delivery', daemon=True)
+            thread.start()
+            self._delivery_thread = thread
 
     def _build_continuity_host(self, settings, store, session, memory_store, remote,
                                l1, l2, local_overlap, handoff):
@@ -363,7 +369,7 @@ class NextCompanion:
             deliberate=settings.deliberate_l2,
             bounded_reasoning=bounded_reasoning,
             validate_context=partial(check_reasoning_context, store, memory_store))
-        host = ConversationHost(
+        return ConversationHost(
             _PROFILE_ID, session.conversation_id, self._interaction(l1.model),
             l1.scheduler, executor, store=store,
             automatic_context=self.policy,
@@ -375,7 +381,6 @@ class NextCompanion:
                 getattr(runtime.model, 'supports_independent_overlap', False) for runtime in (l1, l2))),
             foreground_guard=self._guard_foreground if handoff else None,
         )
-        return host
 
     def _deliver_ready(self):
         with self._lock:
@@ -472,7 +477,7 @@ class NextCompanion:
         return True
 
     def _restore_foreground(self):
-        settings = self._settings
+        settings = self.settings
         load = partial(_load_gemma, settings.next_l1_model_path, settings.next_l1_context_size,
                        self._native_stop, memory_policy=self._residency.policy, restoring=True)
         self._residency.restore(settings.next_l2_model_path, load, self._install_foreground)
@@ -487,7 +492,7 @@ class NextCompanion:
 
     def _local_worker_lease(self, cancellation):
         return self._residency.worker_lease(
-            self._l2.model, cancellation, foreground_path=self._settings.next_l1_model_path,
+            self._l2.model, cancellation, foreground_path=self.settings.next_l1_model_path,
             park=self._park_foreground, detach=self._detach_foreground, restore=self._finish_handoff,
         )
 
@@ -512,8 +517,8 @@ class NextCompanion:
 
     def runtime_status(self):
         with self._lock:
-            mode = self._settings.next_runtime
-            ready = self._host is not None and not self._closing and not self._resetting
+            mode = self.settings.next_runtime
+            ready = self.ready
 
             def describe(role, runtime):
                 model = runtime.model if runtime else None
@@ -533,8 +538,8 @@ class NextCompanion:
             l1 = describe('l1', self._l1)
             if self._l2 is not None and self._l2.scheduler.native_handoff is not None:
                 l1.update(ready=self.foreground_ready, loaded=self._l1.model is not None,
-                          model=self._settings.next_l1_model_path.name,
-                          architecture='gemma4', context_size=self._settings.next_l1_context_size,
+                          model=self.settings.next_l1_model_path.name,
+                          architecture='gemma4', context_size=self.settings.next_l1_context_size,
                           lifecycle_state=self._residency.phase)
                 l2['execution_policy'] = 'concurrent_when_admitted' if self._residency.overlap else 'sequential'
             if mode == 'shared':
@@ -558,12 +563,9 @@ class NextCompanion:
                     'instance_id': str(self._host.runtime_epoch) if self._host else None,
                     'prompt_revision': self._host.interaction.prompt_revision if self._host else None}
 
-    def runtime_configuration(self):
-        return self._settings.runtime_configuration()
-
     def runtime_preferences(self, changes=None, *, reset=False):
         with self._lock:
-            result = runtime_preferences(self.preferences, self._settings, changes, reset=reset)
+            result = runtime_preferences(self.preferences, self.settings, changes, reset=reset)
             loaded = self._host.interaction.prompt_revision if self._host else None
             on_disk = None
             with suppress(OSError, ValueError):
@@ -593,9 +595,6 @@ class NextCompanion:
             self._idle()
             return self._select(session)
 
-    def _capture_session(self, session):
-        return self._ensure_store().open_session(self._session_uuid(session), with_entries=True)
-
     def _message_rows(self, current, entries):
         turns = []
         for entry in entries:
@@ -611,7 +610,7 @@ class NextCompanion:
     def snapshot(self, session="popup", *, include_messages=True):
         with self._lock:
             self._available()
-            current, entries = self._capture_session(session)
+            current, entries = self._session(session, with_entries=True)
             view = {"revision": current.revision, "version": len(entries) - current.revision,
                     "session_id": str(current.conversation_id)}
             if include_messages:
@@ -643,16 +642,6 @@ class NextCompanion:
         self._host.restore_task_findings(current)
         return current
 
-    def _task_status(self, job):
-        result = progress = None
-        if job.status in (TaskState.COMPLETED, TaskState.FAILED, TaskState.CANCELLED):
-            with suppress(JobNotFound):
-                result = self._l2.scheduler.get_result(_PROFILE_ID, job.job_id)
-        elif (not self._remote and job.acquired_monotonic is not None
-              and job.status in (TaskState.LOADING, TaskState.RUNNING)):
-            progress = self._l2.scheduler.background_progress(_PROFILE_ID, job.job_id)
-        return job.public_data(result, remote=bool(self._remote), progress=progress)
-
     def list_tasks(self, session):
         with self._lock:
             current = self._task_session(session)
@@ -668,7 +657,7 @@ class NextCompanion:
             if self._delivery is not None and any(job.job_id == self._delivery[0] for job in jobs):
                 worker['delivering_task'] = str(self._delivery[0])
             return {'runtime_epoch': str(self._host.runtime_epoch), 'worker': worker,
-                    'tasks': [self._task_status(job) for job in jobs]}
+                    'tasks': [self._l2.scheduler.task_status(job, remote=bool(self._remote)) for job in jobs]}
 
     def task(self, session, identifier, *, cancel=False):
         with self._lock:
@@ -677,30 +666,14 @@ class NextCompanion:
             if cancel and job.status in (TaskState.PENDING, TaskState.LOADING, TaskState.RUNNING):
                 self._l2.scheduler.cancel_background(_PROFILE_ID, identifier)
                 job = self._host.scoped_task(current, identifier)
-            return self._task_status(job)
+            return self._l2.scheduler.task_status(job, remote=bool(self._remote))
 
     def _replay(self, session, current, record, text, include_messages):
         turn_id = record.turn_id
-        try:
-            if record.use_task is None:
-                receipt, (user, reply) = self._host.detached_exchange(current.conversation_id, turn_id)
-            else:
-                task = record.use_task
-                job = self._host.scoped_task(current, task.task_id)
-                if job.delivered_turn_id != turn_id or job.request.detached.runtime_epoch != task.runtime_epoch:
-                    raise JobNotFound('The result exchange is unavailable.')
-                pair = tuple(entry for entry in self._store.transcript(current.conversation_id) if entry.turn_id == turn_id)
-                if len(pair) != 2 or pair[1].outcome != 'completed':
-                    raise JobNotFound('The result exchange is unavailable.')
-                user, reply = pair
-                receipt = job.receipt()
-        except JobNotFound as error:
-            raise JobConflict('This request ID has already been admitted for this session.') from error
-        if text != user.text:
-            raise JobConflict('This request ID was admitted with different text.')
+        receipt, reply = self._host.replay_exchange(current, turn_id, record.use_task, text)
         details = self._remember_inference(current, turn_id,
             'selected_finding' if record.use_task is not None else 'delegated', receipt.task_id)
-        result = {'reply': reply.text, 'outcome': 'completed', 'task': receipt_data(receipt), 'inference': details}
+        result = {'reply': reply, 'outcome': 'completed', 'task': receipt_data(receipt), 'inference': details}
         previous = None
         if include_messages:
             snapshot = self.snapshot(session)
@@ -754,18 +727,11 @@ class NextCompanion:
                 raise ForegroundParked('Gemma pauses during local analysis. Send your draft when Gemma is ready.')
             if context_turn_id is not None and (not self._async or self._remote is not None or use_task is not None):
                 raise ValueError('Earlier-message context is available for new local asynchronous work.')
-            current, entries = (self._capture_session(session)
+            current, entries = (self._session(session, with_entries=True)
                                 if (include_messages or context_turn_id is not None) and self._host is not None
                                 else (None, ()))
             current = self._select(session, current=current)
-            support = None
-            if context_turn_id is not None:
-                try:
-                    support = earlier_task_source(entries, context_turn_id)
-                except ContinuityConflict as error:
-                    raise ValueError(str(error)) from error
-            if support is not None and credential_bearing(support.text, None):
-                raise ValueError('Choose an earlier message that contains no credentials.')
+            support = self._host.earlier_source(entries, context_turn_id) if context_turn_id is not None else None
             try:
                 self._host.require_inference_ready()
             except InferenceDraining as error:
@@ -782,12 +748,7 @@ class NextCompanion:
                         return self._replay(session, current, requests[request_id], text, include_messages)
                     raise JobConflict('This request ID has already been admitted for this session.')
             if use_task is not None:
-                if not self._async or use_task.runtime_epoch != self._host.runtime_epoch:
-                    raise JobNotFound('No accepted task in this session.')
-                self._host.restore_task_findings(current)
-                job = self._host.scoped_task(current, use_task.task_id)
-                if not job.result_ready:
-                    raise JobConflict('The selected task is unavailable for delivery.')
+                self._host.require_ready_task(current, use_task)
             previous = self._message_rows(current, entries) if include_messages else None
             operation = self._memory_edit[1] if self._memory_edit and self._memory_edit[0] == key else None
             active = ActiveTurn(session, request_id, self._owner.begin(uuid4()), previous, use_task, operation, support)
@@ -847,7 +808,7 @@ class NextCompanion:
                     if (outcome == 'completed' and not skip_memory and self._memory_edit
                             and active.memory_operation is self._memory_edit[1]):
                         self._memory_edit = None
-                    metrics = self._host.delegation_metrics() if self._auto_delegation and SETTINGS.timing_enabled else None
+                    metrics = self._host.delegation_metrics() if self._auto_delegation and self.settings.timing_enabled else None
                 finally:
                     self._owner.finish(active.token.turn_id)
                     self._active = None
@@ -892,8 +853,8 @@ class NextCompanion:
         with self._close_lock, ExitStack() as held:
             with self._lock:
                 self._available()
-                default = next_data_directory(SETTINGS.project_root)
-                if (not validate_storage_path(SETTINGS.project_root, default)
+                default = next_data_directory(self.settings.project_root)
+                if (not validate_storage_path(self.settings.project_root, default)
                         or self.root != default or self._store is None):
                     raise ValueError('Full reset is available only for the default local memory store.')
                 if self._server_lock is None or self._host is None:
@@ -901,7 +862,7 @@ class NextCompanion:
                 if self._active is not None or self._residency.phase != 'ready':
                     return {'memory_reset': False, 'reset_started': False,
                             'error': 'A reply or native model handoff is active. Try again when Akane is ready.'}
-                directory, lease = self._store.hold_reset(held, SETTINGS.project_root, default, self._server_lock)
+                directory, lease = self._store.hold_reset(held, self.settings.project_root, default, self._server_lock)
                 old_host = self._host
                 old_l1, old_l2 = self._l1, self._l2
                 runtimes = self._runtimes()
@@ -967,13 +928,10 @@ class NextCompanion:
                     self._l2 = self._l1 if old_l2 is old_l1 else renew(old_l2)
                     self._recall_store = memory_store
                     self._host = self._build_continuity_host(
-                        self._settings, store, session, memory_store, self._remote,
+                        self.settings, store, session, memory_store, self._remote,
                         self._l1, self._l2, self._residency.overlap, self._l2.scheduler.native_handoff,
                     )
-                    if self._async:
-                        self._delivery_thread = Thread(target=self._deliver_ready,
-                            name='akane-finding-delivery', daemon=True)
-                        self._delivery_thread.start()
+                    self._start_delivery()
                     self._resetting = False
                     self._lock.notify_all()
                 return {'memory_reset': True, 'restart_required': False}
@@ -1024,36 +982,20 @@ class NextCompanion:
             self._idle()
             if self._remote is not None:
                 raise ValueError('Remote L2 accepts only automatic detached tasks.')
-            current = self._select(session)
-            context = ()
-            if source_turn_id is not None:
-                source = next((entry for entry in self._store.transcript(current.conversation_id)
-                               if entry.turn_id == source_turn_id and entry.role == "user"), None)
-                if source is None:
-                    raise KeyError("Original user source was not found.")
-                context = (ContextRecord(source.text, (source.source,)),)
+            self._select(session)
             try:
-                job = self._host.submit(task, source_context=context)
+                job = self._host.submit(task, source_turn_id=source_turn_id)
             except InferenceDraining as error:
                 raise ApplicationBusy(str(error)) from error
-            return self._job_data(job)
-
-    @staticmethod
-    def _job_data(job):
-        return {"job_id": str(job.job_id), "status": job.status.value,
-                "source_turn_id": job.request.source_turn_id, "delivered_turn_id": job.delivered_turn_id}
+            return job.manual_data()
 
     def job(self, session, job_id, action=None):
         with self._lock:
             self._available()
             if self._host is None:
                 raise ApplicationBusy("Akane is not ready.")
-            job = self._host.status(job_id)
-            current = self._ensure_store().get_session(self._session_uuid(session))
-            if (job.request.snapshot is None or job.request.automatic
-                    or job.conversation_id != current.conversation_id
-                    or job.request.session_created_at != current.created_at):
-                raise JobNotFound("No matching manual job in this session.")
+            current = self._store.get_session(self._session_uuid(session))
+            job = self._host.status(job_id, manual_session=current)
             if action is not None:
                 self._idle()
                 self._select(session)
@@ -1063,7 +1005,7 @@ class NextCompanion:
                     self._host.cancel(job_id)
                 job = self._host.status(job_id)
             result = self._l2.scheduler.get_result(_PROFILE_ID, job_id)
-            return {**self._job_data(job), "invalidated": job.invalidated,
+            return {**job.manual_data(), "invalidated": job.invalidated,
                     "error": result.error if result else None,
                     "findings": result.payload.findings if result and result.payload and not job.invalidated else ()}
 
@@ -1073,37 +1015,15 @@ class NextCompanion:
             self._select(session)
             self._host.unattach()
 
-    @staticmethod
-    def _memory_evidence(item):
-        source = item.source
-        return {
-            "details": details_json(item.details) if item.details else None,
-            "source": {"session_id": str(source.session_id), "turn_id": str(source.turn_id),
-                       "recorded_at": source.turn_created_at.isoformat()},
-        }
-
-    def memories(self, *, include_evidence=False):
+    def memories(self, *, include_evidence=False, proposals=False):
         with self._lock:
             self._available()
-            return [
-                {"id": str(record.memory_id), "text": record.content, "status": record.status,
-                 **(self._memory_evidence(record) if include_evidence else {})}
-                for record in JSONMemoryStore(self._ensure_store()).list_active().records
-            ]
+            return JSONMemoryStore(self._ensure_store()).editor_rows(proposals=proposals, include_evidence=include_evidence)
 
     def pending_memory_count(self):
         with self._lock:
             self._available()
             return JSONMemoryStore.pending_count(self._ensure_store())
-
-    def memory_proposals(self):
-        with self._lock:
-            self._available()
-            return [
-                {"id": str(proposal.memory_id), "text": proposal.content, "origin": origin,
-                 **self._memory_evidence(proposal)}
-                for proposal, origin in JSONMemoryStore(self._ensure_store()).list_proposals()
-            ]
 
     def stage_memory(self, draft):
         with self._lock:
@@ -1112,7 +1032,7 @@ class NextCompanion:
             session_id = self._session_uuid(draft.get('session_id') or 'popup')
             store.stage(session_id, ((UUID(str(draft["source_turn_id"])), draft.get("text", ""),
                                       memory_details(draft.get("details"))),))
-            return self.memory_proposals()
+            return store.editor_rows(proposals=True)
 
     def review_memory(self, memory_id, *, approved=None, reject=False, details=None):
         with self._lock:
@@ -1132,7 +1052,7 @@ class NextCompanion:
                     self._memory_edit = ((source.session_id, source.session_created_at),
                                          MemoryOperation('save', 'committed'))
                     self._schedule_recall_warm(requested=True)
-            return self.memory_proposals()
+            return store.editor_rows(proposals=True)
 
     def edit_memory(self, memory_id=None, proposal=None, delete=False, clear=False):
         with self._lock:
@@ -1181,7 +1101,7 @@ class NextCompanion:
                 self._memory_edit = (key, MemoryOperation(action, 'committed'))
             if clear or delete or proposal is not None:
                 self._schedule_recall_warm(requested=True)
-            return self.memories()
+            return store.editor_rows()
 
     def close(self):
         self.begin_shutdown()
@@ -1214,6 +1134,6 @@ class NextCompanion:
 
     def _clear_runtime(self):
         with self._lock:
-            self._host = self._l1 = self._l2 = None
+            self._host = self._l1 = self._l2 = self._server_lock = None
             self._remote = None
             self._recall_store = None

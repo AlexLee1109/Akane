@@ -26,7 +26,7 @@ from app.ai.inference.cancellation import GenerationCancelled, TurnCancellationO
 from app.ai.conversation.decisions import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
 from app.ai.inference.model import ChatMessage, GenerationMetrics
 from app.ai.host import CommitPending
-from app.companion import next_adapter, server
+from app import server, session as session_runtime
 from app import config
 from scripts.gguf_fixture import metadata_only_gguf
 from test_independent_runtime import Model, SOURCE
@@ -49,7 +49,7 @@ class ControlledModel(Model):
 
 class AsyncTests(unittest.TestCase):
     def create(self, *, runtime='independent', enabled=True, asynchronous=True, **l2_limits):
-        self.enterContext(patch.object(next_adapter.NextCompanion, '_deliver_ready', lambda companion: None))
+        self.enterContext(patch.object(session_runtime.Application, '_deliver_ready', lambda companion: None))
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         root = Path(temp.name).resolve()
@@ -71,11 +71,11 @@ class AsyncTests(unittest.TestCase):
             return InferenceScheduler(**kwargs, **(l2_limits if kwargs.get('prioritize_tasks') else {}))
 
         with (patch.dict(os.environ, env, clear=True), patch.object(config, '_local_secrets', None),
-              patch.object(next_adapter, 'SETTINGS', config.load_settings()), patch.object(next_adapter, 'NativeModel', model),
-              patch.object(next_adapter, 'guarded_l2_load',
+              patch.object(session_runtime, 'SETTINGS', config.load_settings()), patch.object(session_runtime, 'NativeModel', model),
+              patch.object(session_runtime, 'guarded_l2_load',
                            lambda factory, *_args, **_kwargs: factory(lambda: False)),
-              patch.object(next_adapter, 'InferenceScheduler', scheduler)):
-            self.companion = next_adapter.NextCompanion(policy=AutomaticContextPolicy(periodic_interval_seconds=None))
+              patch.object(session_runtime, 'InferenceScheduler', scheduler)):
+            self.companion = session_runtime.Application(policy=AutomaticContextPolicy(periodic_interval_seconds=None))
             self.addCleanup(self.companion.close)
             self.companion.start()
         self.host = self.companion._host
@@ -173,7 +173,7 @@ class AsyncTests(unittest.TestCase):
         return entered, release
 
     def result(self, task):
-        return self.background.wait_result(next_adapter._PROFILE_ID, task, timeout=2)
+        return self.background.wait_result(session_runtime._PROFILE_ID, task, timeout=2)
 
     def test_delegation_reuses_exact_source_token_count_and_projects_once(self):
         self.create()
@@ -294,14 +294,14 @@ class AsyncTests(unittest.TestCase):
         self.assertEqual(acknowledgment_prompt.max_tokens, 64)
         release.set()
         self.assertEqual(self.result(task).status, TaskState.COMPLETED)
-        archive = (self.companion.root / 'profiles' / str(next_adapter._PROFILE_ID) / 'findings'
+        archive = (self.companion.root / 'profiles' / str(session_runtime._PROFILE_ID) / 'findings'
                    / f'{self.session}.json')
         record = json.loads(archive.read_text())['findings'][str(task)]
         self.assertEqual(record['source_sha256'], request.detached.source_sha256)
         self.assertEqual(record['finding']['text'], json.loads(FINDING)['text'])
         self.assertEqual(self.host.detached_exchange(self.session, task)[0].status, 'completed')
         self.assertEqual(len(self.companion.messages()), 4)
-        self.background.publish_reserved(next_adapter._PROFILE_ID, task, queue_seconds=24)
+        self.background.publish_reserved(session_runtime._PROFILE_ID, task, queue_seconds=24)
         self.assertEqual(len(self.calls), 4)
         self.companion.reset('popup')
         self.assertFalse(archive.exists())
@@ -326,7 +326,7 @@ class AsyncTests(unittest.TestCase):
         self.addCleanup(release_l1.set)
         thread.start()
         self.assertTrue(l1_entered.wait(2))
-        with self.assertRaises(next_adapter.ApplicationBusy):
+        with self.assertRaises(session_runtime.ApplicationBusy):
             self.turn('A third turn.', 'third')
         release_worker.set()
         self.assertEqual(self.result(UUID(first['task']['task_id'])).status, TaskState.COMPLETED)
@@ -628,10 +628,10 @@ class AsyncTests(unittest.TestCase):
         accepted = self.turn(request_id='cancel-task')
         self.assertTrue(entered.wait(2))
         task = UUID(accepted['task']['task_id'])
-        self.assertTrue(self.background.cancel_background(next_adapter._PROFILE_ID, task))
+        self.assertTrue(self.background.cancel_background(session_runtime._PROFILE_ID, task))
         release.set()
         self.assertEqual(self.result(task).status, TaskState.CANCELLED)
-        archive = (self.companion.root / 'profiles' / str(next_adapter._PROFILE_ID) / 'findings'
+        archive = (self.companion.root / 'profiles' / str(session_runtime._PROFILE_ID) / 'findings'
                    / f'{self.session}.json')
         self.assertFalse(archive.exists())
         self.assertEqual(self.turn('Hi.', 'next')['revision'], 5)
@@ -671,12 +671,12 @@ class AsyncTests(unittest.TestCase):
         self.assertEqual(self.host.detached_exchange(self.session, task, runtime_epoch=epoch)[0].status, 'expired')
         self.assertEqual(self.companion.snapshot()['revision'], 1)
         previous = self.companion
-        with patch.object(next_adapter, 'SETTINGS', self.companion._settings):
-            restarted = next_adapter.NextCompanion(policy=AutomaticContextPolicy(periodic_interval_seconds=None))
+        with patch.object(session_runtime, 'SETTINGS', self.companion.settings):
+            restarted = session_runtime.Application(policy=AutomaticContextPolicy(periodic_interval_seconds=None))
         restarted.root = previous.root
         previous.close()
         self.addCleanup(restarted.close)
-        with patch.object(next_adapter, 'NativeModel', side_effect=[
+        with patch.object(session_runtime, 'NativeModel', side_effect=[
             ControlledModel(self.gemma.model_path, 4096, 'gemma4', []),
             ControlledModel(self.qwen.model_path, 4096, 'qwen35', []),
         ]):
@@ -709,7 +709,7 @@ class AsyncTests(unittest.TestCase):
             with self.background._condition:
                 now[0] += 1
                 with self.assertRaises(JobNotFound):
-                    self.background.get_result(next_adapter._PROFILE_ID, task)
+                    self.background.get_result(session_runtime._PROFILE_ID, task)
                 self.assertIsNone(tracked[0]())
 
     def test_disconnect_releases_unsent_deltas_before_worker_returns(self):
@@ -721,7 +721,7 @@ class AsyncTests(unittest.TestCase):
 
         class TransportDouble:
             def reserve(self, *_args, **_kwargs):
-                return next_adapter.ActiveTurn('popup', 'test', TurnCancellationOwner().begin(uuid4()), None)
+                return session_runtime.ActiveTurn('popup', 'test', TurnCancellationOwner().begin(uuid4()), None)
 
             def run_turn(self, _active, _text, *, skip_memory, on_delta):
                 for _ in range(32):

@@ -21,7 +21,7 @@ from app.ai.inference.cancellation import CancellationToken
 from app.ai.conversation.decisions import INTENT_ONLY_SCHEMA
 from app.ai.inference.model import PreparedPrompt
 from app.ai.reasoning.reasoning import DetachedExecutor
-from app.companion import next_adapter
+from app import session as session_runtime
 
 
 class Model:
@@ -65,10 +65,10 @@ def companion(tmp_path, monkeypatch):
     l1.touch()
     l2.touch()
     monkeypatch.setenv('AKANE_NEXT_DATA_DIR', str(tmp_path / 'store'))
-    monkeypatch.setattr(next_adapter, 'SETTINGS', replace(next_adapter.SETTINGS, next_runtime='independent',
+    monkeypatch.setattr(session_runtime, 'SETTINGS', replace(session_runtime.SETTINGS, next_runtime='independent',
         next_auto_delegation=True, next_async_delegation=True, next_l2_lazy_load=False,
         next_l1_model_path=l1, next_l2_model_path=l2))
-    monkeypatch.setattr(next_adapter, 'NativeModel', Model)
+    monkeypatch.setattr(session_runtime, 'NativeModel', Model)
     monkeypatch.setattr('app.ai.inference.model.gguf_architecture', lambda path: 'gemma4' if path == l1 else 'qwen35')
 
     def open_runtime(startup, path, *, role, **options):
@@ -76,12 +76,12 @@ def companion(tmp_path, monkeypatch):
         startup.callback(scheduler.shutdown)
         model = Model(path, role)
         startup.callback(model.close)
-        return next_adapter._ModelRuntime(model, scheduler)
+        return session_runtime._ModelRuntime(model, scheduler)
 
-    monkeypatch.setattr(next_adapter, '_open_runtime', open_runtime)
+    monkeypatch.setattr(session_runtime, '_open_runtime', open_runtime)
 
     def start():
-        app = next_adapter.NextCompanion()
+        app = session_runtime.Application()
         app.start()
         return app
 
@@ -195,7 +195,7 @@ def test_idle_delivery_is_durable_assistant_only_and_does_not_cross_sessions(com
             assert (transcript['revision'], transcript['version']) == (1, 2)
             assert [turn['role'] for turn in transcript['turns']] == ['user', 'assistant', 'assistant']
             assert transcript['turns'][-1]['content'] == 'The verified fixture total is nine.'
-        with pytest.raises(next_adapter.JobNotFound):
+        with pytest.raises(session_runtime.JobNotFound):
             app.task('other', first)
         assert len(app.messages('malformed')) == 2
         assert len(app.messages('cancelled')) == len(app.messages('failed')) == 2
@@ -294,7 +294,7 @@ def test_ambiguous_continuation_write_and_replaced_session_cannot_duplicate_deli
             valid = seed_job(app)
         wait_for(app, lambda: app.task('popup', valid)['status'] == 'consumed')
         assert app.messages('removed') == []
-        with pytest.raises(next_adapter.JobNotFound):
+        with pytest.raises(session_runtime.JobNotFound):
             app.task('removed', removed)
         assert len(app.messages()) == 3
         assert len(app._native_model.deliveries) == 1

@@ -629,6 +629,22 @@ class JSONMemoryStore:
                 return 0
             return sum(row['source'] is not None for row in data.get('proposals', ()))
 
+    @staticmethod
+    def _memory_evidence(item):
+        source = item.source
+        return {
+            "details": details_json(item.details) if item.details else None,
+            "source": {"session_id": str(source.session_id), "turn_id": str(source.turn_id),
+                       "recorded_at": source.turn_created_at.isoformat()},
+        }
+
+    def editor_rows(self, *, proposals=False, include_evidence=False):
+        if proposals:
+            return [{"id": str(item.memory_id), "text": item.content, "origin": origin,
+                     **self._memory_evidence(item)} for item, origin in self.list_proposals()]
+        return [{"id": str(item.memory_id), "text": item.content, "status": item.status,
+                 **(self._memory_evidence(item) if include_evidence else {})} for item in self.list_active().records]
+
     def list_proposals(self):
         with self._store._locked():
             data, records = _load(self._store)

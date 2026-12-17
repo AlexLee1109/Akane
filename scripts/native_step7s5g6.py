@@ -49,7 +49,7 @@ def qualify(root, mode, controlled):
     if mode == 'off':
         os.environ['AKANE_NEXT_AUTO_DELEGATION'] = 'false'
     import llama_cpp
-    from app.companion import next_adapter as adapter
+    from app import session as adapter
     from app.ai.reasoning import findings
     from app.ai.inference.resources import check_model_holders, local_native_memory, mac_memory
     from app.ai.memory.findings import _receipts
@@ -68,7 +68,7 @@ def qualify(root, mode, controlled):
     timer, lock = monotonic(), Lock()
     session = 'popup'
     profile = adapter._PROFILE_ID
-    identity = adapter.NextCompanion._session_uuid(session)
+    identity = adapter.Application._session_uuid(session)
     policy = local_native_memory(cfg.next_l1_model_path, cfg.next_l2_model_path, 4096, 2048)
     readings, live = [], set()
 
@@ -189,7 +189,7 @@ def qualify(root, mode, controlled):
         return data
 
     def archive(store):
-        original = store.get_session(adapter.NextCompanion._session_uuid('prices'))
+        original = store.get_session(adapter.Application._session_uuid('prices'))
         with store._locked():
             content = store._load(original.conversation_id)[0], _receipts(store, original)
         return sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()
@@ -322,7 +322,7 @@ def qualify(root, mode, controlled):
                                        (model, '_stream', observe), (findings, '_fit_automatic_finding', fitted),
                                        (adapter, 'guarded_l2_load', guarded), (adapter.resources, 'mac_memory', read)]:
                 stack.enter_context(patch.object(obj, name, wrapper))
-            app = stack.enter_context(closing(adapter.NextCompanion()))
+            app = stack.enter_context(closing(adapter.Application()))
             assert app.root.resolve()==root/'memory'
             app.start()
             store = app._store
@@ -330,7 +330,7 @@ def qualify(root, mode, controlled):
             url = None
             if mode in ('A', 'B'):
                 from companion_http import listener, read as fetch
-                from app.companion import server
+                from app import server
                 stack.enter_context(patch.object(server, 'SETTINGS', replace(server.SETTINGS,
                                     server_api_token='isolated-test-credential')))
                 url = stack.enter_context(listener(app))

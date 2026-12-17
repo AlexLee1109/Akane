@@ -80,7 +80,7 @@ def run(out, fresh):
         return task
 
     with (patch.object(b.NativeModel, '_stream', observe), patch.object(b.NativeModel, 'close', release),
-          patch('app.companion.next_adapter.resources.mac_memory', measured_memory), companion(out) as app):
+          patch('app.session.resources.mac_memory', measured_memory), companion(out) as app):
         store, profile = app._store, app._store.profile_id
         original = app._session('earlier')
         if fresh:

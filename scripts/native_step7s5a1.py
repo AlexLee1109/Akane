@@ -27,7 +27,7 @@ def run(root, case='fee'):
     setup = 'earlier' in fixture
     os.environ.update(AKANE_NEXT_DATA_DIR=str(root / 'memory'), AKANE_DATA_DIR=str(root / 'legacy'),
                       AKANE_NEXT_L2_CONCURRENT='false', AKANE_TIMING='false')
-    from app.companion.next_adapter import NextCompanion
+    from app.session import Application
     from app.config import SETTINGS
 
     assert SETTINGS.next_runtime == 'independent' and SETTINGS.next_auto_delegation
@@ -71,7 +71,7 @@ def run(root, case='fee'):
         events.append('closed ' + model.architecture)
 
     with (patch.object(NativeModel, '_stream', observe), patch.object(NativeModel, 'close', release),
-          closing(NextCompanion()) as app):
+          closing(Application()) as app):
         assert app.root.resolve() == root / 'memory'
         app.start()
         revision = 1

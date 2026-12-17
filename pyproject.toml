@@ -24,7 +24,7 @@ akane-next = "app.ai.__main__:main"
 include-package-data = false
 
 [tool.setuptools.packages.find]
-include = ["app", "app.ai*", "app.companion", "app.ui"]
+include = ["app", "app.ai*", "app.ui"]
 exclude = ["app.tests*", "app.secrets*"]
 
 [tool.setuptools.package-data]

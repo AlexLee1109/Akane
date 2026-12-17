@@ -15,7 +15,7 @@ from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFo
 from app.ai.contracts import HistoryEntry, TaskReference
 from app.ai.inference.cancellation import TurnCancellationOwner
 from app.ai.host import CommitPending
-from app.companion import next_adapter, server
+from app import server, session as session_runtime
 import test_async_delegation as fixtures
 
 
@@ -115,7 +115,7 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(self.companion.snapshot()['revision'], 1)
         self.assertEqual(self.companion.task('popup', selected.task_id)['status'], 'ready')
         with self.assertRaises(JobConflict):
-            self.case.background.pin_result(next_adapter._PROFILE_ID, selected.task_id, uuid4())
+            self.case.background.pin_result(session_runtime._PROFILE_ID, selected.task_id, uuid4())
         before = len(self.case.calls)
         saved = self.companion.retry_commit('popup')
         self.assertEqual(saved['revision'], 2)
@@ -170,7 +170,7 @@ class DeliveryTests(unittest.TestCase):
         self.addCleanup(release.set)
         thread.start()
         self.assertTrue(entered.wait(2))
-        with self.assertRaises(next_adapter.ApplicationBusy):
+        with self.assertRaises(session_runtime.ApplicationBusy):
             self.deliver(selected, key='another-client')
         self.assertEqual(self.companion.task('popup', selected.task_id, cancel=True)['status'], 'ready')
         release.set()
@@ -314,10 +314,10 @@ class DeliveryTests(unittest.TestCase):
 
         models = [fixtures.ControlledModel(model.model_path, 4096, model.architecture, [])
                   for model in self.case.models]
-        with (patch.object(next_adapter, 'SETTINGS', self.companion._settings),
-              patch.object(next_adapter, 'NativeModel', side_effect=models),
-              patch.object(next_adapter, 'InferenceScheduler', side_effect=scheduler)):
-            restarted = next_adapter.NextCompanion(policy=AutomaticContextPolicy(periodic_interval_seconds=None))
+        with (patch.object(session_runtime, 'SETTINGS', self.companion.settings),
+              patch.object(session_runtime, 'NativeModel', side_effect=models),
+              patch.object(session_runtime, 'InferenceScheduler', side_effect=scheduler)):
+            restarted = session_runtime.Application(policy=AutomaticContextPolicy(periodic_interval_seconds=None))
             restarted.root = self.companion.root
             self.addCleanup(restarted.close)
             restarted.start()
@@ -513,12 +513,12 @@ def test_loopback_restart_keeps_acknowledgment_and_expires_legacy_task_ids(monke
         stored = json.loads(archive.read_text())
         del stored['findings'][task['task_id']]['completed_at']
         archive.write_text(json.dumps(stored))
-        with patch.object(next_adapter, 'SETTINGS', case.companion._settings):
-            restarted = next_adapter.NextCompanion(policy=AutomaticContextPolicy(periodic_interval_seconds=None))
+        with patch.object(session_runtime, 'SETTINGS', case.companion.settings):
+            restarted = session_runtime.Application(policy=AutomaticContextPolicy(periodic_interval_seconds=None))
         restarted.root = case.companion.root
         case.addCleanup(restarted.close)
         models = [fixtures.ControlledModel(model.model_path, 4096, model.architecture, []) for model in case.models]
-        with patch.object(next_adapter, 'NativeModel', side_effect=models), listener(restarted) as url:
+        with patch.object(session_runtime, 'NativeModel', side_effect=models), listener(restarted) as url:
             state = read(url, '/api/state')
             assert [item['content'] for item in state['messages']] == [fixtures.SOURCE, fixtures.ACK]
             listed = read(url, '/api/tasks')

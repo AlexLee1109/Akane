@@ -105,7 +105,7 @@ def memory(app):
     with app._store._locked():
         data, records = store._state(repair=False)
     return dict(revision=data['revision'], records=[[str(r.memory_id), r.status, r.content] for r in records
-                if r.status != 'deleted'], pending=[p['id'] for p in app.memory_proposals()])
+                if r.status != 'deleted'], pending=[p['id'] for p in app.memories(proposals=True)])
 
 
 def setup(app, item, stack):

@@ -30,7 +30,7 @@ from .memory.files import ContinuityConflict, SessionNotFound
 from .memory.storage import ContinuityStore, JSONContinuityStore
 from .memory.memory import credential_bearing
 from .memory.retrieval import RecallFocus, related_exchanges
-from .memory.findings import committed_origin, delivery_uri, recover_findings, withdraw_finding
+from .memory.findings import earlier_task_source, committed_origin, delivery_uri, recover_findings, withdraw_finding
 from .inference.cancellation import CancellationToken, GenerationCancelled, TurnCancellationOwner
 from .inference.model import ChatMessage, DialogueModel
 from .reasoning.findings import validated_finding
@@ -233,11 +233,17 @@ class ConversationHost:
             self.interaction.last_context_budget if self.last_context_assembly else None,
         )
 
-    def submit(self, task: str, *, source_context: tuple[ContextRecord, ...] = ()) -> BackgroundJob:
+    def submit(self, task: str, *, source_context: tuple[ContextRecord, ...] = (), source_turn_id=None) -> BackgroundJob:
         self._idle()
         self.require_inference_ready()
         token = TurnCancellationOwner().begin(uuid4())
         snapshot = self._snapshot(token)
+        if source_turn_id is not None:
+            source = next((entry for entry in self.store.transcript(self.session.conversation_id)
+                           if entry.turn_id == source_turn_id and entry.role == 'user'), None)
+            if source is None:
+                raise KeyError('Original user source was not found.')
+            source_context = (ContextRecord(source.text, (source.source,)),)
         recent = self.interaction.recent.context(self.session.conversation_id, snapshot)
         source = next((entry.turn_id for entry in reversed(recent) if entry.role == "user"), None)
         request = DelegationRequest(
@@ -247,8 +253,14 @@ class ConversationHost:
         )
         return self.background_scheduler.submit_background(self.profile_id, request, self.executor)
 
-    def status(self, job_id: UUID) -> BackgroundJob:
-        return self.background_scheduler.get_job(self.profile_id, job_id)
+    def status(self, job_id: UUID, *, manual_session=None) -> BackgroundJob:
+        job = self.background_scheduler.get_job(self.profile_id, job_id)
+        if manual_session is not None and (
+                manual_session.profile_id != self.profile_id or job.request.snapshot is None or job.request.automatic
+                or job.conversation_id != manual_session.conversation_id
+                or job.request.session_created_at != manual_session.created_at):
+            raise JobNotFound("No matching manual job in this session.")
+        return job
 
     def show(self, job_id: UUID) -> BackgroundResult:
         result = self.background_scheduler.get_result(self.profile_id, job_id)
@@ -874,6 +886,22 @@ class ConversationHost:
         self._delegation_audit['state'] = 'accepted'
         return job.receipt()
 
+    def earlier_source(self, entries, turn_id):
+        try:
+            support = earlier_task_source(entries, turn_id)
+        except ContinuityConflict as error:
+            raise ValueError(str(error)) from error
+        if support is not None and credential_bearing(support.text, None):
+            raise ValueError('Choose an earlier message that contains no credentials.')
+        return support
+
+    def require_ready_task(self, current, use_task):
+        if not self._async or use_task.runtime_epoch != self.runtime_epoch:
+            raise JobNotFound('No accepted task in this session.')
+        self.restore_task_findings(current)
+        if not self.scoped_task(current, use_task.task_id).result_ready:
+            raise JobConflict('The selected task is unavailable for delivery.')
+
     def scoped_task(self, session, task_id):
         if not self._async or session.profile_id != self.profile_id:
             raise JobNotFound('No accepted task in this session.')
@@ -1033,6 +1061,26 @@ class ConversationHost:
             self.automatic.observe(claim.conversation_id, self.interaction.last_automatic_info,
                                    context_size=self.interaction._model.context_size)
         return job.receipt()
+
+    def replay_exchange(self, current, turn_id, task, text):
+        """Only replay a committed acknowledgment or an already-consumed selection."""
+        try:
+            if task is None:
+                receipt, (user, reply) = self.detached_exchange(current.conversation_id, turn_id)
+            else:
+                job = self.scoped_task(current, task.task_id)
+                if job.delivered_turn_id != turn_id or job.request.detached.runtime_epoch != task.runtime_epoch:
+                    raise JobNotFound('The result exchange is unavailable.')
+                pair = tuple(entry for entry in self.store.transcript(current.conversation_id) if entry.turn_id == turn_id)
+                if len(pair) != 2 or pair[1].outcome != 'completed':
+                    raise JobNotFound('The result exchange is unavailable.')
+                user, reply = pair
+                receipt = job.receipt()
+        except JobNotFound as error:
+            raise JobConflict('This request ID has already been admitted for this session.') from error
+        if text != user.text:
+            raise JobConflict('This request ID was admitted with different text.')
+        return receipt, reply.text
 
     def detached_exchange(self, conversation_id, task_id, *, runtime_epoch=None):
         """Internal, session-scoped receipt lookup and exact acknowledgment replay."""

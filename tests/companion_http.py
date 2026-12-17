@@ -5,7 +5,7 @@ from threading import Thread
 from time import monotonic, sleep
 from urllib.request import Request, urlopen
 
-from app.companion import server
+from app import server
 
 
 def http(url, path, data=None, method=None):

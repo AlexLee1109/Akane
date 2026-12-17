@@ -1,5 +1,6 @@
 """Application boundary checks on disposable roots only."""
 
+import json
 import os
 from types import SimpleNamespace
 
@@ -65,7 +66,7 @@ def test_local_settings_collision_before_execution(tmp_path):
 def application(tmp_path, monkeypatch):
     from dataclasses import replace
     from unittest.mock import Mock
-    from app.companion import next_adapter
+    from app import session as session_runtime
     from scripts.gguf_fixture import metadata_only_gguf
     from test_automatic_finding_delivery import Model
 
@@ -79,9 +80,9 @@ def application(tmp_path, monkeypatch):
     monkeypatch.setattr(config, '_local_secrets', None)
     settings = replace(config.load_settings({}), project_root=root, next_runtime='shared',
                        model_path=str(model.model_path), next_async_delegation=False, next_auto_delegation=False)
-    monkeypatch.setattr(next_adapter, 'SETTINGS', settings)
-    monkeypatch.setattr(next_adapter, 'NativeModel', lambda path: model)
-    app = next_adapter.NextCompanion()
+    monkeypatch.setattr(session_runtime, 'SETTINGS', settings)
+    monkeypatch.setattr(session_runtime, 'NativeModel', lambda path: model)
+    app = session_runtime.Application()
     assert app.root == root / 'data'
     try:
         yield app, model
@@ -125,3 +126,57 @@ def test_failed_context_reset_closes_admission_without_purge(application):
     with pytest.raises(RuntimeError, match='busy slot'):
         app.forget_all_memory()
     assert not app.ready and sentinel.read_bytes() == before
+
+
+def test_server_lifetime_and_authentication(application, monkeypatch):
+    from dataclasses import replace
+    from unittest.mock import Mock
+    from urllib.error import HTTPError
+    from urllib.request import Request, urlopen
+    from app import server
+
+    app, model = application
+    make = Mock(return_value=app)
+    monkeypatch.setattr(server, 'Application', make)
+    monkeypatch.setattr(server, 'SETTINGS', replace(app.settings, server_api_token='test-only'))
+    routes = server.create_app()
+    make.assert_not_called()
+    backend, _ = server.serve_in_thread('127.0.0.1', 0)
+    try:
+        make.assert_called_once_with()
+        assert routes.state.companion is None
+        base = 'http://127.0.0.1:' + str(backend._socket.getsockname()[1])
+        with urlopen(base + '/health', timeout=5) as response:
+            assert json.load(response)['model_loaded'] is True
+        for headers, expected in [({}, 401), ({'Host': 'example.invalid'}, 403),
+                                  ({'Origin': 'https://example.invalid'}, 403)]:
+            with pytest.raises(HTTPError) as error:
+                urlopen(Request(base + '/api/state', headers=headers), timeout=5)
+            assert error.value.code == expected
+            error.value.close()
+        for headers in [{'Authorization': 'Bearer test-only'}, {'X-Akane-Token': 'test-only'}]:
+            with urlopen(Request(base + '/api/state', headers=headers), timeout=5) as response:
+                assert json.load(response)['messages'] == []
+    finally:
+        backend.shutdown()
+    model.close.assert_called_once_with()
+
+
+def test_startup_rollback_after_host_construction(application, monkeypatch):
+    from app.session import Application
+
+    app, model = application
+    with monkeypatch.context() as patch:
+        def fail():
+            raise RuntimeError('simulated thread startup failure')
+        patch.setattr(app, '_start_delivery', fail)
+        with pytest.raises(RuntimeError, match='simulated thread'):
+            app.start()
+    assert not app.ready and app._store is None and app._server_lock is None
+    model.close.assert_called_once_with()
+    replacement = Application()
+    try:
+        replacement.start()
+        assert replacement.ready
+    finally:
+        replacement.close()

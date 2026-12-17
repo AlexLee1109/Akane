@@ -153,7 +153,8 @@ for reader limitations and verification.
 ```text
 app/
   ai/             L1 conversation, L2 background reasoning, L3 continuity
-  companion/      Runtime integration, task delivery and loopback server
+  session.py      Application lifetime and session coordination
+  server.py       Loopback HTTP and ASGI (app.server:APP)
   config.py       Typed configuration and preference resolution
   ui/             Desktop popup and streaming frontend
   memory/         Earlier flat store, when present (ignored)

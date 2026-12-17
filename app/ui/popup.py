@@ -710,7 +710,7 @@ class PopupApp:
         backend = urlsplit(self.backend_url)
         if not popup_backend_is_local() or backend.scheme != "http":
             raise RuntimeError("Could not reach a ready Akane Next backend at the configured URL.")
-        from app.companion.server import serve_in_thread
+        from app.server import serve_in_thread
 
         host = backend.hostname or "127.0.0.1"
         port = backend.port or 80

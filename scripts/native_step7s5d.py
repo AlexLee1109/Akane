@@ -33,7 +33,7 @@ def journey(root):
 
 
 def follow_up():
-    from app.companion.next_adapter import NextCompanion, SETTINGS
+    from app.session import Application, SETTINGS
 
     def send(text):
         active = app.reserve('workshop', str(uuid4()), include_messages=False, text=text)
@@ -63,7 +63,7 @@ def follow_up():
         yield from stream(model, prompt, **options)
 
     fixture = json.loads(Path(__file__).with_name('step7s5c_cases.json').read_text())['dev']['juniper']
-    with closing(NextCompanion()) as app, patch.object(NativeModel, '_stream', observe):
+    with closing(Application()) as app, patch.object(NativeModel, '_stream', observe):
         app.start()
         session = app._session('workshop')
         store, cid = app._store, session.conversation_id

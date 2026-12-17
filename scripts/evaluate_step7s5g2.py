@@ -21,7 +21,7 @@ def companion(out):
     out.mkdir(mode=0o700, parents=True)
     os.environ.update(AKANE_NEXT_DATA_DIR=str(out / 'memory'), AKANE_DATA_DIR=str(out / 'legacy'),
                       AKANE_NEXT_L2_CONCURRENT='false', AKANE_TIMING='false')
-    from app.companion.next_adapter import NextCompanion, SETTINGS as s
+    from app.session import Application, SETTINGS as s
     from app.ai.inference.resources import local_native_memory, mac_memory
 
     assert s.next_runtime == 'independent' and s.next_auto_delegation and s.next_async_delegation
@@ -34,7 +34,7 @@ def companion(out):
     reading = mac_memory()
     policy.check(reading, reading, entry=True, allocation_bytes=policy.gemma_allocation_bytes)
     print('Preflight', reading, flush=True)
-    with closing(NextCompanion()) as app:
+    with closing(Application()) as app:
         assert app.root.resolve() == out / 'memory'
         app.start()
         assert app._native_model.supports_spoken_decisions

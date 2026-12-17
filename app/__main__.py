@@ -14,8 +14,8 @@ def main() -> None:
         serve(host=SETTINGS.server_host, port=SETTINGS.server_port)
         return
     if mode == "popup":
-        from app.ui.popup import launch_popup
-        launch_popup()
+        from app.ui.popup import PopupApp
+        PopupApp().run()
         return
     raise SystemExit(f"Unknown mode '{mode}'. Use 'popup' or 'server'.")
 

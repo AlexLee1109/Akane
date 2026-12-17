@@ -180,3 +180,53 @@ def test_startup_rollback_after_host_construction(application, monkeypatch):
         assert replacement.ready
     finally:
         replacement.close()
+
+
+def test_popup_bridge_settings_and_assets(application, monkeypatch):
+    from dataclasses import replace
+    from urllib.error import HTTPError
+    from urllib.request import urlopen
+    from urllib.parse import urlsplit
+    from app import server
+    from app.ui import popup
+    from companion_http import listener
+
+    app, _ = application
+    settings = replace(app.settings, server_api_token='test-popup')
+    monkeypatch.setattr(server, 'SETTINGS', settings)
+    with listener(app) as base:
+        monkeypatch.setattr(popup, 'SETTINGS', replace(settings, popup_backend_url=base))
+        window = popup.PopupApp()
+        assert window._serializable is False
+        assert window.api.send_message_stream == window.send_message_stream
+        start = urlsplit(window._build_start_url())
+        assert start.scheme == 'file' and start.path.endswith('/ui/static/index.html')
+        assert 'popup_role=companion' in start.query and 'test-popup' not in start.query
+        assert window.api.runtime_preferences()['effective'] == settings.runtime_configuration()
+        assert 'error' in window.api.runtime_preferences({'invalid': True})
+        window._ensure_server()
+        assert window.server is None
+        for name in ('app.js', 'index.html', 'styles.css', 'background-tasks.js'):
+            with urlopen(base + '/' + name, timeout=5) as response:
+                assert response.read() == (window.static_index.parent / name).read_bytes()
+        for path in ('%2e%2e/config.py', '.akane-mouth-v18/installed.json', 'icons/../popup.py'):
+            with pytest.raises(HTTPError) as error:
+                urlopen(base + '/' + path, timeout=5)
+            assert error.value.code == 404
+            error.value.close()
+
+
+def test_popup_reset_timeout_and_local_only(monkeypatch):
+    from unittest.mock import Mock
+    from app.ui import popup
+
+    transport = Mock()
+    transport.open.side_effect = TimeoutError
+    monkeypatch.setattr(popup, '_LOOPBACK_OPENER', transport)
+    client = popup.WindowApi(SimpleNamespace(backend_url='http://127.0.0.1:1234'))
+    assert 'Do not retry' in client.runtime_preferences({'forget_all': True})['error']
+    assert transport.open.call_args.kwargs == {'timeout': 180}
+    assert transport.open.call_args.args[0].get_header('X-akane-settings') == '1'
+    client.app.backend_url = 'http://example.invalid'
+    assert 'error' in client.runtime_preferences()
+    transport.open.assert_called_once()

@@ -1,5 +1,11 @@
 // Session-scoped task state. The popup supplies its authenticated transport.
+const liveTaskStates = new Set(["queued", "loading", "running", "cancelling"]);
+
 class BackgroundTasks {
+  get live() {
+    return [...this.tasks.values()].some(task => liveTaskStates.has(task.status));
+  }
+
   constructor({ list, changed, active, setTimer = (callback, delay) => setTimeout(callback, delay),
     clearTimer = (timer) => clearTimeout(timer) }) {
     Object.assign(this, { list, changed, active, setTimer, clearTimer });
@@ -44,7 +50,7 @@ class BackgroundTasks {
           && task.execution.dispatched === prior.execution.dispatched
           && task.execution.inference_started === prior.execution.inference_started
           && JSON.stringify(task.execution.progress) === JSON.stringify(prior.execution.progress))) return false;
-    if (!prior && ["queued", "loading", "running", "cancelling"].includes(status)) this.pollAttempts = 0;
+    if (!prior && liveTaskStates.has(status)) this.pollAttempts = 0;
     this.tasks.set(task.task_id, { ...prior, ...task, status, status_version: version,
       delivery_error: status === "ready" ? task.delivery_error || prior?.delivery_error : undefined });
     while (this.tasks.size > 32) {
@@ -90,7 +96,7 @@ class BackgroundTasks {
 
   schedule() {
     const pending = this.worker?.delivering_task || [...this.tasks.values()].some(task =>
-      ["queued", "loading", "running", "cancelling"].includes(task.status)
+      liveTaskStates.has(task.status)
       || (task.status === "ready" && !task.delivery_error));
     if (this.timer !== null || this.loading || !this.scope || !this.active() || (!pending && !this.pollError)) return;
     this.timer = this.setTimer(() => {

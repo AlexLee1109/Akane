@@ -105,22 +105,8 @@ class WindowApi:
     def __init__(self, app) -> None:
         self.app = app
 
-    def close_window(self) -> None:
-        self.app.close_all_windows()
-
-    def minimize_window(self) -> None:
-        self.app.minimize_all_windows()
-
-    def send_message_stream(self, message: str, request_id: str = "", trace_ttft: bool = False,
-                            use_task: dict | None = None, session_id: str = DEFAULT_SESSION_ID,
-                            context_turn_id: str | None = None) -> None:
-        options = {'context_turn_id': context_turn_id} if context_turn_id is not None else {}
-        self.app.send_message_stream(message, request_id, trace_ttft, use_task, session_id, **options)
-
-    def send_command(self, message: str, session_id: str = DEFAULT_SESSION_ID) -> dict:
-        return self.app.send_command(message, session_id)
-
-    def request_headers(self) -> dict[str, str]:
+    @staticmethod
+    def request_headers() -> dict[str, str]:
         return (
             {"Authorization": f"Bearer {SETTINGS.server_api_token}"}
             if SETTINGS.server_api_token
@@ -130,24 +116,7 @@ class WindowApi:
     def runtime_preferences(self, data: dict | None = None) -> dict:
         if not popup_backend_is_local() or urlsplit(self.app.backend_url).scheme != 'http':
             return {'error': 'Runtime preferences are available on the local companion.'}
-        headers = {**self.request_headers(), 'X-Akane-Settings': '1'}
-        if data is not None:
-            headers['Content-Type'] = 'application/json'
-        request = urllib.request.Request(
-            urljoin(f'{self.app.backend_url}/', 'api/runtime-settings'),
-            headers=headers, data=json.dumps(data).encode() if data is not None else None,
-        )
-        resetting = isinstance(data, dict) and data.get('forget_all') is True
-        try:
-            with urllib.request.urlopen(request, timeout=180 if resetting else 5) as response:
-                return json.load(response)
-        except HTTPError as error:
-            with error:
-                return json.load(error)
-        except (OSError, URLError):
-            if resetting:
-                return {'error': 'Reset result unknown. Do not retry automatically.'}
-            return {'error': 'Could not reach the local companion.'}
+        return self._loopback_json('GET' if data is None else 'POST', '/api/runtime-settings', data=data)
 
     def memory_request(self, method: str, target: str, data: dict | None = None) -> dict:
         endpoint = urlsplit(target)
@@ -181,22 +150,28 @@ class WindowApi:
 
     def _loopback_json(self, method: str, target: str, *, data: dict | None = None,
                        include_http_status: bool = False) -> dict:
-        # Only fixed or validated editor, history and task routes can call this.
+        # Only fixed or validated settings, editor, history and task routes can call this.
         backend = urlsplit(self.app.backend_url)
         if (backend.scheme != 'http' or backend.hostname not in ('127.0.0.1', 'localhost', '::1')
                 or backend.username is not None or backend.password is not None):
             return {'error': 'This request is available on the local companion.'}
         url = f'{backend.scheme}://{backend.netloc}{target}'
         headers = self.request_headers()
+        settings = target == '/api/runtime-settings'
+        resetting = settings and isinstance(data, dict) and data.get('forget_all') is True
+        if settings:
+            headers['X-Akane-Settings'] = '1'
         if data is not None:
             headers['Content-Type'] = 'application/json'
         request = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None,
                                          headers=headers, method=method)
         try:
-            with _LOOPBACK_OPENER.open(request, timeout=5) as response:
+            with _LOOPBACK_OPENER.open(request, timeout=180 if resetting else 5) as response:
                 return json.load(response)
         except HTTPError as error:
             with error:
+                if settings:
+                    return json.load(error)
                 try:
                     detail = json.load(error)
                 except (OSError, ValueError):
@@ -207,10 +182,9 @@ class WindowApi:
                     result['http_status'] = error.code
                 return result
         except (OSError, ValueError):
+            if resetting:
+                return {'error': 'Reset result unknown. Do not retry automatically.'}
             return {'error': 'Could not reach the local companion.'}
-
-    def toggle_composer(self) -> None:
-        self.app.toggle_composer()
 
     def viewport_bounds(self) -> dict[str, float] | None:
         return self.app.viewport_bounds()
@@ -224,10 +198,20 @@ class WindowApi:
 
 
 class PopupApp:
+    # Exclude this back-reference from recursive pywebview bridge discovery.
+    _serializable = False
+
     def __init__(self):
         self.server = None
-        self.api = WindowApi(self)
         self.backend_url = SETTINGS.popup_backend_url.rstrip("/")
+        # pywebview discovers public bound methods recursively. Expose only
+        # the intended commands, never the entire application or its server.
+        self.api = WindowApi(self)
+        self.api.close_window = self.close_all_windows
+        self.api.minimize_window = self.minimize_all_windows
+        self.api.send_message_stream = self.send_message_stream
+        self.api.send_command = self.send_command
+        self.api.toggle_composer = self.toggle_composer
         self.static_index = Path(__file__).parent / "static" / "index.html"
         self.windows: dict[str, object] = {}
         self._shutdown_lock = threading.Lock()
@@ -372,11 +356,10 @@ class PopupApp:
             ensure_ascii=False,
         ).encode("utf-8")
         headers = {
+            **WindowApi.request_headers(),
             "Content-Type": "application/json",
             "Accept": "application/x-ndjson",
         }
-        if SETTINGS.server_api_token:
-            headers["Authorization"] = f"Bearer {SETTINGS.server_api_token}"
         request = urllib.request.Request(
             urljoin(f"{self.backend_url}/", "api/chat/stream"),
             data=payload,
@@ -448,9 +431,7 @@ class PopupApp:
             "session_id": session_id,
             "source": "popup",
         }, ensure_ascii=False).encode("utf-8")
-        headers = {"Content-Type": "application/json"}
-        if SETTINGS.server_api_token:
-            headers["Authorization"] = f"Bearer {SETTINGS.server_api_token}"
+        headers = {**WindowApi.request_headers(), "Content-Type": "application/json"}
         request = urllib.request.Request(
             urljoin(f"{self.backend_url}/", "api/chat"),
             data=payload,
@@ -680,9 +661,7 @@ class PopupApp:
             pass
 
     def _ensure_server(self):
-        headers = {}
-        if SETTINGS.server_api_token:
-            headers["Authorization"] = f"Bearer {SETTINGS.server_api_token}"
+        headers = WindowApi.request_headers()
         for delay in (0.0, 0.2, 0.4):
             if delay:
                 time.sleep(delay)
@@ -957,8 +936,3 @@ class PopupApp:
         finally:
             self._finalize_window_closed()
             self._cleanup_thread.join()
-
-
-
-def launch_popup():
-    PopupApp().run()

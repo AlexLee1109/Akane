@@ -5,7 +5,6 @@ from contextlib import asynccontextmanager
 import ipaddress
 import json
 import mimetypes
-from pathlib import Path
 import secrets
 import socket
 import threading
@@ -28,7 +27,6 @@ from app.ai.contracts import TaskReference
 from app.ai.inference.model import ContextBudgetExceeded
 from app.ai.host import CommitPending
 
-STATIC = Path(__file__).resolve().parent / 'ui' / 'static'
 WEBSITE = SETTINGS.project_root / 'website' / 'dist'
 _LOCAL_PROFILE_IDS = ('', 'local:owner', 'local', 'popup')
 
@@ -437,16 +435,7 @@ def create_app(companion=None):
 
     @app.get('/{asset_path:path}')
     async def assets(asset_path, request: Request):
-        allowed = {'app.js', 'styles.css', 'subtitles.js', 'background-tasks.js', 'runtime-settings.js', 'index.html'}
-        if not asset_path:
-            path = STATIC / 'index.html' if request.query_params.get('popup_role') or not (WEBSITE / 'index.html').exists() else WEBSITE / 'index.html'
-        elif asset_path in allowed:
-            path = STATIC / asset_path
-        else:
-            path = resolve_ui_asset('/' + asset_path)
-            if path is None:
-                candidate = (WEBSITE / asset_path).resolve()
-                path = candidate if candidate.is_relative_to(WEBSITE.resolve()) else None
+        path = resolve_ui_asset(asset_path, WEBSITE, popup=bool(request.query_params.get('popup_role')))
         if path is None or not path.is_file():
             return JSONResponse(dict(error='Not found.'), status_code=404)
         return FileResponse(path, media_type=mimetypes.guess_type(str(path))[0])

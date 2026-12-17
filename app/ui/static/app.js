@@ -1164,8 +1164,7 @@ function renderBackgroundTasks() {
   let state = pendingCommitGenerationId ? { label: "Save pending", warning: true } : worker;
   let tone = state?.warning ? "warning" : "worker";
   if (POPUP_ROLE === "companion") {
-    const live = [...backgroundTasks.tasks.values()].some(task =>
-      ["queued", "loading", "running", "cancelling"].includes(task.status));
+    const live = backgroundTasks.live;
     const replying = isSending || Boolean(backgroundTasks.worker?.delivering_task) ||
       Boolean(backgroundTasks.worker?.foreground_busy);
     if (!state?.warning && aetherConnection === "offline" && !isSending) {
@@ -1713,66 +1712,18 @@ window.addEventListener("keydown", event => {
   void cancelReply(activeTurn);
 });
 
-elements.input?.addEventListener(
-  "input",
-  () => {
-    autosizeInput();
-  },
-);
-
-elements.input?.addEventListener(
-  "pointerdown",
-  () => {
-    if (!isSending) {
-      if (elements.send) {
-        elements.send.disabled = false;
-      }
-
-      focusComposerInput();
-    }
-  },
-);
-
-elements.input?.addEventListener(
-  "mousedown",
-  () => {
-    if (!isSending) {
-      focusComposerInput();
-    }
-  },
-);
-
-elements.input?.addEventListener(
-  "focus",
-  () => {
-    if (
-      !isSending &&
-      elements.send
-    ) {
-      elements.send.disabled = false;
-    }
-  },
-);
-
-elements.send?.addEventListener(
-  "click",
-  async (event) => {
-    if (elements.composer) {
-      return;
-    }
-
-    await handleComposerSubmit(event);
-  },
-);
-
-elements.minimizeButton?.addEventListener(
-  "click",
-  () => {
-    void callWindowApi(
-      "minimize_window",
-    );
-  },
-);
+elements.input?.addEventListener("input", autosizeInput);
+for (const type of ["pointerdown", "mousedown", "focus"]) {
+  elements.input?.addEventListener(type, () => {
+    if (isSending) return;
+    if (type !== "mousedown" && elements.send) elements.send.disabled = false;
+    if (type !== "focus") focusComposerInput();
+  });
+}
+elements.send?.addEventListener("click", event => {
+  if (!elements.composer) void handleComposerSubmit(event);
+});
+elements.minimizeButton?.addEventListener("click", () => void callWindowApi("minimize_window"));
 
 elements.closeButton?.addEventListener(
   "click",
@@ -1810,14 +1761,7 @@ elements.closeButton?.addEventListener(
   },
 );
 
-elements.messageActionButton?.addEventListener(
-  "click",
-  () => {
-    void callWindowApi(
-      "toggle_composer",
-    );
-  },
-);
+elements.messageActionButton?.addEventListener("click", () => void callWindowApi("toggle_composer"));
 
 elements.input?.addEventListener(
   "keydown",

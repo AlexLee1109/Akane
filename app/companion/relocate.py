@@ -20,7 +20,7 @@ from app.ai.memory.files import (
 from app.ai.memory.findings import _delivered, _read_finding, _receipts, historical_evidence
 from app.ai.memory.memory import JSONMemoryStore
 from app.ai.memory.storage import JSONContinuityStore
-from app.core.config import read_runtime_preferences, validate_storage_path
+from app.config import PROJECT_ROOT, _private_path, read_runtime_preferences, validate_storage_path
 from .migrate_storage import _require_idle, _sync
 
 _OLD, _NEW = 'app/memory', 'data'
@@ -199,7 +199,7 @@ def relocate(project: Path, *, rollback=False, check_idle=_require_idle):
         for name in (_OLD, _NEW):
             validate_storage_path(project, project / name)
         control = project / '.akane-storage'
-        preferences = read_runtime_preferences(project / 'app/runtime')
+        preferences = read_runtime_preferences(_private_path(project, 'runtime'))
         settings_hash = sha256(json.dumps(preferences, sort_keys=True).encode()).hexdigest()
         state = _journal(project)
         wanted = _OLD if rollback else _NEW
@@ -298,7 +298,7 @@ def relocate(project: Path, *, rollback=False, check_idle=_require_idle):
         if os.path.lexists(target if final == source else source):
             raise ValueError('Conflicting live stores.')
         _verify(final, expected, manifest, records)
-        if read_runtime_preferences(project / 'app/runtime') != preferences:
+        if read_runtime_preferences(_private_path(project, 'runtime')) != preferences:
             raise ValueError('Runtime preferences changed during relocation.')
         _save_journal(project, phase='committed', active=wanted, identity=expected, run=run.name)
         return wanted
@@ -309,7 +309,7 @@ def main():
     parser.add_argument('action', choices=('migrate', 'rollback'))
     args = parser.parse_args()
     try:
-        active = relocate(Path(__file__).resolve().parents[2], rollback=args.action == 'rollback')
+        active = relocate(PROJECT_ROOT, rollback=args.action == 'rollback')
     except Exception:
         parser.exit(1, 'Relocation refused or incomplete. Stop all clients, check paths and retry offline.\n')
     print('Verified active default:', active)

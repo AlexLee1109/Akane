@@ -8,8 +8,8 @@ import pytest
 
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA, _finding_text
 from app.ai.inference.resources import check_model_holders
-from app.core import config
-from app.core.config import SETTINGS
+from app import config
+from app.config import SETTINGS
 
 
 def test_finding_requires_one_complete_strict_json_string():

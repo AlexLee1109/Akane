@@ -13,7 +13,7 @@ from app.ai.memory.files import (
     LOCAL_PROFILE_ID as _PROFILE_ID, _check_path, _fence, _journal, _read, _regular, _root,
     _sync_directory, closing_fd,
 )
-from app.core.config import _PREFERENCE_FILE, read_runtime_preferences
+from app.config import PROJECT_ROOT, _private_path, _PREFERENCE_FILE, read_runtime_preferences
 
 
 def _inventory(root):
@@ -48,7 +48,7 @@ def migrate_default_storage(root, *, check_idle):
 
 
 def _flatten(root, check_idle):
-    target, runtime = root / 'app/memory', root / 'app/runtime'
+    target, runtime = root / 'app/memory', _private_path(root, 'runtime')
     marker = root / 'app/.memory-migration'
     old = [path for path in (target / 'data', root / 'akane_next/data') if os.path.lexists(path)]
     if len(old) != 1 or os.path.lexists(marker):
@@ -149,5 +149,5 @@ def _require_idle(path):
 
 
 if __name__ == '__main__':
-    migrate_default_storage(Path(__file__).resolve().parents[2], check_idle=_require_idle)
+    migrate_default_storage(PROJECT_ROOT, check_idle=_require_idle)
     print('Migrated and verified the private companion store.')

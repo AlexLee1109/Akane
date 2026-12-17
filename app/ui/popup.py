@@ -13,7 +13,7 @@ import time
 
 import webview
 
-from app.core.config import SETTINGS, popup_backend_is_local
+from app.config import SETTINGS, popup_backend_is_local
 
 try:
     import AppKit

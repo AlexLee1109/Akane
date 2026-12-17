@@ -92,7 +92,7 @@ def qualify(root, mode, controlled):
             check_model_holders(path, name=role)
         assert not live
 
-    cfg.validate_model_files(headers=True)
+    cfg.validate_model_files()
     check_free()
     first = read()
     sleep(2)

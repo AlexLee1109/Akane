@@ -22,6 +22,9 @@ logs/
 static/
 hellaswag/
 app/secrets/local_secrets.py
+/runtime/
+/secrets/*
+!/secrets/local_secrets.py.example
 
 # Website build output and local dependencies
 website/node_modules/

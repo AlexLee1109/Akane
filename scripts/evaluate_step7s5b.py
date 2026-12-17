@@ -24,7 +24,7 @@ from app.ai.inference.templates import format_gemma
 from app.ai.conversation.interaction import InteractionModel
 from app.ai.inference.model import NativeModel
 from app.ai.host import ConversationHost
-from app.core.config import SETTINGS
+from app.config import SETTINGS
 
 
 @dataclass(frozen=True)

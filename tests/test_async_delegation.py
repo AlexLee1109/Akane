@@ -27,7 +27,7 @@ from app.ai.conversation.decisions import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_S
 from app.ai.inference.model import ChatMessage, GenerationMetrics
 from app.ai.host import CommitPending
 from app.companion import next_adapter, server
-from app.core import config
+from app import config
 from scripts.gguf_fixture import metadata_only_gguf
 from test_independent_runtime import Model, SOURCE
 

@@ -1,0 +1,147 @@
+diff --git a/scripts/evaluate_l2_thinking.py b/scripts/evaluate_l2_thinking.py
+--- a/scripts/evaluate_l2_thinking.py
++++ b/scripts/evaluate_l2_thinking.py
+@@ -158 +158 @@
+-    names = ('app/core/config.py', 'app/ai/inference/model.py', 'app/ai/memory/retrieval.py',
++    names = ('app/config.py', 'app/ai/inference/model.py', 'app/ai/memory/retrieval.py',
+@@ -535 +535 @@
+-    from app.core.config import load_settings
++    from app.config import load_settings
+diff --git a/scripts/evaluate_model_configurations.py b/scripts/evaluate_model_configurations.py
+--- a/scripts/evaluate_model_configurations.py
++++ b/scripts/evaluate_model_configurations.py
+@@ -30 +30 @@
+-from app.core.config import load_settings
++from app.config import load_settings
+@@ -213 +213 @@
+-                 'app/companion/server.py', 'app/core/config.py', 'app/ai/contracts.py', 'app/ai/memory/maintenance.py',
++                 'app/companion/server.py', 'app/config.py', 'app/ai/contracts.py', 'app/ai/memory/maintenance.py',
+diff --git a/scripts/evaluate_prompt_memory.py b/scripts/evaluate_prompt_memory.py
+--- a/scripts/evaluate_prompt_memory.py
++++ b/scripts/evaluate_prompt_memory.py
+@@ -99 +99 @@
+-             'app/core/config.py', 'scripts/evaluate_prompt_memory.py',
++             'app/config.py', 'scripts/evaluate_prompt_memory.py',
+@@ -126 +126 @@
+-    # Apply these before anything imports app.core.config and reads preferences.
++    # Apply these before anything imports app.config and reads preferences.
+diff --git a/scripts/evaluate_responsiveness.py b/scripts/evaluate_responsiveness.py
+--- a/scripts/evaluate_responsiveness.py
++++ b/scripts/evaluate_responsiveness.py
+@@ -109 +109 @@
+-    from app.core.config import load_settings
++    from app.config import load_settings
+diff --git a/scripts/evaluate_step7a_remaining.py b/scripts/evaluate_step7a_remaining.py
+--- a/scripts/evaluate_step7a_remaining.py
++++ b/scripts/evaluate_step7a_remaining.py
+@@ -13 +13 @@
+-from app.core.config import load_settings
++from app.config import load_settings
+diff --git a/scripts/evaluate_step7b7.py b/scripts/evaluate_step7b7.py
+--- a/scripts/evaluate_step7b7.py
++++ b/scripts/evaluate_step7b7.py
+@@ -603 +603 @@
+-                    ROOT / 'app/companion/server.py', ROOT / 'app/core/config.py', Path(__file__).resolve(),
++                    ROOT / 'app/companion/server.py', ROOT / 'app/config.py', Path(__file__).resolve(),
+diff --git a/scripts/evaluate_step7s5a.py b/scripts/evaluate_step7s5a.py
+--- a/scripts/evaluate_step7s5a.py
++++ b/scripts/evaluate_step7s5a.py
+@@ -149 +149 @@
+-    from app.core.config import SETTINGS
++    from app.config import SETTINGS
+diff --git a/scripts/model_configuration_qat.py b/scripts/model_configuration_qat.py
+--- a/scripts/model_configuration_qat.py
++++ b/scripts/model_configuration_qat.py
+@@ -61 +61 @@
+-    config = 'app/core/config.py'
++    config = 'app/config.py'
+diff --git a/scripts/model_configuration_trials.py b/scripts/model_configuration_trials.py
+--- a/scripts/model_configuration_trials.py
++++ b/scripts/model_configuration_trials.py
+@@ -37 +37 @@
+-from app.core.config import load_settings
++from app.config import load_settings
+diff --git a/scripts/validate_step7a.py b/scripts/validate_step7a.py
+--- a/scripts/validate_step7a.py
++++ b/scripts/validate_step7a.py
+@@ -323 +323 @@
+-            *sorted((ROOT / 'app/companion').glob('*.py')), ROOT / 'app/core/config.py', Path(__file__).resolve(),
++            *sorted((ROOT / 'app/companion').glob('*.py')), ROOT / 'app/config.py', Path(__file__).resolve(),
+diff --git a/scripts/validate_step7a_functional.py b/scripts/validate_step7a_functional.py
+--- a/scripts/validate_step7a_functional.py
++++ b/scripts/validate_step7a_functional.py
+@@ -10 +10 @@
+-from app.core.config import load_settings
++from app.config import load_settings
+diff --git a/scripts/validate_step7a_stabilization.py b/scripts/validate_step7a_stabilization.py
+--- a/scripts/validate_step7a_stabilization.py
++++ b/scripts/validate_step7a_stabilization.py
+@@ -13 +13 @@
+-from app.core.config import load_settings
++from app.config import load_settings
+diff --git a/scripts/validate_step7b1.py b/scripts/validate_step7b1.py
+--- a/scripts/validate_step7b1.py
++++ b/scripts/validate_step7b1.py
+@@ -76 +76 @@
+-    paths += [ROOT / name for name in ('app/core/config.py', 'app/companion/next_adapter.py', 'requirements.txt',
++    paths += [ROOT / name for name in ('app/config.py', 'app/companion/next_adapter.py', 'requirements.txt',
+diff --git a/scripts/validate_step7b2.py b/scripts/validate_step7b2.py
+--- a/scripts/validate_step7b2.py
++++ b/scripts/validate_step7b2.py
+@@ -30 +30 @@
+-from app.core.config import load_settings
++from app.config import load_settings
+@@ -176 +176 @@
+-    tracked = ('app/core/config.py', 'app/companion/next_adapter.py', 'app/companion/server.py',
++    tracked = ('app/config.py', 'app/companion/next_adapter.py', 'app/companion/server.py',
+diff --git a/scripts/validate_step7b5.py b/scripts/validate_step7b5.py
+--- a/scripts/validate_step7b5.py
++++ b/scripts/validate_step7b5.py
+@@ -88 +88 @@
+-    paths.extend(ROOT / name for name in ('app/core/config.py', 'app/companion/next_adapter.py',
++    paths.extend(ROOT / name for name in ('app/config.py', 'app/companion/next_adapter.py',
+diff --git a/scripts/validate_step7b6.py b/scripts/validate_step7b6.py
+--- a/scripts/validate_step7b6.py
++++ b/scripts/validate_step7b6.py
+@@ -272 +272 @@
+-    sources += [ROOT / path for path in ('app/core/config.py', 'app/companion/next_adapter.py', 'app/companion/server.py',
++    sources += [ROOT / path for path in ('app/config.py', 'app/companion/next_adapter.py', 'app/companion/server.py',
+diff --git a/scripts/validate_step7b6_recovery.py b/scripts/validate_step7b6_recovery.py
+--- a/scripts/validate_step7b6_recovery.py
++++ b/scripts/validate_step7b6_recovery.py
+@@ -394 +394 @@
+-    sources.extend(ROOT / name for name in ('app/core/config.py', 'app/companion/next_adapter.py',
++    sources.extend(ROOT / name for name in ('app/config.py', 'app/companion/next_adapter.py',
+diff --git a/scripts/validate_step7b6c_conversation.py b/scripts/validate_step7b6c_conversation.py
+--- a/scripts/validate_step7b6c_conversation.py
++++ b/scripts/validate_step7b6c_conversation.py
+@@ -234 +234 @@
+-                    ROOT / 'app/core/config.py', ROOT / 'docs/STEP7B6_CONVERSATION_MEMORY_PLAN.md', ORIGIN]
++                    ROOT / 'app/config.py', ROOT / 'docs/STEP7B6_CONVERSATION_MEMORY_PLAN.md', ORIGIN]
+diff --git a/start_akane_services.sh b/start_akane_services.sh
+--- a/start_akane_services.sh
++++ b/start_akane_services.sh
+@@ -17 +17 @@
+-from app.core.config import SETTINGS
++from app.config import SETTINGS
+@@ -20 +20 @@
+-    SETTINGS.validate_model_files(headers=True)
++    SETTINGS.validate_model_files()
+diff --git a/tests/test_config.py b/tests/test_config.py
+--- a/tests/test_config.py
++++ b/tests/test_config.py
+@@ -12 +12 @@
+-from app.core import config
++from app import config
+diff --git a/tests/test_remote_l2.py b/tests/test_remote_l2.py
+--- a/tests/test_remote_l2.py
++++ b/tests/test_remote_l2.py
+@@ -26 +26 @@
+-from app.core.config import remote_worker_url
++from app.config import remote_worker_url
+diff --git a/tests/test_startup.py b/tests/test_startup.py
+--- a/tests/test_startup.py
++++ b/tests/test_startup.py
+@@ -56 +56 @@
+-            "assert not any(name.startswith(('app.core', 'app.ui', 'app.companion', 'app.server', "
++            "assert not any(name.startswith(('app.config', 'app.core', 'app.ui', 'app.companion', 'app.server', "

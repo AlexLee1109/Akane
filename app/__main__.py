@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from app.core.config import SETTINGS
+from app.config import SETTINGS
 
 
 def main() -> None:

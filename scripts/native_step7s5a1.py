@@ -28,7 +28,7 @@ def run(root, case='fee'):
     os.environ.update(AKANE_NEXT_DATA_DIR=str(root / 'memory'), AKANE_DATA_DIR=str(root / 'legacy'),
                       AKANE_NEXT_L2_CONCURRENT='false', AKANE_TIMING='false')
     from app.companion.next_adapter import NextCompanion
-    from app.core.config import SETTINGS
+    from app.config import SETTINGS
 
     assert SETTINGS.next_runtime == 'independent' and SETTINGS.next_auto_delegation
     assert SETTINGS.next_async_delegation and SETTINGS.next_l2_lazy_load and SETTINGS.deliberate_l2

@@ -72,8 +72,11 @@ Qwen loads lazily and an idle retained worker is unloaded after 60 seconds.
 
 ## Configuration
 
-See [`app/core/config.py`](app/core/config.py) for the authoritative settings and
-validation. Environment settings override saved runtime preferences. Configure
+See [`app/config.py`](app/config.py) for the authoritative settings and
+validation. For ordinary settings the first defined value wins, in order
+from the AKANE-prefixed environment variable through the bare environment name,
+local Python settings, saved preferences for runtime keys, and the default.
+An empty override still takes precedence. Configure
 role-specific model paths instead of the legacy shared model path when using
 independent model ownership.
 
@@ -95,6 +98,16 @@ positions including termination, a 72-second private deadline and a 120-second
 execution deadline. See the [7S5C qualification](docs/STEP7S5C_ANALYTICAL_REASONING_HANDOFF.md)
 for measured reasoning limits.
 Do not commit local secrets, models, logs or private runtime data.
+
+For a fresh checkout use `secrets/local_secrets.py.example` as a guide.
+Existing `app/secrets/local_secrets.py` remains supported. Default preferences
+stay in `app/runtime/` unless `runtime/` is present. To change private locations,
+stop Akane, make an independent protected backup and move the single Python
+settings file or entire preferences directory offline to the corresponding
+root location. Preserve permissions and verify settings after restart.
+Duplicate locations block startup. To roll back, stop and move the same
+item back before restarting. Custom stores keep their sibling `.settings`
+directory. Storage relocation never performs this settings cutover.
 
 ## Persistence
 
@@ -141,7 +154,7 @@ for reader limitations and verification.
 app/
   ai/             L1 conversation, L2 background reasoning, L3 continuity
   companion/      Runtime integration, task delivery and loopback server
-  core/           Typed configuration
+  config.py       Typed configuration and preference resolution
   ui/             Desktop popup and streaming frontend
   memory/         Earlier flat store, when present (ignored)
   runtime/        Private preferences (ignored)

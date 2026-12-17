@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 import uvicorn
 
-from app.core.config import SETTINGS, coerce_bool
+from app.config import SETTINGS, coerce_bool
 from app.ui.assets import resolve_ui_asset
 from .next_adapter import ActiveTurn, ApplicationBusy, ForegroundParked, JobConflict, JobNotFound, NextCompanion
 from app.ai.memory.files import ContinuityConflict, SessionNotFound

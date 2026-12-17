@@ -385,7 +385,7 @@ def test_continuation_keeps_original_task_and_later_correction_distinct(companio
 
 @pytest.mark.parametrize('corrected', [True, False])
 def test_continuation_fits_real_template_under_history_pressure(companion, monkeypatch, corrected):
-    from app.core.config import SETTINGS
+    from app.config import SETTINGS
     from app.ai.inference.resources import check_model_holders
     from scripts.evaluate_step7s5b import vocabulary
 

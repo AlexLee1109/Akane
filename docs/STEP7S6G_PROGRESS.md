@@ -1,0 +1,11 @@
+# Akane 7S6G · Progress · 16 December 2026
+
+## Entry and G1
+
+From main 6f4572d647b01e25f7dc7b306285c3ae8bd3967e, five ahead. F tree 9cc9c0ba7a90e0bd375cee948938a247ccfa31b5, no G checkpoint. Read the 14 requested project sources and used the existing G1 → G2 → G3 plan. A method reconfirmed 54 paths, 52 sources, 44 Python, 15,584 Python lines, 19,817 total, 17,815 nonblank, 143 classes, 238 functions, 466 methods, 375 public callables, 161 edges.
+
+Index popup.py and index.html +80. Eight unstaged files +560/−220 including .gitignore, pyproject, UI assets, popup, index, app.js, runtime-settings.js and styles.css. Git binary --abbrev=8 SHA-1 index 95d300a6fbc20f77a7fb4bb382e153d1a1763f83, unstaged 26633fb93a34798e55b9676ee02952a0cf6dc41f, combined de8ad8b5f3246be3518ac7be0bde3658da018be1. 6,329 untracked including 142 local Python readers, service launcher, appearance.js, mouth-animation.js and six icons. Ignored local avatar and 189 mouth frames fingerprinted. Entry snapshots, isolated exports and logs in /private/tmp/akane6g.QY9f1DSj. Actual app/memory and .akane-storage private, no root data or preferences directory. Existing local settings stay private. No data cutover. Popup, independent, automatic, async, lazy, concurrency enabled, qualified thinking, 120 seconds, 4096/2048, no remote.
+
+G1 moved core/config.py to app/config.py. One precedence lookup and preference transaction including override locking, pending versus active views and restart detection. Moved example, added mutually exclusive private locations, kept existing paths and untouched secrets. Migrated startup, popup, diagnostics, launcher, tests and package discovery. Removed headers keyword. See git show --stat and cumulative step7s6g/workspace.patch for exact consumers.
+
+python - < docs/step7s6g/settings.py on isolated F and candidate exports matched all 22 normalized rows. python -m pytest -q -rs tests/test_{config,startup,independent_runtime,lazy_duplex,remote_l2,step7s5c,step7s6e}.py passed 132 and 44 subtests. Added test_step7s6g.py and test_model_configuration_evaluation.py, 158 and 44 passed. G2 next, consolidate server, session, maintenance and startup, then G3 UI and integrated qualification. No model behavior change.

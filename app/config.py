@@ -13,12 +13,34 @@ from app.ai.reasoning.remote import remote_worker_url, validate_worker_token
 from app.ai.memory.files import _active_root, _check_path, _within, _publish, _read, _root
 from app.ai.inference.model import validate_gguf_files
 
-try:
-    from app.secrets import local_secrets as _local_secrets  # type: ignore
-except ImportError:  # pragma: no cover - optional local file
-    _local_secrets = None
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
+def _private_path(root, name):
+    """Use a prepared root location or the existing app location, never both."""
+    current, legacy = root / name, root / 'app' / name
+    if not os.path.lexists(current):
+        return legacy
+    _check_path(current)
+    if os.path.lexists(legacy):
+        raise ValueError(f'Conflicting private locations for {name}.')
+    return current
+
+
+def _load_local(root):
+    path = _private_path(root, 'secrets/local_secrets.py')
+    if not path.exists():
+        return None
+    # Resolve relative to the installation, never via a working-directory import.
+    from importlib.util import module_from_spec, spec_from_file_location
+    spec = spec_from_file_location('app.secrets.local_secrets', path)
+    local = module_from_spec(spec)
+    spec.loader.exec_module(local)
+    return local
+
+
+_local_secrets = _load_local(PROJECT_ROOT)
 _GEMMA_PATH = 'models/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf'
 _QWEN_PATH = 'models/Qwen3.5-9B-Q4_K_M.gguf'
 _MODEL_PATH_SETTINGS = {'L1': 'AKANE_NEXT_L1_MODEL_PATH', 'L2': 'AKANE_NEXT_L2_MODEL_PATH', 'Shared': 'AKANE_MODEL_PATH'}
@@ -43,13 +65,11 @@ _RUNTIME_DEFAULTS = {
 
 
 def _override(name):
-    return (f'AKANE_{name}' in os.environ or name in os.environ
-            or getattr(_local_secrets, name, None) is not None)
+    return os.environ.get(f'AKANE_{name}', os.environ.get(name, getattr(_local_secrets, name, None)))
 
 
 def _raw(name: str, default: str = "") -> str:
-    local = getattr(_local_secrets, name, default) if _local_secrets is not None else default
-    value = os.environ.get(f"AKANE_{name}", os.environ.get(name, local))
+    value = _override(name)
     return str(default if value is None else value).strip()
 
 
@@ -93,23 +113,23 @@ class Settings:
     app_mode: str
     server_host: str
     server_port: int
-    server_api_token: str
+    server_api_token: str = field(repr=False)
     cors_allowed_origins: tuple[str, ...]
     popup_backend_url: str
     model_path: str
     max_input_chars: int
     timing_enabled: bool
-    next_auto_delegation: bool = True
-    next_runtime: str = 'independent'
+    next_auto_delegation: bool = _RUNTIME_DEFAULTS['NEXT_AUTO_DELEGATION']
+    next_runtime: str = _RUNTIME_DEFAULTS['NEXT_RUNTIME']
     next_l1_model_path: Path | None = None
     next_l2_model_path: Path | None = None
-    next_l1_context_size: int = 4096
-    next_l2_context_size: int = 2048
-    next_async_delegation: bool = True
-    next_l2_lazy_load: bool = True
-    next_l2_concurrent: bool = True
+    next_l1_context_size: int = _RUNTIME_DEFAULTS['NEXT_L1_CONTEXT_SIZE']
+    next_l2_context_size: int = _RUNTIME_DEFAULTS['NEXT_L2_CONTEXT_SIZE']
+    next_async_delegation: bool = _RUNTIME_DEFAULTS['NEXT_ASYNC_DELEGATION']
+    next_l2_lazy_load: bool = _RUNTIME_DEFAULTS['NEXT_L2_LAZY_LOAD']
+    next_l2_concurrent: bool = _RUNTIME_DEFAULTS['NEXT_L2_CONCURRENT']
     next_l2_idle_unload_seconds: float = 60.0
-    next_l2_remote_url: str = ''
+    next_l2_remote_url: str = _RUNTIME_DEFAULTS['NEXT_L2_REMOTE_URL']
     next_l2_remote_token: str = field(default='', repr=False)
     next_l2_remote_timeout: float = 20.0
     next_l2_execution_seconds: float | None = None
@@ -181,8 +201,8 @@ class Settings:
             return primary
         return (*primary, ('L2', self.next_l2_model_path))
 
-    def validate_model_files(self, *, headers=False) -> None:
-        """Check local model roles before construction, including for legacy headers callers."""
+    def validate_model_files(self) -> None:
+        """Check every configured local model before construction."""
         validate_gguf_files((role, path, _MODEL_PATH_SETTINGS[role]) for role, path in self.model_files())
 
     def runtime_configuration(self):
@@ -211,11 +231,11 @@ def validate_storage_path(root: Path, directory: Path) -> bool:
     legacy = _path(root, _raw('DATA_DIR', 'data') or 'data')
     defaults = (root / 'app/memory', root / 'data')
     managed = directory in defaults
-    reserved = [root / name for name in ('app/runtime', 'akane_next/data', '.akane-storage',
+    reserved = [root / name for name in ('app/runtime', 'runtime', 'secrets', 'akane_next/data', '.akane-storage',
                                         'app/.memory-migration', 'app/secrets')]
     if not managed:
         reserved.extend(defaults)
-    if _override('DATA_DIR'):
+    if _override('DATA_DIR') is not None:
         _check_path(legacy)
         reserved.append(legacy)
     if any(_within(directory, path) or _within(path, directory) for path in reserved):
@@ -238,7 +258,7 @@ def next_data_directory(root: Path) -> Path:
 def next_preferences_directory(root: Path) -> Path:
     override = os.environ.get('AKANE_NEXT_DATA_DIR')
     if override is None or _path(root, override) in (root / 'app/memory', root / 'data'):
-        return root / 'app/runtime'
+        return _private_path(root, 'runtime')
     directory = _path(root, override)
     validate_storage_path(root, directory)
     if os.path.lexists(directory / _PREFERENCE_FILE):
@@ -294,12 +314,14 @@ def write_runtime_preferences(directory: Path, values: dict) -> None:
 
 
 def runtime_preference_view(preferences: dict) -> tuple[dict, list[str]]:
-    overrides = [name for name in _RUNTIME_DEFAULTS if _override(name)]
-    values = {
-        name: _raw(name, str(default)) if name in overrides else preferences.get(name, default)
-        for name, default in _RUNTIME_DEFAULTS.items()
-    }
+    overrides, values = [], {}
     for name, default in _RUNTIME_DEFAULTS.items():
+        value = _override(name)
+        if value is not None:
+            overrides.append(name)
+            values[name] = str(value).strip()
+        else:
+            values[name] = preferences.get(name, default)
         if isinstance(default, bool) and isinstance(values[name], str):
             raw = values[name].casefold()
             if raw not in {'', '1', '0', 'true', 'false', 'yes', 'no', 'on', 'off'}:
@@ -314,18 +336,21 @@ def runtime_preference_view(preferences: dict) -> tuple[dict, list[str]]:
 
 
 def load_settings(preferences: dict | None = None) -> Settings:
-    root = Path(__file__).resolve().parents[2]
-    data_dir = _path(root, _raw("DATA_DIR", "data") or "data")
     if preferences is None:
-        preferences = read_runtime_preferences(next_preferences_directory(root))
+        preferences = read_runtime_preferences(next_preferences_directory(PROJECT_ROOT))
     else:
         _validate_preferences(preferences)
-    values, overrides = runtime_preference_view(preferences)
+    return _settings(*runtime_preference_view(preferences), preferences)
+
+
+def _settings(values, overrides, preferences):
+    root = PROJECT_ROOT
+    data_dir = _path(root, _raw("DATA_DIR", "data") or "data")
     model_path = str(_path(root, values['MODEL_PATH'].strip() or _QWEN_PATH))
     runtime = values['NEXT_RUNTIME'].strip().casefold()
-    next_options = {}
+    next_options = {'next_l2_lazy_load': False}
     remote = (values['NEXT_L2_REMOTE_URL'].strip()
-              if runtime == 'independent' or _override('NEXT_L2_REMOTE_URL') else '')
+              if runtime == 'independent' or _override('NEXT_L2_REMOTE_URL') is not None else '')
     if remote:
         try:
             timeout = float(_raw('NEXT_L2_REMOTE_TIMEOUT', '20'))
@@ -340,19 +365,18 @@ def load_settings(preferences: dict | None = None) -> Settings:
                             next_l1_context_size=_context_size('NEXT_L1_CONTEXT_SIZE', values['NEXT_L1_CONTEXT_SIZE']),
                             next_l2_context_size=_context_size('NEXT_L2_CONTEXT_SIZE', values['NEXT_L2_CONTEXT_SIZE']))
         if (not remote and values['NEXT_AUTO_DELEGATION'] and values['NEXT_ASYNC_DELEGATION']
-                and _override('NEXT_L2_EXECUTION_SECONDS')):
+                and _override('NEXT_L2_EXECUTION_SECONDS') is not None):
             try:
                 next_options['next_l2_execution_seconds'] = float(
                     _raw('NEXT_L2_EXECUTION_SECONDS', str(_LOCAL_L2_EXECUTION_SECONDS)))
             except ValueError as error:
                 raise ValueError('AKANE_NEXT_L2_EXECUTION_SECONDS must be a number.') from error
-        if values['NEXT_L2_LAZY_LOAD'] and (not remote or _override('NEXT_L2_LAZY_LOAD')):
+        if values['NEXT_L2_LAZY_LOAD'] and (not remote or _override('NEXT_L2_LAZY_LOAD') is not None):
             try:
                 idle_seconds = float(_raw('NEXT_L2_IDLE_UNLOAD_SECONDS', '60'))
             except ValueError as error:
                 raise ValueError('AKANE_NEXT_L2_IDLE_UNLOAD_SECONDS must be finite and positive.') from error
             next_options.update(next_l2_lazy_load=True, next_l2_idle_unload_seconds=idle_seconds)
-    next_options.setdefault('next_l2_lazy_load', False)
     thinking_key = 'NEXT_L2_THINKING'
     server_port = _integer("SERVER_PORT", 8000)
     settings = Settings(
@@ -376,6 +400,27 @@ def load_settings(preferences: dict | None = None) -> Settings:
     )
     settings.validate()
     return settings
+
+
+def runtime_preferences(directory, active, changes=None, *, reset=False):
+    saved = read_runtime_preferences(directory)
+    if changes and any(key in _RUNTIME_DEFAULTS and _override(key) is not None for key in changes):
+        raise ValueError('An environment or local configuration override owns that setting.')
+    candidate = {} if reset else {**saved, **(changes or {})}
+    _validate_preferences(candidate)
+    values, overrides = runtime_preference_view(candidate)
+    configured = _settings(values, overrides, candidate)
+    if reset or changes is not None:
+        if reset or set(changes) - {'SHOW_INFERENCE_DETAILS'}:
+            try:
+                configured.validate_model_files()
+            except OSError as error:
+                raise ValueError(str(error)) from error
+        write_runtime_preferences(directory, candidate)
+    effective = active.runtime_configuration()
+    pending = configured.runtime_configuration()
+    return {'values': values, 'overrides': overrides, 'configured': pending,
+            'effective': effective, 'restart_required': effective != pending}
 
 
 SETTINGS = load_settings()

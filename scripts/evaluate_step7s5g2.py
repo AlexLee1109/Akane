@@ -27,7 +27,7 @@ def companion(out):
     assert s.next_runtime == 'independent' and s.next_auto_delegation and s.next_async_delegation
     assert s.next_l2_lazy_load and not s.next_l2_concurrent and not s.next_l2_remote_url and s.deliberate_l2
     assert (s.next_l1_context_size, s.next_l2_context_size, s.l2_execution_seconds) == (4096, 2048, 120)
-    s.validate_model_files(headers=True)
+    s.validate_model_files()
     for role, path in s.model_files():
         check_model_holders(path, name=role)
     policy = local_native_memory(s.next_l1_model_path, s.next_l2_model_path, 4096, 2048)

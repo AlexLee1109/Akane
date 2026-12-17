@@ -16,9 +16,8 @@ from threading import Condition, Event, Lock, Thread, Timer
 from time import monotonic
 from uuid import UUID, uuid4, uuid5
 
-from app.core.config import (
-    SETTINGS, load_settings, next_data_directory, next_preferences_directory, read_runtime_preferences,
-    runtime_preference_view, validate_storage_path, write_runtime_preferences,
+from app.config import (
+    SETTINGS, next_data_directory, next_preferences_directory, runtime_preferences, validate_storage_path,
 )
 
 from app.ai.memory.context import AutomaticContextPolicy
@@ -572,29 +571,13 @@ class NextCompanion:
 
     def runtime_preferences(self, changes=None, *, reset=False):
         with self._lock:
-            saved = read_runtime_preferences(self.preferences)
-            _, overrides = runtime_preference_view(saved)
-            if changes is not None and set(changes).intersection(overrides):
-                raise ValueError('An environment or local configuration override owns that setting.')
-            candidate = {} if reset else {**saved, **(changes or {})}
-            configured = load_settings(candidate)
-            values, _ = runtime_preference_view(candidate)
-            if reset or changes is not None:
-                if reset or set(changes) - {'SHOW_INFERENCE_DETAILS'}:
-                    try:
-                        configured.validate_model_files(headers=True)
-                    except OSError as error:
-                        raise ValueError(str(error)) from error
-                write_runtime_preferences(self.preferences, candidate)
-            active = self.runtime_configuration()
-            pending = configured.runtime_configuration()
+            result = runtime_preferences(self.preferences, self._settings, changes, reset=reset)
             loaded = self._host.interaction.prompt_revision if self._host else None
             on_disk = None
             with suppress(OSError, ValueError):
                 on_disk = sha256(load_l1_prompt().encode()).hexdigest()
-            return {'values': values, 'overrides': overrides, 'configured': pending, 'effective': active,
-                    'restart_required': active != pending,
-                    'prompt': {'active': loaded, 'on_disk': on_disk}}
+            result['prompt'] = {'active': loaded, 'on_disk': on_disk}
+            return result
 
     def check_remote_readiness(self):
         with self._lock:

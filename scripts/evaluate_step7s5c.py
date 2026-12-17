@@ -22,7 +22,7 @@ from app.ai.contracts import (
 from app.ai.inference.cancellation import CancellationSignal, CancellationToken
 from app.ai.inference.model import NativeModel
 from app.ai.reasoning.tasks import BackgroundLimits, QUALIFIED_FINDING_TOKENS, PRODUCTION_AUTODELEGATION_LIMITS
-from app.core.config import SETTINGS
+from app.config import SETTINGS
 
 
 def request_for(case, profile):

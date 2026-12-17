@@ -1,0 +1,50 @@
+{"implementation": "69bf6ee", "synthetic": true, "mode": "protected sequential B, HTTP, then sibling sessions", "gemma_seed": 320, "qwen_seed": 84121, "controlled": false, "automatic": true, "binding": "0.3.38", "metal": true}
+{"event": "resident", "t": 5.5291, "model": "gemma4", "load_s": 2.092}
+{"event": "input", "t": 5.7776, "index": 0, "model": "gemma4", "tokens": 857, "reserve": 256, "reasoning": 0, "hash": "9d346aa3a9c424b04e86cae76004bd6a406ba1a5b80c102b2513cdf338eaa247"}
+{"event": "stop", "t": 6.884, "index": 0, "reason": "stop", "sampled": 2, "private": null, "boundary": null, "final": null}
+{"event": "input", "t": 7.0033, "index": 1, "model": "gemma4", "tokens": 686, "reserve": 64, "reasoning": 0, "hash": "166a9221da5d5caf4432a7cfa42d1cdb6bff51e4faf3582a9a219ee07a1dc6f1"}
+{"event": "stop", "t": 9.2852, "index": 1, "reason": "stop", "sampled": 27, "private": null, "boundary": null, "final": null}
+{"event": "http", "delta_count": 15, "start_to_done": true}
+{"event": "reply", "t": 9.2887, "state": "D", "outcome": "completed", "public": "I'll figure out which seating options fit your budget and seat count.", "exact": true, "streamed": true, "chunks": 15}
+{"event": "authorized", "request_matches": true, "digest": "3e1a6d9290fd6b3cda959842a6c36cf31834238aa1baeecb20fd3d2aceea8982", "revision": 0}
+{"event": "closed", "t": 9.5503, "model": "gemma4", "close_s": 0.0453}
+{"event": "resident", "t": 12.7421, "model": "qwen35", "load_s": 2.8127}
+{"event": "input", "t": 12.8972, "index": 2, "model": "qwen35", "tokens": 272, "reserve": 256, "reasoning": 1024, "hash": "826e33fbaa4fc7906b14f55839530a3e76f62d4038a3c0bc239e10adc6e8c30f"}
+{"event": "stop", "t": 72.8509, "index": 2, "reason": "stop", "sampled": 1121, "private": 1023, "boundary": "application_budget", "final": 97}
+{"event": "closed", "t": 72.9977, "model": "qwen35", "close_s": 0.0338}
+{"event": "resident", "t": 75.5228, "model": "gemma4", "load_s": 2.2042}
+{"event": "result", "t": 75.6838, "state": "COMPLETED", "foreground": "ready", "finding": "Qualifying options: Pine only.\n\nTotals:\n- Cedar: Does not qualify (12 seats < 14).\n- Pine: $93 total ($84 + $9). Qualifies.\n- Oak: Does not qualify ($103 total > $100).\n\nWinning margin: Pine is the only valid option. Budget surplus for winner is $7 ($100 - $93)."}
+{"event": "input", "t": 75.7712, "index": 3, "model": "gemma4", "tokens": 1316, "reserve": 384, "reasoning": 0, "hash": "23930427c0d19f025eeef9b25acb7d9dfb587647df1363b619c84057b6206840"}
+{"event": "stop", "t": 78.0424, "index": 3, "reason": "stop", "sampled": 25, "private": null, "boundary": null, "final": null}
+{"event": "delivery", "t": 78.045, "state": "consumed", "version": 2, "revision": 1, "delivered": "Pine seats qualify. The total for Pine is $93, and the winning margin is $7 over the budget.", "public_tokens": 24}
+{"event": "input", "t": 80.9329, "index": 4, "model": "gemma4", "tokens": 1007, "reserve": 256, "reasoning": 0, "hash": "c8da9506bbb12c01357c198780c373c40e88cfef3ad11d0bb58de1c03887255c"}
+{"event": "stop", "t": 82.1439, "index": 4, "reason": "stop", "sampled": 4, "private": null, "boundary": null, "final": null}
+{"event": "reply", "t": 82.1456, "state": "R", "outcome": "completed", "public": "Moss", "exact": true, "streamed": true, "chunks": 1}
+{"event": "restored", "t": 82.1459, "ready": true}
+{"event": "smoke", "t": 82.2774, "case": "art"}
+{"event": "input", "t": 82.4405, "index": 5, "model": "gemma4", "tokens": 796, "reserve": 256, "reasoning": 0, "hash": "bf1a016e70d70da9484f6afab791cc8d28c0cb13a3efa7597bdbadd4cd0acc33"}
+{"event": "stop", "t": 84.4121, "index": 5, "reason": "stop", "sampled": 36, "private": null, "boundary": null, "final": null}
+{"event": "http", "delta_count": 33, "start_to_done": true}
+{"event": "reply", "t": 84.4146, "state": "R", "outcome": "completed", "public": "That's great you finished your first one! Lopsided skies can actually look really interesting, though. Sometimes a little imperfection adds character to the whole piece.", "exact": true, "streamed": true, "chunks": 33}
+{"event": "smoke", "t": 84.5665, "case": "art"}
+{"event": "input", "t": 84.6974, "index": 6, "model": "gemma4", "tokens": 845, "reserve": 256, "reasoning": 0, "hash": "43584158d2f3a78cb26c97263fb5ff5c7a69b9c7a2c4fe2cc7ca3b4cab6a76df"}
+{"event": "stop", "t": 85.0879, "index": 6, "reason": "stop", "sampled": 11, "private": null, "boundary": null, "final": null}
+{"event": "http", "delta_count": 8, "start_to_done": true}
+{"event": "reply", "t": 85.0902, "state": "R", "outcome": "completed", "public": "You just finished your first tiny watercolor.", "exact": true, "streamed": true, "chunks": 8}
+{"event": "smoke", "t": 85.2573, "case": "identity"}
+{"event": "input", "t": 85.3974, "index": 7, "model": "gemma4", "tokens": 782, "reserve": 256, "reasoning": 0, "hash": "51294fd470351c50833e01012429d2d7e1cca90d7ca7cdfa7d48ae4501937ff7"}
+{"event": "stop", "t": 87.3287, "index": 7, "reason": "stop", "sampled": 35, "private": null, "boundary": null, "final": null}
+{"event": "http", "delta_count": 32, "start_to_done": true}
+{"event": "reply", "t": 87.3312, "state": "R", "outcome": "completed", "public": "I'm Akane. Just a virtual companion, you could say. I like the quiet moments, even when there's nothing much to *do*.", "exact": true, "streamed": true, "chunks": 32}
+{"event": "smoke", "t": 87.511, "case": "recall"}
+{"event": "input", "t": 87.6728, "index": 8, "model": "gemma4", "tokens": 995, "reserve": 256, "reasoning": 0, "hash": "bbdd9bd588ba2b661788e7bb60ecac5f531764268c85812e3ec945f2ba9f611b"}
+{"event": "stop", "t": 89.4259, "index": 8, "reason": "stop", "sampled": 21, "private": null, "boundary": null, "final": null}
+{"event": "http", "delta_count": 18, "start_to_done": true}
+{"event": "reply", "t": 89.4294, "state": "R", "outcome": "completed", "public": "My apologies, but I don't have the information about your tea preferences right now.", "exact": true, "streamed": true, "chunks": 18}
+{"event": "final", "revision": 2, "version": 3, "pending": 0, "receipts": 1, "continuations": 1}
+{"event": "closed", "t": 89.9771, "model": "gemma4", "close_s": 0.1068}
+{"event": "cleanup", "t": 90.1486, "holders": [], "leases": [], "peak": 1, "minimum_pool": 6116982784, "swap_delta": 0.0, "pageout_delta": 7.65625}
+{"event": "reopened", "revision": 2, "version": 3, "pending": 0, "receipts": 1, "continuations": 1}
+{"event": "verified", "other_session_entries": [4, 2, 2], "approved_preserved": true}
+{"returns": [["submit_background", "TaskState.RESERVED"], ["append_turn", "None"], ["_publish_admission", "queued"], ["acquire", "None"], ["execute", "completed"], ["unload", "None"], ["restore", "None"], ["archive_finding", "None"], ["_finish", "ready"], ["pin_result", "None"], ["_validate_delivery", "None"], ["_validate_delivery", "None"], ["consume_result", "TaskState.COMPLETED"]], "consume_count": 1}
+{"F_matches": [0, 1, 2, 4, 5, 6, 7], "F_match_after_uuid_normalization": [3], "F_reassembled_on_G_synthetic_store": [8], "recall": "Correct approved quote in both inputs, incorrect answer. No matched F decode for this input."}

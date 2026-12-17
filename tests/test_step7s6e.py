@@ -12,8 +12,8 @@ import pytest
 from app.ai.memory.files import LOCAL_PROFILE_ID as OWNER, _fence, closing_fd
 from app.ai.memory.storage import JSONContinuityStore
 from scripts import evaluate_step7s5b as b, evaluate_step7s5d as d, evaluate_step7s5f as f
-from app.companion import relocate as relocation
-from app.companion.migrate_storage import migrate_default_storage
+from app.ai.memory import migration as relocation
+from app.ai.memory.migration import migrate_default_storage
 from app import config
 
 

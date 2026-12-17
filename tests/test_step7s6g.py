@@ -59,3 +59,69 @@ def test_local_settings_collision_before_execution(tmp_path):
         config._load_local(root)
     legacy.replace(current)
     assert config._load_local(root).NEXT_AUTO_DELEGATION is False
+
+
+@pytest.fixture
+def application(tmp_path, monkeypatch):
+    from dataclasses import replace
+    from unittest.mock import Mock
+    from app.companion import next_adapter
+    from scripts.gguf_fixture import metadata_only_gguf
+    from test_automatic_finding_delivery import Model
+
+    root = tmp_path.resolve()
+    (root / 'app').mkdir()
+    model = Model(root / 'fixture.gguf', 'l1')
+    model.model_path.write_bytes(metadata_only_gguf('gemma4'))
+    model.clear_conversation_context = Mock()
+    model.close = Mock()
+    monkeypatch.setattr(os, 'environ', {})
+    monkeypatch.setattr(config, '_local_secrets', None)
+    settings = replace(config.load_settings({}), project_root=root, next_runtime='shared',
+                       model_path=str(model.model_path), next_async_delegation=False, next_auto_delegation=False)
+    monkeypatch.setattr(next_adapter, 'SETTINGS', settings)
+    monkeypatch.setattr(next_adapter, 'NativeModel', lambda path: model)
+    app = next_adapter.NextCompanion()
+    assert app.root == root / 'data'
+    try:
+        yield app, model
+    finally:
+        app.close()
+
+
+def test_forgetting_drains_and_keeps_the_owner(application):
+    from app.ai.contracts import HistoryEntry
+    from uuid import uuid4
+
+    app, model = application
+    app.start()
+    session = app._session('popup')
+    turn = uuid4()
+    app._store.append_turn(session.conversation_id, HistoryEntry(turn, 'user', 'private fixture'),
+                           HistoryEntry(turn, 'assistant', 'okay'))
+    app.edit_memory(proposal=dict(source_turn_id=str(turn), text='private fixture', confirmed=True))
+    assert len(app.memories()) == 1
+    held = app.reserve('popup', 'busy', include_messages=False, text='busy')
+    assert not app.forget_all_memory()['reset_started']
+    model.clear_conversation_context.assert_not_called()
+    app.cancel('popup', generation_id=str(held.turn_id))
+    app.run_turn(held, 'busy', skip_memory=True, on_delta=lambda _: None)
+    assert app.forget_all_memory() == {'memory_reset': True, 'restart_required': False}
+    assert app.messages() == [] and app.memories() == []
+    assert app._session('popup').created_at != session.created_at
+    assert app.ready and app._native_model is model
+    model.clear_conversation_context.assert_called_once_with()
+    model.close.assert_not_called()
+    app.close()
+    model.close.assert_called_once_with()
+
+
+def test_failed_context_reset_closes_admission_without_purge(application):
+    app, model = application
+    app.start()
+    sentinel = app.root / 'profile.json'
+    before = sentinel.read_bytes()
+    model.clear_conversation_context.side_effect = RuntimeError('busy slot')
+    with pytest.raises(RuntimeError, match='busy slot'):
+        app.forget_all_memory()
+    assert not app.ready and sentinel.read_bytes() == before

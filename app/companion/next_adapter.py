@@ -30,7 +30,7 @@ from app.ai.inference.resources import (
 from app.ai.reasoning.reasoning import NativeBackgroundExecutor
 from app.ai.reasoning.remote import RemoteL2
 from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
-from app.ai.memory.storage import JSONContinuityStore
+from app.ai.memory.storage import JSONContinuityStore, reset_profile
 from app.ai.memory.memory import JSONMemoryStore, MemoryApproval, credential_bearing, details_json, memory_details
 from app.ai.memory.files import LOCAL_PROFILE_ID as _PROFILE_ID, ContinuityConflict, SessionNotFound
 from app.ai.memory.findings import check_reasoning_context, earlier_task_source
@@ -210,15 +210,7 @@ class NextCompanion:
         return self._store
 
     def _session(self, key):
-        store = self._ensure_store()
-        identifier = self._session_uuid(key)
-        try:
-            return store.get_session(identifier)
-        except SessionNotFound:
-            try:
-                return store.create_session(identifier)
-            except ContinuityConflict:
-                return store.get_session(identifier)
+        return self._ensure_store().open_session(self._session_uuid(key))
 
     def _close_store(self):
         if self._store is not None:
@@ -602,16 +594,7 @@ class NextCompanion:
             return self._select(session)
 
     def _capture_session(self, session):
-        store = self._ensure_store()
-        identifier = self._session_uuid(session)
-        try:
-            with store._locked():
-                data, entries = store._load(identifier)
-        except SessionNotFound:
-            self._session(session)
-            with store._locked():
-                data, entries = store._load(identifier)
-        return store._session(data), store._conversation_entries(data, entries)
+        return self._ensure_store().open_session(self._session_uuid(session), with_entries=True)
 
     def _message_rows(self, current, entries):
         turns = []
@@ -904,10 +887,6 @@ class NextCompanion:
 
     def forget_all_memory(self):
         """Drain old owners and replace continuity without reloading resident weights."""
-        from .memory_reset import purge_closed_memory
-        from app.ai.memory.files import _directory, _fence, _lease, closing_fd
-        from app.ai.memory.storage import _create_profile
-
         # Serialize with close(): shutdown may signal us concurrently, but cannot
         # dispose of the owners or descriptors while this operation holds the lock.
         with self._close_lock, ExitStack() as held:
@@ -922,17 +901,7 @@ class NextCompanion:
                 if self._active is not None or self._residency.phase != 'ready':
                     return {'memory_reset': False, 'reset_started': False,
                             'error': 'A reply or native model handoff is active. Try again when Akane is ready.'}
-                held.enter_context(closing_fd(_fence(SETTINGS.project_root, exclusive=False)))
-                directory = os.dup(self._store._profile_dir)
-                held.callback(os.close, directory)
-                lease = os.dup(self._server_lock)
-                held.callback(os.close, lease)
-                info = os.stat(default, follow_symlinks=False)
-                opened = os.fstat(directory)
-                if (info.st_dev, info.st_ino) != (opened.st_dev, opened.st_ino):
-                    raise ValueError('Memory reset refused: directory identity changed.')
-                if {'data', 'profiles'}.intersection(os.listdir(directory)):
-                    raise ValueError('Legacy or multi-profile storage cannot be reset here.')
+                directory, lease = self._store.hold_reset(held, SETTINGS.project_root, default, self._server_lock)
                 old_host = self._host
                 old_l1, old_l2 = self._l1, self._l2
                 runtimes = self._runtimes()
@@ -980,13 +949,7 @@ class NextCompanion:
                         raise ApplicationBusy('Akane is shutting down.')
                 # The original server lease is still held. Old stores, workers,
                 # sessions, jobs and prompt caches are no longer usable.
-                purge_closed_memory(directory, lease)
-                # Only this drained, lease-owning reset can rebuild a purged root.
-                with closing_fd(_lease(default / '.lock')):
-                    if set(os.listdir(directory)) != {'.server.lock', '.lock'}:
-                        raise ValueError('Memory changed during reset.')
-                    os.close(_directory(directory, 'sessions'))
-                    _create_profile(directory, _PROFILE_ID)
+                reset_profile(directory, lease, default)
                 with self._lock:
                     if self._closing:
                         raise ApplicationBusy('Akane is shutting down.')

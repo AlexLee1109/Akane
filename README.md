@@ -131,7 +131,7 @@ filenames and directories. For older `akane_next/data/` or `app/memory/data/`
 stores, stop all clients and flatten the single old profile first.
 
 ```bash
-.venv/bin/python -m app.companion.migrate_storage
+.venv/bin/python -m app.ai.memory.migration flatten
 ```
 
 For an authorized flat-store move, stop every Akane version and editor,
@@ -139,10 +139,10 @@ keep a private backup and check that `data/` is absent. Resolve explicit
 `AKANE_NEXT_DATA_DIR` overrides first. Custom profiles and their sibling
 settings stay in place. Never point legacy `DATA_DIR` at the managed store.
 
-Run `.venv/bin/python -m app.companion.relocate migrate` from the checkout.
+Run `.venv/bin/python -m app.ai.memory.migration migrate` from the checkout.
 After interruption, keep clients stopped and rerun the same command. To
 return the latest validated profile to `app/memory/`, run
-`.venv/bin/python -m app.companion.relocate rollback` offline with this version.
+`.venv/bin/python -m app.ai.memory.migration rollback` offline with this version.
 Keep `.akane-storage/` private and intact. It contains the activation record,
 backups and parked originals, including historical data. Never merge roots or
 delete a directory to resolve a conflict. See the [L3 handoff](docs/STEP7S6E_MEMORY_SIMPLIFICATION_HANDOFF.md)

@@ -18,7 +18,7 @@ from ..contracts import (
 )
 from ..inference.cancellation import CancellationToken
 from .files import (
-    LOCAL_PROFILE_ID, _active_root, _fence, _identity, _save_journal, _within,
+    LOCAL_PROFILE_ID, _lease, closing_fd, purge_closed_memory, _active_root, _fence, _identity, _save_journal, _within,
     ContinuityConflict, SessionNotFound, _date, _directory, _expected_revision, _identifier, _keys, _publish,
     _read, _regular, _root, _stored_uuid, _sync_directory, _timestamp,
 )
@@ -26,6 +26,16 @@ from .retrieval import SemanticRecall
 from .compaction import _delete_session_summary
 from .findings import check_delivery, delete_session_findings, delivery_uri
 from .memory import _delete_source_memories
+
+
+def reset_profile(directory, lease, path):
+    """Rebuild only after the old owners drain, with the original server lease held."""
+    purge_closed_memory(directory, lease)
+    with closing_fd(_lease(path / '.lock')):
+        if set(os.listdir(directory)) != {'.server.lock', '.lock'}:
+            raise ValueError('Memory changed during reset.')
+        os.close(_directory(directory, 'sessions'))
+        _create_profile(directory, LOCAL_PROFILE_ID)
 
 
 def _now() -> datetime:
@@ -287,25 +297,47 @@ class JSONContinuityStore:
 
     def create_session(self, conversation_id: UUID | None = None) -> ConversationSession:
         conversation_id = uuid4() if conversation_id is None else conversation_id
-        name = self._session_stem(conversation_id) + ".json"
         with self._locked():
             try:
                 self._load(conversation_id)
             except SessionNotFound:
-                pass
-            else:
-                raise ContinuityConflict("Session ID already exists.")
-            timestamp = _timestamp(self._clock())
-            data = {"schema_version": 1, "profile_id": str(self.profile_id),
-                    "conversation_id": str(conversation_id), "created_at": timestamp,
-                    "updated_at": timestamp, "revision": 0, "turns": []}
-            self._validate(data, conversation_id)
-            _publish(self._sessions_dir, name, data, None)
-            return self._session(data)
+                return self._session(self._new_session(conversation_id))
+            raise ContinuityConflict("Session ID already exists.")
+
+    def _new_session(self, conversation_id):
+        name = self._session_stem(conversation_id) + ".json"
+        timestamp = _timestamp(self._clock())
+        data = {"schema_version": 1, "profile_id": str(self.profile_id),
+                "conversation_id": str(conversation_id), "created_at": timestamp,
+                "updated_at": timestamp, "revision": 0, "turns": []}
+        self._validate(data, conversation_id)
+        _publish(self._sessions_dir, name, data, None)
+        return data
 
     def get_session(self, conversation_id: UUID) -> ConversationSession:
         with self._locked_session(conversation_id) as (data, _):
             return self._session(data)
+
+    def hold_reset(self, stack, project, path, server_lock):
+        stack.enter_context(closing_fd(_fence(project, exclusive=False)))
+        directory = stack.enter_context(closing_fd(os.dup(self._profile_dir)))
+        lease = stack.enter_context(closing_fd(os.dup(server_lock)))
+        opened = os.fstat(directory)
+        if _identity(path) != [opened.st_dev, opened.st_ino]:
+            raise ValueError('Memory reset refused: directory identity changed.')
+        if {'data', 'profiles'}.intersection(os.listdir(directory)):
+            raise ValueError('Legacy or multi-profile storage cannot be reset here.')
+        return directory, lease
+
+    def open_session(self, identifier, *, with_entries=False):
+        """Select or create the named conversation in one profile transaction."""
+        with self._locked():
+            try:
+                data, entries = self._load(identifier)
+            except SessionNotFound:
+                data, entries = self._new_session(identifier), ()
+            session = self._session(data)
+            return (session, self._conversation_entries(data, entries)) if with_entries else session
 
     def _session_id(self, name):
         stem = name[:-5]

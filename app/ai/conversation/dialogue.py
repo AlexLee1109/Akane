@@ -4,7 +4,8 @@ from collections.abc import Iterator
 from contextlib import closing
 from copy import copy
 from dataclasses import asdict, replace
-from hashlib import sha256
+from importlib.resources import files
+from pathlib import Path
 import json
 from threading import Lock
 from time import perf_counter
@@ -20,9 +21,8 @@ from ..inference.templates import (
     text_fingerprint, NATIVE_DECISION_PREFILL, SPOKEN_DECISION_GRAMMAR, _TASK_STATUS_GUIDANCE,
 )
 from ..inference.cancellation import CancellationToken, GenerationCancelled
-from .character import combine_l1_instructions, load_l1_instruction_sources
 from ..inference.model import ChatMessage, ContextBudgetExceeded, DialogueModel, PreparedPrompt
-from .decisions import (
+from .routing import (
     DECISION_OUTPUT_TOKENS,
     SPOKEN_DECISION_GUIDANCE,
     TOKEN_DECISION_GUIDANCE,
@@ -43,7 +43,31 @@ from .context import (
 )
 
 
-_GEMMA_RUNTIME_FACT = _RUNTIME_FACT
+def _load(name: str, path: Path | None) -> str:
+    source = path if path is not None else files(__package__).joinpath(name)
+    text = source.read_text(encoding="utf-8")
+    if not text.strip():
+        raise ValueError(f"The {name} file is empty.")
+    return text
+
+
+def load_character(path: Path | None = None) -> str:
+    return _load("character.md", path)
+
+
+def load_conversation(path: Path | None = None) -> str:
+    return _load("conversation.md", path)
+
+
+def load_l1_prompt(character=None, conversation=None) -> str:
+    """Join the packaged instructions, reusing exact sources when already read."""
+    if character is None:
+        character = load_character()
+    if conversation is None:
+        conversation = load_conversation()
+    return character.rstrip() + "\n\n" + conversation.lstrip()
+
+
 _GEMMA_ACKNOWLEDGMENT = 'The work is accepted and enters the queue after this reply is saved. Briefly acknowledge it. Return the acknowledgment in the text field of the final reply JSON.'
 _SPOKEN_ACKNOWLEDGMENT = "The accepted_request_quote is the user's request. Acknowledge the pending work in one short sentence that names its goal. Leave out the supplied details, analysis and outcome. Return the acknowledgment in the text field of the final reply JSON."
 _SELECTED_FINDING_GUIDANCE = (
@@ -68,20 +92,17 @@ class RecentDialogue:
     def context(
         self, conversation_id: UUID, snapshot: ContextSnapshot | None,
     ) -> tuple[HistoryEntry, ...]:
-        local = self.entries if self.conversation_id == conversation_id else ()
-        if snapshot is None:
-            return local
-        # L3 alone selects persisted context. Even an empty snapshot overrides
-        # local state, so warm engines and resumed engines see the same history.
-        return snapshot.recent
+        # Even an empty persisted snapshot overrides transient state.
+        if snapshot is not None:
+            return snapshot.recent
+        return self.entries if self.conversation_id == conversation_id else ()
 
     def record(
         self, conversation_id: UUID, history: tuple[HistoryEntry, ...],
         user: HistoryEntry, reply: HistoryEntry,
     ) -> None:
         entries = history + (user, reply)
-        turn_ids = tuple(dict.fromkeys(entry.turn_id for entry in entries))[-self.max_turns:]
-        retained = set(turn_ids)
+        retained = set(list(dict.fromkeys(entry.turn_id for entry in entries))[-self.max_turns:])
         self.conversation_id = conversation_id
         self.entries = tuple(entry for entry in entries if entry.turn_id in retained)
 
@@ -100,18 +121,17 @@ class InteractionModel:
         self.uses_spoken_decisions = decision_protocol == 'spoken'
         self._spoken_token_grammar = getattr(model, 'spoken_token_grammar', None) if self.uses_spoken_decisions else None
         self._intent_only = decision_protocol in ('intent-only', 'spoken')
-        self._mode_first = decision_protocol != 'union'
         self._gemma = getattr(model, 'architecture', None) == 'gemma4'
         self.uses_isolated_acknowledgment = self._gemma and self._intent_only
         self._identity_override = identity is not None
         if identity is None:
-            character, conversation = load_l1_instruction_sources()
-            self._identity = combine_l1_instructions(character, conversation)
+            character = load_character()
+            self._identity = load_l1_prompt(character)
             self._ack_identity = (character.rstrip() if self._gemma and decision_protocol == 'intent-only'
                                   else self._identity)
         else:
             self._identity = self._ack_identity = identity
-        self.prompt_revision = sha256(self._identity.encode()).hexdigest()
+        self.prompt_revision = text_fingerprint(self._identity)
         self._max_tokens = max_tokens
         self._ack_prompt: PreparedPrompt | None = None
         self._static_prefix: tuple[int, ...] = ()
@@ -173,8 +193,8 @@ class InteractionModel:
             if spoken and not native_spoken:
                 decoder = SpokenDecisionDecoder()
             elif not spoken and request.control_mode != 'plain':
-                decoder = DecisionDecoder(final_only=request.control_mode == 'final', mode_first=self._mode_first,
-                                          intent_only=self._intent_only)
+                decoder = DecisionDecoder(final_only=request.control_mode == 'final',
+                                          mode_first=self._decision_protocol != 'union', intent_only=self._intent_only)
             static_prefill = self._gemma and getattr(self._model, 'supports_static_prefill', False)
             delegated = False
             yield ReplyStarted(request.turn_id)
@@ -182,13 +202,12 @@ class InteractionModel:
             outcome: Literal["completed", "cancelled", "failed"] = "failed"
             try:
                 cancellation.raise_if_cancelled()
-                if capture is None:
-                    prompt, sources = self._assemble(request, history)
-                else:
+                if capture is not None:
                     capture.preparing = True
-                    try:
-                        prompt, sources = self._assemble(request, history, evidence=fit)
-                    finally:
+                try:
+                    prompt, sources = self._assemble(request, history, evidence=fit)
+                finally:
+                    if capture is not None:
                         capture.preparing = False
                 if spoken:
                     prompt = replace(prompt, raw_grammar=self._spoken_token_grammar or SPOKEN_DECISION_GRAMMAR)
@@ -311,8 +330,8 @@ class InteractionModel:
     def _prompt_evidence(self, request, prompt, fit, capture):
         # Keep on-disk source evidence distinct from the identity loaded at startup.
         try:
-            character, conversation = load_l1_instruction_sources()
-            packaged_revision = text_fingerprint(combine_l1_instructions(character, conversation))
+            character, conversation = load_character(), load_conversation()
+            packaged_revision = text_fingerprint(load_l1_prompt(character, conversation))
         except (OSError, ValueError):
             character = conversation = packaged_revision = None
         base = {'character_sha256': text_fingerprint(character) if character is not None else None,
@@ -426,10 +445,10 @@ class InteractionModel:
         if self._gemma and request.control_mode == 'plain':
             identity += '\n\n' + (_SELECTED_FINDING_GUIDANCE
                                  if any(item.claim is not None for item in attached)
-                                 else _GEMMA_RUNTIME_FACT)
+                                 else _RUNTIME_FACT)
         if spoken:
             guide = TOKEN_DECISION_GUIDANCE if self._spoken_token_grammar is not None else SPOKEN_DECISION_GUIDANCE
-            identity += '\n\n' + _GEMMA_RUNTIME_FACT + '\n\n' + guide
+            identity += '\n\n' + _RUNTIME_FACT + '\n\n' + guide
         elif request.control_mode != 'plain':
             instruction, _ = json_protocol(self._decision_protocol, final=request.control_mode == 'final')
             if request.acknowledge_work:

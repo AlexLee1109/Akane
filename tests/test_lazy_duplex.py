@@ -25,7 +25,7 @@ from app.ai.contracts import (
     ContextRecord, DelegationRequest, HistoryEntry, SourceAttribution, TaskReference, DelegateDecision,
 )
 from app.ai.inference.cancellation import GenerationCancelled, TurnCancellationOwner
-from app.ai.conversation.decisions import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+from app.ai.conversation.routing import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
 from app.ai.inference.model import GenerationMetrics, _load_with_checkpoints
 from app import server, session as session_runtime
 from scripts.gguf_fixture import metadata_only_gguf

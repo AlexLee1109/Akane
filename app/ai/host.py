@@ -35,7 +35,7 @@ from .inference.cancellation import CancellationToken, GenerationCancelled, Turn
 from .inference.model import ChatMessage, DialogueModel
 from .reasoning.findings import validated_finding
 from .reasoning.reasoning import DetachedExecutor
-from .conversation.interaction import InteractionModel
+from .conversation.dialogue import InteractionModel
 
 
 class CommitPending(RuntimeError):

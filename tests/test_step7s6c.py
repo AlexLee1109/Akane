@@ -7,7 +7,7 @@ import pytest
 
 from app.ai.inference.resources import check_model_holders
 from app.ai.contracts import ConversationContext, HistoryEntry, InteractionRequest
-from app.ai.conversation.character import load_l1_prompt
+from app.ai.conversation.dialogue import load_l1_prompt
 from app.ai.inference.templates import NATIVE_DECISION_PREFILL
 from app.ai.inference.model import ChatMessage
 from scripts import evaluate_step7s5b as b, evaluate_step7s5d as d

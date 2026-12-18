@@ -18,7 +18,7 @@ from app.ai.contracts import (
 from app.ai.memory.context import ContextAssembler
 from app.ai.memory.findings import recover_findings
 from app.ai.inference.cancellation import CancellationToken
-from app.ai.conversation.decisions import INTENT_ONLY_SCHEMA
+from app.ai.conversation.routing import INTENT_ONLY_SCHEMA
 from app.ai.inference.model import PreparedPrompt
 from app.ai.reasoning.reasoning import DetachedExecutor
 from app import session as session_runtime

@@ -62,8 +62,6 @@ INTENT_ONLY_TASK_OBJECT = {
 INTENT_ONLY_SCHEMA = json.dumps(
     {'oneOf': [MODE_REPLY_OBJECT, INTENT_ONLY_TASK_OBJECT]}, separators=(',', ':')
 )
-# Imported directly by historical evaluation clients.
-INTENT_ONLY_FINAL_SCHEMA = MODE_FIRST_FINAL_SCHEMA
 INTENT_ONLY_TECHNICAL = 'Return exactly {"mode":"delegate","context_refs":["u0"]} for delegation or {"mode":"reply","text":"your answer"} for a reply. ' + _ROUTING_POLICY + 'Keep the control fields private.'
 
 

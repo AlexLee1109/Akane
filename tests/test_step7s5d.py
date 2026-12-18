@@ -15,7 +15,7 @@ from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
 from app.ai.memory.files import ContinuityConflict
 from app.ai.memory.findings import check_reasoning_context, recover_findings, withdraw_finding
 from app.ai.inference.cancellation import TurnCancellationOwner
-from app.ai.conversation.interaction import InteractionModel
+from app.ai.conversation.dialogue import InteractionModel
 from app.ai.inference.model import PreparedPrompt
 from app.ai.host import ConversationHost
 from scripts.evaluate_step7s5d import DEV, PIPE, ROOM, prepare, publish

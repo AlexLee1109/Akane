@@ -15,7 +15,7 @@ from .reasoning.reasoning import NativeBackgroundExecutor
 from .reasoning.scheduler import InferenceScheduler
 from .memory.storage import JSONContinuityStore
 from .inference.cancellation import GenerationCancelled, TurnCancellationOwner
-from .conversation.interaction import InteractionModel
+from .conversation.dialogue import InteractionModel
 from .inference.model import NativeModel
 from .host import ConversationHost
 

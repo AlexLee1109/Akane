@@ -23,7 +23,7 @@ from app.ai.reasoning.tasks import TaskState
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
 from app.ai.reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound
 from app.ai.inference.cancellation import GenerationCancelled, TurnCancellationOwner
-from app.ai.conversation.decisions import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+from app.ai.conversation.routing import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
 from app.ai.inference.model import ChatMessage, GenerationMetrics
 from app.ai.host import CommitPending
 from app import server, session as session_runtime

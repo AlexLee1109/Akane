@@ -36,8 +36,7 @@ from app.ai.memory.files import LOCAL_PROFILE_ID as _PROFILE_ID, ContinuityConfl
 from app.ai.memory.findings import check_reasoning_context
 from app.ai.contracts import ContextRecord, MemoryOperation, TaskReference
 from app.ai.inference.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner
-from app.ai.conversation.character import load_l1_prompt
-from app.ai.conversation.interaction import InteractionModel
+from app.ai.conversation.dialogue import InteractionModel, load_l1_prompt
 from app.ai.inference.model import DialogueModel, NativeModel
 from app.ai.host import ConversationHost, InferenceDraining
 

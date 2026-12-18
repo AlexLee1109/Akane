@@ -17,7 +17,7 @@ from app.ai.contracts import (
     DelegationResult, DetachedBinding, TaskReference, required_finding_sources, DelegateDecision,
 )
 from app.ai.memory.findings import archive_finding, check_reasoning_context
-from app.ai.conversation import interaction
+from app.ai.conversation import dialogue
 from app.ai.reasoning.tasks import PRODUCTION_AUTODELEGATION_LIMITS
 from scripts import evaluate_step7s5b as b, evaluate_step7s5e as e, evaluate_step7s5f as f
 from scripts.evaluate_step7s5a1 import SEED
@@ -199,7 +199,7 @@ def gemma(root, out, selected, plain):
         return guard_sequential_work(owner, memory_policy=policy, foreground=True)
 
     with closing(_load_gemma(b.SETTINGS.next_l1_model_path, 4096, Event(), memory_policy=policy)) as model:
-        print('guide', len(model._llm.tokenize(interaction._SELECTED_FINDING_GUIDANCE.encode(), add_bos=False)), flush=True)
+        print('guide', len(model._llm.tokenize(dialogue._SELECTED_FINDING_GUIDANCE.encode(), add_bos=False)), flush=True)
         for name, task, answer, prior, correction in selected:
             policy.check(mac_memory(), start, foreground=True)
             model.seed = SEED

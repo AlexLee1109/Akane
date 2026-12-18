@@ -1,0 +1,662 @@
+diff --git a/scripts/calibrate_native_memory.py b/scripts/calibrate_native_memory.py
+--- a/scripts/calibrate_native_memory.py
++++ b/scripts/calibrate_native_memory.py
+@@ -167 +167 @@
+-             'app/ai/conversation/decisions.py', 'app/ai/conversation/interaction.py', 'app/ai/inference/model.py',
++             'app/ai/conversation/routing.py', 'app/ai/conversation/dialogue.py', 'app/ai/inference/model.py',
+diff --git a/scripts/continue_step4c2.py b/scripts/continue_step4c2.py
+--- a/scripts/continue_step4c2.py
++++ b/scripts/continue_step4c2.py
+@@ -20 +20 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/evaluate_conversation_style.py b/scripts/evaluate_conversation_style.py
+--- a/scripts/evaluate_conversation_style.py
++++ b/scripts/evaluate_conversation_style.py
+@@ -99 +99 @@
+-    from app.ai.conversation import character
++    from app.ai.conversation import dialogue
+@@ -104 +104 @@
+-    with patch.object(character, 'load_conversation', return_value=conversation):
++    with patch.object(dialogue, 'load_conversation', return_value=conversation):
+diff --git a/scripts/evaluate_instruction_consolidation.py b/scripts/evaluate_instruction_consolidation.py
+--- a/scripts/evaluate_instruction_consolidation.py
++++ b/scripts/evaluate_instruction_consolidation.py
+@@ -71 +71 @@
+-    from app.ai.conversation.interaction import _GEMMA_RUNTIME_FACT
++    from app.ai.conversation.dialogue import _RUNTIME_FACT
+@@ -78 +78 @@
+-    return {'A': {**original, 'runtime': _GEMMA_RUNTIME_FACT, 'capabilities': _APPLICATION_CAPABILITIES, 'examples': True},
++    return {'A': {**original, 'runtime': _RUNTIME_FACT, 'capabilities': _APPLICATION_CAPABILITIES, 'examples': True},
+@@ -85 +85 @@
+-    from app.ai.conversation import character, interaction
++    from app.ai.conversation import dialogue
+@@ -93,2 +93,2 @@
+-        stack.enter_context(patch.object(character, 'load_character', return_value=spec['character']))
+-        stack.enter_context(patch.object(interaction, '_GEMMA_RUNTIME_FACT', spec['runtime']))
++        stack.enter_context(patch.object(dialogue, 'load_character', return_value=spec['character']))
++        stack.enter_context(patch.object(dialogue, '_RUNTIME_FACT', spec['runtime']))
+diff --git a/scripts/evaluate_prompt_memory.py b/scripts/evaluate_prompt_memory.py
+--- a/scripts/evaluate_prompt_memory.py
++++ b/scripts/evaluate_prompt_memory.py
+@@ -95,2 +95,2 @@
+-    paths = ('app/ai/inference/templates.py', 'app/ai/conversation/character.py', 'app/ai/conversation/context.py',
+-             'app/ai/inference/model.py', 'app/ai/conversation/interaction.py',
++    paths = ('app/ai/inference/templates.py', 'app/ai/conversation/dialogue.py', 'app/ai/conversation/context.py',
++             'app/ai/inference/model.py', 'app/ai/conversation/dialogue.py',
+diff --git a/scripts/evaluate_responsiveness.py b/scripts/evaluate_responsiveness.py
+--- a/scripts/evaluate_responsiveness.py
++++ b/scripts/evaluate_responsiveness.py
+@@ -102 +102 @@
+-    from app.ai.conversation.interaction import InteractionModel
++    from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/evaluate_step5b.py b/scripts/evaluate_step5b.py
+--- a/scripts/evaluate_step5b.py
++++ b/scripts/evaluate_step5b.py
+@@ -24,2 +24 @@
+-from app.ai.conversation.character import load_l1_prompt
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel, load_l1_prompt
+@@ -113,2 +112 @@
+-                             ROOT / 'app/ai/conversation/character.py',
+-                             ROOT / 'app/ai/conversation/interaction.py',
++                             ROOT / 'app/ai/conversation/dialogue.py',
+diff --git a/scripts/evaluate_step7b7.py b/scripts/evaluate_step7b7.py
+--- a/scripts/evaluate_step7b7.py
++++ b/scripts/evaluate_step7b7.py
+@@ -24 +24 @@
+-from app.ai.conversation.character import load_character, load_l1_prompt
++from app.ai.conversation.dialogue import load_character, load_l1_prompt
+@@ -26 +26 @@
+-from app.ai.conversation.decisions import INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
++from app.ai.conversation.routing import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+@@ -292 +292 @@
+-                    'final' if prompt.json_schema == INTENT_ONLY_FINAL_SCHEMA else 'plain')
++                    'final' if prompt.json_schema == MODE_FIRST_FINAL_SCHEMA else 'plain')
+@@ -393 +393 @@
+-            def assemble_trial(request, history):
++            def assemble_trial(request, history, *, evidence=None):
+@@ -395 +395 @@
+-                    return assemble(request, history)
++                    return assemble(request, history, evidence=evidence)
+@@ -398 +398 @@
+-                    return assemble(request, history)
++                    return assemble(request, history, evidence=evidence)
+diff --git a/scripts/llama_memory_benchmark.py b/scripts/llama_memory_benchmark.py
+--- a/scripts/llama_memory_benchmark.py
++++ b/scripts/llama_memory_benchmark.py
+@@ -646 +646 @@
+-    from app.ai.conversation.interaction import InteractionModel
++    from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/measure_step7b11_context.py b/scripts/measure_step7b11_context.py
+--- a/scripts/measure_step7b11_context.py
++++ b/scripts/measure_step7b11_context.py
+@@ -10 +10 @@
+-from app.ai.conversation.character import load_character, load_l1_prompt
++from app.ai.conversation.dialogue import load_character, load_l1_prompt
+@@ -12 +12 @@
+-from app.ai.conversation.decisions import INTENT_ONLY_TECHNICAL
++from app.ai.conversation.routing import INTENT_ONLY_TECHNICAL
+diff --git a/scripts/measure_step7q3_prompt_costs.py b/scripts/measure_step7q3_prompt_costs.py
+--- a/scripts/measure_step7q3_prompt_costs.py
++++ b/scripts/measure_step7q3_prompt_costs.py
+@@ -8 +8,2 @@
+-from app.ai.conversation.interaction import _GEMMA_RUNTIME_FACT, _GEMMA_TASK_SCOPE
++from app.ai.conversation.context import _RUNTIME_FACT
++from app.ai.inference.templates import _TASK_STATUS_GUIDANCE
+@@ -63 +64 @@
+-        runtime = '\n\n' + _GEMMA_RUNTIME_FACT
++        runtime = '\n\n' + _RUNTIME_FACT
+@@ -72 +73 @@
+-        scope = '\n\n' + _GEMMA_TASK_SCOPE
++        scope = '\n\n' + _TASK_STATUS_GUIDANCE
+diff --git a/scripts/profile_step7b6_memory.py b/scripts/profile_step7b6_memory.py
+--- a/scripts/profile_step7b6_memory.py
++++ b/scripts/profile_step7b6_memory.py
+@@ -23 +23 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/profile_step7b6c_memory.py b/scripts/profile_step7b6c_memory.py
+--- a/scripts/profile_step7b6c_memory.py
++++ b/scripts/profile_step7b6c_memory.py
+@@ -31 +31 @@
+-from app.ai.conversation.decisions import INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
++from app.ai.conversation.routing import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+@@ -70 +70 @@
+-        elif prompt.json_schema == INTENT_ONLY_FINAL_SCHEMA:
++        elif prompt.json_schema == MODE_FIRST_FINAL_SCHEMA:
+@@ -317 +317 @@
+-    sources = ('app/ai/conversation/context.py', 'app/ai/conversation/interaction.py', 'app/ai/reasoning/scheduler.py',
++    sources = ('app/ai/conversation/context.py', 'app/ai/conversation/dialogue.py', 'app/ai/reasoning/scheduler.py',
+diff --git a/scripts/validate_step1.py b/scripts/validate_step1.py
+--- a/scripts/validate_step1.py
++++ b/scripts/validate_step1.py
+@@ -18,2 +18,2 @@
+-from app.ai.conversation.character import load_character
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import load_character
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step3b.py b/scripts/validate_step3b.py
+--- a/scripts/validate_step3b.py
++++ b/scripts/validate_step3b.py
+@@ -21 +21 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step3c.py b/scripts/validate_step3c.py
+--- a/scripts/validate_step3c.py
++++ b/scripts/validate_step3c.py
+@@ -20 +20 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step4c1.py b/scripts/validate_step4c1.py
+--- a/scripts/validate_step4c1.py
++++ b/scripts/validate_step4c1.py
+@@ -23 +23 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step4c2.py b/scripts/validate_step4c2.py
+--- a/scripts/validate_step4c2.py
++++ b/scripts/validate_step4c2.py
+@@ -24 +24 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step4c3.py b/scripts/validate_step4c3.py
+--- a/scripts/validate_step4c3.py
++++ b/scripts/validate_step4c3.py
+@@ -25 +25 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step5a.py b/scripts/validate_step5a.py
+--- a/scripts/validate_step5a.py
++++ b/scripts/validate_step5a.py
+@@ -22 +22 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step5a2.py b/scripts/validate_step5a2.py
+--- a/scripts/validate_step5a2.py
++++ b/scripts/validate_step5a2.py
+@@ -101 +101 @@
+-        from app.ai.conversation.decisions import DECISION_SCHEMA,FINAL_SCHEMA
++        from app.ai.conversation.routing import DECISION_SCHEMA,FINAL_SCHEMA
+@@ -149,2 +149,2 @@
+-    from app.ai.conversation.decisions import DECISION_SCHEMA,FINAL_SCHEMA
+-    from app.ai.conversation.interaction import InteractionModel
++    from app.ai.conversation.routing import DECISION_SCHEMA,FINAL_SCHEMA
++    from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step5a3.py b/scripts/validate_step5a3.py
+--- a/scripts/validate_step5a3.py
++++ b/scripts/validate_step5a3.py
+@@ -148 +148 @@
+-        from app.ai.conversation.decisions import DECISION_SCHEMA,FINAL_SCHEMA
++        from app.ai.conversation.routing import DECISION_SCHEMA,FINAL_SCHEMA
+@@ -196,2 +196,2 @@
+-    from app.ai.conversation.decisions import DECISION_SCHEMA,FINAL_SCHEMA
+-    from app.ai.conversation.interaction import InteractionModel
++    from app.ai.conversation.routing import DECISION_SCHEMA,FINAL_SCHEMA
++    from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step5a4.py b/scripts/validate_step5a4.py
+--- a/scripts/validate_step5a4.py
++++ b/scripts/validate_step5a4.py
+@@ -145 +145 @@
+-        from app.ai.conversation.decisions import MODE_FIRST_SCHEMA as DECISION_SCHEMA,MODE_FIRST_FINAL_SCHEMA as FINAL_SCHEMA
++        from app.ai.conversation.routing import MODE_FIRST_SCHEMA as DECISION_SCHEMA,MODE_FIRST_FINAL_SCHEMA as FINAL_SCHEMA
+@@ -193,2 +193,2 @@
+-    from app.ai.conversation.decisions import MODE_FIRST_SCHEMA as DECISION_SCHEMA,MODE_FIRST_FINAL_SCHEMA as FINAL_SCHEMA
+-    from app.ai.conversation.interaction import InteractionModel
++    from app.ai.conversation.routing import MODE_FIRST_SCHEMA as DECISION_SCHEMA,MODE_FIRST_FINAL_SCHEMA as FINAL_SCHEMA
++    from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step5a5.py b/scripts/validate_step5a5.py
+--- a/scripts/validate_step5a5.py
++++ b/scripts/validate_step5a5.py
+@@ -68,2 +68,2 @@
+-    from app.ai.conversation.decisions import INTENT_ONLY_FINAL_SCHEMA
+-    return INTENT_ONLY_FINAL_SCHEMA
++    from app.ai.conversation.routing import MODE_FIRST_FINAL_SCHEMA
++    return MODE_FIRST_FINAL_SCHEMA
+@@ -137,2 +137,2 @@
+-    from app.ai.conversation.decisions import INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA
+-    from app.ai.conversation.interaction import InteractionModel
++    from app.ai.conversation.routing import INTENT_ONLY_SCHEMA, MODE_FIRST_FINAL_SCHEMA
++    from app.ai.conversation.dialogue import InteractionModel
+@@ -162 +162 @@
+-        for name, schema in (('initial', INTENT_ONLY_SCHEMA), ('final', INTENT_ONLY_FINAL_SCHEMA)):
++        for name, schema in (('initial', INTENT_ONLY_SCHEMA), ('final', MODE_FIRST_FINAL_SCHEMA)):
+diff --git a/scripts/validate_step5c.py b/scripts/validate_step5c.py
+--- a/scripts/validate_step5c.py
++++ b/scripts/validate_step5c.py
+@@ -28 +28 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step6a.py b/scripts/validate_step6a.py
+--- a/scripts/validate_step6a.py
++++ b/scripts/validate_step6a.py
+@@ -30 +30 @@
+-from app.ai.conversation.character import load_character, load_l1_prompt
++from app.ai.conversation.dialogue import load_character, load_l1_prompt
+@@ -32 +32 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step6b.py b/scripts/validate_step6b.py
+--- a/scripts/validate_step6b.py
++++ b/scripts/validate_step6b.py
+@@ -21 +21 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step6d.py b/scripts/validate_step6d.py
+--- a/scripts/validate_step6d.py
++++ b/scripts/validate_step6d.py
+@@ -128 +128 @@
+-    from app.ai.conversation import interaction
++    from app.ai.conversation import dialogue
+@@ -157 +157 @@
+-                      (ConversationHost, "_refresh_request"), (interaction.InteractionModel, "_assemble")):
++                      (ConversationHost, "_refresh_request"), (dialogue.InteractionModel, "_assemble")):
+@@ -211 +211 @@
+-    from app.ai.conversation.character import load_l1_prompt
++    from app.ai.conversation.dialogue import load_l1_prompt
+diff --git a/scripts/validate_step6d2.py b/scripts/validate_step6d2.py
+--- a/scripts/validate_step6d2.py
++++ b/scripts/validate_step6d2.py
+@@ -93 +93 @@
+-    from app.ai.conversation.character import load_l1_prompt
++    from app.ai.conversation.dialogue import load_l1_prompt
+diff --git a/scripts/validate_step7a.py b/scripts/validate_step7a.py
+--- a/scripts/validate_step7a.py
++++ b/scripts/validate_step7a.py
+@@ -125 +125 @@
+-    from app.ai.conversation.decisions import INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
++    from app.ai.conversation.routing import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+@@ -134 +134 @@
+-            preflight = (AUTOMATIC_FINDING_SCHEMA, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA)
++            preflight = (AUTOMATIC_FINDING_SCHEMA, INTENT_ONLY_SCHEMA, MODE_FIRST_FINAL_SCHEMA)
+diff --git a/scripts/validate_step7b1.py b/scripts/validate_step7b1.py
+--- a/scripts/validate_step7b1.py
++++ b/scripts/validate_step7b1.py
+@@ -23,2 +23,2 @@
+-from app.ai.conversation.decisions import DecisionDecoder
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.routing import DecisionDecoder
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step7b11.py b/scripts/validate_step7b11.py
+--- a/scripts/validate_step7b11.py
++++ b/scripts/validate_step7b11.py
+@@ -245 +245 @@
+-             'app/ai/host.py', 'app/ai/conversation/context.py', 'app/ai/conversation/interaction.py')}})
++             'app/ai/host.py', 'app/ai/conversation/context.py', 'app/ai/conversation/dialogue.py')}})
+diff --git a/scripts/validate_step7b2.py b/scripts/validate_step7b2.py
+--- a/scripts/validate_step7b2.py
++++ b/scripts/validate_step7b2.py
+@@ -27 +27 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step7b4_context.py b/scripts/validate_step7b4_context.py
+--- a/scripts/validate_step7b4_context.py
++++ b/scripts/validate_step7b4_context.py
+@@ -17 +17 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step7b5.py b/scripts/validate_step7b5.py
+--- a/scripts/validate_step7b5.py
++++ b/scripts/validate_step7b5.py
+@@ -22 +22 @@
+-from app.ai.conversation import decisions, interaction
++from app.ai.conversation import routing, dialogue
+@@ -153 +153 @@
+-        engine = interaction.InteractionModel(model, decision_protocol='intent-only')
++        engine = dialogue.InteractionModel(model, decision_protocol='intent-only')
+@@ -158,2 +158,2 @@
+-        candidate = decisions.INTENT_ONLY_TECHNICAL if stage == 'baseline' else CANDIDATES.get(stage)
+-        if stage.startswith('final') and decisions.INTENT_ONLY_TECHNICAL != CANDIDATES['candidate-1']:
++        candidate = routing.INTENT_ONLY_TECHNICAL if stage == 'baseline' else CANDIDATES.get(stage)
++        if stage.startswith('final') and routing.INTENT_ONLY_TECHNICAL != CANDIDATES['candidate-1']:
+@@ -161 +161 @@
+-        context = patch.object(decisions, 'INTENT_ONLY_TECHNICAL', candidate) if candidate is not None else nullcontext()
++        context = patch.object(routing, 'INTENT_ONLY_TECHNICAL', candidate) if candidate is not None else nullcontext()
+diff --git a/scripts/validate_step7b5_archive.py b/scripts/validate_step7b5_archive.py
+--- a/scripts/validate_step7b5_archive.py
++++ b/scripts/validate_step7b5_archive.py
+@@ -20 +20 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step7b5_models.py b/scripts/validate_step7b5_models.py
+--- a/scripts/validate_step7b5_models.py
++++ b/scripts/validate_step7b5_models.py
+@@ -24 +24 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step7b6_recovery.py b/scripts/validate_step7b6_recovery.py
+--- a/scripts/validate_step7b6_recovery.py
++++ b/scripts/validate_step7b6_recovery.py
+@@ -31 +31 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step7b6c2_delegation.py b/scripts/validate_step7b6c2_delegation.py
+--- a/scripts/validate_step7b6c2_delegation.py
++++ b/scripts/validate_step7b6c2_delegation.py
+@@ -25 +25 @@
+-from app.ai.conversation.decisions import INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
++from app.ai.conversation.routing import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+@@ -56 +56 @@
+-SCHEMAS = {'decision': INTENT_ONLY_SCHEMA, 'final': INTENT_ONLY_FINAL_SCHEMA,
++SCHEMAS = {'decision': INTENT_ONLY_SCHEMA, 'final': MODE_FIRST_FINAL_SCHEMA,
+@@ -75 +75 @@
+-        elif prompt.json_schema == INTENT_ONLY_FINAL_SCHEMA:
++        elif prompt.json_schema == MODE_FIRST_FINAL_SCHEMA:
+diff --git a/scripts/validate_step7b6c_conversation.py b/scripts/validate_step7b6c_conversation.py
+--- a/scripts/validate_step7b6c_conversation.py
++++ b/scripts/validate_step7b6c_conversation.py
+@@ -22 +22 @@
+-from app.ai.conversation.decisions import INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
++from app.ai.conversation.routing import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+@@ -115 +115 @@
+-            structured = prompt.json_schema in (INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA)
++            structured = prompt.json_schema in (INTENT_ONLY_SCHEMA, MODE_FIRST_FINAL_SCHEMA)
+diff --git a/scripts/validate_step7b6p1.py b/scripts/validate_step7b6p1.py
+--- a/scripts/validate_step7b6p1.py
++++ b/scripts/validate_step7b6p1.py
+@@ -22 +22 @@
+-from app.ai.conversation.decisions import DecisionDecoder
++from app.ai.conversation.routing import DecisionDecoder
+diff --git a/scripts/validate_step7q1.py b/scripts/validate_step7q1.py
+--- a/scripts/validate_step7q1.py
++++ b/scripts/validate_step7q1.py
+@@ -17 +17 @@
+-from app.ai.conversation import character
++from app.ai.conversation import dialogue
+@@ -31,2 +31,2 @@
+-PROMPT_CODE = ('app/ai/conversation/decisions.py', 'app/ai/inference/templates.py',
+-               'app/ai/conversation/interaction.py')
++PROMPT_CODE = ('app/ai/conversation/routing.py', 'app/ai/inference/templates.py',
++               'app/ai/conversation/dialogue.py')
+@@ -64,2 +64,2 @@
+-            identity = ChatMessage('system', character.load_character().rstrip())
+-            full = ChatMessage('system', character.load_l1_prompt())
++            identity = ChatMessage('system', dialogue.load_character().rstrip())
++            full = ChatMessage('system', dialogue.load_l1_prompt())
+@@ -85 +85 @@
+-                    row['identity_only'] = prompt.messages[0].content == character.load_character().rstrip()
++                    row['identity_only'] = prompt.messages[0].content == dialogue.load_character().rstrip()
+@@ -196 +196 @@
+-    original_load = character._load
++    original_load = dialogue._load
+@@ -217 +217 @@
+-            stack.enter_context(patch.object(character, '_load',
++            stack.enter_context(patch.object(dialogue, '_load',
+diff --git a/scripts/validate_step7q2.py b/scripts/validate_step7q2.py
+--- a/scripts/validate_step7q2.py
++++ b/scripts/validate_step7q2.py
+@@ -12 +12 @@
+-from app.ai.conversation import character
++from app.ai.conversation import dialogue
+@@ -61 +61 @@
+-    original_load = character._load
++    original_load = dialogue._load
+@@ -91 +91 @@
+-            stack.enter_context(patch.object(character, '_load', staged_load))
++            stack.enter_context(patch.object(dialogue, '_load', staged_load))
+diff --git a/scripts/validate_step7q4.py b/scripts/validate_step7q4.py
+--- a/scripts/validate_step7q4.py
++++ b/scripts/validate_step7q4.py
+@@ -13 +13 @@
+-from app.ai.conversation.decisions import INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
++from app.ai.conversation.routing import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+@@ -197 +197 @@
+-                elif prompt.json_schema in (INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA):
++                elif prompt.json_schema in (INTENT_ONLY_SCHEMA, MODE_FIRST_FINAL_SCHEMA):
+diff --git a/tests/test_advanced_memory.py b/tests/test_advanced_memory.py
+--- a/tests/test_advanced_memory.py
++++ b/tests/test_advanced_memory.py
+@@ -21 +21 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_autodelegation.py b/tests/test_autodelegation.py
+--- a/tests/test_autodelegation.py
++++ b/tests/test_autodelegation.py
+@@ -22 +22 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_automatic_context.py b/tests/test_automatic_context.py
+--- a/tests/test_automatic_context.py
++++ b/tests/test_automatic_context.py
+@@ -21 +21 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_budget_and_recent.py b/tests/test_budget_and_recent.py
+--- a/tests/test_budget_and_recent.py
++++ b/tests/test_budget_and_recent.py
+@@ -9 +9 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_character.py b/tests/test_character.py
+--- a/tests/test_character.py
++++ b/tests/test_character.py
+@@ -12,3 +12,3 @@
+-from app.ai.conversation import character
+-from app.ai.conversation.character import load_character
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation import dialogue
++from app.ai.conversation.dialogue import load_character
++from app.ai.conversation.dialogue import InteractionModel
+@@ -39,2 +39,2 @@
+-        conversation = character.load_conversation()
+-        combined = character.load_l1_prompt()
++        conversation = dialogue.load_conversation()
++        combined = dialogue.load_l1_prompt()
+@@ -62 +62 @@
+-                character.load_conversation(path)
++                dialogue.load_conversation(path)
+@@ -65 +65 @@
+-                character.load_conversation(path)
++                dialogue.load_conversation(path)
+@@ -68 +68 @@
+-                    character.load_conversation(path)
++                    dialogue.load_conversation(path)
+@@ -73 +73 @@
+-            with patch.object(character, 'files', return_value=root):
++            with patch.object(dialogue, 'files', return_value=root):
+@@ -92 +92 @@
+-            self.assertEqual(systems[0].content, character.load_l1_prompt() if override is None else override)
++            self.assertEqual(systems[0].content, dialogue.load_l1_prompt() if override is None else override)
+@@ -106 +106 @@
+-                'from app.ai.conversation.character import load_l1_prompt; '
++                'from app.ai.conversation.dialogue import load_l1_prompt; '
+@@ -140,2 +140,2 @@
+-            with patch.object(character, 'load_l1_prompt', side_effect=AssertionError('L1 prompt loaded')), \
+-                 patch.object(character, 'load_conversation', side_effect=AssertionError('Conversation guidance loaded')):
++            with patch.object(dialogue, 'load_l1_prompt', side_effect=AssertionError('L1 prompt loaded')), \
++                 patch.object(dialogue, 'load_conversation', side_effect=AssertionError('Conversation guidance loaded')):
+diff --git a/tests/test_compaction.py b/tests/test_compaction.py
+--- a/tests/test_compaction.py
++++ b/tests/test_compaction.py
+@@ -25 +25 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_context_integration.py b/tests/test_context_integration.py
+--- a/tests/test_context_integration.py
++++ b/tests/test_context_integration.py
+@@ -21 +21 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_conversation_style_evaluation.py b/tests/test_conversation_style_evaluation.py
+--- a/tests/test_conversation_style_evaluation.py
++++ b/tests/test_conversation_style_evaluation.py
+@@ -6,2 +6 @@
+-from app.ai.conversation.character import load_l1_prompt
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel, load_l1_prompt
+diff --git a/tests/test_decision_calibration.py b/tests/test_decision_calibration.py
+--- a/tests/test_decision_calibration.py
++++ b/tests/test_decision_calibration.py
+@@ -12,2 +12,2 @@
+-from app.ai.conversation.decisions import TECHNICAL_DECISION,DECISION_OUTPUT_TOKENS,DECISION_SCHEMA,FINAL_SCHEMA
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.routing import TECHNICAL_DECISION,DECISION_OUTPUT_TOKENS,DECISION_SCHEMA,FINAL_SCHEMA
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_decisions.py b/tests/test_decisions.py
+--- a/tests/test_decisions.py
++++ b/tests/test_decisions.py
+@@ -4 +4 @@
+-from app.ai.conversation.decisions import DecisionDecoder, DECISION_SCHEMA, FINAL_SCHEMA
++from app.ai.conversation.routing import DecisionDecoder, DECISION_SCHEMA, FINAL_SCHEMA
+diff --git a/tests/test_gemma_native.py b/tests/test_gemma_native.py
+--- a/tests/test_gemma_native.py
++++ b/tests/test_gemma_native.py
+@@ -19 +19 @@
+-from app.ai.conversation.decisions import MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_TECHNICAL, TECHNICAL_DECISION
++from app.ai.conversation.routing import MODE_FIRST_FINAL_TECHNICAL, INTENT_ONLY_TECHNICAL, TECHNICAL_DECISION
+@@ -21,2 +21 @@
+-from app.ai.conversation.character import load_l1_prompt
+-from app.ai.conversation.interaction import InteractionModel, _GEMMA_RUNTIME_FACT
++from app.ai.conversation.dialogue import InteractionModel, load_l1_prompt, _RUNTIME_FACT
+@@ -457 +456 @@
+-                        parts.append(_GEMMA_RUNTIME_FACT)
++                        parts.append(_RUNTIME_FACT)
+diff --git a/tests/test_incremental_compaction.py b/tests/test_incremental_compaction.py
+--- a/tests/test_incremental_compaction.py
++++ b/tests/test_incremental_compaction.py
+@@ -20 +20 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_instruction_consolidation.py b/tests/test_instruction_consolidation.py
+--- a/tests/test_instruction_consolidation.py
++++ b/tests/test_instruction_consolidation.py
+@@ -9 +9 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_intent_only.py b/tests/test_intent_only.py
+--- a/tests/test_intent_only.py
++++ b/tests/test_intent_only.py
+@@ -19,2 +19,2 @@
+-from app.ai.conversation.decisions import DecisionDecoder, INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.routing import DecisionDecoder, INTENT_ONLY_SCHEMA, MODE_FIRST_FINAL_SCHEMA
++from app.ai.conversation.dialogue import InteractionModel
+@@ -75 +75 @@
+-        self.assertNotIn('delegate', INTENT_ONLY_FINAL_SCHEMA)
++        self.assertNotIn('delegate', MODE_FIRST_FINAL_SCHEMA)
+diff --git a/tests/test_interaction.py b/tests/test_interaction.py
+--- a/tests/test_interaction.py
++++ b/tests/test_interaction.py
+@@ -13 +13 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_long_session.py b/tests/test_long_session.py
+--- a/tests/test_long_session.py
++++ b/tests/test_long_session.py
+@@ -19 +19 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_memory.py b/tests/test_memory.py
+--- a/tests/test_memory.py
++++ b/tests/test_memory.py
+@@ -20 +20 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_mode_first.py b/tests/test_mode_first.py
+--- a/tests/test_mode_first.py
++++ b/tests/test_mode_first.py
+@@ -18,2 +18,2 @@
+-from app.ai.conversation.decisions import DecisionDecoder, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.routing import DecisionDecoder, MODE_FIRST_SCHEMA, MODE_FIRST_FINAL_SCHEMA
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_model_configuration_evaluation.py b/tests/test_model_configuration_evaluation.py
+--- a/tests/test_model_configuration_evaluation.py
++++ b/tests/test_model_configuration_evaluation.py
+@@ -18 +18 @@
+-from app.ai.conversation.decisions import INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
++from app.ai.conversation.routing import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+@@ -301 +301 @@
+-            if prompt.json_schema in (INTENT_ONLY_SCHEMA, INTENT_ONLY_FINAL_SCHEMA):
++            if prompt.json_schema in (INTENT_ONLY_SCHEMA, MODE_FIRST_FINAL_SCHEMA):
+diff --git a/tests/test_native_background.py b/tests/test_native_background.py
+--- a/tests/test_native_background.py
++++ b/tests/test_native_background.py
+@@ -15 +15 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+@@ -104 +104 @@
+-        with patch("app.ai.conversation.character.load_character", side_effect=AssertionError("L2 loaded character")):
++        with patch("app.ai.conversation.dialogue.load_character", side_effect=AssertionError("L2 loaded character")):
+diff --git a/tests/test_native_recovery.py b/tests/test_native_recovery.py
+--- a/tests/test_native_recovery.py
++++ b/tests/test_native_recovery.py
+@@ -9 +9 @@
+-from app.ai.conversation.decisions import DECISION_SCHEMA,FINAL_SCHEMA,DecisionDecoder
++from app.ai.conversation.routing import DECISION_SCHEMA,FINAL_SCHEMA,DecisionDecoder
+diff --git a/tests/test_periodic_context.py b/tests/test_periodic_context.py
+--- a/tests/test_periodic_context.py
++++ b/tests/test_periodic_context.py
+@@ -22 +22 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_prompt_diagnostics.py b/tests/test_prompt_diagnostics.py
+--- a/tests/test_prompt_diagnostics.py
++++ b/tests/test_prompt_diagnostics.py
+@@ -22 +22 @@
+-from app.ai.conversation import character
++from app.ai.conversation import dialogue
+@@ -24 +24 @@
+-from app.ai.conversation.character import load_l1_prompt
++from app.ai.conversation.dialogue import load_l1_prompt
+@@ -28 +28 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+@@ -140 +140 @@
+-            patches.setattr(character, 'load_character', lambda: 'Edited fixture identity.')
++            patches.setattr(dialogue, 'load_character', lambda: 'Edited fixture identity.')
+@@ -145 +145 @@
+-            patches.setattr(character, 'load_conversation', lambda: 'Edited fixture conversation guidance.')
++            patches.setattr(dialogue, 'load_conversation', lambda: 'Edited fixture conversation guidance.')
+@@ -152 +152 @@
+-            patches.setattr(character, 'load_conversation', lambda: 'On-disk edit after load.')
++            patches.setattr(dialogue, 'load_conversation', lambda: 'On-disk edit after load.')
+diff --git a/tests/test_remote_l2.py b/tests/test_remote_l2.py
+--- a/tests/test_remote_l2.py
++++ b/tests/test_remote_l2.py
+@@ -24 +24 @@
+-from app.ai.conversation.decisions import INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
++from app.ai.conversation.routing import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+@@ -98 +98 @@
+-        model.responses.update({INTENT_ONLY_SCHEMA: INTENT, INTENT_ONLY_FINAL_SCHEMA: VISIBLE_ACK,
++        model.responses.update({INTENT_ONLY_SCHEMA: INTENT, MODE_FIRST_FINAL_SCHEMA: VISIBLE_ACK,
+diff --git a/tests/test_result_handoff.py b/tests/test_result_handoff.py
+--- a/tests/test_result_handoff.py
++++ b/tests/test_result_handoff.py
+@@ -19 +19 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
+--- a/tests/test_scheduler.py
++++ b/tests/test_scheduler.py
+@@ -19 +19 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_session_resume.py b/tests/test_session_resume.py
+--- a/tests/test_session_resume.py
++++ b/tests/test_session_resume.py
+@@ -16 +16 @@
+-from app.ai.conversation.interaction import InteractionModel
++from app.ai.conversation.dialogue import InteractionModel
+diff --git a/tests/test_startup.py b/tests/test_startup.py
+--- a/tests/test_startup.py
++++ b/tests/test_startup.py
+@@ -42,3 +42,3 @@
+-            "import app.ai.conversation.interaction\n"
+-            "import app.ai.conversation.character\n"
+-            "from app.ai.conversation.interaction import RecentDialogue\n"
++            "import app.ai.conversation.dialogue\n"
++            "import app.ai.conversation.routing\n"
++            "from app.ai.conversation.dialogue import RecentDialogue\n"
+diff --git a/tests/test_step7b6c_memory.py b/tests/test_step7b6c_memory.py
+--- a/tests/test_step7b6c_memory.py
++++ b/tests/test_step7b6c_memory.py
+@@ -9 +9 @@
+-from app.ai.conversation import interaction
++from app.ai.conversation import dialogue
+@@ -27 +27 @@
+-        engine = interaction.InteractionModel(model, identity='Existing character instructions.')
++        engine = dialogue.InteractionModel(model, identity='Existing character instructions.')
+@@ -51 +51 @@
+-        with patch.object(interaction, 'compact_background', wraps=interaction.compact_background) as projection:
++        with patch.object(dialogue, 'compact_background', wraps=dialogue.compact_background) as projection:

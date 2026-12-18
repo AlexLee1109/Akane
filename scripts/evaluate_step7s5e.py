@@ -140,7 +140,7 @@ def main():
         os.environ.update(AKANE_NEXT_DATA_DIR=directory+'/memory', AKANE_DATA_DIR=directory+'/legacy',
                           AKANE_NEXT_L2_CONCURRENT='false', AKANE_TIMING='false')
         from app.session import Application, SETTINGS
-        from app.ai.conversation.character import load_l1_prompt
+        from app.ai.conversation.dialogue import load_l1_prompt
         assert SETTINGS.next_runtime == 'independent' and SETTINGS.next_auto_delegation and SETTINGS.next_async_delegation
         assert SETTINGS.next_l2_lazy_load and not SETTINGS.next_l2_concurrent and not SETTINGS.next_l2_remote_url
         for role, path in SETTINGS.model_files():

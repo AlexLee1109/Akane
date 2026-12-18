@@ -21,7 +21,7 @@ from app.ai.memory.storage import JSONContinuityStore
 from app.ai.memory.memory import JSONMemoryStore, MemoryApproval
 from app.ai.inference.cancellation import TurnCancellationOwner
 from app.ai.inference.templates import format_gemma
-from app.ai.conversation.interaction import InteractionModel
+from app.ai.conversation.dialogue import InteractionModel
 from app.ai.inference.model import NativeModel
 from app.ai.host import ConversationHost
 from app.config import SETTINGS

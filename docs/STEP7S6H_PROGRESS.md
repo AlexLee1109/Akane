@@ -1,0 +1,11 @@
+# Akane 7S6H progress · 17 December 2026
+
+## Entry and H.1
+
+Started main 9417c21aa02bf03e7edd1134fc883ddb9d1cb163 (+13), app 145009abcaa62f8e9fed6bfffe994e3a71d97f1a. No existing H checkpoint. Index listing SHA-1 a9ab6712fe6b48612c1e061db0eb4cf0d626a4b1. Eight-digit binary diffs match G exactly, index 8d99346eb9c000f5c1a113abc9653787ca94f30b, work b1c190f96fd7af12faa11f477ab97cbd275730b9, combined 15b49fc58a8a9e400ac3e2c72ee1207a94eac1ec. Staged popup and HTML +80, eight dirty paths +560/−220, identical 6,329 untracked paths. Snapshot both layers separately, 143 local consumers, avatar, mouth cache and icons under /private/tmp/akane6h.qaNv2UoZ. No change to private roots. G configuration retained, protected sequential override only for qualification.
+
+F and G controls in isolated exports. Used the recorded synthetic G source store, restored only the pending recall turn in each copy, kept original session, timestamps, turn and approval identities. Both actual Gemma runs denied recall. Frozen G prompts and press/conflict receipts for H. No user conversation input.
+
+Moved resource ownership and interaction into conversation/dialogue.py, combined instruction assembly, removed intermediate source tuple, runtime alias, repeated decoder and capture setup. routing.py replaces decisions.py with one final schema. Updated host, terminal, session, 5 tracked diagnostics, 8 tracked tests and local readers. No change to Markdown, fitting or model code. Cumulative reversible local diff in step7s6h/workspace.patch.
+
+Isolated python -m pytest -q -rs on character, conversation, instruction, intent, mode, delegation, prompt, Gemma, startup, memory, 6C and 6G suites passed 229 and 212 subtests. C vocabulary freeze with current imports matched G byte-for-byte. Next H.2 target duplicate representation, public projections and memory validation.

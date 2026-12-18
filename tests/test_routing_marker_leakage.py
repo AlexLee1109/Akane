@@ -1,7 +1,7 @@
 """Routing labels are protocol metadata, not public conversation."""
 import unittest
 
-from app.ai.conversation.decisions import SpokenReplyBody
+from app.ai.conversation.routing import SpokenReplyBody
 
 
 class RoutingMarkerTests(unittest.TestCase):
@@ -57,7 +57,7 @@ class InteractionRoutingMarkerTests(unittest.TestCase):
         from uuid import uuid4
         from app.ai.contracts import InteractionRequest
         from app.ai.inference.cancellation import CancellationToken
-        from app.ai.conversation.interaction import InteractionModel
+        from app.ai.conversation.dialogue import InteractionModel
         from app.ai.inference.model import PreparedPrompt
 
         class FixtureModel:

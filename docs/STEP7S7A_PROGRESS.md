@@ -17,3 +17,7 @@ Voice (316 tokens) is out. Its live watercolor callback repeats the first-person
 Retain the original. Company repaired the live and fixed watercolor and the Pine surplus but claimed a save without an approved ink record and produced $74 for $60 plus $7. Spark offered the best tradeoff among trials for a second look. Fresh Spark and original application runs used 320 then 947. Both reopened 2 + 20 entries, released cleanly and made no memory approvals. Spark remained formal and gave a weaker account of who named the fan incident. No production revision.
 
 The native and regression runs finished during a long wall-clock interval. No latency conclusion. Rechecked main, index and working layers. Linked tracked 332/215, maintained 1,070/464, Node 17, G.3 nine, ordered B/D/F 134, durable rows 20 and both vocabulary freezes passed. See step7s7a/verification.txt. Next record the handoff and stop.
+
+## Close from a8cf7b6
+
+Evidence and runner checkpoint a8cf7b602df62e6146c863f10396942afdff5b3a. App and packaged character match entry. Original staged and unstaged fingerprints, untracked and ignored path inventories and 200 H artwork and UI checks passed. [Final handoff](STEP7S7A_CHARACTER_IDENTITY_HANDOFF.md). Engineering PASS, overall ISSUES. Documentation close only. No push or start of 7S7B.

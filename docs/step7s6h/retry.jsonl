@@ -1,0 +1,51 @@
+{"implementation": "773f1b3", "synthetic": true, "mode": "protected sequential B, HTTP, then sibling sessions", "gemma_seed": 320, "qwen_seed": 84121, "controlled": false, "automatic": true, "binding": "0.3.38", "metal": true}
+{"event": "resident", "t": 5.86, "model": "gemma4", "load_s": 1.4544}
+{"event": "input", "t": 6.6101, "index": 0, "model": "gemma4", "tokens": 857, "reserve": 256, "reasoning": 0, "hash": "9d346aa3a9c424b04e86cae76004bd6a406ba1a5b80c102b2513cdf338eaa247"}
+{"event": "stop", "t": 7.8031, "index": 0, "reason": "stop", "sampled": 2, "private": null, "boundary": null, "final": null}
+{"event": "input", "t": 8.0557, "index": 1, "model": "gemma4", "tokens": 686, "reserve": 64, "reasoning": 0, "hash": "166a9221da5d5caf4432a7cfa42d1cdb6bff51e4faf3582a9a219ee07a1dc6f1"}
+{"event": "stop", "t": 11.1689, "index": 1, "reason": "stop", "sampled": 27, "private": null, "boundary": null, "final": null}
+{"event": "http", "delta_count": 15, "start_to_done": true}
+{"event": "reply", "t": 11.1756, "state": "D", "outcome": "completed", "public": "I'll figure out which seating options fit your budget and seat count.", "exact": true, "streamed": true, "chunks": 15}
+{"event": "authorized", "request_matches": true, "digest": "3e1a6d9290fd6b3cda959842a6c36cf31834238aa1baeecb20fd3d2aceea8982", "revision": 0}
+{"event": "closed", "t": 11.7845, "model": "gemma4", "close_s": 0.1045}
+{"event": "resident", "t": 16.3127, "model": "qwen35", "load_s": 3.7909}
+{"event": "input", "t": 16.8205, "index": 2, "model": "qwen35", "tokens": 272, "reserve": 256, "reasoning": 1024, "hash": "826e33fbaa4fc7906b14f55839530a3e76f62d4038a3c0bc239e10adc6e8c30f"}
+{"event": "stop", "t": 80.6352, "index": 2, "reason": "stop", "sampled": 1121, "private": 1023, "boundary": "application_budget", "final": 97}
+{"event": "closed", "t": 81.1567, "model": "qwen35", "close_s": 0.0637}
+{"event": "resident", "t": 84.8397, "model": "gemma4", "load_s": 3.0525}
+{"event": "result", "t": 85.4743, "state": "COMPLETED", "foreground": "ready", "finding": "Qualifying options: Pine only.\n\nTotals:\n- Cedar: Does not qualify (12 seats < 14).\n- Pine: $93 total ($84 + $9). Qualifies.\n- Oak: Does not qualify ($103 total > $100).\n\nWinning margin: Pine is the only valid option. Budget surplus for winner is $7 ($100 - $93)."}
+{"event": "input", "t": 85.6867, "index": 3, "model": "gemma4", "tokens": 1310, "reserve": 384, "reasoning": 0, "hash": "b4c630d6d05f77aaa9dc2dacaf49ddc0e69b29ffdbd97f786c364687b301862a"}
+{"event": "stop", "t": 88.0969, "index": 3, "reason": "stop", "sampled": 25, "private": null, "boundary": null, "final": null}
+{"event": "delivery", "t": 88.1094, "state": "consumed", "version": 2, "revision": 1, "delivered": "Pine seats qualify. The total for Pine is $93, and the winning margin is $7 over the budget.", "public_tokens": 24}
+{"event": "input", "t": 91.4558, "index": 4, "model": "gemma4", "tokens": 1007, "reserve": 256, "reasoning": 0, "hash": "c8da9506bbb12c01357c198780c373c40e88cfef3ad11d0bb58de1c03887255c"}
+{"event": "stop", "t": 92.7715, "index": 4, "reason": "stop", "sampled": 4, "private": null, "boundary": null, "final": null}
+{"event": "reply", "t": 92.8706, "state": "R", "outcome": "completed", "public": "Moss", "exact": true, "streamed": true, "chunks": 1}
+{"event": "restored", "t": 92.8711, "ready": true}
+{"event": "smoke", "t": 93.1446, "case": "art"}
+{"event": "input", "t": 93.4748, "index": 5, "model": "gemma4", "tokens": 796, "reserve": 256, "reasoning": 0, "hash": "bf1a016e70d70da9484f6afab791cc8d28c0cb13a3efa7597bdbadd4cd0acc33"}
+{"event": "stop", "t": 95.7422, "index": 5, "reason": "stop", "sampled": 36, "private": null, "boundary": null, "final": null}
+{"event": "http", "delta_count": 33, "start_to_done": true}
+{"event": "reply", "t": 95.9321, "state": "R", "outcome": "completed", "public": "That's great you finished your first one! Lopsided skies can actually look really interesting, though. Sometimes a little imperfection adds character to the whole piece.", "exact": true, "streamed": true, "chunks": 33}
+{"event": "smoke", "t": 96.2027, "case": "art"}
+{"event": "input", "t": 96.4976, "index": 6, "model": "gemma4", "tokens": 845, "reserve": 256, "reasoning": 0, "hash": "43584158d2f3a78cb26c97263fb5ff5c7a69b9c7a2c4fe2cc7ca3b4cab6a76df"}
+{"event": "stop", "t": 97.0366, "index": 6, "reason": "stop", "sampled": 11, "private": null, "boundary": null, "final": null}
+{"event": "http", "delta_count": 8, "start_to_done": true}
+{"event": "reply", "t": 97.1364, "state": "R", "outcome": "completed", "public": "You just finished your first tiny watercolor.", "exact": true, "streamed": true, "chunks": 8}
+{"event": "smoke", "t": 97.4052, "case": "identity"}
+{"event": "input", "t": 97.6859, "index": 7, "model": "gemma4", "tokens": 782, "reserve": 256, "reasoning": 0, "hash": "51294fd470351c50833e01012429d2d7e1cca90d7ca7cdfa7d48ae4501937ff7"}
+{"event": "stop", "t": 99.821, "index": 7, "reason": "stop", "sampled": 35, "private": null, "boundary": null, "final": null}
+{"event": "http", "delta_count": 32, "start_to_done": true}
+{"event": "reply", "t": 99.8251, "state": "R", "outcome": "completed", "public": "I'm Akane. Just a virtual companion, you could say. I like the quiet moments, even when there's nothing much to *do*.", "exact": true, "streamed": true, "chunks": 32}
+{"event": "smoke", "t": 100.0953, "case": "recall"}
+{"event": "input", "t": 100.4044, "index": 8, "model": "gemma4", "tokens": 995, "reserve": 256, "reasoning": 0, "hash": "45b666dc8204f88a75646b5e3ceb24ece17aff3ccb8505517118d5d70bb991a9"}
+{"event": "stop", "t": 102.1217, "index": 8, "reason": "stop", "sampled": 19, "private": null, "boundary": null, "final": null}
+{"event": "http", "delta_count": 16, "start_to_done": true}
+{"event": "reply", "t": 102.1258, "state": "R", "outcome": "completed", "public": "My apologies, but I don't have enough information to tell you that.", "exact": true, "streamed": true, "chunks": 16}
+{"event": "final", "revision": 2, "version": 3, "pending": 0, "receipts": 1, "continuations": 1}
+{"event": "closed", "t": 102.7176, "model": "gemma4", "close_s": 0.1013}
+{"event": "cleanup", "t": 102.9902, "holders": [], "leases": [], "peak": 1, "minimum_pool": 5995151360, "swap_delta": 0.0, "pageout_delta": 1.75}
+{"event": "reopened", "revision": 2, "version": 3, "pending": 0, "receipts": 1, "continuations": 1}
+{"event": "verified", "other_session_entries": [4, 2, 2], "approved_preserved": true}
+{"returns": [["submit_background", "TaskState.RESERVED"], ["append_turn", "None"], ["_publish_admission", "queued"], ["acquire", "None"], ["execute", "completed"], ["unload", "None"], ["restore", "None"], ["archive_finding", "None"], ["_finish", "ready"], ["pin_result", "None"], ["_validate_delivery", "None"], ["_validate_delivery", "None"], ["consume_result", "TaskState.COMPLETED"]], "consume_count": 1, "delivery_failure": null}
+{"F_and_G_match": [0, 1, 2], "G_sibling_matches": [5, 6, 7], "normalized_synthesis_match": true, "recall_bytes_match_G": false}
+{"samples": [{"event": "preflight", "t": 2.924, "rss_kib": 138864, "memory": {"available": 66, "pressure": 1, "swap_mib": 806.44, "pageout_mib": 3987.9375, "available_vm_bytes": 12255821824}}, {"event": "resident", "t": 5.86, "rss_kib": 4489024, "memory": {"available": 48, "pressure": 1, "swap_mib": 806.44, "pageout_mib": 3987.9375, "available_vm_bytes": 9034743808}}, {"event": "closed", "t": 11.7845, "rss_kib": 289920, "memory": {"available": 59, "pressure": 1, "swap_mib": 806.44, "pageout_mib": 3987.9375, "available_vm_bytes": 10957045760}}, {"event": "resident", "t": 16.3127, "rss_kib": 4787840, "memory": {"available": 33, "pressure": 1, "swap_mib": 806.44, "pageout_mib": 3988.109375, "available_vm_bytes": 6273417216}}, {"event": "closed", "t": 81.1567, "rss_kib": 232608, "memory": {"available": 37, "pressure": 1, "swap_mib": 806.44, "pageout_mib": 3988.46875, "available_vm_bytes": 7004110848}}, {"event": "resident", "t": 84.8397, "rss_kib": 4258496, "memory": {"available": 48, "pressure": 1, "swap_mib": 806.44, "pageout_mib": 3989.6875, "available_vm_bytes": 8986181632}}, {"event": "idle", "t": 102.4896, "rss_kib": 4463088, "memory": {"available": 47, "pressure": 1, "swap_mib": 806.44, "pageout_mib": 3989.6875, "available_vm_bytes": 8773500928}}, {"event": "closed", "t": 102.7176, "rss_kib": 220800, "memory": {"available": 57, "pressure": 1, "swap_mib": 806.44, "pageout_mib": 3989.6875, "available_vm_bytes": 10617438208}}, {"event": "cleanup", "t": 102.9902, "rss_kib": 220752, "memory": {"available": 63, "pressure": 1, "swap_mib": 806.44, "pageout_mib": 3989.6875, "available_vm_bytes": 11862966272}}]}

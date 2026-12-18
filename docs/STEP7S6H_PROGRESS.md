@@ -9,3 +9,9 @@ F and G controls in isolated exports. Used the recorded synthetic G source store
 Moved resource ownership and interaction into conversation/dialogue.py, combined instruction assembly, removed intermediate source tuple, runtime alias, repeated decoder and capture setup. routing.py replaces decisions.py with one final schema. Updated host, terminal, session, 5 tracked diagnostics, 8 tracked tests and local readers. No change to Markdown, fitting or model code. Cumulative reversible local diff in step7s6h/workspace.patch.
 
 Isolated python -m pytest -q -rs on character, conversation, instruction, intent, mode, delegation, prompt, Gemma, startup, memory, 6C and 6G suites passed 229 and 212 subtests. C vocabulary freeze with current imports matched G byte-for-byte. Next H.2 target duplicate representation, public projections and memory validation.
+
+## H.2 from 38bd432
+
+Shared request binding across contracts, host, reasoning findings and scheduler. Dropped two job identity proxies from tasks and migrated session, host, scheduler and three local readers. Memory records now pass directly through source checks in memory and findings. Files validates revision presence as well as type. Server shares loopback parsing with authenticated transport. Popup shares HTTP failure translation and stream completion timing. Lock scopes, generation, delivery, maintenance execution and offline recovery remain separate.
+
+Isolated linked overlay, `python -m pytest -q -rs tests` yielded 1,063 passes, 464 subtests and one stale scheduler test access. Migrated both operands without changing expected order. Scheduler and result handoff rerun passed 66 and three subtests. E freeze compared byte-identical. Final overlay pending. Next verify replacement remote CLI before retirement.

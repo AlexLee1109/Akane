@@ -47,6 +47,23 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _LOOPBACK_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
 
+def _backend_error(exc: HTTPError, *, streaming: bool) -> None:
+    detail = exc.reason
+    try:
+        with exc:
+            body = exc.read().decode("utf-8", errors="replace")
+        payload = json.loads(body)
+        detail = payload.get("error") or payload.get("detail") or (body if streaming else detail)
+    except (AttributeError, json.JSONDecodeError, OSError):
+        pass
+    if exc.code == 401:
+        raise RuntimeError(
+            "The backend rejected the popup credentials (HTTP 401). Set "
+            "AKANE_SERVER_API_TOKEN to match the server."
+        ) from exc
+    raise RuntimeError(f"Remote backend returned HTTP {exc.code}: {detail}") from exc
+
+
 def _log_popup_timing(**values: float | int) -> None:
     if not _TIMING_ENABLED:
         return
@@ -287,24 +304,10 @@ class PopupApp:
                 if (first_delta_at is None and event and event.get("type") == "delta"
                         and str(event.get("content", "")).strip()):
                     first_delta_at = line_at
-            done_at = time.perf_counter()
-            _log_popup_timing(
-                first_line=(first_line_at or done_at) - started_at,
-                first_delta=(first_delta_at or done_at) - started_at,
-                total=done_at - started_at,
-                lines=line_count,
-            )
             if not terminal and not self._shutdown_started():
                 self._emit_stream_event({"type": "error", "error": "The reply connection closed before completion.",
                                          "request_id": request_id, "generation_id": generation_id})
         except Exception as exc:
-            done_at = time.perf_counter()
-            _log_popup_timing(
-                first_line=(first_line_at or done_at) - started_at,
-                first_delta=(first_delta_at or done_at) - started_at,
-                total=done_at - started_at,
-                lines=line_count,
-            )
             if not terminal and not self._shutdown_started():
                 self._emit_stream_event({"type": "error", "error": str(exc), "request_id": request_id,
                                          "generation_id": generation_id})
@@ -312,6 +315,13 @@ class PopupApp:
             with self._stream_lock:
                 if self._stream_thread is threading.current_thread():
                     self._stream_thread = None
+            done_at = time.perf_counter()
+            _log_popup_timing(
+                first_line=(first_line_at or done_at) - started_at,
+                first_delta=(first_delta_at or done_at) - started_at,
+                total=done_at - started_at,
+                lines=line_count,
+            )
 
     def _emit_stream_line(self, line: str | bytes, trace_metrics: dict | None = None,
                           started_at: float = 0.0, line_at: float = 0.0) -> dict | None:
@@ -384,20 +394,8 @@ class PopupApp:
                     if not line:
                         break
                     yield line
-        except HTTPError as exc:
-            detail = exc.reason
-            try:
-                body = exc.read().decode("utf-8", errors="replace")
-                payload = json.loads(body)
-                detail = payload.get("error") or payload.get("detail") or body
-            except Exception:
-                pass
-            if exc.code == 401:
-                raise RuntimeError(
-                    "The backend rejected the popup credentials (HTTP 401). Set "
-                    "AKANE_SERVER_API_TOKEN to match the server."
-                ) from exc
-            raise RuntimeError(f"Remote backend returned HTTP {exc.code}: {detail}") from exc
+        except HTTPError as error:
+            _backend_error(error, streaming=True)
         except URLError as exc:
             raise RuntimeError(f"Could not reach remote backend at {self.backend_url}: {exc.reason}") from exc
         finally:
@@ -441,19 +439,8 @@ class PopupApp:
         try:
             with urllib.request.urlopen(request, timeout=30) as response:
                 result = json.loads(response.read().decode("utf-8"))
-        except HTTPError as exc:
-            detail = exc.reason
-            try:
-                body = json.loads(exc.read().decode("utf-8", errors="replace"))
-                detail = body.get("error") or body.get("detail") or detail
-            except (AttributeError, json.JSONDecodeError):
-                pass
-            if exc.code == 401:
-                raise RuntimeError(
-                    "The backend rejected the popup credentials (HTTP 401). Set "
-                    "AKANE_SERVER_API_TOKEN to match the server."
-                ) from exc
-            raise RuntimeError(f"Remote backend returned HTTP {exc.code}: {detail}") from exc
+        except HTTPError as error:
+            _backend_error(error, streaming=False)
         except URLError as exc:
             raise RuntimeError(f"Could not reach remote backend at {self.backend_url}: {exc.reason}") from exc
         if not isinstance(result, dict):

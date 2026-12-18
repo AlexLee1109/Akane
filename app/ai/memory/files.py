@@ -51,7 +51,9 @@ def _keys(value, names: set[str]) -> None:
         raise ValueError("Invalid or unsupported JSON storage fields.")
 
 
-def _expected_revision(value: int | None) -> None:
+def _expected_revision(value: int | None, *, required=False) -> None:
+    if required and value is None:
+        raise ValueError("Memory mutations require an expected revision.")
     if value is not None and (type(value) is not int or value < 0):
         raise ValueError("Expected revision must be a nonnegative integer.")
 

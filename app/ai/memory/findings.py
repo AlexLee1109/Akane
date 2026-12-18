@@ -115,7 +115,7 @@ def check_reasoning_context(store, memories, request, cancellation):
                     raise ContinuityConflict('Approved reasoning context changed before execution.')
                 if record.status == 'superseded':
                     continue
-                memories._record_source(record, archives)
+                memories._source(record, archives)
                 active.append(evidence)
             context = replace(context, memories=tuple(active))
         cancellation.raise_if_cancelled()

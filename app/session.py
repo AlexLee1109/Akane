@@ -404,7 +404,7 @@ class Application:
                     self._lock.wait(0.25)
                     continue
                 try:
-                    session = self._store.get_session(job.conversation_id)
+                    session = self._store.get_session(job.request.conversation_id)
                     if session.created_at != job.request.session_created_at:
                         raise SessionNotFound('The originating session was replaced.')
                 except SessionNotFound:

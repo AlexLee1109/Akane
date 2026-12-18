@@ -21,6 +21,7 @@ from .reasoning.tasks import (
 from .inference.resources import LazyL2
 from .reasoning.scheduler import InferenceScheduler, JobConflict, JobNotFound, QueueFull, SchedulerClosed
 from .contracts import (
+    matches_request,
     AttachedResult, ContextRecord, ContextSnapshot, ConversationContext, ConversationSession, DelegationRequest,
     DeliveryClaim, HistoryEntry, InteractionRequest, MemoryOperation, ReasoningContext, ReasoningMemory,
     TaskReference, InteractionEvent, ReplyCancelled, ReplyCompleted, ReplyFailed, ReplyTextDelta, TaskReceipt,
@@ -257,7 +258,7 @@ class ConversationHost:
         job = self.background_scheduler.get_job(self.profile_id, job_id)
         if manual_session is not None and (
                 manual_session.profile_id != self.profile_id or job.request.snapshot is None or job.request.automatic
-                or job.conversation_id != manual_session.conversation_id
+                or job.request.conversation_id != manual_session.conversation_id
                 or job.request.session_created_at != manual_session.created_at):
             raise JobNotFound("No matching manual job in this session.")
         return job
@@ -294,8 +295,7 @@ class ConversationHost:
                 or payload is None or payload.status != "completed" or not payload.findings
                 or not any(record.text.strip() for record in payload.findings)):
             raise JobConflict("Result is incomplete, cancelled, invalidated, empty, or consumed.")
-        if (result.job_id != job.job_id or (payload.request_id, payload.conversation_id, payload.turn_id)
-                != (request.request_id, request.conversation_id, request.turn_id)):
+        if (result.job_id != job.job_id or not matches_request(request, payload)):
             raise JobConflict("Result does not match its originating request.")
         if request.snapshot is not None:
             if (request.snapshot.profile_id != self.profile_id
@@ -815,7 +815,7 @@ class ConversationHost:
                     self._validate(job,result)
                     if getattr(self.executor, 'automatic_limits', None) is not None:
                         original = authorized.request.source_context[0].sources[0]
-                        expected = (SourceAttribution('l2', f'model-generated:{job.request_id}'), original)
+                        expected = (SourceAttribution('l2', f'model-generated:{job.request.request_id}'), original)
                         if (job.request != authorized.request or len(result.payload.findings) != 1
                                 or result.payload.findings[0].sources != expected):
                             raise ValueError('Automatic findings do not match the authorized source.')
@@ -908,7 +908,7 @@ class ConversationHost:
         job = self.status(task_id)
         request = job.request
         if (request.detached is None or request.detached.runtime_epoch != self.runtime_epoch
-                or job.status == TaskState.RESERVED or job.conversation_id != session.conversation_id
+                or job.status == TaskState.RESERVED or job.request.conversation_id != session.conversation_id
                 or request.session_created_at != session.created_at):
             raise JobNotFound('No accepted task in this session.')
         return job

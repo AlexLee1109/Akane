@@ -153,14 +153,6 @@ class BackgroundJob:
     delivery_error: str | None = None
 
     @property
-    def conversation_id(self) -> UUID:
-        return self.request.conversation_id
-
-    @property
-    def request_id(self) -> UUID:
-        return self.request.request_id
-
-    @property
     def receipt_status(self) -> str:
         status = self.status.value.lower()
         if self.invalidated:

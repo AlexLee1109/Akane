@@ -11,7 +11,7 @@ from time import monotonic
 from uuid import UUID
 from weakref import ReferenceType, ref
 
-from ..contracts import DelegationRequest, DelegationResult
+from ..contracts import matches_request, DelegationRequest, DelegationResult
 from ..inference.cancellation import CancellationCause, CancellationSignal, CancellationToken, GenerationCancelled
 from .tasks import (
     BackgroundIntelligence, BackgroundJob, BackgroundResult, TaskState, execution_deadline, generation_progress,
@@ -131,7 +131,7 @@ class InferenceScheduler:
 
     def _remove(self, entry):
         del self._jobs[entry.job.job_id]
-        del self._requests[entry.job.profile_id, entry.job.request_id]
+        del self._requests[entry.job.profile_id, entry.job.request.request_id]
 
     def _expire_detached(self):
         now = self._clock()
@@ -270,7 +270,7 @@ class InferenceScheduler:
         with self._condition:
             self._expire_detached()
             return tuple(entry.job for entry in self._jobs.values()
-                         if entry.job.profile_id == profile_id and entry.job.conversation_id == conversation_id
+                         if entry.job.profile_id == profile_id and entry.job.request.conversation_id == conversation_id
                          and entry.job.request.session_created_at == created_at and entry.job.request.detached is not None
                          and entry.job.status != TaskState.RESERVED)
 
@@ -292,8 +292,7 @@ class InferenceScheduler:
     def restore_detached(self, request, payload, completed_at, *, budget_seconds, withdraw=None):
         """Register an already validated archived finding without queuing work."""
         if (request.detached is None or payload.status != 'completed' or completed_at.utcoffset() is None
-                or (payload.request_id, payload.conversation_id, payload.turn_id) !=
-                   (request.request_id, request.conversation_id, request.turn_id)):
+                or not matches_request(request, payload)):
             raise ValueError('Only a completed archived result may restore a detached task.')
         profile_id, task_id = request.snapshot.profile_id, request.request_id
         with self._condition:
@@ -394,7 +393,7 @@ class InferenceScheduler:
         with self._condition:
             if (not isinstance(self._active, _Background) or current_thread() is not self._thread
                     or self._active.job.profile_id != profile_id
-                    or self._active.job.request_id != request_id
+                    or self._active.job.request.request_id != request_id
                     or self._active.job.cancellation is not cancellation):
                 raise RuntimeError("Native background execution requires its scheduler-owned lease.")
 
@@ -582,9 +581,7 @@ class InferenceScheduler:
         ):
             raise RuntimeError("Duplicate or stale background completion.")
         generation = payload.generation if payload is not None else None
-        matches_job = payload is not None and (payload.request_id, payload.conversation_id, payload.turn_id) == (
-            entry.job.request_id, entry.job.conversation_id, entry.job.request.turn_id,
-        )
+        matches_job = payload is not None and matches_request(entry.job.request, payload)
         worker_cause = payload.cancellation_cause if matches_job else None
         cause = worker_cause or observed_cancellation
         # A cancellation request may arrive during handoff after the worker observed its deadline.
@@ -618,7 +615,7 @@ class InferenceScheduler:
         entry.commit_finding = None
         entry.update(status=status)
         entry.result = BackgroundResult(
-            entry.job.job_id, entry.job.profile_id, entry.job.conversation_id,
+            entry.job.job_id, entry.job.profile_id, entry.job.request.conversation_id,
             status, payload, self._timestamp(), error, generation, cancellation_cause=cause,
         )
         # Results outlive execution. Keep the original identity for replay

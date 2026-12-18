@@ -465,7 +465,7 @@ class JSONMemoryStore:
             raise InvalidMemorySource("Memory span does not match its original durable user statement.")
         return user
 
-    def _source(self, proposal: MemoryProposal, archives=None) -> None:
+    def _source(self, proposal: MemoryProposal | MemoryRecord, archives=None) -> None:
         _identifier(proposal.memory_id)
         if proposal.profile_id != self.profile_id:
             raise InvalidMemorySource("Memory proposal belongs to another profile.")
@@ -474,9 +474,6 @@ class JSONMemoryStore:
         _source_shape(source, proposal.content)
         if self._user(source, {} if archives is None else archives).text[source.start:source.end] != proposal.content:
             raise InvalidMemorySource("Memory span does not match its original durable user statement.")
-
-    def _record_source(self, record, archives):
-        self._source(MemoryProposal(record.memory_id, self.profile_id, record.content, record.source), archives)
 
     def _state(self, *, source_archive=None, archives=None, repair=True) -> tuple[dict, tuple[MemoryRecord, ...]]:
         data, records = _load(self._store)
@@ -491,7 +488,7 @@ class JSONMemoryStore:
         for record in records:
             if record.source is not None:
                 try:
-                    self._record_source(record, archives)
+                    self._source(record, archives)
                 except (SessionNotFound, InvalidMemorySource):
                     record = _redact(record, MemoryDeletion("source_unavailable", self._store._clock()))
                 except (OSError, ValueError):
@@ -520,17 +517,11 @@ class JSONMemoryStore:
             for record in semantic_candidates(records):
                 cancellation.raise_if_cancelled()
                 try:
-                    self._record_source(record, archives)
+                    self._source(record, archives)
                 except (SessionNotFound, InvalidMemorySource):
                     continue
                 candidates.append(record)
             return self._store._semantic_recall.warm(candidates, encoder, cancellation)
-
-    @staticmethod
-    def _revision(expected_revision: int) -> None:
-        _expected_revision(expected_revision)
-        if expected_revision is None:
-            raise ValueError("Memory mutations require an expected revision.")
 
     @staticmethod
     def _compare(data: dict, expected_revision: int) -> None:
@@ -682,7 +673,7 @@ class JSONMemoryStore:
 
     def approve_proposal(self, memory_id: UUID, *, approval: MemoryApproval, expected_revision: int,
                          details: MemoryDetails | None = None):
-        self._revision(expected_revision)
+        _expected_revision(expected_revision, required=True)
         _authorization(approval, self.profile_id, memory_id, "admit")
         if details is not None and (not isinstance(details, MemoryDetails) or details.relationship):
             raise ValueError("Review details must describe a new memory.")
@@ -704,7 +695,7 @@ class JSONMemoryStore:
 
     def _admit(self, proposal: MemoryProposal, approval: MemoryApproval, expected_revision: int,
                previous: UUID | None) -> MemoryRecord:
-        self._revision(expected_revision)
+        _expected_revision(expected_revision, required=True)
         _authorization(approval, self.profile_id, proposal.memory_id, "supersede" if previous else "admit")
         with self._store._locked():
             archives = {}
@@ -750,7 +741,7 @@ class JSONMemoryStore:
 
     def delete(self, memory_id: UUID, *, approval: MemoryApproval, expected_revision: int) -> int:
         _identifier(memory_id)
-        self._revision(expected_revision)
+        _expected_revision(expected_revision, required=True)
         _authorization(approval, self.profile_id, memory_id, "delete")
         with self._store._locked():
             data, records = self._state()

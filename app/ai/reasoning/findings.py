@@ -4,7 +4,7 @@ from dataclasses import asdict, replace
 from itertools import groupby
 import json
 
-from ..contracts import ReasoningContext, required_finding_sources
+from ..contracts import matches_request, ReasoningContext, required_finding_sources
 from ..inference.model import ChatMessage, ContextBudgetExceeded
 
 
@@ -42,8 +42,7 @@ def validate_finding_text(text: object, limit: int) -> str:
 
 def validated_finding(request, result, max_characters):
     if (result is None or result.status != 'completed'
-            or (result.request_id, result.conversation_id, result.turn_id) !=
-            (request.request_id, request.conversation_id, request.turn_id)
+            or not matches_request(request, result)
             or len(result.findings) != 1):
         raise ValueError('Detached findings do not match the authorized worker source.')
     finding = result.findings[0]

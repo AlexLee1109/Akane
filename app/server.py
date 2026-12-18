@@ -2,7 +2,6 @@
 
 import asyncio
 from contextlib import asynccontextmanager
-import ipaddress
 import json
 import mimetypes
 import secrets
@@ -20,6 +19,7 @@ import uvicorn
 from app.config import SETTINGS, coerce_bool
 from app.ui.assets import resolve_ui_asset
 from .session import ActiveTurn, ApplicationBusy, ForegroundParked, Application
+from .ai.reasoning.remote import loopback_host
 from .ai.reasoning.scheduler import JobConflict, JobNotFound
 from app.ai.memory.files import ContinuityConflict, SessionNotFound
 from app.ai.memory.memory import MemoryNotFound
@@ -29,15 +29,6 @@ from app.ai.host import CommitPending
 
 WEBSITE = SETTINGS.project_root / 'website' / 'dist'
 _LOCAL_PROFILE_IDS = ('', 'local:owner', 'local', 'popup')
-
-
-def local_host(host):
-    if host == 'localhost':
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
 
 
 def session_key(payload):
@@ -150,7 +141,7 @@ def create_app(companion=None):
                 return JSONResponse(dict(error='Origin is not allowed.'), status_code=403)
             # Prevent DNS rebinding even for requests with no Origin header.
             host = request.url.hostname or ''
-            if not local_host(host):
+            if not loopback_host(host):
                 return JSONResponse(dict(error='Local host required.'), status_code=403)
             if SETTINGS.server_api_token:
                 supplied = request.headers.get('authorization', '')
@@ -444,7 +435,7 @@ class _Server(uvicorn.Server):
 
 class BackgroundServer:
     def __init__(self, host, port, app=None):
-        if not local_host(host):
+        if not loopback_host(host):
             raise ValueError('The companion server must bind a loopback address.')
         self._server = _Server(uvicorn.Config(app or create_app(), host=host, port=port,
                                              log_level='warning', access_log=False))

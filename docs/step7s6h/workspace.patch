@@ -357,6 +357,15 @@ diff --git a/scripts/validate_step7b6p1.py b/scripts/validate_step7b6p1.py
 @@ -22 +22 @@
 -from app.ai.conversation.decisions import DecisionDecoder
 +from app.ai.conversation.routing import DecisionDecoder
+diff --git a/scripts/validate_step7b9_duplex.py b/scripts/validate_step7b9_duplex.py
+--- a/scripts/validate_step7b9_duplex.py
++++ b/scripts/validate_step7b9_duplex.py
+@@ -325 +325 @@
+-            archive = archive_dir / f'{job.conversation_id}.json'
++            archive = archive_dir / f'{job.request.conversation_id}.json'
+@@ -338 +338 @@
+-                    coding_archive = load(archive_dir / f'{coding_job.conversation_id}.json')
++                    coding_archive = load(archive_dir / f'{coding_job.request.conversation_id}.json')
 diff --git a/scripts/validate_step7q1.py b/scripts/validate_step7q1.py
 --- a/scripts/validate_step7q1.py
 +++ b/scripts/validate_step7q1.py
@@ -626,12 +635,18 @@ diff --git a/tests/test_result_handoff.py b/tests/test_result_handoff.py
 @@ -19 +19 @@
 -from app.ai.conversation.interaction import InteractionModel
 +from app.ai.conversation.dialogue import InteractionModel
+@@ -80 +80 @@
+-        self.assertEqual(item['request_id'], str(job.request_id))
++        self.assertEqual(item['request_id'], str(job.request.request_id))
 diff --git a/tests/test_scheduler.py b/tests/test_scheduler.py
 --- a/tests/test_scheduler.py
 +++ b/tests/test_scheduler.py
 @@ -19 +19 @@
 -from app.ai.conversation.interaction import InteractionModel
 +from app.ai.conversation.dialogue import InteractionModel
+@@ -205 +205 @@
+-        self.assertEqual(order, [task.request_id, maintenance.request_id])
++        self.assertEqual(order, [task.request.request_id, maintenance.request.request_id])
 diff --git a/tests/test_session_resume.py b/tests/test_session_resume.py
 --- a/tests/test_session_resume.py
 +++ b/tests/test_session_resume.py

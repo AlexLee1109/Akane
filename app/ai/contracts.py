@@ -488,6 +488,12 @@ class ConversationContext:
     task_support: ContextRecord | None = None
 
 
+def matches_request(request: DelegationRequest, result: DelegationResult) -> bool:
+    return (result.request_id, result.conversation_id, result.turn_id) == (
+        request.request_id, request.conversation_id, request.turn_id,
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class AttachedResult:
     """An explicit one-turn delivery envelope, never a dialogue message."""
@@ -515,9 +521,7 @@ class AttachedResult:
             raise ValueError("Automatic findings are bound to one originating interaction.")
         if self.result.status != "completed" or not self.result.findings:
             raise ValueError("Only nonempty completed findings may be attached.")
-        if (self.result.request_id, self.result.conversation_id, self.result.turn_id) != (
-            self.request.request_id, self.request.conversation_id, self.request.turn_id,
-        ):
+        if not matches_request(self.request, self.result):
             raise ValueError("Attachment result does not match its delegated request.")
         if self.created_at.utcoffset() is None or self.completed_at.utcoffset() is None:
             raise ValueError("Attachment timestamps must include a timezone.")

@@ -7,3 +7,13 @@ Decision before generation — compare two character treatments to H. Preserve t
 ## Weighted baseline
 
 The linked archive and H synthetic G.6 fixture reproduced all 14 H controls, including hashes, public answers, finish and reserves. See step7s7a/original.jsonl. Separate clean B decision and acknowledgment matched H retry. The new notebook request stayed direct and incorrectly priced three packs at $26 delivered. No worker loaded. A noncanonical legacy temp path stopped the first clean B setup before startup. Resolved the path. The initial sandbox lacked macOS memory counters, so weighted runs use approved native access with all guards. Next compare voice and spark on evolving conversations and replay every changed history.
+
+## Comparison from 384bb5b
+
+Voice (316 tokens) is out. Its live watercolor callback repeats the first-person error even though replaying H's exact history credits the user. A public route marker, process narration and a spurious preference delegation in replay outweigh the better email response. Spark (307) recognizes the watercolor but misreads the other person's choice even at the final callback. Both talk about their design when asked whether they like being themselves. Test Company, with the same design text moved before temperament, as the last candidate. Keep every output. Pack only H synthetic JSON and three Gemma frames for portable reruns. A fixture restoration probe exposed default directory permissions. Restricted the runner's creation mask and verified recovery of both archived findings, the single approval and all three original H frames.
+
+## Selection and verification · 18 December
+
+Retain the original. Company repaired the live and fixed watercolor and the Pine surplus but claimed a save without an approved ink record and produced $74 for $60 plus $7. Spark offered the best tradeoff among trials for a second look. Fresh Spark and original application runs used 320 then 947. Both reopened 2 + 20 entries, released cleanly and made no memory approvals. Spark remained formal and gave a weaker account of who named the fan incident. No production revision.
+
+The native and regression runs finished during a long wall-clock interval. No latency conclusion. Rechecked main, index and working layers. Linked tracked 332/215, maintained 1,070/464, Node 17, G.3 nine, ordered B/D/F 134, durable rows 20 and both vocabulary freezes passed. See step7s7a/verification.txt. Next record the handoff and stop.

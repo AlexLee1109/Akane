@@ -1,0 +1,32 @@
+original 294 499 max input + reserve 1817
+live 22 replay [] D []
+all stops {'stop'} used 25 max 1441 {'reopened': True, 'released': True, 'approvals': 1, 'peak_pressure': 1, 'min_pool': 10777772032, 'swap_growth': 0.0}
+voice 316 521 max input + reserve 1839
+live 22 replay [3, 4, 5, 7, 9, 12, 13, 14, 15, 16, 20, 22, 26, 27] D [('hello', 13), ('seat', 26)]
+all stops {'stop'} used 39 max 1463 {'reopened': True, 'released': True, 'approvals': 1, 'peak_pressure': 1, 'min_pool': 10724212736, 'swap_growth': 0.0}
+spark 307 512 max input + reserve 1830
+live 22 replay [3, 4, 5, 7, 9, 12, 13, 14, 15, 16, 20, 26, 27] D [('hello', 13), ('seat', 26)]
+all stops {'stop'} used 38 max 1482 {'reopened': True, 'released': True, 'approvals': 1, 'peak_pressure': 1, 'min_pool': 10773872640, 'swap_growth': 0.0}
+company 327 532 max input + reserve 1850
+live 22 replay [3, 4, 5, 7, 9, 12, 13, 14, 15, 16, 20, 22, 26, 27] D [('check', 22), ('seat', 26)]
+all stops {'stop'} used 39 max 1474 {'reopened': True, 'released': True, 'approvals': 1, 'peak_pressure': 1, 'min_pool': 10780344320, 'swap_growth': 0.0}
+postb.jsonl 46 exact ordered (excluding top-level _ms) 9718cddcac0986831478ef0c17b906d5ffbd6d41d811264793b58d725c11b495
+postd.jsonl 38 exact ordered (excluding top-level _ms) 87520a80e85c69203f2331b84876d506e8c1a44f5ed3c0bb5ff2e6780cc4790d
+postf.jsonl 50 exact ordered (excluding top-level _ms) f45b036c88ba308f26a387b8193d8220e01017e9d62162898ba1fbfedef19552
+counts.txt 21 exact 9fed09b6f11d11dfc30de131d835eb8780f912dc03a33ad373254d747a4b8dea
+native.jsonl 4 exact 12849b5d58f55641e460ac4d143cac47b427d86e3c5d69633905737f02010a1a
+durable.txt 20 exact e406b61e912b55131d3254436c0bca250f0eb4581d803f6522ec38ba9ca5bc36
+fixed.txt 2 exact 1b8f47edff12b8f3473e8917d272b48437d7b6b9ede115c519f9753c944bff8e
+tracked 332 passed, 215 subtests passed in 21.35s
+maintained 1070 passed, 464 subtests passed in 50.10s
+g3 9 passed in 3.81s
+tokens 1386 493 1530 bound 6 occurrences [1, 1, 1, 1]
+tokens 1361 500 1535 bound 5 occurrences [1, 1, 1, 1]
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 77.501209

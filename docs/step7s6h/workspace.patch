@@ -277,6 +277,42 @@ diff --git a/scripts/validate_step7b1.py b/scripts/validate_step7b1.py
 -from app.ai.conversation.interaction import InteractionModel
 +from app.ai.conversation.routing import DecisionDecoder
 +from app.ai.conversation.dialogue import InteractionModel
+diff --git a/scripts/validate_step7b10_remote.py b/scripts/validate_step7b10_remote.py
+--- a/scripts/validate_step7b10_remote.py
++++ b/scripts/validate_step7b10_remote.py
+@@ -4 +4 @@
+-from contextlib import closing, contextmanager
++from contextlib import closing
+@@ -9 +8,0 @@
+-import socket
+@@ -12 +11 @@
+-from time import monotonic, sleep
++from time import monotonic
+@@ -16 +15 @@
+-import uvicorn
++from scripts.worker_fixture import worker_listener
+@@ -35,21 +33,0 @@
+-
+-
+-@contextmanager
+-def worker_listener(app):
+-    with socket.create_server(('127.0.0.1', 0)) as sock:
+-        server = uvicorn.Server(uvicorn.Config(app, log_level='warning', access_log=False))
+-        worker = Thread(target=server.run, kwargs={'sockets': [sock]})
+-        port = sock.getsockname()[1]
+-        worker.start()
+-        try:
+-            until = monotonic() + 5
+-            while not server.started and worker.is_alive() and monotonic() < until:
+-                sleep(.01)
+-            if not server.started:
+-                raise RuntimeError('Loopback worker did not start.')
+-            yield f'http://127.0.0.1:{port}'
+-        finally:
+-            server.should_exit = True
+-            worker.join(5)
+-            if worker.is_alive():
+-                raise RuntimeError('Loopback worker did not shut down.')
 diff --git a/scripts/validate_step7b11.py b/scripts/validate_step7b11.py
 --- a/scripts/validate_step7b11.py
 +++ b/scripts/validate_step7b11.py
@@ -626,6 +662,9 @@ diff --git a/tests/test_remote_l2.py b/tests/test_remote_l2.py
 @@ -24 +24 @@
 -from app.ai.conversation.decisions import INTENT_ONLY_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
 +from app.ai.conversation.routing import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
+@@ -32 +32 @@
+-from scripts.validate_step7b10_remote import worker_listener
++from scripts.worker_fixture import worker_listener
 @@ -98 +98 @@
 -        model.responses.update({INTENT_ONLY_SCHEMA: INTENT, INTENT_ONLY_FINAL_SCHEMA: VISIBLE_ACK,
 +        model.responses.update({INTENT_ONLY_SCHEMA: INTENT, MODE_FIRST_FINAL_SCHEMA: VISIBLE_ACK,
@@ -663,6 +702,9 @@ diff --git a/tests/test_startup.py b/tests/test_startup.py
 +            "import app.ai.conversation.dialogue\n"
 +            "import app.ai.conversation.routing\n"
 +            "from app.ai.conversation.dialogue import RecentDialogue\n"
+@@ -46 +46 @@
+-            "import app.ai.background\n"
++            "import app.ai.reasoning.remote\n"
 diff --git a/tests/test_step7b6c_memory.py b/tests/test_step7b6c_memory.py
 --- a/tests/test_step7b6c_memory.py
 +++ b/tests/test_step7b6c_memory.py

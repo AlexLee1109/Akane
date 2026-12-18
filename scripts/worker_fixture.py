@@ -1,6 +1,7 @@
 """Controlled handlers for test and rehearsal scenarios only."""
 
 from collections.abc import Callable
+from contextlib import contextmanager
 
 from app.ai.contracts import ContextRecord, DelegationRequest, DelegationResult
 from app.ai.inference.cancellation import CancellationToken, GenerationCancelled
@@ -43,3 +44,30 @@ class BackgroundWorker:
                 request.request_id, request.conversation_id, request.turn_id,
                 "failed", error=str(error),
             )
+
+
+@contextmanager
+def worker_listener(app):
+    import socket
+    from threading import Thread
+    from time import monotonic, sleep
+
+    import uvicorn
+
+    with socket.create_server(('127.0.0.1', 0)) as sock:
+        server = uvicorn.Server(uvicorn.Config(app, log_level='warning', access_log=False))
+        worker = Thread(target=server.run, kwargs={'sockets': [sock]})
+        port = sock.getsockname()[1]
+        worker.start()
+        try:
+            until = monotonic() + 5
+            while not server.started and worker.is_alive() and monotonic() < until:
+                sleep(.01)
+            if not server.started:
+                raise RuntimeError('Loopback worker did not start.')
+            yield f'http://127.0.0.1:{port}'
+        finally:
+            server.should_exit = True
+            worker.join(5)
+            if worker.is_alive():
+                raise RuntimeError('Loopback worker did not shut down.')

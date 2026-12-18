@@ -109,6 +109,17 @@ Duplicate locations block startup. To roll back, stop and move the same
 item back before restarting. Custom stores keep their sibling `.settings`
 directory. Storage relocation never performs this settings cutover.
 
+### Separate-host reasoning
+
+Run `python -m app.ai.reasoning.remote --model /path/to/qwen.gguf` on a separate resource host.
+This replaces `app.ai.background.remote_worker` with the same arguments. Default bind is
+127.0.0.1 port 8099. A non-loopback bind requires both `--tls-cert` and `--tls-key`.
+Set `AKANE_L2_WORKER_TOKEN` privately on the worker and the matching
+`AKANE_NEXT_L2_REMOTE_TOKEN` on the client. Use a random secret of 32–256 printable
+ASCII characters without spaces. Configure `AKANE_NEXT_L2_REMOTE_URL` on the client
+with the HTTPS origin. The worker probes inference before serving authenticated
+requests. The client retains task and persistence authority.
+
 ## Persistence
 
 Fresh installations use `data/`. An existing flat `app/memory/` stays active until

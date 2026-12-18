@@ -159,6 +159,25 @@ backups and parked originals, including historical data. Never merge roots or
 delete a directory to resolve a conflict. See the [L3 handoff](docs/STEP7S6E_MEMORY_SIMPLIFICATION_HANDOFF.md)
 for reader limitations and verification.
 
+### Private desktop installation
+
+The public source and wheel lack the local avatar, generated mouth frames, appearance
+scripts and six icons. Use your existing authorized popup checkout with the matching
+UI edits. Review local UI code first. The following stages committed runtime code with
+the local UI overlay in a **new private directory** outside the repository. Use Python
+3.11.4 or newer with tar extraction filters, pip, setuptools and wheel. Install the
+runtime, popup and native dependencies in the target environment separately.
+
+```sh
+python scripts/build_local_popup.py /private/path/akane-popup
+python -m pip wheel --no-index --no-build-isolation --no-deps /private/path/akane-popup -w /private/path/wheels
+python -m pip install --no-index --no-deps /private/path/wheels/akane_companion-*.whl
+```
+
+Keep the source and wheel private. Supply models and configuration separately.
+Missing required files stop staging. The optional jacket, installation metadata,
+website assets, private settings, weights and chat data are excluded.
+
 ## Repository structure
 
 ```text

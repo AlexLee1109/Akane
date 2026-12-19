@@ -7,3 +7,7 @@ B1 COMPLETE. Six intervals replayed through NativeMemoryPolicy.check. All record
 B2 COMPLETE. Preserved historical refusal and pressure evidence in adverse-replay.jsonl. Matched historical Qwen host decline exceeded the allowance by 29.59 MiB on an interrupted run. Fresh focused tests passed including uncertain holders, release failures, deferred restore and cancellation. No threshold edits.
 
 B3/B6 IN PROGRESS. Verified M3 Pro, 18 GiB, 0.3.38 and file sizes. One sequential journey planned. Disposable observer patch only. Exact restart command recorded before launch.
+
+B3/B6 COMPLETE in a single attempt at c52f424. Five completed native generations, one verified receipt/continuation and same-store cold reopen with five messages and no pending work. No remaining holders or leases. Reclamation differed by role. Review seconds from actual close in report.py.
+
+Diagnostic verification COMPLETE. All 24 offline tests passed. Maximum B Qwen decline 6032.02 MiB on guards, 6075.75 MiB including asynchronous observations. Minimum reserve margin across both A and B guards 4843.72 MiB in A2. No concurrent test.

@@ -22,3 +22,6 @@ Apple M3 Pro
 0.3.38
 models/Qwen3.5-9B-Q4_K_M.gguf 5680522464 1793235280
 models/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf 4215695776 1796447733
+Fresh offline checks after journey including 20 boundary cases above
+24 passed in 0.10s
+36b7f459df3ca7d4a37bcd162c3bb7ecf6e116371d0ae31ff69a78f51f16d821  measurements.jsonl

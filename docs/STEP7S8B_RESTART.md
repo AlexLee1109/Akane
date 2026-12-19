@@ -54,3 +54,11 @@ B_LEDGER="$D/measurements.jsonl" "$py" -B - application < docs/step7s8a/run.py >
 ```
 
 Exact next action if ledger absent and launch has never occurred is the above command. On interruption first inspect git status -sb -uno, exclusive ledger tail, T/journey.out and .err, ps -axo pid,rss,comm, lsof -t on both GGUFs and T/synthetic under the private temporary directory. Do not copy private data or raw stderr into git. An interrupted run is incomplete. Preserve all outcomes, check cleanup and reopen in the same profile without further loads. After exit record outcome here, then replay, analyze, test artifacts, hand off. No retries.
+
+## B3/B6 COMPLETE · launch checkpoint c52f4247f500be1f110bb8c377ca3a017df5a57d
+
+One attempt, exit 0. No denials, failures, interruptions or retries in B. measurements.jsonl flushed through no_holders at 105.856 s. 181 guards, normal pressure, stable swap. G→Q→G complete, exact authorized source, persisted acknowledgment and one consumed continuation. Follow-up Moss. Same-store cold reopen matched five messages, revision 2, one receipt and continuation keyed by task, zero pending. No active lease, queues, worker, live owners or holders at teardown. T/synthetic retained through reopen. Do not rerun. Raw logs remain temporary. No production changes.
+
+Ran PYTHONPATH=. "$py" -B "$D/report.py" > "$T/report". Next review computed intervals, finish evidence tests, document B4/5 retention and 7S8C plan, verify workspace and hand off. Application tree unchanged.
+
+Evidence verification COMPLETE. PYTHONPATH=. "$py" -B -m pytest -q -p no:cacheprovider "$D" passed 24 cases including the same 20 boundary tests. Verified all 181 recorded checks against exact baselines, task persistence, consumption order, cleanup, historical and adverse artifact regeneration. Next document retention, phase verdicts and C plan. No further loads, production changes or full reruns needed.

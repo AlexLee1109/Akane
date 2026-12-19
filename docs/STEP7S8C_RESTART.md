@@ -1,6 +1,29 @@
-# 7S8C · IN PROGRESS
+# 7S8C · COMPLETE
 
 Objective — optimize native inference on the 18 GiB M3 Pro. Compare graph and cache reservations, allocation, prompt and decode speed, first token, authority-safe prefix use, numerical and conversational quality, useful expanded contexts and feasible private reasoning. Select per role only with evidence and qualify any adoption through real automatic protected handoff, durable reopening and regressions. Prepare D only. Single session. No push, concurrency, artificial pressure, other backend, data, avatar, UI, sampling, character or guard changes.
+
+## Final state · COMPLETE
+
+**PASS WITH LIMITATIONS for analysis. Production candidate BLOCKED.** [Handoff](STEP7S8C_RUNTIME_OPTIMIZATION_HANDOFF.md) commit `3298dd682197b186c49645c742d0a42371a176e3`. Final Git HEAD including the log-only closure resolves on this branch or descendants with `git rev-list --first-parent --reverse 3298dd682197b186c49645c742d0a42371a176e3..HEAD | head -1`. App remains `59416aaae3698016f091f27eed3331a9f0b9e12b`. No production changes and no push. All 7S8C acceptance and handoff tasks complete. No active run, held model, outstanding verification or retry.
+
+| ID | Status | Disposition |
+| --- | --- | --- |
+| G0, Q0 | COMPLETE | Original 4096 and 2048, 512/256, Q8_0 selected |
+| GA, GB, QA, QB | COMPLETE | Half-size graphs. B offered no extra savings. A failed subsequent integrated qualification |
+| Q0, QA, QB longer diagnostic answers | FAILED | Final cap hit after shortened private screen. Preserved invalid responses |
+| GF, GL, QF | COMPLETE | Keep Q8_0. QF longer diagnostic arithmetic FAILED despite valid JSON |
+| QL | DEFERRED | Small projected benefit |
+| Mixed both roles | BLOCKED | Metal combination unverified |
+| GX | COMPLETE | More history, prefill cost and changed eligibility. Retain 4096 |
+| QX | COMPLETE | Full B journey, larger fit, same-store reopen. Retain 2048 |
+| GI | BLOCKED | Worker pressure cancellation and denied fresh restore. No payload. Verified shutdown and cold reopen. No retry |
+| Qwen 8192 and longer live private | DEFERRED | Qualification and timing limits |
+
+Production guards remain at B values. No memory savings deployed. H01, T05, J04, paired inference, sustained reliability and previous quality issues remain open. No further 7S8C work pending. **Stop here.** Next only if separately authorized is 7S8D Apple Neural Engine feasibility, starting with the read-only compatibility inventory in the handoff. No model conversion or ANE work in C.
+
+## Chronological record
+
+Earlier statuses and next actions below are historical. The final state above supersedes them.
 
 NOT STARTED native experiments and production changes. No active model. First action inventory HEAD/app/worktree and A/B sources, inspect installed capabilities, write matrix. On interruption inspect this log, ledgers, processes, holders and leases. Do not repeat completed trials or retry for better results. Full local brief in attachment e1330ed9-bf94-4d8a-817a-a134057f0e57.
 

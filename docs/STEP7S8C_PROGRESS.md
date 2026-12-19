@@ -25,3 +25,5 @@ GI BLOCKED. Native worker pressure 2 and denied fresh restoration. Cancellation 
 Offline evidence gates COMPLETE. 13 tests passed including replay of both actual pressure denials and verification of successful QX recovery. Candidate archived only as a diagnostic diff. Original references rechecked, no full-suite reruns on unchanged application. Next handoff and closure.
 
 Handoff and preservation checks COMPLETE at evidence dbf4bf0. Matched all 15 releases to 15 constructions, 17 verdicts present. No changes to production app, tests, scripts or preexisting files. Final log closure pending.
+
+**7S8C COMPLETE · PASS WITH LIMITATIONS** at [handoff](STEP7S8C_RUNTIME_OPTIMIZATION_HANDOFF.md) checkpoint 3298dd682197b186c49645c742d0a42371a176e3 with log closure only afterward. Rejected 512/128 integration and retained baseline. No retries or application changes. Stop. 7S8D DEFERRED.

@@ -11,3 +11,5 @@ G0 COMPLETE. Correct short, warm, suffix, session, box and history outputs. Two 
 G compute COMPLETE. 142.25 MiB less Metal graph at microbatch 128. GA preferred for screening. Q0 COMPLETE with incomplete long diagnostic answer at the final cap. Inspect QA/QB separately.
 
 C3 COMPLETE. Six controls and variants passed resource screens. All three 48-private Qwen long probes truncated, recorded as invalid. 512/128 selected provisionally for both roles, with same-type F16 and Q4_0 under independent allowance review. Seven offline tests passed.
+
+C4 and C5 screen COMPLETE. GF/GL/QF allocations and numerical drift captured. QF wrong on long diagnostic. QL DEFERRED. Mixed BLOCKED. Keep Q8_0. Ten offline tests passed. Context gates next.

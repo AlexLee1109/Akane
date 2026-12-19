@@ -104,3 +104,33 @@ QB · COMPLETE. 1 constructions. No holders. Inspect results before next gate. �
 ## C3 COMPLETE · C4 IN PROGRESS
 
 All six compute trials completed. Offline checks 7 passed. Q0/QA/QB each long screen hit final cap, all seating trials valid. QA gives same graph as QB with higher long prefill. GA and QA provisionally selected for cache comparisons at 512/128. B variants rejected as no incremental reported saving. Provisional context gates use 512/256 to compare directly with G0 and B journey, independent of microbatch change. Next GF GL QF serial if safe, unchanged protected guards, F +768, L +512. QL pending review of precision impact versus estimated 16 MiB saving. No production edits.
+
+GF · IN PROGRESS. Exclusive ledger GF.jsonl. No retry. · 2026-12-19T23:30:58.310586+00:00 · 6250aa8c65
+
+GF · construction 1 L1 4096 512/128 F16/F16 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:31:02.977200+00:00 · 6250aa8c65
+
+GF · construction 1 L1 4096 512/128 F16/F16 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:31:05.330531+00:00 · 6250aa8c65
+
+GF · COMPLETE. 1 constructions. No holders. Inspect results before next gate. · 2026-12-19T23:31:19.466857+00:00 · 6250aa8c65
+
+GL · IN PROGRESS. Exclusive ledger GL.jsonl. No retry. · 2026-12-19T23:31:20.513473+00:00 · 6250aa8c65
+
+GL · construction 1 L1 4096 512/128 Q4_0/Q4_0 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:31:25.122304+00:00 · 6250aa8c65
+
+GL · construction 1 L1 4096 512/128 Q4_0/Q4_0 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:31:25.850428+00:00 · 6250aa8c65
+
+GL · COMPLETE. 1 constructions. No holders. Inspect results before next gate. · 2026-12-19T23:31:39.693141+00:00 · 6250aa8c65
+
+QF · IN PROGRESS. Exclusive ledger QF.jsonl. No retry. · 2026-12-19T23:31:40.753578+00:00 · 6250aa8c65
+
+QF · construction 1 L2 2048 512/128 F16/F16 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:31:45.295201+00:00 · 6250aa8c65
+
+QF · construction 1 L2 2048 512/128 F16/F16 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:31:48.100987+00:00 · 6250aa8c65
+
+QF · COMPLETE. 1 constructions. No holders. Inspect results before next gate. · 2026-12-19T23:32:32.902914+00:00 · 6250aa8c65
+
+## C4/C5 screening COMPLETE · C6/C7 next
+
+GF 224 MiB attention, GL 63, QF 64 + 50.25 recurrent. QF longer screen produced valid but incorrect arithmetic. GF/GL matched six top tokens but GL increased drift and cold draw. QL DEFERRED as estimated 16 MiB at baseline, too small relative to uncertainty for an adoption candidate. Retain Q8_0 both. Offline verification passed 10 tests. Prefix reuse and authority negative tests passed. C5 restored-owner evidence pending journey.
+
+Next GX then QX serial on baseline 512/256 Q8_0. Separate +1024 MiB gates. GX extra conversation and overflow probes. QX automatically performs full protected G6 B with fresh Gemma 4096 admission both sides, actual lazy Qwen owner 4096 and matching 1024/256, 72/120 worker protocol, then cold reopen. Application settings remain frozen to avoid implicit reasoning changes. Diagnostic override of lazy acquisition size only, extra policy through existing owner. QX fits the supplemental 88-row source under the worker lease without generating that probe. Check 3 ownership intervals, 1 consumption and no holders. No retry. Pending C8–11, decision, full suites if adopted, D plan and handoff.

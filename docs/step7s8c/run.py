@@ -182,6 +182,19 @@ else:
         return open_lazy(startup,path,context_size=ctx,**kw)
     session._open_lazy_runtime=expanded
     session.local_native_memory=lambda *args:review
+    original_observe=observe
+    def observe(self,prompt,**kw):
+        if self.architecture=='qwen35':
+            from app.ai.contracts import ReasoningContext
+            from types import SimpleNamespace
+            limits=tasks.production_limits(bounded_reasoning=True,remote_timeout=None,execution_seconds=120).worker_limits()
+            text=task(88)
+            synthetic=SimpleNamespace(task=text,source_context=[SimpleNamespace(text=text)])
+            fitted,_=findings._fit_automatic_finding(self,synthetic,limits,ReasoningContext(),deliberate=True,
+                                                   bounded_reasoning=True,cancellation=kw['cancellation'])
+            emit('capacity',prompt=len(fitted.tokens),private=fitted.reasoning_tokens,
+                 final=fitted.max_tokens,deadline=fitted.reasoning_seconds,generated=False)
+        yield from original_observe(self,prompt,**kw)
 
 note('IN PROGRESS. Exclusive ledger '+case+'.jsonl. No retry.')
 try:

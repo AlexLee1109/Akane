@@ -9,7 +9,7 @@ from app.ai.inference.resources import MemoryReading, NativeMemoryPolicy, UNIFIE
 from report import here, read, metrics, fidelity
 
 matrix=json.loads((here/'experiment-matrix.json').read_text())
-series=['G0','GA','GB','Q0','QA','QB']
+series=['G0','GA','GB','Q0','QA','QB','GF','GL','QF']
 
 
 @pytest.mark.parametrize('case',series)

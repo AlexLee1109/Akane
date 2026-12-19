@@ -42,3 +42,15 @@ export AKANE_NEXT_L2_CONCURRENT=false
 89 + 47 subtests and 20 boundary cases passed. No B weighted attempts. Production unchanged. Next verify inventories then instrument only the disposable copy of A for a single protected B and follow-up with same-store cold reopen. Measure release asynchronously without sleeping between roles. Use store.open_session(sid,with_entries=True) for continuation-inclusive rows. No additional trials. Retention favored pending observation. Still outstanding measurement, analysis, artifact checks and handoff.
 
 Regression inventory COMPLETE. Ran sh "$H/over.sh" maintained, "$py" -B -m pytest -q --collect-only tests in both exports, node --test tests/*.cjs from tracked. 332/1070 collected, 17 frontend passed. diff -qr excluding __pycache__ and .pytest_cache for app, tests and scripts in both exports vs /private/tmp/akane8a.N5aBeWJo clean. Ran "$py" /private/tmp/akane7b.zdGApwq4/checkrefs.py there and compared to regression.txt lines 1–10. Prior full suites, G3 and frozen outputs reused. Next instrument A in T only.
+
+## B3/B6 IN PROGRESS · verified B2 0bf65237990ffb262131a341db0b76b24261147f
+
+One weighted attempt authorized and reserved here before launch. Check current HEAD via git rev-parse HEAD and identify launch checkpoint via git log -1 --format=%H -- docs/step7s8b/journey.patch. Verified sysctl, GGUF stat and version in verification.txt. Adapted the disposable A observer via $T/adapt.py and extended only test listener startup polling (5 to 25 s). The reproducible diff is journey.patch, checked with git apply --check from R. No production changes. Use sequential G6 B, AFTER, shutdown and immediate same-store cold reopen. Two Gemma intervals seed 320 and one Qwen seed 84121 at most. No additional workloads. Scheduled samples are observational. Never bypass policy or repeat admission for a better result.
+
+```sh
+# Shell exports per Inventory. Already patched T. For a new export only, apply journey.patch there with patch -p1.
+cd "$T/tracked"
+B_LEDGER="$D/measurements.jsonl" "$py" -B - application < docs/step7s8a/run.py > ../journey.out 2> ../journey.err
+```
+
+Exact next action if ledger absent and launch has never occurred is the above command. On interruption first inspect git status -sb -uno, exclusive ledger tail, T/journey.out and .err, ps -axo pid,rss,comm, lsof -t on both GGUFs and T/synthetic under the private temporary directory. Do not copy private data or raw stderr into git. An interrupted run is incomplete. Preserve all outcomes, check cleanup and reopen in the same profile without further loads. After exit record outcome here, then replay, analyze, test artifacts, hand off. No retries.

@@ -82,3 +82,25 @@ Q0 · construction 1 L2 2048 512/256 Q8_0/Q8_0 COMPLETE. Work and cleanup IN PRO
 Q0 · COMPLETE. 1 constructions. No holders. Inspect results before next gate. · 2026-12-19T23:27:53.818762+00:00 · c6da85420a
 
 C3 partial check COMPLETE. G0/GA/GB at 512/256, 512/128, 256/128. GA and GB halve reported Metal graph to 142.26. Same responses and six teacher points. GA provisionally preferred to GB, preserving larger batch and showing slightly better matched prefill. Q0 diagnostic completed safely but reason_long FAILED to finish final JSON within 256 after short private screen. Keep it. No new control. Earlier report on still-live GB lacked released row, final completed ledger read correctly. Next QA QB serial, with identical screen inputs and strict policy plus 512 MiB. No production changes.
+
+QA · IN PROGRESS. Exclusive ledger QA.jsonl. No retry. · 2026-12-19T23:28:10.152728+00:00 · cc5d1a197b
+
+QA · construction 1 L2 2048 512/128 Q8_0/Q8_0 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:28:14.728436+00:00 · cc5d1a197b
+
+QA · construction 1 L2 2048 512/128 Q8_0/Q8_0 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:28:15.834452+00:00 · cc5d1a197b
+
+QA · COMPLETE. 1 constructions. No holders. Inspect results before next gate. · 2026-12-19T23:29:19.487800+00:00 · cc5d1a197b
+
+QB · IN PROGRESS. Exclusive ledger QB.jsonl. No retry. · 2026-12-19T23:29:20.414841+00:00 · cc5d1a197b
+
+QB · construction 1 L2 2048 256/128 Q8_0/Q8_0 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:29:24.950562+00:00 · cc5d1a197b
+
+QB · construction 1 L2 2048 256/128 Q8_0/Q8_0 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:29:25.722620+00:00 · cc5d1a197b
+
+Interim offline check COMPLETE for G0/A/B, Q0/A plus fit. PYTHONPATH=. "$py" -B -m pytest -q -p no:cacheprovider "$D" -k 'not QB' passed 6 with QB still in flight. report.py now explicitly identifies partial records. Current gate waiting for QB completion, not a new run.
+
+QB · COMPLETE. 1 constructions. No holders. Inspect results before next gate. · 2026-12-19T23:30:28.959600+00:00 · cc5d1a197b
+
+## C3 COMPLETE · C4 IN PROGRESS
+
+All six compute trials completed. Offline checks 7 passed. Q0/QA/QB each long screen hit final cap, all seating trials valid. QA gives same graph as QB with higher long prefill. GA and QA provisionally selected for cache comparisons at 512/128. B variants rejected as no incremental reported saving. Provisional context gates use 512/256 to compare directly with G0 and B journey, independent of microbatch change. Next GF GL QF serial if safe, unchanged protected guards, F +768, L +512. QL pending review of precision impact versus estimated 16 MiB saving. No production edits.

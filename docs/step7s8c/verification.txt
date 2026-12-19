@@ -12,3 +12,4 @@ Fresh collected inventories and targeted tests in c750363 exports
 # todo 0
 # duration_ms 59.235792
 diff -qr excluding cache directories vs 7S8A app, tests and scripts in both exports clean before instrumentation.
+After compute screen 7 offline tests passed.

@@ -9,3 +9,5 @@ Vocabulary gate COMPLETE. 202 boxes require 3912 + 256. Six-exchange history ret
 G0 COMPLETE. Correct short, warm, suffix, session, box and history outputs. Two expected fit refusals without sampling. Next serial GA GB Q0.
 
 G compute COMPLETE. 142.25 MiB less Metal graph at microbatch 128. GA preferred for screening. Q0 COMPLETE with incomplete long diagnostic answer at the final cap. Inspect QA/QB separately.
+
+C3 COMPLETE. Six controls and variants passed resource screens. All three 48-private Qwen long probes truncated, recorded as invalid. 512/128 selected provisionally for both roles, with same-type F16 and Q4_0 under independent allowance review. Seven offline tests passed.

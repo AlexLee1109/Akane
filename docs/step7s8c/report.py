@@ -3,7 +3,6 @@ from pathlib import Path
 import json
 import re
 import sys
-from statistics import median
 
 here=Path(__file__).resolve().parent
 M=2**20
@@ -89,6 +88,9 @@ def compact(name, d):
 if __name__=='__main__':
     for arg in sys.argv[1:]:
         rows=read(arg)
+        if rows[-1]['event']!='complete':
+            print(arg,'partial ledger through',rows[-1]['event'])
+            continue
         for result in metrics(rows):
             compact(arg,result)
         if any(r['event']=='teacher' for r in rows):

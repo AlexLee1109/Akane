@@ -16,3 +16,6 @@ After compute screen 7 offline tests passed.
 After precision screen 10 offline tests passed.
 Expanded-context comparison initially assumed a rendered digest for a refused input. Corrected comparator, 12 offline cases passed.
 Candidate in private export, 99 passed, 47 subtests passed in 2.71s
+Full prior results reused for unchanged production only. Rechecked the A ordered B/D/F, durable, native, vocabulary and fixed prompt comparisons with the H reference files and the original A summaries, identical to step7s8a/regression.txt lines 1–10.
+GI temporary diagnostic patch applied to c750363 export. All three app file SHA-256 values matched the original GI ledger. Test file compared byte for byte. No production integration.
+13 passed in 0.07s

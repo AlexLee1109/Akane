@@ -1,0 +1,210 @@
+--- a/app/ai/inference/model.py
++++ b/app/ai/inference/model.py
+@@ -340,7 +340,7 @@
+     requires_exclusive_local_memory = True
+
+     def __init__(self, model_path: Path, *, context_size: int = 4096,
+-                 load_cancelled: Callable[[], bool] | None = None) -> None:
++                 load_cancelled: Callable[[], bool] | None = None, microbatch: int = 256) -> None:
+         if not model_path.is_file():
+             raise FileNotFoundError(model_path)
+         from llama_cpp import Llama, LlamaGrammar, StoppingCriteriaList, llama_cpp
+@@ -363,7 +363,7 @@
+             model_path=str(self.model_path), n_ctx=context_size,
+             n_gpu_layers=-1, flash_attn=True, offload_kqv=True, op_offload=True,
+             type_k=llama_cpp.GGML_TYPE_Q8_0, type_v=llama_cpp.GGML_TYPE_Q8_0,
+-            n_batch=512, n_ubatch=256, n_threads=6, n_threads_batch=6,
++            n_batch=512, n_ubatch=microbatch, n_threads=6, n_threads_batch=6,
+             use_mmap=True, verbose=False,
+         )
+         try:
+--- a/app/ai/inference/resources.py
++++ b/app/ai/inference/resources.py
+@@ -106,9 +106,8 @@
+ )
+
+
+-def local_native_memory(gemma_path, qwen_path, gemma_context, qwen_context):
+-    """Resolve the incremental allocations for the effective native artifacts."""
+-    sizes = (gemma_path.stat().st_size, qwen_path.stat().st_size)
++def calibrated_native_roles(sizes, gemma_context, qwen_context):
++    """Match host and per-role artifacts independently of the resulting byte floors."""
+     try:
+         host = subprocess.check_output(
+             ['/usr/sbin/sysctl', '-n', 'hw.memsize', 'machdep.cpu.brand_string'],
+@@ -116,13 +115,21 @@
+         ).splitlines()
+     except (OSError, subprocess.SubprocessError):
+         host = []
+-    policy = UNIFIED_NATIVE_MEMORY
+     calibrated = host == ['19327352832', 'Apple M3 Pro']
++    return (calibrated and (sizes[0], gemma_context) == (4_215_695_776, 4096),
++            calibrated and (sizes[1], qwen_context) == (5_680_522_464, 2048))
++
++
++def local_native_memory(gemma_path, qwen_path, gemma_context, qwen_context):
++    """Resolve the incremental allocations for the effective native artifacts."""
++    sizes = (gemma_path.stat().st_size, qwen_path.stat().st_size)
++    matched_gemma, matched_qwen = calibrated_native_roles(sizes, gemma_context, qwen_context)
++    policy = UNIFIED_NATIVE_MEMORY
+     gemma = policy.gemma_allocation_bytes
+     qwen = policy.qwen_allocation_bytes
+-    if not calibrated or (sizes[0], gemma_context) != (4_215_695_776, 4096):
++    if not matched_gemma:
+         gemma = max(gemma, sizes[0] + _COLD_LOAD_HEADROOM)
+-    if not calibrated or (sizes[1], qwen_context) != (5_680_522_464, 2048):
++    if not matched_qwen:
+         qwen = max(qwen, sizes[1] + _COLD_LOAD_HEADROOM)
+     if (gemma, qwen) == (policy.gemma_allocation_bytes, policy.qwen_allocation_bytes):
+         return policy
+--- a/app/session.py
++++ b/app/session.py
+@@ -87,8 +87,17 @@
+     scheduler: InferenceScheduler
+
+
++def _local_factory(settings):
++    # The reduced graph was qualified only with protected sequential ownership.
++    if settings.qualified_local_l2 and settings.deliberate_l2 and not settings.next_l2_concurrent:
++        sizes = (settings.next_l1_model_path.stat().st_size, settings.next_l2_model_path.stat().st_size)
++        if all(resources.calibrated_native_roles(sizes, settings.next_l1_context_size, settings.next_l2_context_size)):
++            return partial(NativeModel, microbatch=128)
++    return NativeModel
++
++
+ def _open_runtime(startup, path: Path, *, role: str = 'shared', context_size: int = 4096,
+-                  native_stop=None, native_memory_policy=None) -> _ModelRuntime:
++                  native_stop=None, native_memory_policy=None, factory=None) -> _ModelRuntime:
+     if role == 'shared':
+         model = NativeModel(path)
+         startup.callback(model.close)
+@@ -98,7 +107,8 @@
+                 model = load_model(NativeModel, path, context_size, 'L2', guard=guarded_l2_load,
+                                    cancellation=CancellationToken(uuid4(), Event()), on_abort=lambda: None)
+             elif native_stop is not None:
+-                model = _load_gemma(path, context_size, native_stop, memory_policy=native_memory_policy)
++                model = _load_gemma(path, context_size, native_stop, memory_policy=native_memory_policy,
++                                    factory=factory)
+             else:
+                 model = load_model(NativeModel, path, context_size, 'L1', guard=None)
+             startup.callback(model.close)
+@@ -109,19 +119,20 @@
+     return _ModelRuntime(model, scheduler)
+
+
+-def _load_gemma(path, context_size, stop, *, memory_policy=None, restoring=False):
++def _load_gemma(path, context_size, stop, *, memory_policy=None, restoring=False, factory=None):
+     memory = ({} if memory_policy is None else
+               {'allocation_bytes': memory_policy.gemma_allocation_bytes, 'memory_policy': memory_policy})
+     return load_model(
+-        NativeModel, path, context_size, 'L1', guard=guarded_l2_load, exact_context=restoring,
++        factory or NativeModel, path, context_size, 'L1', guard=guarded_l2_load, exact_context=restoring,
+         cancellation=CancellationToken(uuid4(), stop), on_abort=lambda: None, name='Gemma L1',
+         wait_for_reclaim=restoring, **memory,
+     )
+
+
+ def _open_lazy_runtime(startup, path, *, context_size, idle_seconds, native_handoff=None, native_memory_policy=None,
+-                       idle_health_check=None, reclaim_after_release=None):
+-    acquire = partial(load_model, NativeModel, path, context_size, 'L2', guard=guarded_l2_load, exact_context=True)
++                       idle_health_check=None, reclaim_after_release=None, factory=None):
++    acquire = partial(load_model, factory or NativeModel, path, context_size, 'L2',
++                      guard=guarded_l2_load, exact_context=True)
+
+     def load(cancellation, on_abort):
+         options = {}
+@@ -321,9 +332,10 @@
+                                  and settings.next_l1_context_size <= 4096 and settings.next_l2_context_size <= 2048)
+                 if handoff is not None:
+                     resources.check_model_holders(l2_path)
++                factory = _local_factory(settings) if handoff else NativeModel
+                 l1 = _open_runtime(startup, l1_path, role='l1', context_size=settings.next_l1_context_size,
+                                    native_stop=self._native_stop if handoff else None,
+-                                   native_memory_policy=native_memory_policy)
++                                   native_memory_policy=native_memory_policy, factory=factory)
+                 if remote:
+                     l2 = _ModelRuntime(None, InferenceScheduler())
+                     startup.callback(l2.scheduler.shutdown)
+@@ -332,7 +344,7 @@
+                                             idle_seconds=settings.next_l2_idle_unload_seconds, native_handoff=handoff,
+                                             native_memory_policy=native_memory_policy if handoff else None,
+                                             idle_health_check=self._residency.pair_healthy if local_overlap else None,
+-                                            reclaim_after_release=self._residency.parked)
++                                            reclaim_after_release=self._residency.parked, factory=factory)
+                 else:
+                     l2 = _open_runtime(startup, l2_path, role='l2', context_size=settings.next_l2_context_size)
+             else:
+@@ -481,8 +493,11 @@
+                 return
+             self._residency.phase = 'restoring'
+         settings = self.settings
+-        load = partial(_load_gemma, settings.next_l1_model_path, settings.next_l1_context_size,
+-                       self._native_stop, memory_policy=self._residency.policy, restoring=True)
++
++        def load():
++            return _load_gemma(settings.next_l1_model_path, settings.next_l1_context_size, self._native_stop,
++                               memory_policy=self._residency.policy, restoring=True, factory=_local_factory(settings))
++
+         self._residency.restore(settings.next_l2_model_path, load, self._install_foreground)
+
+     def _local_worker_lease(self, cancellation):
+--- /dev/null
++++ b/tests/test_step7s8c.py
+@@ -0,0 +1,57 @@
++"""Only the qualified sequential pair uses the smaller native graph."""
++from dataclasses import replace
++from unittest.mock import patch
++
++import pytest
++
++from app import session
++from app.ai.inference import resources
++
++SIZES = (4_215_695_776, 5_680_522_464)
++
++
++def sequential(tmp_path):
++    settings = session.SETTINGS
++    return replace(settings, project_root=tmp_path, next_runtime='independent',
++                   next_l1_model_path=tmp_path / 'models/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf',
++                   next_l2_model_path=tmp_path / 'models/Qwen3.5-9B-Q4_K_M.gguf',
++                   next_l1_context_size=4096, next_l2_context_size=2048,
++                   next_l2_lazy_load=True, next_l2_remote_url='', next_l2_thinking=True,
++                   next_auto_delegation=True, next_async_delegation=True, next_l2_concurrent=False)
++
++
++def test_protected_factory_requires_both_roles(tmp_path):
++    settings = sequential(tmp_path)
++    (tmp_path / 'models').mkdir()
++    settings.next_l1_model_path.touch()
++    settings.next_l2_model_path.touch()
++    with patch.object(resources, 'calibrated_native_roles', return_value=(True, True)) as match:
++        factory = session._local_factory(settings)
++        match.assert_called_once_with((0, 0), 4096, 2048)
++        assert factory.func is session.NativeModel
++        assert factory.keywords == {'microbatch': 128}
++        for matched in ((False, True), (True, False), (False, False)):
++            match.return_value = matched
++            assert session._local_factory(settings) is session.NativeModel
++
++
++def test_exact_host_and_file_sizes_required():
++    gemma, qwen = SIZES
++    with patch.object(resources.subprocess, 'check_output', return_value='19327352832\nApple M3 Pro') as host:
++        assert resources.calibrated_native_roles(SIZES, 4096, 2048) == (True, True)
++        assert resources.calibrated_native_roles((gemma + 1, qwen), 4096, 2048) == (False, True)
++        assert resources.calibrated_native_roles((gemma, qwen + 1), 4096, 2048) == (True, False)
++        host.return_value = '19327352832\nother'
++        assert not any(resources.calibrated_native_roles(SIZES, 4096, 2048))
++        host.side_effect = OSError()
++        assert not any(resources.calibrated_native_roles(SIZES, 4096, 2048))
++
++
++@pytest.mark.parametrize('override', [
++    dict(next_l2_concurrent=True), dict(next_l1_context_size=8192), dict(next_l2_context_size=4096),
++    dict(next_l2_thinking=False), dict(next_auto_delegation=False), dict(next_async_delegation=False),
++    dict(next_l2_lazy_load=False), dict(next_l2_remote_url='https://example.invalid'),
++])
++def test_existing_modes_keep_the_original_factory(tmp_path, override):
++    settings = replace(sequential(tmp_path), **override)
++    assert session._local_factory(settings) is session.NativeModel

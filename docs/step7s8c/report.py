@@ -27,8 +27,9 @@ def metrics(rows):
             return [float(re.search(r'=\s+([.0-9]+) MiB',s)[1]) for s in ctor['allocations']
                     if kind+' buffer size' in s]
         proc=[r[k] for r in block for k in ('p','peak') if r.get(k)]
-        checks=[r for r in block if r['event']=='guard']
-        points=[r['m'] for r in checks]
+        checks=[r for r in block if r['event'] in ('guard','denied')]
+        points=[r['m'] if 'm' in r else [r['memory'][k] for k in
+                ('available','pressure','swap_mib','pageout_mib','available_vm_bytes')] for r in checks]
         pools=[s[4]/M for s in points]
         a=checks[0]
         assert a['phase']=='check_quiet'
@@ -52,7 +53,7 @@ def metrics(rows):
             if x['event']=='answer':
                 cases.setdefault(name,{}).update(status=x['status'],answer=x['public'],delta=x.get('first_delta'),
                                                 elapsed=x.get('elapsed'))
-        pairs=[(r['t'],r['m'][4]/M) for r in checks]
+        times=[r['t'] for r in checks]
         yield dict(role=actual['role'],shape=actual['shape'],kv=actual['pairs'],attention=sizes('KV'),state=sizes('RS'),
              rotation=sizes('rotation'),compute=sizes('compute'),output=sizes('output'),
              constructor=ctor['seconds'],release=seg[end]['seconds'],restore=restoration,
@@ -60,7 +61,7 @@ def metrics(rows):
              decline=pools[0]-min(pools),reserve=min(pools)-1536,min_pool=min(pools),
              available=min(s[0] for s in points),pressure=max(s[1] for s in points),
              swap=max(s[2] for s in points)-points[0][2],pageout=max(s[3] for s in points)-points[0][3],
-             gap=max(y[0]-x[0] for x,y in zip(pairs,pairs[1:])),checks=len(checks),
+             gap=max(y-x for x,y in zip(times,times[1:])),checks=len(checks),
              peak=[max(col) for col in list(zip(*proc))[:2]],recovery=recovery,cases=cases)
 
 
@@ -93,5 +94,10 @@ if __name__=='__main__':
             continue
         for result in metrics(rows):
             compact(arg,result)
+        for r in rows:
+            if r['event']=='denied':
+                print('DENIED',r['t'],r['phase'],r['error'],r['memory']['available_vm_bytes']/M)
+            if r['event']=='result':
+                print('journey',r['status'],r['foreground'])
         if any(r['event']=='teacher' for r in rows):
             print('vs Q8 base',fidelity(rows,read(arg[0]+'0')))

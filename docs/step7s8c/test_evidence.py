@@ -106,3 +106,34 @@ def test_expanded():
         assert len(turns['history']['sheets'])==counts
         assert turns['overflow']['status']=='ReplyFailed'
         assert bool(turns['expanded']['fit_error'])==(case=='G0')
+
+
+def test_finalist_refusal_and_release():
+    from app.ai.inference.resources import L2ResourceError
+    rows=read('GI')
+    def events(label):
+        return [r for r in rows if r['event']==label]
+    assert events('complete')[0]['denied']
+    assert [r['shape'] for r in events('effective')]==[[4096,512,128],[2048,512,128]]
+    assert all(all(t==['q8_0','q8_0'] for t in r['pairs']) for r in events('effective'))
+    assert events('candidate')[0]['override'] is False
+    assert [r['event'] for r in rows if r['event'] in ('owner','released')]==['owner','released']*2
+    assert [r['phase'] for r in events('denied')]==['inspect','check_quiet']
+    for r in events('denied'):
+        with pytest.raises(L2ResourceError,match='pressure level 2'):
+            UNIFIED_NATIVE_MEMORY.check(MemoryReading(**r['memory']), MemoryReading(**r['baseline']), **r['options'])
+    assert events('ack_persisted')[0]['ids']==[events('authorized')[0]['task']]*2
+    assert events('result')[0]['status']=='CANCELLED'
+    assert events('result')[0]['foreground']=='restore_failed'
+    assert 'native_resource_guard' in events('result')[0]['cause']
+    assert events('result')[0]['finding'] is None
+    assert events('stop')[-1]['finish_reason']=='cancelled'
+    assert events('stop')[-1]['finding_tokens']==0
+    assert not any(events(e) for e in ('commit_continuation','consume_result','archive_finding'))
+    assert len(events('durable'))==2
+    for snap in events('durable'):
+        assert snap['continuations']==snap['receipts']==[] and snap['pending']==0
+    assert events('reopened')[0]['messages']=={'popup':2} and events('reopened')[0]['equal']
+    assert not any(events('drained')[0][k] for k in ('foreground','background','active','owners','worker_alive'))
+    assert all(r['clear'] for r in events('holder')) and rows[-2]['event']=='no_holders'
+    assert rows[-2]['memory']['pressure']==1

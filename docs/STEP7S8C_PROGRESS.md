@@ -19,3 +19,7 @@ C6 COMPLETE. Gemma expansion works on bounded input but changes default protocol
 C7 and C8 COMPLETE. Actual Qwen 4096 preserves state size, doubles attention, fits the long task with full private reserve, and completed the seating journey. Retain current context pair and reasoning budgets. Longer private execution DEFERRED on timing. Candidate qualification restricted to matched sequential mode.
 
 Candidate isolated tests 99 passed plus 47 subtests. Offline 12 passed after explicitly checking the overflow and history cases. One real production-candidate journey next.
+
+GI BLOCKED. Native worker pressure 2 and denied fresh restoration. Cancellation at 161 private positions, no partial result. Drained and cold reopened at revision 1 with zero pending. Observer completion records cleanup only. No retry. Retain all production settings. Further work offline only.
+
+Offline evidence gates COMPLETE. 13 tests passed including replay of both actual pressure denials and verification of successful QX recovery. Candidate archived only as a diagnostic diff. Original references rechecked, no full-suite reruns on unchanged application. Next handoff and closure.

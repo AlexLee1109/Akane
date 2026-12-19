@@ -178,3 +178,25 @@ Next exact command from repo root with exports above. One protected GI journey, 
 cd "$T/finalist"
 PYTHONPATH="$D" "$py" -B - GI < "$D/run.py" > "$T/GI.out" 2> "$T/GI.err"
 ```
+
+GI · IN PROGRESS. Exclusive ledger GI.jsonl. No retry. · 2026-12-19T23:37:23.831166+00:00 · d2d2b814fc
+
+GI · construction 1 L1 4096 512/128 Q8_0/Q8_0 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:37:28.741873+00:00 · d2d2b814fc
+
+GI · construction 1 L1 4096 512/128 Q8_0/Q8_0 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:37:29.918936+00:00 · d2d2b814fc
+
+GI · construction 2 L2 2048 512/128 Q8_0/Q8_0 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:37:34.106704+00:00 · d2d2b814fc
+
+GI · construction 2 L2 2048 512/128 Q8_0/Q8_0 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:37:36.716509+00:00 · d2d2b814fc
+
+GI · COMPLETE. 2 constructions. No holders. Inspect results before next gate. · 2026-12-19T23:37:50.015242+00:00 · d2d2b814fc
+
+## GI qualification BLOCKED · C9/C10 decision COMPLETE
+
+Previous COMPLETE event means observer reached cleanup. **Actual finalist BLOCKED.** Both 512/128 owners constructed. GI worker pressure 2, cancelled by native_resource_guard at 161 private positions, zero final. Fresh Gemma admission denied on pressure 2. No restoration construction. No finding, receipt, consumption, continuation or follow-up. Same store cold reopened with two messages, zero pending. Drained, both holders clear and pressure back to 1. Do not retry or seek a narrower adoption. Preserve the failed candidate in a diagnostic patch only.
+
+Final selection G4096 Q2048, both 512/256 Q8_0/Q8_0, existing reasoning and B policy unchanged. **No production changes.** All weighted attempts finished. No active processes or leases from measurement. No additional inference. Next verify GI rejection evidence, preserve candidate diff, recheck references and scope, finish handoff and D design. Reuse full suites only for unchanged production. GI candidate is not a shipping change.
+
+## Offline verification COMPLETE
+
+Preserved the unadopted finalist source as diagnostic-only.patch. Applied with patch -p1 in T/review (git archive c750363 app tests), compared all three app file hashes against GI and test bytes against T/finalist. Never apply this to production. Ran PYTHONPATH=. "$py" -B -m pytest -q -p no:cacheprovider "$D" (13 passed), "$py" -B "$D/report.py" GI, "$py" -B "$D/tables.py" > "$T/tables.md". Confirmed GI pressure refusal with current policy on both denied readings. Rechecked historical references in A via "$py" /private/tmp/akane7b.zdGApwq4/checkrefs.py and diff to docs/step7s8a/regression.txt lines 1–10. Final app unchanged. Next finish handoff from T/opening.md, T/tables.md and T/findings.md plus GI decision, before/after comparison, 17 verdicts and D plan. No additional runs.

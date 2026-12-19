@@ -25,3 +25,5 @@ models/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf 4215695776 1796447733
 Fresh offline checks after journey including 20 boundary cases above
 24 passed in 0.10s
 36b7f459df3ca7d4a37bcd162c3bb7ecf6e116371d0ae31ff69a78f51f16d821  measurements.jsonl
+Added 7S4 foreground historical paired threshold and rechecked offline suite, 24 passed in 0.10s.
+Validated all 30 handoff links and 13 verdict rows. In fresh eef7fe6 partial export, patch -p1 produced byte-identical observer and listener to the measured export. Parsed 372 B ledger events. No weights loaded during validation.

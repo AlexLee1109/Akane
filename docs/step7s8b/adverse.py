@@ -19,6 +19,10 @@ def legacy():
                        ('Q generation minimum',7459258368),('G restore entry',14021836800)]:
         yield dict(source='469b478d:docs/STEP7S4CD_HANDOFF.md', point=point, **margins(pool))
 
+    yield dict(source='7S4 foreground responsiveness line 31', point='Q refused',
+               historical_floor=8589934592/M, historical_margin=(8358592512-8589934592)/M,
+               **margins(8358592512))
+
 
 def cases():
     yield from legacy()

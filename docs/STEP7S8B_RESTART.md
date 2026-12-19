@@ -62,3 +62,11 @@ One attempt, exit 0. No denials, failures, interruptions or retries in B. measur
 Ran PYTHONPATH=. "$py" -B "$D/report.py" > "$T/report". Next review computed intervals, finish evidence tests, document B4/5 retention and 7S8C plan, verify workspace and hand off. Application tree unchanged.
 
 Evidence verification COMPLETE. PYTHONPATH=. "$py" -B -m pytest -q -p no:cacheprovider "$D" passed 24 cases including the same 20 boundary tests. Verified all 181 recorded checks against exact baselines, task persistence, consumption order, cleanup, historical and adverse artifact regeneration. Next document retention, phase verdicts and C plan. No further loads, production changes or full reruns needed.
+
+## B4/B5 COMPLETE · measured checkpoint 79d94fcb0c3b61ef265fa81c93cac646ffb0e083
+
+Outcome A. Retain matched and fallback policy in full. No production edits. Added second verified historical refusal in adverse.py (7S4 foreground line 31) and reran adverse.py and offline tests, 24 passed. All measured weights-to-context declines in B exceeded 512 MiB host-wide. This is not allocator evidence. No threshold-edge qualification. Staged, working, untracked and ignored fingerprints matched A at 79d94fc and shasum -c on H/assets and H/mouth passed 202 rows. Exact next action write handoff and C design, check scope and close restart log. C execution DEFERRED.
+
+Handoff drafted at docs/STEP7S8B_RESOURCE_ADMISSION_HANDOFF.md. IN PROGRESS final scope, consistency and workspace verification. Next save handoff checkpoint, record hash here and close logs. Do not run C.
+
+Handoff validation COMPLETE. Checked all relative links, 13 verdicts, JSONL parsing and clean patch -p1 reproduction under T/patchcheck against both measured files by cmp. git diff --check eef7fe6 HEAD clean. Next commit the handoff, verify final workspace and mark phase COMPLETE in logs.

@@ -11,3 +11,7 @@ B3/B6 IN PROGRESS. Verified M3 Pro, 18 GiB, 0.3.38 and file sizes. One sequentia
 B3/B6 COMPLETE in a single attempt at c52f424. Five completed native generations, one verified receipt/continuation and same-store cold reopen with five messages and no pending work. No remaining holders or leases. Reclamation differed by role. Review seconds from actual close in report.py.
 
 Diagnostic verification COMPLETE. All 24 offline tests passed. Maximum B Qwen decline 6032.02 MiB on guards, 6075.75 MiB including asynchronous observations. Minimum reserve margin across both A and B guards 4843.72 MiB in A2. No concurrent test.
+
+B4/B5 COMPLETE. Retain all values. The 7S4 foreground paired refusal replayed at −1244.625 MiB under today's Qwen floor. Fresh 24 offline checks passed again. Independent evidence does not resolve concurrent capacity or edge safety. Next document and stop.
+
+Handoff drafted. B7 counterfactual and bounded B8 design complete. B9 fresh and reused coverage separated. C execution DEFERRED. Final scope verification next.

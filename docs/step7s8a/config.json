@@ -1,0 +1,31 @@
+{
+  "sources": {
+    "NEXT_RUNTIME": "default/derived",
+    "NEXT_L1_MODEL_PATH": "default/derived",
+    "NEXT_L2_MODEL_PATH": "default/derived",
+    "NEXT_L1_CONTEXT_SIZE": "default/derived",
+    "NEXT_L2_CONTEXT_SIZE": "default/derived",
+    "NEXT_L2_THINKING": "default/derived",
+    "NEXT_AUTO_DELEGATION": "default/derived",
+    "NEXT_ASYNC_DELEGATION": "default/derived",
+    "NEXT_L2_LAZY_LOAD": "default/derived",
+    "NEXT_L2_CONCURRENT": "default/derived",
+    "NEXT_L2_REMOTE_URL": "default/derived",
+    "NEXT_L2_IDLE_UNLOAD_SECONDS": "default/derived",
+    "NEXT_L2_EXECUTION_SECONDS": "default/derived"
+  },
+  "runtime": "independent",
+  "qualified": true,
+  "contexts": [
+    4096,
+    2048
+  ],
+  "automatic": true,
+  "asynchronous": true,
+  "lazy": true,
+  "concurrent": true,
+  "remote": false,
+  "thinking": true,
+  "execution_seconds": 120.0,
+  "idle": 60.0
+}

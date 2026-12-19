@@ -27,3 +27,18 @@ IN PROGRESS B1. Next run no-load replay from 7S8A ledgers. Then B2 adverse recor
 ## B1 COMPLETE
 
 Ran `PYTHONPATH=. "$py" -B "$D/replay.py"` before loads. Saved policy-before.json and replay.jsonl (686 references including duplicate/exported readings, 427 in-interval guards, no replay denials). Preserve originals. B1 checkpoint resolves with git log -1 --format=%H -- docs/step7s8b/replay.jsonl. Next B2 replay G6, H and S4 then deterministic tests in export. No weighted attempts, edits to production or failures.
+
+## B2 COMPLETE · B1 cda164d8cb8574825433fd3e135363f0c57b4fa3
+
+Ran `PYTHONPATH=. "$py" -B "$D/adverse.py"`. Verified historical figures in the two local handoffs (digests in verification.txt), git show 469b478d:docs/STEP7S4CD_HANDOFF.md and six G6/H ledgers. Adverse evidence is distinct from deterministic coverage. Pressure stops and successful retries both retained. No pressure induced.
+
+```sh
+cd "$T/tracked"
+export AKANE_NEXT_L2_CONCURRENT=false
+"$py" -B -m pytest -q tests/test_lazy_duplex.py tests/test_independent_runtime.py tests/test_native.py tests/test_step7s6f.py
+"$py" -B -m pytest -q -p no:cacheprovider "$D/test_calibration.py"
+```
+
+89 + 47 subtests and 20 boundary cases passed. No B weighted attempts. Production unchanged. Next verify inventories then instrument only the disposable copy of A for a single protected B and follow-up with same-store cold reopen. Measure release asynchronously without sleeping between roles. Use store.open_session(sid,with_entries=True) for continuation-inclusive rows. No additional trials. Retention favored pending observation. Still outstanding measurement, analysis, artifact checks and handoff.
+
+Regression inventory COMPLETE. Ran sh "$H/over.sh" maintained, "$py" -B -m pytest -q --collect-only tests in both exports, node --test tests/*.cjs from tracked. 332/1070 collected, 17 frontend passed. diff -qr excluding __pycache__ and .pytest_cache for app, tests and scripts in both exports vs /private/tmp/akane8a.N5aBeWJo clean. Ran "$py" /private/tmp/akane7b.zdGApwq4/checkrefs.py there and compared to regression.txt lines 1–10. Prior full suites, G3 and frozen outputs reused. Next instrument A in T only.

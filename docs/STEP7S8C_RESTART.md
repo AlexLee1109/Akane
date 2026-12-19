@@ -134,3 +134,47 @@ QF · COMPLETE. 1 constructions. No holders. Inspect results before next gate. �
 GF 224 MiB attention, GL 63, QF 64 + 50.25 recurrent. QF longer screen produced valid but incorrect arithmetic. GF/GL matched six top tokens but GL increased drift and cold draw. QL DEFERRED as estimated 16 MiB at baseline, too small relative to uncertainty for an adoption candidate. Retain Q8_0 both. Offline verification passed 10 tests. Prefix reuse and authority negative tests passed. C5 restored-owner evidence pending journey.
 
 Next GX then QX serial on baseline 512/256 Q8_0. Separate +1024 MiB gates. GX extra conversation and overflow probes. QX automatically performs full protected G6 B with fresh Gemma 4096 admission both sides, actual lazy Qwen owner 4096 and matching 1024/256, 72/120 worker protocol, then cold reopen. Application settings remain frozen to avoid implicit reasoning changes. Diagnostic override of lazy acquisition size only, extra policy through existing owner. QX fits the supplemental 88-row source under the worker lease without generating that probe. Check 3 ownership intervals, 1 consumption and no holders. No retry. Pending C8–11, decision, full suites if adopted, D plan and handoff.
+
+GX · IN PROGRESS. Exclusive ledger GX.jsonl. No retry. · 2026-12-19T23:33:11.955426+00:00 · f2213253d3
+
+GX · construction 1 L1 8192 512/256 Q8_0/Q8_0 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:33:16.487962+00:00 · f2213253d3
+
+GX · construction 1 L1 8192 512/256 Q8_0/Q8_0 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:33:18.829707+00:00 · f2213253d3
+
+GX · COMPLETE. 1 constructions. No holders. Inspect results before next gate. · 2026-12-19T23:33:43.033639+00:00 · f2213253d3
+
+QX · IN PROGRESS. Exclusive ledger QX.jsonl. No retry. · 2026-12-19T23:33:43.941240+00:00 · f2213253d3
+
+QX · construction 1 L1 4096 512/256 Q8_0/Q8_0 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:33:48.832598+00:00 · f2213253d3
+
+QX · construction 1 L1 4096 512/256 Q8_0/Q8_0 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:33:49.496808+00:00 · f2213253d3
+
+QX · construction 2 L2 4096 512/256 Q8_0/Q8_0 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:33:53.911529+00:00 · f2213253d3
+
+QX · construction 2 L2 4096 512/256 Q8_0/Q8_0 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:33:56.958177+00:00 · f2213253d3
+
+C6 COMPLETE. GX actual 238 MiB KV, graph 292.51/36.52, 3912 positions fit and correct, 6 sheets (4 on control), amber correct, overflow properly rejected. Keep 4096 for production given matched prefill cost and protocol/overlap coupling. QX active, native fit 1099+1024+256 confirmed. No production change. Next after QX inspect all status and gates. Prepare candidate only in a disposable export before editing checkout.
+
+C9/C10 candidate preparation IN PROGRESS in T/finalist only. c750363 duplicate export + B observer patch. Intended candidate 512/128 both roles, original sizes and Q8_0, only for matched protected sequential application. Keep default concurrent and unqualified tuples at 512/256. No changes in checkout until real candidate qualifies. If interrupted inspect this temporary app relative to T/tracked/app before doing more.
+
+QX · construction 3 L1 4096 512/256 Q8_0/Q8_0 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:34:55.726008+00:00 · f2213253d3
+
+QX · construction 3 L1 4096 512/256 Q8_0/Q8_0 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:34:58.012282+00:00 · f2213253d3
+
+QX · COMPLETE. 3 constructions. No holders. Inspect results before next gate. · 2026-12-19T23:35:10.911729+00:00 · f2213253d3
+
+Candidate preparation milestone. T/finalist temporary app only via T/candidate.py. Factory pins microbatch 128 to protected qualified paths, sizes, contexts and host, no policy threshold change. Review restoration exception handling and targeted tests before candidate qualification. QX finished, independent from this temporary export.
+
+C7 COMPLETE. QX at f221325, 3 constructions exit 0. Actual Qwen 4096, attention 68, recurrent 50.25, compute 260.51/18.01. B fit 272, 1023 private + boundary + 97 final, correct Pine $93 / $7, consumed once, follow-up Moss, reopened 5 messages with 1 receipt/continuation and zero pending. No holders or leases. C8 estimate COMPLETE. Even 19.54 tok/s needs about 105 s for 2048 private, beyond 72. Longer live work and Qwen 8192 DEFERRED. C9 provisional 512/128 Q8_0 at default contexts for explicitly protected matched deployment only. Do not change default concurrent behavior. Next tighten temporary restoration handling so stat exceptions go through the existing failed-restore path, add tests, then consider C11. No live production changes.
+
+C10 candidate in T/finalist ready. Initial 9 selector cases passed. Moved fresh selection inside restoration callback, kept disabled thinking and nonautomatic modes on prior factory. Finalized tests by separating role match from fixture stat checks. Next run candidate gates before C11. Production checkout still untouched.
+
+## Candidate targeted gates COMPLETE · C11 IN PROGRESS
+
+T/finalist export only. Ran AKANE_NEXT_L2_CONCURRENT=false "$py" -B -m pytest -q tests/test_step7s8c.py tests/test_lazy_duplex.py tests/test_independent_runtime.py tests/test_native.py tests/test_step7s6f.py (99 + 47). Diagnostic comparator initially assumed a digest existed for the refused G0 expanded prompt. Fixed to verify absence, extra fit and 3238/4458 changed history explicitly. Now 12 offline passed. No weighted retry.
+
+Next exact command from repo root with exports above. One protected GI journey, no constructor override, candidate hashes in ledger. GI checks actual 512/128 Q8_0 on both roles at 4096/2048. Retain original policy. New graph reservations are lower, no extra buffers or context, individual conservative screens passed, no evidence of additional post-weight demand. Real production guard values are appropriate here. If GI fails retain existing checkout. No checkout production modification yet. On interruption T/finalist app and tests/test_step7s8c.py are candidate source of truth.
+```sh
+cd "$T/finalist"
+PYTHONPATH="$D" "$py" -B - GI < "$D/run.py" > "$T/GI.out" 2> "$T/GI.err"
+```

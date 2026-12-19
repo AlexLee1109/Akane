@@ -20,7 +20,6 @@ exec(compile(observer.rsplit('\nmain()',1)[0], 'B-observer', 'exec'))
 
 from workloads import gemma, request, teacher, qprompt, task
 from app.ai.contracts import ReplyTextDelta
-from app.ai.inference.model import ContextBudgetExceeded
 from app.ai.reasoning import tasks
 from subprocess import check_output
 
@@ -35,7 +34,10 @@ if case[1] in matrix['cache']:
     k,v,extra = matrix['cache'][case[1]]
 elif case[1]=='X':
     ctx,extra = matrix['context'][case]
-assert case[1] in (*matrix['compute'],*matrix['cache'],'X')
+elif case=='GI':
+    assert (batch,micro,k,v)==(512,128,'Q8_0','Q8_0')
+    extra=0
+assert case=='GI' or case[1] in (*matrix['compute'],*matrix['cache'],'X')
 base = resources.local_native_memory(*dict(cfg.model_files()).values(),4096,2048)
 assert asdict(base)==json.loads(Path('docs/step7s8b/policy-before.json').read_text())
 allocation = 'gemma_allocation_bytes' if role=='L1' else 'qwen_allocation_bytes'
@@ -54,6 +56,8 @@ def note(message):
 
 
 def config(which_role):
+    if case=='GI':
+        return (4096 if which_role=='L1' else 2048),512,128,'Q8_0','Q8_0'
     if which_role==role:
         return ctx,batch,micro,k,v
     return 4096,512,256,'Q8_0','Q8_0'
@@ -171,7 +175,11 @@ def screen():
             emit('drained',active=scheduler._active is not None,owners=sorted(live))
 
 
-if case!='QX':
+if case=='GI':
+    emit('candidate',files={f:sha256(Path(f).read_bytes()).hexdigest() for f in
+         ('app/session.py','app/ai/inference/model.py','app/ai/inference/resources.py')},
+         context=[4096,2048],batch=512,micro=128,override=False)
+elif case!='QX':
     application=screen
 else:
     # This changes only the acquisition size in the disposable host. Preserve the approved
@@ -198,7 +206,9 @@ else:
 
 note('IN PROGRESS. Exclusive ledger '+case+'.jsonl. No retry.')
 try:
-    with patch.object(model,'_load_with_checkpoints',configured):
+    with ExitStack() as scope:
+        if case!='GI':
+            scope.enter_context(patch.object(model,'_load_with_checkpoints',configured))
         main()
 except BaseException as failure:
     note(('BLOCKED' if denied else 'FAILED')+' '+type(failure).__name__+'. Inspect terminal rows and stderr before next action.')

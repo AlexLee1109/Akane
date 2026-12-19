@@ -13,3 +13,9 @@ G compute COMPLETE. 142.25 MiB less Metal graph at microbatch 128. GA preferred 
 C3 COMPLETE. Six controls and variants passed resource screens. All three 48-private Qwen long probes truncated, recorded as invalid. 512/128 selected provisionally for both roles, with same-type F16 and Q4_0 under independent allowance review. Seven offline tests passed.
 
 C4 and C5 screen COMPLETE. GF/GL/QF allocations and numerical drift captured. QF wrong on long diagnostic. QL DEFERRED. Mixed BLOCKED. Keep Q8_0. Ten offline tests passed. Context gates next.
+
+C6 COMPLETE. Gemma expansion works on bounded input but changes default protocol eligibility and increases memory and latency. Amber retained and extra sheets admitted. QX native 4096 size and additional task fit verified.
+
+C7 and C8 COMPLETE. Actual Qwen 4096 preserves state size, doubles attention, fits the long task with full private reserve, and completed the seating journey. Retain current context pair and reasoning budgets. Longer private execution DEFERRED on timing. Candidate qualification restricted to matched sequential mode.
+
+Candidate isolated tests 99 passed plus 47 subtests. Offline 12 passed after explicitly checking the overflow and history cases. One real production-candidate journey next.

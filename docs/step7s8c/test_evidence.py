@@ -9,7 +9,7 @@ from app.ai.inference.resources import MemoryReading, NativeMemoryPolicy, UNIFIE
 from report import here, read, metrics, fidelity
 
 matrix=json.loads((here/'experiment-matrix.json').read_text())
-series=['G0','GA','GB','Q0','QA','QB','GF','GL','QF']
+series=['G0','GA','GB','Q0','QA','QB','GF','GL','QF','GX']
 
 
 @pytest.mark.parametrize('case',series)
@@ -44,8 +44,13 @@ def test_actual(case):
     control=read(case[0]+'0')
     ref,=metrics(control)
     for label,c in d['cases'].items():
-        if label in ref['cases'] and 'sha' in c:
+        if case=='GX' and label=='expanded':
+            assert 'sha' not in ref['cases'][label] and c['render']==3912
+        elif case=='GX' and label=='history':
+            assert c['render']==4458 and ref['cases'][label]['render']==3238
+        elif label not in ('overflow','expanded'):
             assert c['sha']==ref['cases'][label]['sha']
+        if 'sha' in c:
             assert c['evaluated']+c['reuse']==c['render']
     assert len(fidelity(rows,control))==3
     for r in rows:
@@ -62,3 +67,42 @@ def test_capacity():
     assert [r['fit'] for r in fit if r.get('label')=='expanded']==[False,True]
     assert [r['private'] for r in fit if r.get('rows')==88]==[693,1024]
     assert all(r['seconds']==72 and r['final']==256 for r in fit if r['role']=='Q')
+
+
+def check_journey(case,shapes):
+    rows=read(case)
+    def events(label):
+        return [r for r in rows if r['event']==label]
+    assert rows[-1]['event']=='complete' and rows[-1]['constructions']==3
+    assert not any(events(e) for e in ('denied','abort','interrupted','sample_missing'))
+    assert [r['shape'] for r in events('effective')]==shapes
+    assert [r['event'] for r in rows if r['event'] in ('owner','released')]==['owner','released']*3
+    assert [r['seed'] for r in events('input')]==[320,320,84121,320,320]
+    assert [r['reserve'] for r in events('input')]==[256,64,256,384,256]
+    q=events('input')[2]
+    assert (q['reasoning'],q['seconds'])==(1024,72)
+    assert events('stop')[2]['reasoning_closed']
+    assert events('stop')[3]['reused_prompt_tokens']==0
+    key=events('authorized')[0]['task']
+    assert events('ack_persisted')[0]['ids']==[key,key]
+    assert events('result')[0]['status']=='COMPLETED'
+    assert [r['delegated'] for r in events('reply')]==[True,False]
+    assert len(events('commit_continuation'))==len(events('consume_result'))==1
+    assert events('delivery')[0]['state']=='consumed'
+    assert len(events('durable'))==2
+    for snap in events('durable'):
+        assert snap['continuations']==snap['receipts']==[key] and snap['pending']==0
+    assert events('reopened')[0]['messages']=={'popup':5} and events('reopened')[0]['equal']
+    assert not any(events('drained')[0][k] for k in ('foreground','background','active','owners','worker_alive'))
+    assert all(r['clear'] for r in events('holder')) and rows[-2]['event']=='no_holders'
+
+
+def test_expanded():
+    check_journey('QX',[[4096,512,256]]*3)
+    cap,=[r for r in read('QX') if r['event']=='capacity']
+    assert (cap['prompt'],cap['private'],cap['final'])==(1099,1024,256)
+    for case,counts in [('G0',4),('GX',6)]:
+        turns={r['label']:r for r in read(case) if r['event']=='answer'}
+        assert len(turns['history']['sheets'])==counts
+        assert turns['overflow']['status']=='ReplyFailed'
+        assert bool(turns['expanded']['fit_error'])==(case=='G0')

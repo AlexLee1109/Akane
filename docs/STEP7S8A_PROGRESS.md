@@ -7,3 +7,10 @@ Reviewed S4, S5 issues and G6, S6 summary and F/G/H, S7A/B. Preserve all issues.
 ## Regression and idle
 
 [Regression](step7s8a/regression.txt) passed in linked tracked and maintained exports. Settings loader confirmed default independent automatic async, concurrent enabled, qualified thinking. [Idle](step7s8a/idle.jsonl) finished, no holders. Qwen G4 worker started with press and fee, in that order. Only the following application run adds native perf deltas, first-draw peak and historical projection timers. Standalone Python eval return can precede Metal completion. Use time through draw one as a conservative envelope there.
+
+## From 8a5da4d
+
+* worker completed press and Juniper on one guarded Qwen. Both hit the application boundary at 1,023 private tokens, then stopped normally. Peak pressure 1. No swap increase.
+* application completed automatic B through one commit, consumption and follow-up at 80.187 s to publication. Later 202-box input failed before sampling. The observer asserted at send after the failed response, so this disposable profile did not reach reopening. No new journey. A vocabulary check found 3,134 bare positions. Full independent empty-session fitting later reproduced 3,912 + 256 > 4,096.
+* remaining ran 138 boxes, 2,888 positions, 4.214 s. The subsequent manually copied synthetic receipt lacked 0700 directory permissions and the store refused it before synthesis. Both interrupted processes unwound through no_holders. The failed records remain in the ledgers.
+* receipt used a private creation mask and checked the pending fixture before loading Gemma. Only this outstanding synthesis ran. Reopened its one receipt, one continuation and zero pending, plus two separate synthetic messages and one approval. No other weighted work. Checksum and vocabulary probes finished after timing. See [protocol](step7s8a/README.md) and [ledgers](step7s8a/).

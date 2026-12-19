@@ -32,10 +32,11 @@ from hashlib import sha256
 from subprocess import check_output
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 mode, = sys.argv[1:]
-assert mode in ('worker', 'application', 'idle')
+assert mode in ('worker', 'application', 'idle', 'remaining', 'receipt')
+os.umask(0o077)
 scratch = TemporaryDirectory()
 root = Path(scratch.name).resolve()
 os.environ.update(AKANE_NEXT_DATA_DIR=str(root/'memory'), AKANE_DATA_DIR=str(root/'legacy'),
@@ -329,6 +330,8 @@ def main():
 
 
 denied = False
+
+
 def application():
     from app.ai.memory import findings as archive
     profile = session._PROFILE_ID
@@ -354,6 +357,9 @@ def application():
         emit('reply', case=label, outcome=row['outcome'], delegated=bool(job), public=reply,
              ttft=first, seconds=elapsed, deltas=len(chunks),
              tokens=len(app._l1.model._llm.tokenize(reply.encode(),add_bos=False,special=False)))
+        if label=='long' and row['outcome']=='failed' and not chunks and not job:
+            emit('failed_long_retained')
+            return
         assert row['type']=='done' and row['outcome']=='completed'
         assert reply==''.join(chunks)==app.messages(key)[-1]['content']
         if job:
@@ -385,6 +391,18 @@ def application():
              continuations=list(data.get('continuations',{})))
         return data,receipts,pending
 
+    if mode=='receipt':
+        fixture = json.loads(Path('docs/step7s7a/synthetic.json').read_text())['press-good']
+        folder = root/'press'
+        for relative,contents in fixture.items():
+            path = (folder/relative).resolve()
+            assert path.is_relative_to(folder) and path.suffix=='.json'
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(contents))
+        with Store(folder,g.PROFILE) as seeded:
+            current = seeded.get_session(uuid5(g.PROFILE,'press-good'))
+            assert len(g.f.recover_findings(seeded,current,uuid4()))==1
+            emit('press_pending',pending=1)
     with ExitStack() as stack:
         stack.enter_context(timed(archive,'_receipts'))
         app = stack.enter_context(closing(session.Application()))
@@ -392,7 +410,8 @@ def application():
         stack.enter_context(patch.object(server,'SETTINGS',replace(server.SETTINGS,
                             server_api_token='isolated-test-credential')))
         policy, baseline = g.preflight('L1')
-        policy.check(baseline,baseline,entry=True,allocation_bytes=policy.qwen_allocation_bytes)
+        if mode=='application':
+            policy.check(baseline,baseline,entry=True,allocation_bytes=policy.qwen_allocation_bytes)
         checkpoint('admission')
         url = stack.enter_context(companion_http.listener(app))
         scheduler = app._l2.scheduler
@@ -400,7 +419,8 @@ def application():
         assert not app.runtime_status()['l2']['loaded']
         checkpoint('listening')
         with scheduler.pause_background(cancellation=g.token()):
-            job = send('popup',B,'B')
+            app._session('popup')
+            job = send('popup',B,'B') if mode=='application' else None
         emit('dispatch',admitted=bool(job))
         delivered = None
         if job:
@@ -423,37 +443,49 @@ def application():
         keys = ['popup']
         if app.foreground_ready and resources.mac_memory().pressure==1:
             with scheduler.pause_background(cancellation=g.token()):
-                send('popup',AFTER,'follow_up')
+                if mode=='application':
+                    send('popup',AFTER,'follow_up')
                 if not denied:
                     quote = 'My preferred tea is jasmine tea.'
                     turn = g.f.append(app._store, app._session('tea'),quote,'Acknowledged.')
                     app.edit_memory(proposal=dict(session_id='tea', source_turn_id=str(turn),
                                                   text=quote,confirmed=True))
-                    keys += ['tea','art','direct','medium','long']
-                    for key,message,label in [('art',CHAT[0],'casual'),('art','What did I just finish?','warm'),
-                                              ('direct',CHAT[3],'fact')]:
-                        send(key,message,label)
-                    for key,count in [('medium',72),('long',202)]:
+                    keys.append('tea')
+                    if mode=='application':
+                        keys += ['art','direct']
+                        for key,message,label in [('art',CHAT[0],'casual'),('art','What did I just finish?','warm'),
+                                                  ('direct',CHAT[3],'fact')]:
+                            send(key,message,label)
+                    boxes = [('medium',72),('long',202)] if mode=='application' else [('bounded',138)]
+                    if mode=='receipt':
+                        boxes = []
+                    for key,count in boxes:
+                        keys.append(key)
                         text = ''.join(f'Box {i}: {i%7+1} blue pens, {i%3+1} red.\n' for i in range(count))
                         send(key,text+'What does the last box contain? Answer in one sentence.',key)
-                    fixture = json.loads(Path('docs/step7s7a/synthetic.json').read_text())['press-good']
-                    folder = root/'press'
-                    for relative,contents in fixture.items():
-                        path = (folder/relative).resolve()
-                        assert path.is_relative_to(folder) and path.suffix=='.json'
-                        path.parent.mkdir(parents=True, exist_ok=True)
-                        path.write_text(json.dumps(contents))
-                    with Store(folder,g.PROFILE) as store:
-                        guard = lambda token: resources.guard_sequential_work(token,memory_policy=policy,foreground=True)
-                        emit('request',case='validated_press')
-                        _,answer,error = g.deliver(store,'press-good',app._l1.model,guard)
-                        emit('synthesis',public=answer,ok=not error)
+                    if mode=='receipt':
+                        with Store(folder,g.PROFILE) as store:
+                            guard = lambda token: resources.guard_sequential_work(token,memory_policy=policy,foreground=True)
+                            emit('request',case='validated_press')
+                            _,answer,error = g.deliver(store,'press-good',app._l1.model,guard)
+                            emit('synthesis',public=answer,ok=not error,
+                                 tokens=len(app._l1.model._llm.tokenize(answer.encode(),add_bos=False,special=False)))
             time.sleep(1)
             checkpoint('warm_idle')
         snapshot = state(app._store)
         for key in keys:
             transcripts[key] = [(e['role'],e['content']) for e in app.messages(key)]
         approved = g.b.JSONMemoryStore(app._store).list_active(repair=False).records
+    if mode=='receipt':
+        with Store(folder,g.PROFILE) as reopened:
+            current = reopened.get_session(uuid5(g.PROFILE,'press-good'))
+            with reopened._locked():
+                receipts = archive._receipts(reopened,current)['findings']
+                continued = reopened._load(current.conversation_id)[0]['continuations']
+            assert len(receipts)==1 and list(receipts)==list(continued)
+            assert next(iter(continued.values()))['reply']['content']==answer
+            assert not g.f.recover_findings(reopened,current,uuid4())
+            emit('press_reopened',receipts=1,continuations=1,pending=0)
     with Store(root/'memory',profile) as store:
         assert snapshot==state(store)
         for key,rows in transcripts.items():

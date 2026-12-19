@@ -1,0 +1,12 @@
+{
+  "gemma_allocation_bytes": 5905580032,
+  "qwen_allocation_bytes": 8053063680,
+  "running_reserve_bytes": 1610612736,
+  "cold_load_allowance_bytes": 536870912,
+  "entry_available_percent": 10,
+  "running_available_percent": 10,
+  "swap_limit_mib": 0,
+  "pageout_limit_mib": 8,
+  "foreground_swap_limit_mib": 32,
+  "foreground_pageout_limit_mib": 32
+}

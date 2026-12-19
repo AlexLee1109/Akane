@@ -1,0 +1,24 @@
+{
+  "roles": {"G": ["L1",4096,320], "Q": ["L2",2048,84121]},
+  "columns": ["batch","microbatch","K","V","extra_MiB"],
+  "compute": {
+    "0": [512,256,"Q8_0","Q8_0",0],
+    "A": [512,128,"Q8_0","Q8_0",512],
+    "B": [256,128,"Q8_0","Q8_0",512]
+  },
+  "cache": {
+    "F": ["F16","F16",768],
+    "L": ["Q4_0","Q4_0",512]
+  },
+  "context": {"GX": [8192,1024], "QX": [4096,1024]},
+  "expected": {
+    "short": "violet envelopes attributed to user, not assistant's V24",
+    "warm": "V24 from assistant, not user",
+    "suffix": "violet",
+    "session": "one tortoise name",
+    "boxes": "Box 71 has 2 blue, 3 red",
+    "expanded": "Box 201 has 6 blue, 1 red",
+    "reason": "Pine 93 qualifies with 7 left, Cedar 72 short seats, Oak 103 over by 3",
+    "reason_long": "return 17, with 3 left from 20"
+  }
+}

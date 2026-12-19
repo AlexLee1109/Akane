@@ -1,0 +1,48 @@
+# 7S8C · IN PROGRESS
+
+Objective — optimize native inference on the 18 GiB M3 Pro. Compare graph and cache reservations, allocation, prompt and decode speed, first token, authority-safe prefix use, numerical and conversational quality, useful expanded contexts and feasible private reasoning. Select per role only with evidence and qualify any adoption through real automatic protected handoff, durable reopening and regressions. Prepare D only. Single session. No push, concurrency, artificial pressure, other backend, data, avatar, UI, sampling, character or guard changes.
+
+NOT STARTED native experiments and production changes. No active model. First action inventory HEAD/app/worktree and A/B sources, inspect installed capabilities, write matrix. On interruption inspect this log, ledgers, processes, holders and leases. Do not repeat completed trials or retry for better results. Full local brief in attachment e1330ed9-bf94-4d8a-817a-a134057f0e57.
+
+## Inventory COMPLETE
+
+Starting and current HEAD c750363e39af895fcca094be1d880a9640a7e21e, B handoff 6423716f91d0426004199ef7f10469c893240b9f, B evidence 79d94fcb0c3b61ef265fa81c93cac646ffb0e083, app 59416aaae3698016f091f27eed3331a9f0b9e12b. git status -sb -uno main +34. Same two staged UI paths, eight working paths, 6329 untracked excluding C and 34 ignored. Staged/working diff and inventory shasums match STEP7S8A_PROGRESS.md. H/assets and H/mouth all 202 OK. Preserve all including private and ignored data. A/B handoffs and ledgers under docs/step7s8{a,b} are controls, calibration is in B handoff. H01, T05, J04 and 7S7 unresolved.
+
+Commands at repository root with zsh. T is a new mktemp -d directory.
+
+```sh
+export R="$PWD" py="$PWD/.venv/bin/python" T=/private/tmp/akane8c.cNbtGwXR H=/private/tmp/akane6h.qaNv2UoZ D="$PWD/docs/step7s8c" A=/private/tmp/akane8a.N5aBeWJo
+set -e
+mkdir "$T/tracked"
+git archive c750363 app tests scripts docs pyproject.toml | tar -xf - -C "$T/tracked"
+ln -s "$R/models" "$T/tracked/models"
+sh "$H/over.sh" maintained
+"$py" -B - < docs/step7s8a/config.py > "$T/config.json"
+cmp "$T/config.json" docs/step7s8a/config.json
+```
+
+Config matches A. Protected sequential only for tests, automatic async local independent lazy remains on, concurrent default untouched. Gemma 4 E4B IT QAT UD-Q4_K_XL 4096 thinking off seed 320, 256/64/384 reservations. Qwen3.5-9B Q4_K_M 2048 thinking on seed 84121, 1024 private including boundary, 256 final, 72/120 s. Both 512/256 Q8_0 K/V, six threads each, mmap Metal all layers flash KQV/op offload. Keep exact samples from B binding. B policy 5632/7680 + 1536, 512 included, 10%, cold and worker pressure 1 and swap/pageout growth 0/8, resident Gemma 1 or 2 and 32/32. Maintain fail-closed counters, holder probes, cancellation, leases, shutdown, release and fresh restore. No retries for favorable results. No quota assumed.
+
+## C1/C2 COMPLETE · screening gates
+
+Ran PYTHONPATH=. "$py" -B "$D/capabilities.py" > "$D/capabilities.json". Inspected installed binding, Metal symbols and A/B controls. Actual same-type support must be verified on each construction. Mixed Q8_0/Q4_0 BLOCKED for both roles. No positive mixed-kernel evidence, single-format Metal specializations only. Other speculative formats DEFERRED. Qualification is tied to both default contexts in app/config.py. Changing either size ordinarily changes thinking and deadline eligibility. Any expansion is diagnostic only and must preserve actual 1024/256, 72/120 on integrated work.
+
+Fresh regression milestone COMPLETE. Before instrumentation compared both exports to A (app/tests/scripts, excluding caches). With AKANE_NEXT_L2_CONCURRENT=false ran "$py" -B -m pytest -q --collect-only tests in both exports, node --test tests/*.cjs from tracked, and "$py" -B -m pytest -q tests/test_native.py tests/test_lazy_duplex.py tests/test_independent_runtime.py tests/test_async_delegation.py tests/test_automatic_finding_delivery.py tests/test_step7s5g3.py tests/test_step7s6{c,d,e,f}.py from tracked. See verification.txt. Use step7s8a/README.md for maintained overlay if temporary H is unavailable.
+
+Matrix in docs/step7s8c/experiment-matrix.json. NOT STARTED G0 GA GB and Q0 QA QB, then GF GL QF QL at the provisional compute pair, then GX and QX as independent gates. At most five screen constructions per role. Existing policy with extra MiB added to both the relevant cold estimate and remaining post-weight allowance (count once). A/B and L cut a dimension without assuming any physical savings, +512 exceeds each existing graph reservation. F16 potential increase about 105/30 MiB, +768 includes that and extra graph uncertainty. GX and QX +1024 cover projected attention increase 119/34, state and graph uncertainty. Reject changed placement, missing allocation proof, failed preflight or monitor stop. No pressure manufacturing or retry. Review each stage before proceeding. Q 8192, longer live reasoning and finalist adoption DEFERRED pending evidence. No active run or production changes. Next instrument disposable export. C3–11, artifact checks, verdicts, handoff and bounded D plan outstanding.
+
+## C3 IN PROGRESS
+
+Applied B observer to temporary tracked export only. Ran vocabulary fit (no weights). See fit.jsonl. Successful 203 targeted tests + 50 subtests, 17 frontend, collected 332 and 1070. No production changes. Next G0. Use the following commands, sequentially, once per reviewed ID. Run.py opens the ledger exclusively, records every admission attempt and construction start/end here, then terminal cleanup. Current HEAD resolves via git rev-parse HEAD. One private synthetic directory and stderr per trial under T. Never copy raw stderr or private reasoning to git.
+
+```sh
+cd "$T/tracked"
+# Only during initial setup (already done)
+patch -p1 < docs/step7s8b/journey.patch
+PYTHONPATH="$D" "$py" -B - < "$D/fit.py" > "$T/fit.jsonl" 2> "$T/fit.err"
+# Replace ID only for a new reviewed trial
+ID=G0
+PYTHONPATH="$D" "$py" -B - "$ID" < "$D/run.py" > "$T/$ID.out" 2> "$T/$ID.err"
+```
+
+Check git status -sb -uno, ledger tail, ps -axo pid,rss,comm, lsof -t on each model, drained/holder/no_holders and complete events. Any interrupted trial is incomplete. Preserve denials and stop on uncertainty. Complete independent safe work without retrying a failed load. Logs below override earlier NOT STARTED states. After G0 review safety and accuracy, continue GA GB Q0 QA QB if eligible. Cache choices require provisional.json after compute review. Quality first. No sampled-output equality requirement. Reject material fidelity loss, invalid prefix sharing or new safety issues. Treat >10% slower matched prefill or first response as a concern needing stronger evidence before adoption, never rank by single noisy latency alone.

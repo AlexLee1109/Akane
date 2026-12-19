@@ -1,0 +1,7 @@
+# 7S8C progress
+
+Restart record created before investigation. No weights loaded.
+
+C1/C2 COMPLETE at c750363. Inventory unchanged. Verified binding, kernel specializations, qualified-context coupling and native controls. Mixed precision blocked pending actual support. Five-slot screening ceiling per role, independent context gates. Fresh tests passed, results in step7s8c/verification.txt.
+
+Vocabulary gate COMPLETE. 202 boxes require 3912 + 256. Six-exchange history retains additional rendered positions at 8192. Qwen 88 rows use 1099 prompt positions, allowing 693 private at 2048 and 1024 at 4096. No production change.

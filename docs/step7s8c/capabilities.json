@@ -1,0 +1,111 @@
+{
+  "host": [
+    "19327352832",
+    "Apple M3 Pro"
+  ],
+  "version": "0.3.38",
+  "files": [
+    [
+      "L1",
+      "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+      4215695776
+    ],
+    [
+      "L2",
+      "Qwen3.5-9B-Q4_K_M.gguf",
+      5680522464
+    ]
+  ],
+  "sampling": [
+    0.8,
+    {
+      "top_k": 40,
+      "top_p": 0.95,
+      "min_p": 0.05,
+      "repeat_penalty": 1.05
+    },
+    {
+      "temp": 1.0,
+      "top_k": 20,
+      "top_p": 0.95,
+      "min_p": 0.0,
+      "repeat_penalty": 1.0,
+      "presence_penalty": 1.5
+    }
+  ],
+  "assignments": [
+    "self.context_params.n_batch = self.n_batch",
+    "self.context_params.n_ubatch = min(self.n_batch, n_ubatch)",
+    "self.context_params.swa_full = swa_full",
+    "self.context_params.type_k = type_k",
+    "self.context_params.type_v = type_v",
+    "self.context_params.n_batch = self.n_batch",
+    "self.context_params.n_ubatch = min(self.n_batch, n_ubatch)"
+  ],
+  "types": {
+    "F16": 1,
+    "Q8_0": 8,
+    "Q4_0": 2,
+    "Q4_1": 3,
+    "Q5_0": 6,
+    "Q5_1": 7,
+    "BF16": null
+  },
+  "flash_symbols": [
+    "kernel_flash_attn_ext_bf16_dk256_dv256",
+    "kernel_flash_attn_ext_bf16_dk512_dv512",
+    "kernel_flash_attn_ext_f16_dk256_dv256",
+    "kernel_flash_attn_ext_f16_dk512_dv512",
+    "kernel_flash_attn_ext_f32_dk256_dv256",
+    "kernel_flash_attn_ext_f32_dk512_dv512",
+    "kernel_flash_attn_ext_q4_0_dk256_dv256",
+    "kernel_flash_attn_ext_q4_0_dk512_dv512",
+    "kernel_flash_attn_ext_q4_1_dk256_dv256",
+    "kernel_flash_attn_ext_q4_1_dk512_dv512",
+    "kernel_flash_attn_ext_q5_0_dk256_dv256",
+    "kernel_flash_attn_ext_q5_0_dk512_dv512",
+    "kernel_flash_attn_ext_q5_1_dk256_dv256",
+    "kernel_flash_attn_ext_q5_1_dk512_dv512",
+    "kernel_flash_attn_ext_q8_0_dk256_dv256",
+    "kernel_flash_attn_ext_q8_0_dk512_dv512",
+    "kernel_flash_attn_ext_vec_bf16_dk256_dv256",
+    "kernel_flash_attn_ext_vec_bf16_dk512_dv512",
+    "kernel_flash_attn_ext_vec_f16_dk256_dv256",
+    "kernel_flash_attn_ext_vec_f16_dk512_dv512",
+    "kernel_flash_attn_ext_vec_f32_dk256_dv256",
+    "kernel_flash_attn_ext_vec_f32_dk512_dv512",
+    "kernel_flash_attn_ext_vec_q4_0_dk256_dv256",
+    "kernel_flash_attn_ext_vec_q4_0_dk512_dv512",
+    "kernel_flash_attn_ext_vec_q4_1_dk256_dv256",
+    "kernel_flash_attn_ext_vec_q4_1_dk512_dv512",
+    "kernel_flash_attn_ext_vec_q5_0_dk256_dv256",
+    "kernel_flash_attn_ext_vec_q5_0_dk512_dv512",
+    "kernel_flash_attn_ext_vec_q5_1_dk256_dv256",
+    "kernel_flash_attn_ext_vec_q5_1_dk512_dv512",
+    "kernel_flash_attn_ext_vec_q8_0_dk256_dv256",
+    "kernel_flash_attn_ext_vec_q8_0_dk512_dv512"
+  ],
+  "quantized_v_requires_flash": true,
+  "matched_mixed_symbol": false,
+  "prefix_apis": [
+    "llama_memory_seq_pos_min",
+    "llama_memory_seq_pos_max",
+    "llama_memory_seq_rm",
+    "llama_get_logits_ith"
+  ],
+  "prior": [
+    "llama_kv_cache:       MTL0 KV buffer size =    34.00 MiB",
+    "init_rotation:       MTL0 rotation buffer size =     4.06 MiB",
+    "llama_kv_cache:       MTL0 KV buffer size =    85.00 MiB",
+    "init_rotation:       MTL0 rotation buffer size =     5.31 MiB",
+    "sched_reserve:       MTL0 compute buffer size =   284.51 MiB",
+    "sched_reserve:        CPU compute buffer size =    28.52 MiB",
+    "llama_kv_cache:       MTL0 KV buffer size =    34.00 MiB",
+    "init_rotation:       MTL0 rotation buffer size =     2.12 MiB",
+    "llama_memory_recurrent:       MTL0 RS buffer size =    50.25 MiB",
+    "sched_reserve:       MTL0 compute buffer size =   259.51 MiB",
+    "sched_reserve:        CPU compute buffer size =    17.01 MiB",
+    "llama_kv_cache:       MTL0 KV buffer size =    34.00 MiB",
+    "init_rotation:       MTL0 rotation buffer size =     4.06 MiB"
+  ]
+}

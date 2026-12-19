@@ -15,3 +15,5 @@ Diagnostic verification COMPLETE. All 24 offline tests passed. Maximum B Qwen de
 B4/B5 COMPLETE. Retain all values. The 7S4 foreground paired refusal replayed at −1244.625 MiB under today's Qwen floor. Fresh 24 offline checks passed again. Independent evidence does not resolve concurrent capacity or edge safety. Next document and stop.
 
 Handoff drafted. B7 counterfactual and bounded B8 design complete. B9 fresh and reused coverage separated. C execution DEFERRED. Final scope verification next.
+
+**7S8B COMPLETE · PASS WITH LIMITATIONS** at [handoff](STEP7S8B_RESOURCE_ADMISSION_HANDOFF.md) checkpoint 6423716f91d0426004199ef7f10469c893240b9f, followed by log closure only. All scope and preservation checks matched. No production change or push. Current guards retained. Concurrent qualification and broader reliability remain open. No further B work. 7S8C DEFERRED.

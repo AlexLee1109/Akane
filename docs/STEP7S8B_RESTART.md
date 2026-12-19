@@ -1,6 +1,22 @@
-# 7S8B restart · IN PROGRESS
+# 7S8B restart · COMPLETE
 
 Objective — calibrate existing resource admission on the 18 GiB M3 Pro. Preserve every guard. No overlap. One session only, no child agents, no push. User instructions in the 7S8B pasted request (local attachment 63cd6314-8eef-436a-b0ec-dea85fe648c6).
+
+## Final state · COMPLETE
+
+**PASS WITH LIMITATIONS. No further 7S8B work is pending.** [Final handoff](STEP7S8B_RESOURCE_ADMISSION_HANDOFF.md) and all evidence complete at Git HEAD `6423716f91d0426004199ef7f10469c893240b9f`. Final Git HEAD including the log closure is the immediate child of that checkpoint touching only this file and STEP7S8B_PROGRESS.md. Resolve its full ID in this checkout or descendants using the following command.
+
+```sh
+git rev-list --first-parent --reverse 6423716f91d0426004199ef7f10469c893240b9f..HEAD | head -1
+```
+
+Final app tree `59416aaae3698016f091f27eed3331a9f0b9e12b`. At handoff git diff --check and path scope passed, staged and working binary fingerprints matched A, 6329 untracked and 34 ignored inventories matched, 202 asset checks passed. No push. Outcome A retains 5632/7680 MiB, 1536 reserve, 7168/9216 entry, 512 included after weights, 10% floor and all pressure, paging, ownership and recovery checks unchanged. No production changes or outstanding phase tests. One guarded journey completed. No rejected, failed or interrupted B attempts. Do not rerun.
+
+ISSUES remain for paired capacity, sustained reliability, near-floor construction and incomplete Metal accounting. H01, J04, T05 and suspended 7S7 concerns remain open. DEFERRED next phase 7S8C KV-cache and compute-buffer optimization. Stop. On separate authorization first confirm the frozen tuple in the handoff, inspect installed Metal format support and plan the bounded single-role 512/256 versus 512/128 and 256/128 comparison. No C execution in this phase.
+
+## Historical checkpoints in execution order
+
+The following actions and status markers describe earlier points only. The final state above supersedes them.
 
 IN PROGRESS initial inventory. Resolve git rev-parse HEAD HEAD:app and inspect workspace before proceeding. Read STEP7S8A_RUNTIME_BASELINE_HANDOFF.md and step7s8a/README.md. Preserve staged, working, untracked and ignored paths including all UI, artwork, Celestial resources, private storage and credentials. Use only synthetic profiles. No change to production, model, sampling, deadlines or safety settings. NOT STARTED replay, adverse checks, weighted work, decision, verification and handoff. No model runs or modifications yet. On interruption inspect the ledger, processes and model holders before resuming. Never repeat completed work or retry a guard failure.
 

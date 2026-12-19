@@ -46,3 +46,39 @@ PYTHONPATH="$D" "$py" -B - "$ID" < "$D/run.py" > "$T/$ID.out" 2> "$T/$ID.err"
 ```
 
 Check git status -sb -uno, ledger tail, ps -axo pid,rss,comm, lsof -t on each model, drained/holder/no_holders and complete events. Any interrupted trial is incomplete. Preserve denials and stop on uncertainty. Complete independent safe work without retrying a failed load. Logs below override earlier NOT STARTED states. After G0 review safety and accuracy, continue GA GB Q0 QA QB if eligible. Cache choices require provisional.json after compute review. Quality first. No sampled-output equality requirement. Reject material fidelity loss, invalid prefix sharing or new safety issues. Treat >10% slower matched prefill or first response as a concern needing stronger evidence before adoption, never rank by single noisy latency alone.
+
+G0 · IN PROGRESS. Exclusive ledger G0.jsonl. No retry. · 2026-12-19T23:25:26.581233+00:00 · c6da85420a
+
+G0 · construction 1 L1 4096 512/256 Q8_0/Q8_0 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:25:31.016200+00:00 · c6da85420a
+
+G0 · construction 1 L1 4096 512/256 Q8_0/Q8_0 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:25:33.306107+00:00 · c6da85420a
+
+G0 · COMPLETE. 1 constructions. No holders. Inspect results before next gate. · 2026-12-19T23:25:49.823352+00:00 · c6da85420a
+
+G0 checked. Expected 202 and 515 box fit refusals before generation preserved, 796 positions reused on both changes, zero across session change, history amber correct after trimming. Teacher and cleanup present. Next GA GB Q0 in serial with independent preflight and terminal gate per ID. Same command, role conditions as matrix. Do not proceed after rejection.
+
+GA · IN PROGRESS. Exclusive ledger GA.jsonl. No retry. · 2026-12-19T23:26:06.354959+00:00 · c6da85420a
+
+GA · construction 1 L1 4096 512/128 Q8_0/Q8_0 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:26:10.879961+00:00 · c6da85420a
+
+GA · construction 1 L1 4096 512/128 Q8_0/Q8_0 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:26:11.458923+00:00 · c6da85420a
+
+GA · COMPLETE. 1 constructions. No holders. Inspect results before next gate. · 2026-12-19T23:26:23.787126+00:00 · c6da85420a
+
+GB · IN PROGRESS. Exclusive ledger GB.jsonl. No retry. · 2026-12-19T23:26:24.598526+00:00 · c6da85420a
+
+GB · construction 1 L1 4096 256/128 Q8_0/Q8_0 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:26:29.057005+00:00 · c6da85420a
+
+GB · construction 1 L1 4096 256/128 Q8_0/Q8_0 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:26:29.640820+00:00 · c6da85420a
+
+GB · COMPLETE. 1 constructions. No holders. Inspect results before next gate. · 2026-12-19T23:26:42.118383+00:00 · c6da85420a
+
+Q0 · IN PROGRESS. Exclusive ledger Q0.jsonl. No retry. · 2026-12-19T23:26:43.013489+00:00 · c6da85420a
+
+Q0 · construction 1 L2 2048 512/256 Q8_0/Q8_0 IN PROGRESS. Check ledger and ownership before continuing. · 2026-12-19T23:26:47.501608+00:00 · c6da85420a
+
+Q0 · construction 1 L2 2048 512/256 Q8_0/Q8_0 COMPLETE. Work and cleanup IN PROGRESS. · 2026-12-19T23:26:50.140963+00:00 · c6da85420a
+
+Q0 · COMPLETE. 1 constructions. No holders. Inspect results before next gate. · 2026-12-19T23:27:53.818762+00:00 · c6da85420a
+
+C3 partial check COMPLETE. G0/GA/GB at 512/256, 512/128, 256/128. GA and GB halve reported Metal graph to 142.26. Same responses and six teacher points. GA provisionally preferred to GB, preserving larger batch and showing slightly better matched prefill. Q0 diagnostic completed safely but reason_long FAILED to finish final JSON within 256 after short private screen. Keep it. No new control. Earlier report on still-live GB lacked released row, final completed ledger read correctly. Next QA QB serial, with identical screen inputs and strict policy plus 512 MiB. No production changes.

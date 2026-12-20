@@ -1,0 +1,1162 @@
+[
+  {
+    "case": "a/application",
+    "ack_stop_line": 61,
+    "release_line": 71,
+    "snapshot_passes": 9,
+    "samples": [
+      {
+        "line": 30,
+        "t": 7.525784,
+        "kind": "guard",
+        "phase": "check_loading",
+        "after_ack_stop": false,
+        "margin_mib": 490.109375,
+        "observation": {
+          "available": 54,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4000.21875,
+          "available_vm_bytes": 10177593344
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 33,
+        "t": 7.906358,
+        "kind": "listening",
+        "phase": null,
+        "after_ack_stop": false,
+        "margin_mib": 497.46875,
+        "observation": {
+          "available": 54,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4000.21875,
+          "available_vm_bytes": 10185310208
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 35,
+        "t": 8.260266,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 16.765625,
+        "observation": {
+          "available": 54,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4000.21875,
+          "available_vm_bytes": 9681256448
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 46,
+        "t": 8.851964,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -70.734375,
+        "observation": {
+          "available": 51,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4000.21875,
+          "available_vm_bytes": 9589506048
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 47,
+        "t": 9.470729,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 163.78125,
+        "observation": {
+          "available": 53,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4000.21875,
+          "available_vm_bytes": 9835413504
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 52,
+        "t": 9.804124,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 159.890625,
+        "observation": {
+          "available": 52,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4000.21875,
+          "available_vm_bytes": 9831333888
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 56,
+        "t": 10.45844,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -319.984375,
+        "observation": {
+          "available": 50,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4000.21875,
+          "available_vm_bytes": 9328148480
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 57,
+        "t": 11.163924,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -287.640625,
+        "observation": {
+          "available": 50,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4000.21875,
+          "available_vm_bytes": 9362063360
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 58,
+        "t": 11.855371,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 57.0,
+        "observation": {
+          "available": 53,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4000.21875,
+          "available_vm_bytes": 9723445248
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 59,
+        "t": 12.565962,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 103.3125,
+        "observation": {
+          "available": 52,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4000.21875,
+          "available_vm_bytes": 9772007424
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 60,
+        "t": 13.237977,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 239.84375,
+        "observation": {
+          "available": 53,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4000.21875,
+          "available_vm_bytes": 9915170816
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 70,
+        "t": 13.572164,
+        "kind": "guard",
+        "phase": "worker_lease",
+        "after_ack_stop": true,
+        "margin_mib": 246.546875,
+        "observation": {
+          "available": 53,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4000.21875,
+          "available_vm_bytes": 9922199552
+        },
+        "outcome": "snapshot_only"
+      }
+    ]
+  },
+  {
+    "case": "b/measurements",
+    "ack_stop_line": 80,
+    "release_line": 94,
+    "snapshot_passes": 21,
+    "samples": [
+      {
+        "line": 40,
+        "t": 9.444966,
+        "kind": "guard",
+        "phase": "check_loading",
+        "after_ack_stop": false,
+        "margin_mib": 777.578125,
+        "observation": {
+          "available": 56,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10479026176
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 41,
+        "t": 9.608673,
+        "kind": "guard",
+        "phase": "check_loading",
+        "after_ack_stop": false,
+        "margin_mib": 786.078125,
+        "observation": {
+          "available": 56,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10487939072
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 44,
+        "t": 9.948519,
+        "kind": "listening",
+        "phase": null,
+        "after_ack_stop": false,
+        "margin_mib": 1106.890625,
+        "observation": {
+          "available": 57,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10824335360
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 46,
+        "t": 10.203018,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 1109.90625,
+        "observation": {
+          "available": 58,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10827497472
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 57,
+        "t": 10.490996,
+        "kind": "generation_start",
+        "phase": null,
+        "after_ack_stop": false,
+        "margin_mib": 1045.828125,
+        "observation": {
+          "available": 58,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10760306688
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 58,
+        "t": 10.74205,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 1039.4375,
+        "observation": {
+          "available": 58,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10753605632
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 59,
+        "t": 11.277185,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 1039.59375,
+        "observation": {
+          "available": 58,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10753769472
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 61,
+        "t": 11.608296,
+        "kind": "draw_sample",
+        "phase": null,
+        "after_ack_stop": false,
+        "margin_mib": 1043.78125,
+        "observation": {
+          "available": 58,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10758160384
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 65,
+        "t": 12.144617,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 1044.0,
+        "observation": {
+          "available": 58,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10758389760
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 67,
+        "t": 12.224543,
+        "kind": "after_generation",
+        "phase": null,
+        "after_ack_stop": false,
+        "margin_mib": 1044.015625,
+        "observation": {
+          "available": 58,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10758406144
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 68,
+        "t": 12.391426,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 1044.5625,
+        "observation": {
+          "available": 58,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10758979584
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 72,
+        "t": 12.661367,
+        "kind": "generation_start",
+        "phase": null,
+        "after_ack_stop": false,
+        "margin_mib": 1047.875,
+        "observation": {
+          "available": 57,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10762452992
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 73,
+        "t": 12.933721,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 1044.0,
+        "observation": {
+          "available": 58,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10758389760
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 75,
+        "t": 13.82466,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 754.8125,
+        "observation": {
+          "available": 57,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10455154688
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 76,
+        "t": 13.832056,
+        "kind": "draw_sample",
+        "phase": null,
+        "after_ack_stop": false,
+        "margin_mib": 755.84375,
+        "observation": {
+          "available": 57,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10456236032
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 77,
+        "t": 14.428683,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 749.59375,
+        "observation": {
+          "available": 56,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10449682432
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 78,
+        "t": 15.065012,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 882.25,
+        "observation": {
+          "available": 57,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10588782592
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 79,
+        "t": 15.727819,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 649.375,
+        "observation": {
+          "available": 55,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10344595456
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 90,
+        "t": 16.487529,
+        "kind": "after_generation",
+        "phase": null,
+        "after_ack_stop": true,
+        "margin_mib": 1010.953125,
+        "observation": {
+          "available": 55,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10723737600
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 91,
+        "t": 16.494711,
+        "kind": "guard",
+        "phase": "worker_lease",
+        "after_ack_stop": true,
+        "margin_mib": 1010.984375,
+        "observation": {
+          "available": 55,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10723770368
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 93,
+        "t": 17.007513,
+        "kind": "before_close",
+        "phase": null,
+        "after_ack_stop": true,
+        "margin_mib": 1011.015625,
+        "observation": {
+          "available": 57,
+          "pressure": 1,
+          "swap_mib": 750.44,
+          "pageout_mib": 4005.140625,
+          "available_vm_bytes": 10723803136
+        },
+        "outcome": "snapshot_only"
+      }
+    ]
+  },
+  {
+    "case": "c/GI",
+    "ack_stop_line": 73,
+    "release_line": 86,
+    "snapshot_passes": 0,
+    "samples": [
+      {
+        "line": 40,
+        "t": 6.947706,
+        "kind": "guard",
+        "phase": "check_loading",
+        "after_ack_stop": false,
+        "margin_mib": -461.515625,
+        "observation": {
+          "available": 49,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4028.78125,
+          "available_vm_bytes": 9179742208
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 41,
+        "t": 6.999906,
+        "kind": "guard",
+        "phase": "check_loading",
+        "after_ack_stop": false,
+        "margin_mib": -461.625,
+        "observation": {
+          "available": 49,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4028.78125,
+          "available_vm_bytes": 9179627520
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 44,
+        "t": 7.108793,
+        "kind": "listening",
+        "phase": null,
+        "after_ack_stop": false,
+        "margin_mib": -458.625,
+        "observation": {
+          "available": 49,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4028.78125,
+          "available_vm_bytes": 9182773248
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 46,
+        "t": 7.192637,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -455.453125,
+        "observation": {
+          "available": 49,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4028.78125,
+          "available_vm_bytes": 9186099200
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 57,
+        "t": 7.688263,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -516.6875,
+        "observation": {
+          "available": 49,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4028.78125,
+          "available_vm_bytes": 9121890304
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 58,
+        "t": 8.184723,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -513.8125,
+        "observation": {
+          "available": 49,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4028.78125,
+          "available_vm_bytes": 9124904960
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 64,
+        "t": 8.329956,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -512.0625,
+        "observation": {
+          "available": 49,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4028.78125,
+          "available_vm_bytes": 9126739968
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 68,
+        "t": 8.823887,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -511.359375,
+        "observation": {
+          "available": 49,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4028.78125,
+          "available_vm_bytes": 9127477248
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 70,
+        "t": 9.316214,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -509.59375,
+        "observation": {
+          "available": 49,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4028.78125,
+          "available_vm_bytes": 9129328640
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 71,
+        "t": 9.80244,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -508.09375,
+        "observation": {
+          "available": 49,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4028.78125,
+          "available_vm_bytes": 9130901504
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 72,
+        "t": 10.289211,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -507.6875,
+        "observation": {
+          "available": 49,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4028.78125,
+          "available_vm_bytes": 9131327488
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 83,
+        "t": 10.60971,
+        "kind": "guard",
+        "phase": "worker_lease",
+        "after_ack_stop": true,
+        "margin_mib": -498.5625,
+        "observation": {
+          "available": 49,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4028.78125,
+          "available_vm_bytes": 9140895744
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 85,
+        "t": 10.801777,
+        "kind": "before_close",
+        "phase": null,
+        "after_ack_stop": true,
+        "margin_mib": -497.125,
+        "observation": {
+          "available": 49,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4028.78125,
+          "available_vm_bytes": 9142403072
+        },
+        "outcome": "L2CapacityError"
+      }
+    ]
+  },
+  {
+    "case": "e/EC",
+    "ack_stop_line": 75,
+    "release_line": 88,
+    "snapshot_passes": 0,
+    "samples": [
+      {
+        "line": 43,
+        "t": 8.365662,
+        "kind": "guard",
+        "phase": "check_loading",
+        "after_ack_stop": false,
+        "margin_mib": -1334.984375,
+        "observation": {
+          "available": 44,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4035.25,
+          "available_vm_bytes": 8263843840
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 46,
+        "t": 8.541466,
+        "kind": "listening",
+        "phase": null,
+        "after_ack_stop": false,
+        "margin_mib": -1346.203125,
+        "observation": {
+          "available": 44,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4035.25,
+          "available_vm_bytes": 8252080128
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 48,
+        "t": 8.679798,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -1336.71875,
+        "observation": {
+          "available": 44,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4035.25,
+          "available_vm_bytes": 8262025216
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 59,
+        "t": 9.268284,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -1567.03125,
+        "observation": {
+          "available": 43,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4035.25,
+          "available_vm_bytes": 8020525056
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 61,
+        "t": 9.817355,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -1445.546875,
+        "observation": {
+          "available": 44,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4035.25,
+          "available_vm_bytes": 8147910656
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 66,
+        "t": 9.962465,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -1535.53125,
+        "observation": {
+          "available": 43,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4035.25,
+          "available_vm_bytes": 8053555200
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 70,
+        "t": 10.521492,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -1570.25,
+        "observation": {
+          "available": 43,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4035.25,
+          "available_vm_bytes": 8017149952
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 72,
+        "t": 11.060639,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -1560.125,
+        "observation": {
+          "available": 43,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4035.25,
+          "available_vm_bytes": 8027766784
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 73,
+        "t": 11.598977,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -1443.015625,
+        "observation": {
+          "available": 44,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4035.25,
+          "available_vm_bytes": 8150564864
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 74,
+        "t": 12.140425,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": -1516.796875,
+        "observation": {
+          "available": 43,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4035.25,
+          "available_vm_bytes": 8073199616
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 85,
+        "t": 12.474249,
+        "kind": "guard",
+        "phase": "worker_lease",
+        "after_ack_stop": true,
+        "margin_mib": -1528.40625,
+        "observation": {
+          "available": 43,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4035.25,
+          "available_vm_bytes": 8061026304
+        },
+        "outcome": "L2CapacityError"
+      },
+      {
+        "line": 87,
+        "t": 12.751085,
+        "kind": "before_close",
+        "phase": null,
+        "after_ack_stop": true,
+        "margin_mib": -1488.40625,
+        "observation": {
+          "available": 43,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4035.25,
+          "available_vm_bytes": 8102969344
+        },
+        "outcome": "L2CapacityError"
+      }
+    ]
+  },
+  {
+    "case": "e/EM",
+    "ack_stop_line": 72,
+    "release_line": 85,
+    "snapshot_passes": 12,
+    "samples": [
+      {
+        "line": 40,
+        "t": 6.871628,
+        "kind": "guard",
+        "phase": "check_loading",
+        "after_ack_stop": false,
+        "margin_mib": 703.25,
+        "observation": {
+          "available": 56,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4036.59375,
+          "available_vm_bytes": 10401087488
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 43,
+        "t": 6.978497,
+        "kind": "listening",
+        "phase": null,
+        "after_ack_stop": false,
+        "margin_mib": 709.9375,
+        "observation": {
+          "available": 56,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4036.59375,
+          "available_vm_bytes": 10408099840
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 45,
+        "t": 7.059043,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 709.9375,
+        "observation": {
+          "available": 56,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4036.59375,
+          "available_vm_bytes": 10408099840
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 56,
+        "t": 7.544879,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 621.171875,
+        "observation": {
+          "available": 55,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4036.59375,
+          "available_vm_bytes": 10315022336
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 57,
+        "t": 8.035156,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 708.109375,
+        "observation": {
+          "available": 56,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4036.59375,
+          "available_vm_bytes": 10406182912
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 63,
+        "t": 8.167208,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 708.34375,
+        "observation": {
+          "available": 56,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4036.59375,
+          "available_vm_bytes": 10406428672
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 67,
+        "t": 8.652471,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 708.109375,
+        "observation": {
+          "available": 56,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4036.59375,
+          "available_vm_bytes": 10406182912
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 69,
+        "t": 9.138135,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 683.625,
+        "observation": {
+          "available": 55,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4036.59375,
+          "available_vm_bytes": 10380509184
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 70,
+        "t": 9.634322,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 683.53125,
+        "observation": {
+          "available": 55,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4036.59375,
+          "available_vm_bytes": 10380410880
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 71,
+        "t": 10.115856,
+        "kind": "guard",
+        "phase": "inspect",
+        "after_ack_stop": false,
+        "margin_mib": 610.859375,
+        "observation": {
+          "available": 55,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4036.59375,
+          "available_vm_bytes": 10304208896
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 82,
+        "t": 10.398984,
+        "kind": "guard",
+        "phase": "worker_lease",
+        "after_ack_stop": true,
+        "margin_mib": 611.015625,
+        "observation": {
+          "available": 55,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4036.59375,
+          "available_vm_bytes": 10304372736
+        },
+        "outcome": "snapshot_only"
+      },
+      {
+        "line": 84,
+        "t": 10.57983,
+        "kind": "before_close",
+        "phase": null,
+        "after_ack_stop": true,
+        "margin_mib": 611.96875,
+        "observation": {
+          "available": 55,
+          "pressure": 1,
+          "swap_mib": 718.44,
+          "pageout_mib": 4036.59375,
+          "available_vm_bytes": 10305372160
+        },
+        "outcome": "snapshot_only"
+      }
+    ]
+  }
+]

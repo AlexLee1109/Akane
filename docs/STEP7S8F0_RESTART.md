@@ -25,3 +25,11 @@ Unchanged selection with permitted loopback passed 96 tests and 32 subtests. Two
 ## F0-1 complete · D2 next
 
 Architecture and D1 recorded. First unfinished step F0-2 static package, GGUF directory, upstream and recorded-only guard analysis per progress. Then decide whether a disposable comparison could resolve the loader decision. No live inference initiated. Only F0 documents owned here.
+
+## D2 complete · 9089712 · D3 pending
+
+Clock advanced between 05:01 and 08:26 UTC. Rechecked HEAD, tree and both diff hashes, unchanged. Scratch base has the standard B observer patch only, no application change. D2 wheel, GGUF directory and offline observations in step7s8f0. First unfinished action prepare D3 per progress. Use exclusive ledgers LZ (explicit ON) then, only if safe and meaningful, ST (stock AUTO). Never rerun a terminal or interrupted ID. Check holders, guard records and end markers. No Qwen load.
+
+## D3 ready · LZ next once
+
+At 9089712 created and syntax checked compare_gemma.py, compiled file_pages.c with warnings as errors in T. B patch applies to T/base observer and fixture listener only. Symlink T/base/models to local models. From root use the command in [verification](step7s8f0/VERIFICATION.md) for LZ once after this checkpoint. If LZ.jsonl exists inspect instead. Confirm selection, guard, output, release, drained and no_holders before ST. Never infer a pass from process exit alone.

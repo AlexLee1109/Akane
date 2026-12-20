@@ -14,3 +14,32 @@ cd "$T/base"
 ```
 
 First execution stopped at 41 passed + 11 subtests, 1 failure. EPERM binding the fixture's ephemeral loopback port (tests/companion_http.py:24, test_lazy_duplex.py:990). Same selection with local bind permission exited 0, **96 passed, 32 subtests passed, 2 skipped** in 3.71 s. The parameterized test at tests/test_automatic_finding_delivery.py:386–395 needs local Gemma vocabulary. We kept the export model-free. Fake native owners and scripted memory, real application, queues, scoped temporary JSON and loopback where used. The fixture explicitly selects overlap or sequential operation. No live Metal inference, memory savings or end-user answer quality inferred. Earlier broader references and their limits are in [architecture](ARCHITECTURE_MAP.md).
+
+## D2 · Static and recorded evidence
+
+At repository root the following exited 0. The three test directories ran in separate processes because they use different local report modules. No changed expectations.
+
+```sh
+.venv/bin/python -B docs/step7s8f0/inspect_package.py
+PYTHONPATH=. .venv/bin/python -B docs/step7s8f0/resident_replay.py
+PYTHONPATH=. .venv/bin/python -B -m pytest -q -p no:cacheprovider docs/step7s8b
+PYTHONPATH=. .venv/bin/python -B -m pytest -q -p no:cacheprovider docs/step7s8c
+PYTHONPATH=. .venv/bin/python -B -m pytest -q -p no:cacheprovider docs/step7s8e/test_trials.py
+```
+
+Outputs [native.json](native.json), [resident.json](resident.json), 24/13/9 passed. [Package probe](inspect_package.py) reads normal API defaults and GGUF v3 metadata, skips values and stops at the tensor directory. Dylib hashes agree with [A](../step7s8a/inventory.txt). [Replay](resident_replay.py) calls the actual policy, with each sample as its own fresh baseline. This checks instantaneous eligibility only. The two records of the same counter at different phases need not be independent. The E recovery test ran in D1.
+
+## D3 · Gemma-only protocol
+
+[D3 registration](../STEP7S8F0_PROGRESS.md) and [restart](../STEP7S8F0_RESTART.md) precede load. From D1 private archive, apply only the existing observer and test listener patch, with no application patch. Used shims only inside [the observer](compare_gemma.py) process. The observer inherits A's process sampler, B's guard and release records and C's synthetic workloads. No HTTP listener launched by D3. Compiled the [page probe](file_pages.c) against local Darwin headers. It maps PROT_READ without reading or writing tensor bytes, counts MINCORE_INCORE including two partial edge pages, unmaps and closes. Measures cached file pages across the system at a point, not pages privately owned by the model. Measurement itself can perturb timing.
+
+```sh
+export T=/private/tmp/akane8f0.AtnMeDJy D="$PWD/docs/step7s8f0" py="$PWD/.venv/bin/python"
+(cd "$T/base" && patch -p1 < docs/step7s8b/journey.patch)
+cc -Wall -Wextra -Werror -o "$T/file_pages" "$D/file_pages.c"
+ln -s "$PWD/models" "$T/base/models"
+cd "$T/base"
+PYTHONPATH=.:docs/step7s8c "$py" -B "$D/compare_gemma.py" LZ
+```
+
+Stop and inspect the exclusive ledger. ST uses the same command with the last argument changed to ST, only after a successful LZ and a separate registration. No retry loop. Do not repeat completed IDs.

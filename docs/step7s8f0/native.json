@@ -1,0 +1,70 @@
+{
+  "wheel": {
+    "binding": "0.3.38",
+    "mmap": true,
+    "lazy_default": 1,
+    "lazy_on": 2,
+    "named_constructor_arg": false,
+    "swa_full_default": true,
+    "libraries": {
+      "libllama.dylib": "59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35",
+      "libggml-base.dylib": "259e0c68da131c62edc2f7b7ca6a4d7c0d363f14638412737059c6fbc8256506",
+      "libggml-metal.dylib": "1b778c2a6af95b2408397c622f81c4fd8171f477ade3fa0c8ad6444642b572d8"
+    },
+    "ggml_commit": "f5e6915-dirty",
+    "ggml_version": "1.0.0"
+  },
+  "models": {
+    "Qwen3.5-9B-Q4_K_M.gguf": {
+      "file_bytes": 5680522464,
+      "tensors": 427,
+      "directory_end": 10968259,
+      "data_offset": 10968288,
+      "embeddings": [
+        {
+          "name": "token_embd.weight",
+          "shape": [
+            4096,
+            248320
+          ],
+          "type": 12,
+          "offset": 834371584,
+          "file_start": 845339872,
+          "span_including_padding": 572129280
+        }
+      ],
+      "max_span": 834355200
+    },
+    "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf": {
+      "file_bytes": 4215695776,
+      "tensors": 666,
+      "directory_end": 15822916,
+      "data_offset": 15822944,
+      "embeddings": [
+        {
+          "name": "per_layer_token_embd.weight",
+          "shape": [
+            10752,
+            262144
+          ],
+          "type": 2,
+          "offset": 15494144,
+          "file_start": 31317088,
+          "span_including_padding": 1585446912
+        },
+        {
+          "name": "token_embd.weight",
+          "shape": [
+            2560,
+            262144
+          ],
+          "type": 2,
+          "offset": 1600942080,
+          "file_start": 1616765024,
+          "span_including_padding": 377487360
+        }
+      ],
+      "max_span": 1585446912
+    }
+  }
+}

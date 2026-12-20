@@ -11,3 +11,17 @@ Start on main at `246f046ecdd0833fd7a1a7d87c4509741c066337`, app `59416aaae36980
 ## Entry
 
 Environment captured. Next F0-1, trace actual runtime and failure paths against the development records. Then F0-2 and F0-3 within this same audit.
+
+## F0-1 · Before deterministic checks at bf86eae
+
+First unfinished action is the offline D1 check below in private scratch `/private/tmp/akane8f0.AtnMeDJy`. No resident owner, no patched code. Use tracked archive and synthetic data. Scope tests to lifecycle, native adapter, ownership, archive and recovery. Keep failures and inspect isolation before any repeat. Then complete source map.
+
+D1 stopped after 41 tests + 11 subtests. The HTTP fixture reached a sandbox-denied bind on 127.0.0.1 port 0. Next repeat unchanged with permission for that ephemeral test listener, close via fixture. No external service or native inference.
+
+## D1 complete
+
+Unchanged selection with permitted loopback passed 96 tests and 32 subtests. Two known vocabulary skips in the model-free export. No real owner, model or app listener retained by the test command. See [verification](step7s8f0/VERIFICATION.md). Next close F0-1 and start the ledger.
+
+## F0-1 complete · D2 next
+
+Architecture and D1 recorded. First unfinished step F0-2 static package, GGUF directory, upstream and recorded-only guard analysis per progress. Then decide whether a disposable comparison could resolve the loader decision. No live inference initiated. Only F0 documents owned here.

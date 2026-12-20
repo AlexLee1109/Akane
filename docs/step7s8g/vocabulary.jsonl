@@ -1,0 +1,43 @@
+{"t": 4.433299989159423e-05, "event": "plan", "case": "V1", "tests": ["test_automatic_finding_delivery.py::test_continuation_fits_real_template_under_history_pressure", "test_step7s5c.py::test_finding_grammar_masks_control_tokens_inside_json_string", "test_step7s5g3.py::test_recovered_synthesis_includes_fitted_inputs", "test_step7s5g3.py::test_retry_evidence_is_separate_from_execution_authority", "test_step7s5g5.py::test_editor_outcome_is_scoped_and_cannot_be_supplied_by_chat", "test_step7s6c.py::test_adjacent_assistant_rendering_and_reopened_delivery", "test_llama_memory_benchmark.py::LlamaMemoryBenchmarkTests::test_resume_guard_never_retries_a_native_failure"], "policy": {"gemma_allocation_bytes": 5905580032, "qwen_allocation_bytes": 8053063680, "running_reserve_bytes": 1610612736, "cold_load_allowance_bytes": 536870912, "entry_available_percent": 10, "running_available_percent": 10, "swap_limit_mib": 0, "pageout_limit_mib": 8, "foreground_swap_limit_mib": 32, "foreground_pageout_limit_mib": 32}}
+{"t": 0.07287899999994352, "event": "clear", "role": "L1"}
+{"t": 0.13421841599995332, "event": "clear", "role": "L2"}
+{"t": 0.14425416599999608, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14791639040}}
+{"t": 0.15223229099990476, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14791639040}}
+{"t": 0.567018624999946, "event": "sample", "memory": {"available": 81, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 15145009152}}
+{"t": 1.0156067079999502, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14815985664}}
+{"t": 1.3883660409999266, "event": "test", "node": "tests/test_automatic_finding_delivery.py::test_continuation_fits_real_template_under_history_pressure[True]", "outcome": "passed"}
+{"t": 1.4406540409999025, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14797242368}}
+{"t": 1.8650383749999264, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14810791936}}
+{"t": 2.2181536249999, "event": "test", "node": "tests/test_automatic_finding_delivery.py::test_continuation_fits_real_template_under_history_pressure[False]", "outcome": "passed"}
+{"t": 2.2866677079999818, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14811414528}}
+{"t": 2.584441374999983, "event": "test", "node": "tests/test_step7s5c.py::test_finding_grammar_masks_control_tokens_inside_json_string", "outcome": "passed"}
+{"t": 2.705086415999972, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14811955200}}
+{"t": 3.132305624999958, "event": "sample", "memory": {"available": 80, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14836760576}}
+{"t": 3.5556864579999683, "event": "sample", "memory": {"available": 80, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14841544704}}
+{"t": 3.7818382079999537, "event": "test", "node": "tests/test_step7s5g3.py::test_recovered_synthesis_includes_fitted_inputs[True]", "outcome": "passed"}
+{"t": 3.97755662499992, "event": "sample", "memory": {"available": 80, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14945255424}}
+{"t": 4.401455290999934, "event": "sample", "memory": {"available": 80, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14947942400}}
+{"t": 4.825036165999904, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14688616448}}
+{"t": 4.840298332999964, "event": "test", "node": "tests/test_step7s5g3.py::test_recovered_synthesis_includes_fitted_inputs[False]", "outcome": "passed"}
+{"t": 5.251352582999971, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14705606656}}
+{"t": 5.348914040999944, "event": "test", "node": "tests/test_step7s5g3.py::test_retry_evidence_is_separate_from_execution_authority", "outcome": "passed"}
+{"t": 5.696277499999951, "event": "sample", "memory": {"available": 80, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14887501824}}
+{"t": 5.721087082999929, "event": "test", "node": "tests/test_step7s5g5.py::test_editor_outcome_is_scoped_and_cannot_be_supplied_by_chat", "outcome": "passed"}
+{"t": 6.086355290999904, "event": "test", "node": "tests/test_step7s6c.py::test_adjacent_assistant_rendering_and_reopened_delivery", "outcome": "passed"}
+{"t": 6.116506249999929, "event": "sample", "memory": {"available": 80, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.265625, "available_vm_bytes": 14895005696}}
+{"t": 6.546838124999908, "event": "sample", "memory": {"available": 80, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.671875, "available_vm_bytes": 14844608512}}
+{"t": 6.973137082999983, "event": "sample", "memory": {"available": 80, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.671875, "available_vm_bytes": 14917206016}}
+{"t": 7.402903374999937, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.671875, "available_vm_bytes": 14775500800}}
+{"t": 7.829516415999933, "event": "sample", "memory": {"available": 78, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.671875, "available_vm_bytes": 14635483136}}
+{"t": 8.256522374999918, "event": "sample", "memory": {"available": 77, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.671875, "available_vm_bytes": 14442610688}}
+{"t": 8.68441704099996, "event": "sample", "memory": {"available": 77, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.703125, "available_vm_bytes": 14363639808}}
+{"t": 9.108907707999947, "event": "sample", "memory": {"available": 77, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.703125, "available_vm_bytes": 14362312704}}
+{"t": 9.531128249999938, "event": "sample", "memory": {"available": 76, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.703125, "available_vm_bytes": 14097367040}}
+{"t": 9.949912790999974, "event": "sample", "memory": {"available": 75, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 37.71875, "available_vm_bytes": 13969981440}}
+{"t": 10.17379795799991, "event": "test", "node": "tests/test_llama_memory_benchmark.py::LlamaMemoryBenchmarkTests::test_resume_guard_never_retries_a_native_failure", "outcome": "passed"}
+{"t": 10.372248499999955, "event": "sample", "memory": {"available": 75, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 38.9375, "available_vm_bytes": 13958938624}}
+{"t": 10.416444999999953, "event": "exit", "code": 0}
+{"t": 10.431690582999977, "event": "sample", "memory": {"available": 75, "pressure": 1, "swap_mib": 0.0, "pageout_mib": 38.9375, "available_vm_bytes": 13965770752}}
+{"t": 10.68936979099999, "event": "clear", "role": "L1"}
+{"t": 10.845280749999915, "event": "clear", "role": "L2"}
+{"t": 10.845410999999899, "event": "complete", "case": "V1"}

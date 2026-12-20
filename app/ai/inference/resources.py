@@ -1,15 +1,16 @@
 """Local native admission, guarded construction and per-companion residency."""
 
 from collections.abc import Callable
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from functools import partial
 import logging
 from math import isfinite
+import os
 import re
 import subprocess
-from threading import Event, Lock, Thread
+from threading import Condition, Event, Lock, Thread, get_ident
 from time import monotonic
 
 from .cancellation import GenerationCancelled
@@ -106,18 +107,22 @@ UNIFIED_NATIVE_MEMORY = NativeMemoryPolicy(
 )
 
 
-def local_native_memory(gemma_path, qwen_path, gemma_context, qwen_context):
-    """Resolve the incremental allocations for the effective native artifacts."""
-    sizes = (gemma_path.stat().st_size, qwen_path.stat().st_size)
+def calibrated_host():
     try:
         host = subprocess.check_output(
             ['/usr/sbin/sysctl', '-n', 'hw.memsize', 'machdep.cpu.brand_string'],
             text=True, stderr=subprocess.DEVNULL, timeout=2,
         ).splitlines()
     except (OSError, subprocess.SubprocessError):
-        host = []
+        return False
+    return host == ['19327352832', 'Apple M3 Pro']
+
+
+def local_native_memory(gemma_path, qwen_path, gemma_context, qwen_context):
+    """Resolve the incremental allocations for the effective native artifacts."""
+    sizes = (gemma_path.stat().st_size, qwen_path.stat().st_size)
     policy = UNIFIED_NATIVE_MEMORY
-    calibrated = host == ['19327352832', 'Apple M3 Pro']
+    calibrated = calibrated_host()
     gemma = policy.gemma_allocation_bytes
     qwen = policy.qwen_allocation_bytes
     if not calibrated or (sizes[0], gemma_context) != (4_215_695_776, 4096):
@@ -182,6 +187,16 @@ def check_model_holders(path, *, name='Qwen'):
         raise L2ResourceError(f'Could not check the {name} GGUF for existing holders.') from error
     if result.returncode != 1 or result.stdout.strip() or result.stderr.strip():
         raise L2ResourceError(f'The {name} GGUF is in use or exclusive cold-load access is uncertain.')
+
+
+def check_resident_holder(path):
+    """Only the current companion may have this mapping at paired admission."""
+    try:
+        result = subprocess.run(['/usr/sbin/lsof', '-t', str(path.resolve())], capture_output=True, timeout=2)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise L2ResourceError('Cannot confirm resident GGUF ownership.') from error
+    if result.returncode or result.stderr.strip() or result.stdout.split() != [str(os.getpid()).encode()]:
+        raise L2ResourceError('Resident GGUF ownership is uncertain.')
 
 
 def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=mac_memory, clock=monotonic, seconds=20.0,
@@ -406,16 +421,96 @@ class Residency(str, Enum):
     UNLOAD_FAILED = 'unload_failed'
 
 
+class DeviceTurns:
+    """Serialize the two native owners. Never hold the condition during native work."""
+
+    def __init__(self):
+        self._condition = Condition()
+        self._owner = None
+        self._requested = False
+        self._waiting = 0
+        self._failed = False
+
+    def request(self, active):
+        # Cover gaps between Gemma calls through the durable turn commit.
+        with self._condition:
+            self._requested = active
+            self._condition.notify_all()
+
+    def _check(self, token):
+        if self._failed:
+            raise L2ResourceError('Device synchronization failed. Restart the local runtime.')
+        token.raise_if_cancelled()
+
+    def _release(self, synchronize):
+        failed = True
+        try:
+            if synchronize is not None:
+                synchronize()
+            failed = False
+        finally:
+            with self._condition:
+                self._failed |= failed
+                self._owner = None
+                self._condition.notify_all()
+
+    @contextmanager
+    def lease(self, token=None, synchronize=None, *, foreground=False):
+        # Only owner-side teardown can enter after cancellation or a failed fence.
+        with self._condition:
+            self._waiting += int(foreground)
+            try:
+                while self._owner is not None or (token and not foreground and (self._waiting or self._requested)):
+                    if token is not None:
+                        self._check(token)
+                    self._condition.wait(0.05)
+                if token is not None:
+                    self._check(token)
+                self._owner = get_ident()
+            finally:
+                self._waiting -= int(foreground)
+                self._condition.notify_all()
+        try:
+            yield
+        finally:
+            self._release(synchronize)
+
+    def checkpoint(self, token, synchronize):
+        """Fence Qwen before yielding. Even cancellation unwinds on the original owner."""
+        with self._condition:
+            if self._owner != get_ident():
+                raise L2ResourceError('Worker lost its native execution lease.')
+            self._check(token)
+            if not (self._requested or self._waiting):
+                return
+        # Keep the lease if this fails. The outer finally fences and releases it.
+        try:
+            synchronize()
+        except BaseException:
+            with self._condition:
+                self._failed = True
+            raise
+        with self._condition:
+            self._owner = None
+            self._condition.notify_all()
+            while self._owner is not None or (
+                    (self._requested or self._waiting) and not token.cancelled and not self._failed):
+                self._condition.wait(0.05)
+            self._owner = get_ident()
+            self._check(token)
+
+
 class LazyL2:
     architecture = 'qwen35'
 
     def __init__(self, path, context_size, idle_seconds, load, *, clock=monotonic, retry_seconds=60,
-                 idle_health_check=None):
+                 idle_health_check=None, turns=None):
         self.model_path = path
         self.context_size = context_size
         self.idle_seconds = idle_seconds
         self._load, self._clock, self._retry_seconds = load, clock, retry_seconds
         self.idle_health_check = idle_health_check
+        self.turns = turns
         self._lock = Lock()
         self._model = None
         self._state = Residency.UNLOADED
@@ -480,6 +575,11 @@ class LazyL2:
                 if self._state in (Residency.LOADING, Residency.ABORTING):
                     self._state = Residency.UNLOADED
 
+    def synchronize(self):
+        # Worker thread only. A failed borrow may have no native object.
+        if self._model is not None:
+            self._model.synchronize()
+
     def unload(self, reason):
         with self._lock:
             model = self._model
@@ -487,7 +587,8 @@ class LazyL2:
                 return
             self._state = Residency.UNLOADING
         try:
-            model.close()
+            with self.turns.lease() if self.turns else nullcontext():
+                model.close()
         except Exception:
             with self._lock:
                 self._failure = 'Qwen L2 shutdown failed.'
@@ -520,18 +621,23 @@ class LocalResidency:
         self.policy = policy
         self.overlap = False
         self.adaptive = False
+        self.turns = None
         self.decision = ('idle', 'no_lease')
         self.baseline = None  # Accessed by the L2 lease owner, cleared after drain.
         self.phase = 'ready'
         self.retry_after = 0.0
 
-    def guard_foreground(self, token, scheduler):
+    @contextmanager
+    def guard_foreground(self, token, scheduler, *, synchronize=None):
         if not self.overlap:
             scheduler = None
         reclaim = partial(scheduler.reclaim_for_foreground, token) if scheduler else None
-        return guard_sequential_work(token, read=mac_memory, memory_policy=self.policy,
-                                     foreground=True, reclaim=reclaim,
-                                     yield_background=scheduler.request_foreground_reclaim if scheduler else None)
+        # Reclaim can wait for Qwen teardown. Do it before taking device permission.
+        with guard_sequential_work(token, read=mac_memory, memory_policy=self.policy,
+                                   foreground=True, reclaim=reclaim,
+                                   yield_background=scheduler.request_foreground_reclaim if scheduler else None):
+            with self.turns.lease(token, synchronize, foreground=True) if self.turns else nullcontext():
+                yield
 
     def parked(self):
         with self._lock:
@@ -578,6 +684,12 @@ class LocalResidency:
         cold = not owner.ready
         protected = not self.overlap
         try:
+            if self.turns:
+                check_resident_holder(foreground_path)
+                if cold:
+                    check_model_holders(owner.model_path)
+                else:
+                    check_resident_holder(owner.model_path)
             reading = mac_memory()
             baseline = reading if cold or protected else self.baseline
             if protected:
@@ -602,7 +714,8 @@ class LocalResidency:
             self.baseline = baseline
             try:
                 with guard_sequential_work(cancellation, read=mac_memory, memory_policy=policy, baseline=baseline):
-                    yield
+                    with self.turns.lease(cancellation, owner.synchronize) if self.turns else nullcontext():
+                        yield
             except L2ResourceError:
                 owner.unload('resource_pressure')
                 raise
@@ -636,7 +749,8 @@ class LocalResidency:
         try:
             with guard_sequential_work(cancellation, read=mac_memory, memory_policy=self.policy,
                                        baseline=baseline if self.adaptive else None):
-                yield
+                with self.turns.lease(cancellation, owner.synchronize) if self.turns else nullcontext():
+                    yield
         finally:
             try:
                 owner.unload('foreground_handoff')

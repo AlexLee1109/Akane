@@ -334,6 +334,43 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertEqual(self.attempts, ['gemma4', 'qwen35'])
         self.assertEqual(self.status()['warm_start_count'], 1)
 
+    def test_cooperative_foreground_commits_before_same_worker_resumes(self):
+        self.create(overlap=True, spoken=True)
+        turns = session_runtime.resources.DeviceTurns()
+        self.enterContext(patch.object(session_runtime.resources, 'check_resident_holder'))
+        self.companion._residency.adaptive = True
+        self.companion._residency.turns = self.companion._l2.model.turns = turns
+        events = []
+        running, demand = Event(), Event()
+        self.gemma.synchronize = lambda: events.append('foreground')
+        original = turns.request
+
+        def request(active):
+            original(active)
+            if active and running.is_set():
+                demand.set()
+
+        def worker(token):
+            model = self.models[-1]
+            model.synchronize = lambda: events.append('worker')
+            running.set()
+            assert demand.wait(2)
+            turns.checkpoint(token, model.synchronize)
+            events.append(self.companion.snapshot()['revision'])
+            return json.dumps({'text': FINDING})
+
+        turns.request = request
+        self.worker = worker
+        task = UUID(self.turn()['task']['task_id'])
+        self.assertTrue(running.wait(2))
+        events.clear()
+        self.assertEqual(self.turn('during', 'Hello.')['outcome'], 'completed')
+        self.assertEqual(self.finish(task).status, TaskState.COMPLETED)
+        self.assertEqual(events, ['worker', 'foreground', 2, 'worker'])
+        self.assertEqual(self.attempts, ['gemma4', 'qwen35'])
+        self.expire_idle(self.models[-1])
+        self.assertTrue(self.companion.foreground_ready)
+
     def test_overlap_capacity_refusal_keeps_gemma_available(self):
         self.create(overlap=True)
         self.read = lambda: replace(NORMAL, available_vm_bytes=8 * 2**30)

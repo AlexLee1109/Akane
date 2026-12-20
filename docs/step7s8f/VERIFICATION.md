@@ -18,3 +18,7 @@ G2 with updated production sources in T/base, same observer and model link. PYTH
 Q1 tracked fixture command as G2 passed 49 tests and 21 subtests before and after Q wiring. From T/base, PYTHONPATH=.:docs/step7s8c "$py" -B "$D/journey.py" Q1. Exclusive ledger. One production HTTP journey. Offline PYTHONPATH=. .venv/bin/python -B docs/step7s8f/report.py Q1. G1/G1A and G2 reductions predate the extra HTTP and guard-duration fields added to the reducer in Q1. Compare earlier fields by name.
 
 Private fixture directory T/fixture from git archive 8703de5 app tests scripts pyproject.toml docs/step7s8{a,b,c,e}, no weights. Copied current production files and test_step7s8f.py and test_lazy_duplex.py. Same focused selection passed 114, 32 subtests, 2 skipped. T/base live export updated separately. PYTHONPATH=.:docs/step7s8c "$py" -B "$D/protected.py" P1 from T/base. Report command from root with P1. Never replay.
+
+S1 on export at e1bcdff, same command with "$D/synthesis.py" S1. Public synthesis only, P1 scratch required and never imported to a real store. Offline report.py S1. Both ledger synthesis events must have same=true.
+
+Cooperative change at e1bcdff plus copied sources in T/fixture. Focused command as above. 125 passed initially then 126 including PID checks. Two skips and 32 subtests both times. S1 exit 0 and lsof exit 1 for each path.

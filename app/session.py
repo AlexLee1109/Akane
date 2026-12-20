@@ -120,9 +120,21 @@ def _load_gemma(path, context_size, stop, *, memory_policy=None, restoring=False
     )
 
 
+# A release must qualify an exact deployment before it can request device sharing.
+_QUALIFIED_PAIRS = frozenset()
+
+
+def _cooperative_pair(settings, gemma, qwen):
+    return (settings.next_l2_concurrent and settings.qualified_local_l2 and settings.deliberate_l2
+            and settings.l2_execution_seconds == 120
+            and gemma.reason == qwen.reason == 'qualified'
+            and (gemma.embedding, gemma.outputs, qwen.embedding, qwen.outputs) in _QUALIFIED_PAIRS
+            and resources.calibrated_host())
+
+
 def _open_lazy_runtime(startup, path, *, context_size, idle_seconds, native_handoff=None, native_memory_policy=None,
-                       idle_health_check=None, reclaim_after_release=None, profile=None):
-    factory = partial(NativeModel, profile=profile) if profile else NativeModel
+                       idle_health_check=None, reclaim_after_release=None, profile=None, turns=None):
+    factory = partial(NativeModel, profile=profile, turns=turns) if profile else NativeModel
     acquire = partial(load_model, factory, path, context_size, 'L2', guard=guarded_l2_load, exact_context=True)
 
     def load(cancellation, on_abort):
@@ -133,7 +145,7 @@ def _open_lazy_runtime(startup, path, *, context_size, idle_seconds, native_hand
                            wait_for_reclaim=reclaim_after_release())
         return acquire(cancellation=cancellation, on_abort=on_abort, **options)
 
-    owner = LazyL2(path, context_size, idle_seconds, load, idle_health_check=idle_health_check)
+    owner = LazyL2(path, context_size, idle_seconds, load, idle_health_check=idle_health_check, turns=turns)
     scheduler = InferenceScheduler(prioritize_tasks=True, lazy_l2=owner, native_handoff=native_handoff)
     startup.callback(scheduler.shutdown)
     return _ModelRuntime(owner, scheduler)
@@ -332,6 +344,9 @@ class Application:
                                                       settings.next_l1_outputs, embedding=settings.next_l1_embedding)
                         self._qwen_profile = resolve('L2', l2_path, settings.next_l2_context_size,
                                                      settings.next_l2_outputs)
+                        local_overlap = _cooperative_pair(settings, self._gemma_profile, self._qwen_profile)
+                        if local_overlap:
+                            self._residency.turns = resources.DeviceTurns()
                 l1 = _open_runtime(startup, l1_path, role='l1', context_size=settings.next_l1_context_size,
                                    native_stop=self._native_stop if handoff else None,
                                    native_memory_policy=native_memory_policy, profile=self._gemma_profile)
@@ -343,7 +358,8 @@ class Application:
                                             idle_seconds=settings.next_l2_idle_unload_seconds, native_handoff=handoff,
                                             native_memory_policy=native_memory_policy if handoff else None,
                                             idle_health_check=self._residency.pair_healthy if local_overlap else None,
-                                            reclaim_after_release=self._residency.parked, profile=self._qwen_profile)
+                                            reclaim_after_release=self._residency.parked, profile=self._qwen_profile,
+                                            turns=self._residency.turns)
                 else:
                     l2 = _open_runtime(startup, l2_path, role='l2', context_size=settings.next_l2_context_size)
             else:
@@ -389,7 +405,8 @@ class Application:
             asynchronous_delegation=self._async,
             overlap_safe=(local_overlap if handoff else all(
                 getattr(runtime.model, 'supports_independent_overlap', False) for runtime in (l1, l2))),
-            foreground_guard=partial(self._residency.guard_foreground, scheduler=l2.scheduler) if handoff else None,
+            foreground_guard=partial(self._residency.guard_foreground, scheduler=l2.scheduler,
+                                     synchronize=lambda: self._l1.model.synchronize()) if handoff else None,
         )
 
     def _deliver_ready(self):
@@ -544,6 +561,7 @@ class Application:
                 l2['execution_policy'] = 'concurrent_when_admitted' if self._residency.overlap else 'sequential'
                 l2['last_lease_mode'], l2['last_lease_reason'] = self._residency.decision
                 l2['pair_eligible'] = self._residency.overlap
+                l2['cooperative'] = self._residency.turns is not None
                 if not self._residency.overlap:
                     l2['pair_disabled_reason'] = ('explicit_sequential' if not self.settings.next_l2_concurrent
                                                   else 'unqualified_profile')
@@ -750,6 +768,8 @@ class Application:
             operation = self._memory_edit[1] if self._memory_edit and self._memory_edit[0] == key else None
             active = ActiveTurn(session, request_id, self._owner.begin(uuid4()), previous, use_task, operation, support)
             self._active = active
+            if self._residency.turns:
+                self._residency.turns.request(True)
             if requests is not None:
                 requests[request_id] = _RequestRecord(active.turn_id, use_task, context_turn_id)
                 if len(requests) > 128:
@@ -809,6 +829,8 @@ class Application:
                 finally:
                     self._owner.finish(active.token.turn_id)
                     self._active = None
+                    if self._residency.turns:
+                        self._residency.turns.request(False)
                     self._schedule_recall_warm()
                     self._lock.notify_all()
             if metrics is not None:

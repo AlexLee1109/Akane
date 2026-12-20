@@ -447,9 +447,12 @@ class NativeModel:
     supports_independent_overlap = False
     native_profile = staticmethod(native_profile)
     requires_exclusive_local_memory = True
+    turns = None
 
     def __init__(self, model_path: Path, *, context_size: int = 4096,
-                 load_cancelled: Callable[[], bool] | None = None, profile: NativeProfile | None = None) -> None:
+                 load_cancelled: Callable[[], bool] | None = None, profile: NativeProfile | None = None,
+                 turns=None) -> None:
+        self.turns = turns
         if not model_path.is_file():
             raise FileNotFoundError(model_path)
         from llama_cpp import Llama, LlamaGrammar, StoppingCriteriaList, llama_cpp
@@ -699,6 +702,14 @@ class NativeModel:
             raise ValueError('The native decision grammar does not match the prepared prompt.')
         yield from self._stream(prompt, cancellation=cancellation, exact_spoken=True)
 
+    def synchronize(self):
+        from llama_cpp import llama_cpp
+        llama_cpp.llama_synchronize(self._llm._ctx.ctx)
+
+    def _worker_checkpoint(self, cancellation):
+        if self.turns is not None:
+            self.turns.checkpoint(cancellation, self.synchronize)
+
     def _stream(self, prompt, *, cancellation, exact_spoken):
         cancellation.raise_if_cancelled()
         if len(prompt.tokens) + prompt.reasoning_tokens + prompt.max_tokens > self.context_size:
@@ -727,6 +738,7 @@ class NativeModel:
 
         retained_scope = None
         try:
+            self._worker_checkpoint(cancellation)
             scope, metrics.reused_prompt_tokens = self._prepare_context(prompt)
             if exact_spoken:
                 yield from self._sample_spoken(prompt, metrics, stop_on_cancel, cancellation)
@@ -755,7 +767,11 @@ class NativeModel:
                 stopping_criteria=self._stopping_criteria([stop_on_cancel]), **_SAMPLING, **constraint,
             )
             with closing(output):
-                for chunk in output:
+                while True:
+                    self._worker_checkpoint(cancellation)
+                    chunk = next(output, None)
+                    if chunk is None:
+                        break
                     cancellation.raise_if_cancelled()
                     choice = chunk["choices"][0]
                     if choice["finish_reason"] is not None:
@@ -823,6 +839,7 @@ class NativeModel:
         with closing(binding.generate(prompt.tokens, **sampling,
                                       stopping_criteria=self._stopping_criteria([stop_reasoning]))) as output:
             for _ in range(private_slots):
+                self._worker_checkpoint(cancellation)
                 token = next(output, None)
                 cancellation.raise_if_cancelled()
                 if token == boundary:
@@ -847,6 +864,7 @@ class NativeModel:
             cancellation.raise_if_cancelled()
             if binding.n_tokens != len(prompt.tokens) + metrics.reasoning_tokens - 1:
                 raise ValueError('Native Qwen state does not match the private reasoning budget.')
+            self._worker_checkpoint(cancellation)
             binding.eval([token])
             metrics.reasoning_boundary = 'application_budget'
         if binding.n_tokens != len(prompt.tokens) + metrics.reasoning_tokens:
@@ -902,6 +920,7 @@ class NativeModel:
         """Decode only public native IDs. Each protocol supplies its own verified stops."""
         decoder = getincrementaldecoder('utf-8')()
         for _ in range(limit):
+            self._worker_checkpoint(cancellation)
             token = next(output, None)
             cancellation.raise_if_cancelled()
             if token in stops:

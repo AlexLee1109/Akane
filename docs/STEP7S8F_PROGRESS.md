@@ -56,3 +56,13 @@ P1 · one live B journey with actual default concurrent request. Unqualified tup
 ## S1 · matched public fidelity control before execution
 
 New fact from P1 synthetic consented fixture data. Replacing only the three occurrences of the authorized task UUID in P1 rendered public input reproduces every B, EM, Q1 and P1 SHA-256 digest exactly. This explains differing rendered prompts. Q1 failed while P1 passed on identical runtime settings. One stock G owner with explicit AUTO and stock row maximum. Check Q1 exact digest and 1,319 positions then P1 exact digest and all 1,313 saved tokens as a positive control. Same seed 320, 384 cap, reset on both. Direct public synthesis only, no publication or alteration of source authority. No Q. Same G1 extra headroom, guards, single attempt and stop rules. Use only synthetic public prompt in private scratch. No regeneration if incorrect.
+
+## 14:10 · S1 resolved · e1bcdff protected policy
+
+[Stock control](step7s8f/synthesis.json). One healthy load, 30 guards, 6 holder checks, no swap or pageout growth, clean exit. Exact public output matched twice, including Q1 wrong sign and missing totals, and the correct P1. The stock path reproduces the sensitivity to a different rendered task ID with the same frozen finding. Quality failure retained. No prompt or identity edits. No configuration-induced regression observed in these controls. Next implement foreground priority, keep the enabled set empty pending qualification.
+
+## F.5 · cooperative code and fixtures
+
+Resumed at e1bcdff with S1 already complete. All four unrelated fingerprints match, both holders absent. DeviceTurns owns permission separately from admission and dispatch. It fences on transfer, gives an accepted foreground turn priority through commit, and keeps the worker generator on its scheduler thread through waits. Existing worker monitor and clocks run continuously. Idle shutdown and failure teardown also serialize. Separate-host workers never use this control. Added resident PID checks before paired decisions. No approved pair in production. A private qualification fixture may supply one exact candidate while retaining all host, settings, owner, hardware and admission checks.
+
+Focused isolated fixture 126 passed, 32 subtests, two vocabulary skips. Tests include same-job resume after commit on two actual scheduler threads, private generator, pending token and final continuation, shutdown, cancellation, deadline, failed fence, ambiguous PID and warm eviction. Infrastructure pass in fixtures, fail-closed guard behavior pass in fixtures, live safety, configuration and intelligence pending. No F0 or closed live case repeated.

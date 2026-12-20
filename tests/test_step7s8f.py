@@ -1,11 +1,16 @@
 """7S8F production profile and activation contracts. No native model required."""
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from threading import Event, get_ident
 from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 
-from app import config
+from app import config, session
 from app.ai.inference import model
+from app.ai.inference.cancellation import CancellationSignal, CancellationToken, GenerationCancelled
+from app.ai.inference.resources import DeviceTurns, L2ResourceError
 
 
 def test_embedding_precedence_and_validation(monkeypatch):
@@ -51,6 +56,7 @@ def test_named_lazy_field_before_load_preserves_callbacks(mode, expected):
     cancelled.checkpoint = calls.append
     model._load_with_checkpoints(Binding, api, cancelled, profile=model.NativeProfile(mode, mode))
     assert calls == ["model_params", (expected, True), "_model", "_ctx"]
+
 
 @pytest.mark.parametrize("invalid", ["logits_all", "draft", "embeddings", "sequences", "outputs"])
 def test_one_row_incompatible_shapes(invalid):
@@ -114,3 +120,118 @@ def test_installed_text_batch_contract_without_weights():
         assert submitted == [272, 1, 1, 1, 1, 512, 512, 75, 1]
     finally:
         batch.close()
+
+
+def test_resident_holder_rejects_ambiguous_absent_or_competing_process(monkeypatch, tmp_path):
+    from app.ai.inference import resources
+
+    only = str(resources.os.getpid()).encode()
+    result = SimpleNamespace(stdout=only, stderr=b'', returncode=0)
+    monkeypatch.setattr(resources.subprocess, 'run', lambda *args, **kwargs: result)
+    resources.check_resident_holder(tmp_path)
+    for result.stdout in (b'', b'0', only + b'\n23'):
+        with pytest.raises(L2ResourceError):
+            resources.check_resident_holder(tmp_path)
+
+
+def test_cooperation_requires_supported_host_roles_and_permission(monkeypatch):
+    config = SimpleNamespace(next_l2_concurrent=True, qualified_local_l2=True, deliberate_l2=True,
+                             l2_execution_seconds=120)
+    g = model.NativeProfile('on', 'on', 'qualified', (), 'last', 'last')
+    q = model.NativeProfile('auto', 'auto', 'qualified', (), 'last', 'last')
+    monkeypatch.setattr(session, '_QUALIFIED_PAIRS', {('on', 'last', 'auto', 'last')})
+    monkeypatch.setattr(session.resources, 'calibrated_host', lambda: False)
+    assert not session._cooperative_pair(config, g, q)
+    monkeypatch.setattr(session.resources, 'calibrated_host', lambda: True)
+    assert session._cooperative_pair(config, g, q)
+    assert not session._cooperative_pair(config, replace(g, embedding='auto'), q)
+    assert not session._cooperative_pair(config, g, replace(q, outputs='stock'))
+    assert not session._cooperative_pair(config, g, replace(q, reason='unknown'))
+    config.next_l2_concurrent = False
+    assert not session._cooperative_pair(config, g, q)
+
+
+@pytest.mark.parametrize('pause_at', [3, 5, 6, 7])
+def test_private_pending_boundary_and_final_remain_on_worker(pause_at):
+    from test_native import NativeAdapterTests
+
+    fixture = NativeAdapterTests()
+    fixture.setUp()
+    binding, prompt = fixture.reasoning_prompt(((30, 30, 30, 30), (31, 248046)))
+    native = fixture.native
+    turns = native.turns = DeviceTurns()
+    fenced = Event()
+    calls = []
+    original = turns.checkpoint
+
+    def checkpoint(token, synchronize):
+        calls.append(get_ident())
+        if len(calls) == pause_at:
+            turns.request(True)
+        original(token, synchronize)
+
+    turns.checkpoint = checkpoint
+    native.synchronize = fenced.set
+
+    def run():
+        with turns.lease(fixture.token, native.synchronize):
+            return list(native.stream(replace(prompt, bounded_reasoning=True), cancellation=fixture.token))
+
+    with ThreadPoolExecutor(1) as pool:
+        result = pool.submit(run)
+        try:
+            assert fenced.wait(2)
+            with turns.lease(fixture.token, lambda: None, foreground=True):
+                assert native._slot.locked() and len(calls) == pause_at and not result.done()
+            assert not result.done()
+        finally:
+            turns.request(False)
+        assert result.result(2) == ['{"text":"complete"}']
+    assert len(calls) == 7 and len(set(calls)) == 1 and get_ident() not in calls
+    assert binding.evaluated == [30] and [c[0] for c in binding.calls] == [prompt.tokens, (248069,)]
+    assert native.last_metrics.reasoning_boundary == 'application_budget'
+    assert binding.released and not native._slot.locked()
+
+
+@pytest.mark.parametrize('origin', ['user_cancel', 'shutdown', 'native_resource_guard', 'deadline'])
+def test_worker_wait_preserves_deadline_and_reacquires_before_drain(origin):
+    turns = DeviceTurns()
+    signal, fenced, drained = CancellationSignal(), Event(), Event()
+    now = [0]
+    token = CancellationToken(uuid4(), signal, _deadline=1, _clock=lambda: now[0])
+
+    def run():
+        with turns.lease(token, drained.set):
+            turns.request(True)
+            turns.checkpoint(token, fenced.set)
+
+    with ThreadPoolExecutor(1) as pool:
+        result = pool.submit(run)
+        assert fenced.wait(2)
+        with turns.lease(CancellationToken(uuid4(), Event()), lambda: None, foreground=True):
+            if origin == 'deadline':
+                now[0] = 1
+            else:
+                signal.set(origin)
+            assert not drained.wait(.06)
+        with pytest.raises(GenerationCancelled) as caught:
+            result.result(2)
+        assert caught.value.cause.origin == ('token_deadline' if origin == 'deadline' else origin)
+        assert drained.is_set()
+
+
+def test_faulted_fence_blocks_all_inference_but_allows_owner_cleanup():
+    turns = DeviceTurns()
+    token = CancellationToken(uuid4(), Event())
+
+    def fail():
+        raise RuntimeError('fence fault')
+
+    with pytest.raises(RuntimeError, match='fence fault'), turns.lease(token, lambda: None):
+        turns.request(True)
+        turns.checkpoint(token, fail)
+    for foreground in (True, False):
+        with pytest.raises(L2ResourceError, match='synchronization'), turns.lease(token, fail, foreground=foreground):
+            pytest.fail('Unsafe transfer')
+    with turns.lease():
+        assert turns._owner == get_ident()

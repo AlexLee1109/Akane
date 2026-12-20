@@ -21,3 +21,7 @@ Q1 released and completed, adopt L2 last row with AKANE_NEXT_L2_OUTPUTS=stock ro
 P1 protected.py P1 registered. One production journey. Inspect before frozen control. No qualified paired profile.
 
 P1 complete and released. Commit protected policy, next registered synthesis.py S1 once to resolve G public fidelity. Then cooperative implementation, proof and final regression.
+
+S1 terminal complete, both controls exact, owners clear. Protected commit e1bcdff. Next cooperative path and deterministic races. No approved pair yet.
+
+Cooperative code checkpoint. No approved pair. Confirm independent Gemma path with the existing external worker boundary. Then register one paired qualification, gated by healthy resources. Keep inactive on any incomplete proof.

@@ -120,7 +120,7 @@ def _load_gemma(path, context_size, stop, *, memory_policy=None, restoring=False
     )
 
 
-# A release must qualify an exact deployment before it can request device sharing.
+# Cooperative production qualification is separate from experimental permission.
 _QUALIFIED_PAIRS = frozenset()
 
 
@@ -132,8 +132,35 @@ def _cooperative_pair(settings, gemma, qwen):
             and resources.calibrated_host())
 
 
+def _pair_blocker(settings, gemma, qwen):
+    if not settings.qualified_local_l2:
+        return 'Requires local lazy Gemma 4096 and Qwen 2048 with the standard model paths.'
+    if not settings.deliberate_l2 or settings.l2_execution_seconds != 120:
+        return 'Requires automatic asynchronous reasoning with the 120 second worker budget.'
+    for name, profile in (('Gemma', gemma), ('Qwen', qwen)):
+        if profile.reason != 'qualified':
+            return f'{name} native profile failed validation ({profile.reason}).'
+    if (gemma.embedding, gemma.outputs, qwen.embedding, qwen.outputs) != ('on', 'last', 'auto', 'last'):
+        return 'Requires the calibrated embedding and last-output profiles.'
+    if not resources.calibrated_host():
+        return 'Requires a verified 18 GiB Apple M3 Pro host.'
+    return None
+
+
+def _sampling_together(*streams):
+    # Count only intersecting token spans of two still-open generators. Dispatch,
+    # prefill and a resident but idle context do not establish sampling progress.
+    if any(m is None or m.first_token_seconds is None or m.last_checkpoint_monotonic is None
+           or m.started_monotonic is None or m.sampled_tokens < 2 for m in streams):
+        return False
+    start = max(m.started_monotonic + m.first_token_seconds for m in streams)
+    return (start < min(m.last_checkpoint_monotonic for m in streams)
+            and all(m.generator_exit_monotonic is None for m in streams))
+
+
 def _open_lazy_runtime(startup, path, *, context_size, idle_seconds, native_handoff=None, native_memory_policy=None,
-                       idle_health_check=None, reclaim_after_release=None, profile=None, turns=None):
+                       idle_health_check=None, reclaim_after_release=None, profile=None, turns=None,
+                       verify_release=False):
     factory = partial(NativeModel, profile=profile, turns=turns) if profile else NativeModel
     acquire = partial(load_model, factory, path, context_size, 'L2', guard=guarded_l2_load, exact_context=True)
 
@@ -145,7 +172,8 @@ def _open_lazy_runtime(startup, path, *, context_size, idle_seconds, native_hand
                            wait_for_reclaim=reclaim_after_release())
         return acquire(cancellation=cancellation, on_abort=on_abort, **options)
 
-    owner = LazyL2(path, context_size, idle_seconds, load, idle_health_check=idle_health_check, turns=turns)
+    owner = LazyL2(path, context_size, idle_seconds, load, idle_health_check=idle_health_check, turns=turns,
+                   verify_release=verify_release)
     scheduler = InferenceScheduler(prioritize_tasks=True, lazy_l2=owner, native_handoff=native_handoff)
     startup.callback(scheduler.shutdown)
     return _ModelRuntime(owner, scheduler)
@@ -171,6 +199,7 @@ class Application:
         self._residency = LocalResidency(self._lock, native_memory_policy)
         self._gemma_profile = None
         self._qwen_profile = None
+        self._pair_blocker = 'Requires independent local Metal owners with verified native profiles.'
         self._owner = TurnCancellationOwner()
         self._active: ActiveTurn | None = None
         self._recall_pending = False
@@ -346,9 +375,11 @@ class Application:
                         self._residency.adaptive = True
                         self._qwen_profile = resolve('L2', l2_path, settings.next_l2_context_size,
                                                      settings.next_l2_outputs)
-                        local_overlap = _cooperative_pair(settings, self._gemma_profile, self._qwen_profile)
-                        if local_overlap:
-                            self._residency.turns = resources.DeviceTurns()
+                        self._pair_blocker = _pair_blocker(settings, self._gemma_profile, self._qwen_profile)
+                        # Independent context slots only. DeviceTurns would suspend
+                        # active Qwen reasoning for the duration of each reply.
+                        local_overlap = settings.next_l2_concurrent and self._pair_blocker is None
+                        self._residency.experimental = local_overlap
                 l1 = _open_runtime(startup, l1_path, role='l1', context_size=settings.next_l1_context_size,
                                    native_stop=self._native_stop if exclusive else None,
                                    native_memory_policy=native_memory_policy, profile=self._gemma_profile)
@@ -361,7 +392,7 @@ class Application:
                                             native_memory_policy=native_memory_policy if handoff else None,
                                             idle_health_check=self._residency.pair_healthy if local_overlap else None,
                                             reclaim_after_release=self._residency.parked, profile=self._qwen_profile,
-                                            turns=self._residency.turns)
+                                            turns=self._residency.turns, verify_release=self._residency.experimental)
                 else:
                     l2 = _open_runtime(startup, l2_path, role='l2', context_size=settings.next_l2_context_size)
             else:
@@ -527,6 +558,33 @@ class Application:
         return tuple(runtime for runtime in (self._l1, self._l2 if self._l2 is not self._l1 else None)
                      if runtime is not None)
 
+    def _concurrency_status(self, l2):
+        if not self.settings.next_l2_concurrent:
+            return 'disabled', None
+        if self._pair_blocker:
+            return 'unsupported_backend', self._pair_blocker
+        lease, reason = self._residency.decision
+        if lease == 'refused':
+            return 'refused', reason
+        if lease == 'interrupted':
+            return 'resource_interruption', reason
+        if lease == 'protected':
+            return 'protected_fallback', self._residency.capacity_reason or reason
+        if lease == 'blocked' or l2.get('lifecycle_state') in ('loading', 'aborting'):
+            return 'waiting_for_admission', None
+        if l2.get('last_load_failure'):
+            return 'refused', l2['last_load_failure']
+        if l2.get('ready') and self._l1 and self._l1.model:
+            if _sampling_together(getattr(self._l1.model, 'last_metrics', None),
+                                  self._l2.model.generation_metrics()[1]):
+                return 'simultaneous_generation', None
+            return 'both_resident', None
+        if l2.get('pending_jobs'):
+            return 'waiting_for_admission', None
+        if l2.get('last_unload_reason') in ('resource_pressure', 'foreground_preemption'):
+            return 'resource_interruption', l2['last_unload_reason']
+        return 'experimental_requested', None
+
     def runtime_status(self, *, check_remote=False):
         if check_remote:
             with self._lock:
@@ -568,12 +626,20 @@ class Application:
                 l2['cooperative'] = self._residency.turns is not None
                 if not self._residency.overlap:
                     l2['pair_disabled_reason'] = ('explicit_sequential' if not self.settings.next_l2_concurrent
-                                                  else 'unqualified_profile')
+                                                  else self._pair_blocker)
             if mode == 'shared':
                 # Both roles describe the very same native owner.
-                l1 = l2 = {**l2, 'loaded': ready, 'lifecycle_state': 'ready' if ready else 'unavailable'}
+                l2 = {**l2, 'loaded': ready, 'lifecycle_state': 'ready' if ready else 'unavailable'}
+                l1 = l2.copy()
             elif self._l2 is None or self._remote is None and not isinstance(self._l2.model, LazyL2):
                 l2.update(loaded=ready, lifecycle_state='ready' if ready else 'unavailable')
+            state, reason = self._concurrency_status(l2)
+            l2.update(concurrent_requested=self.settings.next_l2_concurrent,
+                      experimental_allowed=self._residency.experimental,
+                      pair_qualified=self._pair_blocker is None and (
+                          self._gemma_profile.embedding, self._gemma_profile.outputs,
+                          self._qwen_profile.embedding, self._qwen_profile.outputs) in _QUALIFIED_PAIRS,
+                      concurrency_state=state, concurrency_reason=reason)
             maintenance = 'l1' if self._remote else ('l2' if mode == 'independent' else 'shared')
             if not ready:
                 background = 'unavailable'
@@ -593,6 +659,9 @@ class Application:
     def runtime_preferences(self, changes=None, *, reset=False):
         with self._lock:
             result = runtime_preferences(self.preferences, self.settings, changes, reset=reset)
+            # Desktop bridges can omit the body of a busy (503) health response.
+            if self._residency.decision[0] == 'protected' and self._residency.experimental:
+                result['protected_fallback'] = self._residency.capacity_reason
             loaded = self._host.interaction.prompt_revision if self._host else None
             on_disk = None
             with suppress(OSError, ValueError):

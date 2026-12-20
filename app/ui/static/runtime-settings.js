@@ -50,6 +50,17 @@ function taskExecutionText(execution) {
 
 function runtimeStatusText(health) {
   const { l1, l2, background, instance_id, prompt_revision } = health.inference;
+  const concurrency = {
+    disabled: "Disabled",
+    experimental_requested: "Experimental mode requested",
+    waiting_for_admission: "Waiting for resource admission",
+    both_resident: "Both models resident",
+    simultaneous_generation: "Simultaneous generation active",
+    protected_fallback: "Protected sequential fallback",
+    refused: "Concurrent inference refused",
+    resource_interruption: "Resource pressure interrupted concurrent inference",
+    unsupported_backend: "Unsupported backend",
+  };
   const flags = health.configuration;
   const work = {
     available: "Available", admission_required: "Requires memory admission",
@@ -63,6 +74,10 @@ function runtimeStatusText(health) {
   return [
     `L1 ${l1.model || "Model"} · ${l1.ready ? "Ready" : "Unavailable"}${context(l1)}`,
     `L2 ${l2Status}`,
+    concurrency[l2.concurrency_state] && [
+      "Concurrent GPU Inference", l2.concurrent_requested && "Experimental ON",
+      concurrency[l2.concurrency_state], l2.concurrency_reason,
+    ].filter(Boolean).join(" · "),
     `Background work · ${work[background] || "Unavailable"}`,
     flags && `Active delegation ${flags.automatic ? "on" : "off"} · Async ${flags.asynchronous ? "on" : "off"} · Lazy L2 ${flags.lazy ? "on" : "off"}`,
     instance_id && `Companion ${instance_id.slice(0, 8)}`,
@@ -129,6 +144,7 @@ function mountRuntimeSettings({ request, health, changed, showDetails, reviewMem
     form.hidden = false;
     const overrides = view.overrides.some(name => name !== "MODEL_PATH" || view.configured.mode === "shared");
     notice.textContent = `Configured ${modeLabel(view.configured.mode)} · Active ${modeLabel(view.effective.mode)}`
+      + (view.protected_fallback ? "\nLast protected sequential fallback · " + view.protected_fallback : "")
       + (view.restart_required ? "\nRestart the companion to apply saved changes." : "")
       + (view.prompt?.active && view.prompt?.on_disk && view.prompt.active !== view.prompt.on_disk ? "\nPrompt files changed. Restart the companion to load them." : "")
       + (overrides ? "\nFields set by environment or local configuration are locked." : "");

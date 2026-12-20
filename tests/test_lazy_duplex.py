@@ -26,8 +26,8 @@ from app.ai.contracts import (
 )
 from app.ai.inference.cancellation import GenerationCancelled, TurnCancellationOwner
 from app.ai.conversation.routing import MODE_FIRST_FINAL_SCHEMA, INTENT_ONLY_SCHEMA
-from app.ai.inference.model import GenerationMetrics, _load_with_checkpoints
-from app import server, session as session_runtime
+from app.ai.inference.model import GenerationMetrics, NativeProfile, _load_with_checkpoints
+from app import config, server, session as session_runtime
 from scripts.gguf_fixture import metadata_only_gguf
 from scripts.native_memory_history import RECALIBRATED_MEMORY
 from test_independent_runtime import Model, SOURCE
@@ -154,6 +154,9 @@ class NativeAdmissionTests(unittest.TestCase):
 
 
 class TrackedModel(Model):
+    def prepare(self, messages, *, max_tokens, **options):
+        return replace(super().prepare(messages, max_tokens=max_tokens), **options)
+
     def __init__(self, *args):
         super().__init__(*args)
         self.released = Event()
@@ -178,13 +181,18 @@ class SpokenModel(TrackedModel):
 
 
 class LazyDuplexTests(unittest.TestCase):
-    def create(self, *, enabled=True, exclusive=False, memory_policy=None, overlap=False, concurrent=True, spoken=False):
+    def create(self, *, enabled=True, exclusive=False, memory_policy=None, overlap=False, concurrent=True, spoken=False,
+               profiled=False):
         self.enterContext(patch.object(session_runtime.Application, '_deliver_ready', lambda companion: None))
+        overlap = overlap or profiled
         exclusive = exclusive or overlap
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         root = Path(folder.name).resolve()
         l1, l2 = root / 'gemma.gguf', root / 'qwen.gguf'
+        if profiled:
+            l1, l2 = root / config._GEMMA_PATH, root / config._QWEN_PATH
+            l1.parent.mkdir()
         l1.write_bytes(metadata_only_gguf('gemma4'))
         l2.write_bytes(metadata_only_gguf('qwen35'))
         self.calls, self.models, self.attempts, self.admissions = [], [], [], []
@@ -195,7 +203,9 @@ class LazyDuplexTests(unittest.TestCase):
         self.worker = lambda _: json.dumps({'text': FINDING})
         self.delegation_inputs = {SOURCE}
 
-        def factory(path, *, context_size, load_cancelled=None):
+        def factory(path, *, context_size, load_cancelled=None, profile=None, turns=None):
+            assert turns is None
+            assert (profile is not None) == profiled
             role = 'gemma4' if path == l1 else 'qwen35'
             if exclusive:
                 assert all(model.closed for model in self.models if not overlap or model.architecture == role)
@@ -225,11 +235,17 @@ class LazyDuplexTests(unittest.TestCase):
                                    quiet_seconds=0, interval=0.01)
 
         factory.requires_exclusive_local_memory = exclusive
-        factory.supports_independent_overlap = overlap
+        factory.supports_independent_overlap = overlap and not profiled
+        if profiled:
+            def resolve(role, path, context, outputs, *, embedding='auto'):
+                return NativeProfile(embedding, embedding, 'qualified', (), outputs, outputs)
+            factory.native_profile = resolve
+            self.enterContext(patch.object(session_runtime.resources, 'calibrated_host', return_value=True))
+            self.holders = self.enterContext(patch.object(session_runtime.resources, 'check_resident_holder'))
         settings = replace(session_runtime.SETTINGS, next_runtime='independent', next_l2_lazy_load=True,
             next_auto_delegation=enabled, next_async_delegation=enabled, next_l1_model_path=l1,
             next_l2_model_path=l2, next_l1_context_size=4096, next_l2_context_size=2048, next_l2_idle_unload_seconds=60,
-            next_l2_concurrent=concurrent)
+            next_l2_concurrent=concurrent, project_root=root)
         with ExitStack() as startup:
             patches = self.enterContext(ExitStack()) if exclusive else startup
             for patcher in (patch.object(session_runtime, 'SETTINGS', settings),
@@ -239,7 +255,7 @@ class LazyDuplexTests(unittest.TestCase):
                                          lambda **kw: InferenceScheduler(clock=lambda: self.now, **kw))):
                 patches.enter_context(patcher)
             if exclusive:
-                patches.enter_context(patch('app.ai.inference.resources.check_model_holders'))
+                self.clear = patches.enter_context(patch('app.ai.inference.resources.check_model_holders'))
                 patches.enter_context(patch.object(session_runtime, 'local_native_memory', return_value=UNIFIED_NATIVE_MEMORY))
                 patches.enter_context(patch.object(session_runtime.resources, 'mac_memory', lambda: self.read()))
                 patches.enter_context(patch.object(session_runtime.resources, 'guard_sequential_work',
@@ -334,6 +350,75 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertEqual(self.attempts, ['gemma4', 'qwen35'])
         self.assertEqual(self.status()['warm_start_count'], 1)
 
+    def test_experimental_progress_inside_reply_and_single_delivery(self):
+        self.create(profiled=True)
+        status = self.status()
+        self.assertEqual(status['concurrency_state'], 'experimental_requested')
+        self.assertTrue(status['experimental_allowed'])
+        self.assertFalse(status['pair_qualified'] or status['cooperative'] or session_runtime._QUALIFIED_PAIRS)
+        self.assertIsNot(self.scheduler, self.companion._l1.scheduler)
+        began, reply, progressed, done = Event(), Event(), Event(), Event()
+        self.addCleanup(done.set)
+        self.addCleanup(reply.set)
+        events = []
+
+        def worker(token):
+            events.append('q1')
+            began.set()
+            self.assertTrue(reply.wait(3))
+            token.raise_if_cancelled()
+            self.assertTrue(self.gemma.active and self.models[1].active)
+            events.append('q2')
+            progressed.set()
+            self.assertTrue(done.wait(3))
+            events.append('q3')
+            return json.dumps({'text': FINDING})
+
+        def chat(token):
+            events.append('g1')
+            reply.set()
+            self.assertTrue(progressed.wait(2))
+            token.raise_if_cancelled()
+            events.append('g2')
+            return 'Direct fixture reply.'
+
+        self.worker = worker
+        receipt = self.turn()['task']
+        task = UUID(receipt['task_id'])
+        self.assertTrue(began.wait(2))
+        self.assertEqual(self.status()['concurrency_state'], 'both_resident')
+        self.gemma.responses[None] = chat
+        self.assertEqual(self.turn('chat', 'Hello again.')['outcome'], 'completed')
+        done.set()
+        self.assertEqual(self.finish(task).status, TaskState.COMPLETED)
+        self.assertEqual(events, ['q1', 'g1', 'q2', 'g2', 'q3'])
+        self.assertEqual(self.attempts, ['gemma4', 'qwen35'])
+        self.holders.assert_called_with(self.gemma.model_path)
+        self.assertEqual(self.companion._host.executor.last_prompt.reasoning_tokens, 1024)
+        self.gemma.responses[MODE_FIRST_FINAL_SCHEMA] = json.dumps({'mode': 'reply', 'text': FINDING})
+        reference = TaskReference(task, UUID(receipt['runtime_epoch']))
+        delivered = self.turn('select', 'What did it find?', selection=reference)
+        self.assertEqual(delivered['task']['status'], 'consumed')
+        self.assertEqual(self.turn('select', 'What did it find?', selection=reference), delivered)
+        with self.assertRaises(JobConflict):
+            self.turn('again', 'Repeat.', selection=reference)
+        self.companion.reset()
+        self.assertEqual(self.companion.messages('popup'), [])
+        self.clear.reset_mock()
+        self.companion.close()
+        self.clear.assert_any_call(self.models[1].model_path)
+        self.assertEqual([m.closed for m in self.models], [1, 1])
+
+    def test_experimental_holder_refusal_does_not_park_or_retry(self):
+        self.create(profiled=True)
+        self.holders.side_effect = L2ResourceError('Resident GGUF ownership is uncertain.')
+        task = UUID(self.turn()['task']['task_id'])
+        self.assertEqual(self.finish(task).status, TaskState.FAILED)
+        self.assertEqual(self.status()['concurrency_state'], 'refused')
+        self.assertIn('ownership', self.status()['concurrency_reason'])
+        self.assertEqual(self.attempts, ['gemma4'])
+        self.assertFalse(self.gemma.closed)
+
     def test_cooperative_foreground_commits_before_same_worker_resumes(self):
         self.create(overlap=True, spoken=True)
         turns = session_runtime.resources.DeviceTurns()
@@ -384,13 +469,14 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertEqual(self.turn('after-refusal', 'Hello.')['outcome'], 'completed')
 
     def test_adaptive_cold_shortfall_uses_one_protected_handoff(self):
-        self.create(overlap=True)
-        self.companion._residency.adaptive = True
+        self.create(profiled=True)
         self.read = lambda: replace(NORMAL, available_vm_bytes=(10 if self.gemma.closed else 8) * 2**30)
         task = UUID(self.turn()['task']['task_id'])
         self.assertEqual(self.finish(task).status, TaskState.COMPLETED)
         self.assertEqual(self.attempts, ['gemma4', 'qwen35', 'gemma4'])
         self.assertEqual(self.status()['last_lease_reason'], 'incremental_capacity')
+        self.assertEqual(self.status()['concurrency_state'], 'protected_fallback')
+        self.assertIn('9663676416', self.status()['concurrency_reason'])
         self.assertFalse(self.status()['loaded'])
         self.assertTrue(self.companion.foreground_ready)
         self.assertEqual([m.closed for m in self.models], [1, 1, 0])
@@ -471,7 +557,7 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertEqual(self.turn('still-ready', 'Hello.')['outcome'], 'completed')
 
     def test_concurrent_pressure_stops_qwen_before_unload_and_keeps_foreground(self):
-        self.create(overlap=True)
+        self.create(profiled=True)
         working = Event()
 
         def worker(token):
@@ -488,6 +574,8 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertEqual(result.status, TaskState.CANCELLED)
         self.assertEqual(result.cancellation_cause.origin, 'native_resource_guard')
         self.assertEqual(self.status()['last_unload_reason'], 'resource_pressure')
+        self.assertEqual(self.status()['concurrency_state'], 'resource_interruption')
+        self.assertIn('VM pool', self.status()['concurrency_reason'])
         self.read = lambda: replace(NORMAL, available_vm_bytes=1792 * 2**20)
         self.assertEqual(self.turn('resume', 'Hello again.')['outcome'], 'completed')
         self.assertFalse(self.gemma.closed)
@@ -535,10 +623,11 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertFalse(self.gemma.closed)
 
     def test_concurrent_loading_cancellation_does_not_close_gemma(self):
-        self.create(overlap=True)
+        self.create(profiled=True)
         entered, resume = self.held_load()
         task = UUID(self.turn()['task']['task_id'])
         self.assertTrue(entered.wait(2))
+        self.assertEqual(self.status()['concurrency_state'], 'waiting_for_admission')
         self.assertEqual(self.companion.task('popup', task, cancel=True)['status'], 'cancelling')
         self.assertEqual(self.turn('cancelled-load-chat', 'Hello.')['outcome'], 'completed')
         self.assertFalse(self.gemma.closed)
@@ -548,7 +637,7 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertFalse(self.status()['loaded'])
 
     def test_concurrent_shutdown_waits_for_both_native_leases(self):
-        self.create(overlap=True)
+        self.create(profiled=True)
         worker_started, foreground_started, release = Event(), Event(), Event()
         self.addCleanup(release.set)
 

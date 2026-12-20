@@ -342,7 +342,7 @@ def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=ma
 @contextmanager
 def guard_sequential_work(cancellation, *, read=mac_memory, interval=0.4, memory_policy=None,
                           minimum_vm_bytes=None, baseline=None, foreground=False, reclaim=None,
-                          yield_background=None):
+                          yield_background=None, on_interrupt=None):
     """Stop the worker cooperatively if the local running envelope is crossed."""
     finished = Event()
     label = 'Resident Gemma' if foreground else 'Background inference'
@@ -364,6 +364,8 @@ def guard_sequential_work(cancellation, *, read=mac_memory, interval=0.4, memory
             except L2ResourceError as error:
                 _LOG.warning('%s stopped by native memory guard: %s', label, error)
                 cancellation._signal.set('native_resource_guard')
+                if on_interrupt:
+                    on_interrupt(error)
                 return
 
     try:
@@ -506,12 +508,13 @@ class LazyL2:
     architecture = 'qwen35'
 
     def __init__(self, path, context_size, idle_seconds, load, *, clock=monotonic, retry_seconds=60,
-                 idle_health_check=None, turns=None):
+                 idle_health_check=None, turns=None, verify_release=False):
         self.model_path = path
         self.context_size = context_size
         self.idle_seconds = idle_seconds
         self._load, self._clock, self._retry_seconds = load, clock, retry_seconds
         self.idle_health_check = idle_health_check
+        self.verify_release = verify_release
         self.turns = turns
         self._lock = Lock()
         self._model = None
@@ -591,6 +594,8 @@ class LazyL2:
         try:
             with self.turns.lease() if self.turns else nullcontext():
                 model.close()
+                if self.verify_release:
+                    check_model_holders(self.model_path)
         except Exception:
             with self._lock:
                 self._failure = 'Qwen L2 shutdown failed.'
@@ -623,6 +628,8 @@ class LocalResidency:
         self.policy = policy
         self.overlap = False
         self.adaptive = False
+        self.experimental = False
+        self.capacity_reason = None
         self.turns = None
         self.decision = ('idle', 'no_lease')
         self.baseline = None  # Accessed by the L2 lease owner, cleared after drain.
@@ -648,6 +655,9 @@ class LocalResidency:
     def retry_due(self):
         # The host checks shutdown and reset under the same condition.
         return self.phase == 'restore_failed' and monotonic() >= self.retry_after
+
+    def _interrupted(self, error):
+        self.decision = ('interrupted', str(error))
 
     def restore(self, worker_path, load, install):
         model = None
@@ -680,13 +690,21 @@ class LocalResidency:
     def worker_lease(self, owner, cancellation, *, foreground_path, park, detach, restore):
         """Admit an independent pair or lend the protected slot to the worker."""
         self.decision = ('blocked', 'admission')
-        owner.require_cold_start_available()
-        cancellation.raise_if_cancelled()
+        self.capacity_reason = None
+        try:
+            owner.require_cold_start_available()
+            cancellation.raise_if_cancelled()
+        except GenerationCancelled:
+            self.decision = ('idle', 'cancelled')
+            raise
+        except L2ResourceError as error:
+            self.decision = ('refused', str(error))
+            raise
         policy = self.policy
         cold = not owner.ready
         protected = not self.overlap
         try:
-            if self.turns:
+            if self.turns or self.experimental:
                 check_resident_holder(foreground_path)
                 if cold:
                     check_model_holders(owner.model_path)
@@ -700,25 +718,30 @@ class LocalResidency:
                 try:
                     policy.check(reading, baseline, entry=cold,
                                  allocation_bytes=policy.qwen_allocation_bytes if cold else 0)
-                except L2CapacityError:
+                except L2CapacityError as error:
                     # Only the initial incremental pool test may change a cold lease's mode.
                     if not (cold and self.adaptive):
                         raise
                     policy.check(reading, baseline)
+                    self.capacity_reason = str(error)
                     protected = True
-        except L2ResourceError:
+        except L2ResourceError as error:
+            self.decision = ('refused', str(error))
             if self.overlap:
                 owner.unload('resource_pressure')
                 self.baseline = None
             raise
         if not protected:
-            self.decision = ('cooperative' if self.adaptive else 'independent', 'cold' if cold else 'warm')
+            mode = 'simultaneous' if self.experimental else 'cooperative' if self.turns else 'independent'
+            self.decision = (mode, 'cold' if cold else 'warm')
             self.baseline = baseline
             try:
-                with guard_sequential_work(cancellation, read=mac_memory, memory_policy=policy, baseline=baseline):
+                with guard_sequential_work(cancellation, read=mac_memory, memory_policy=policy, baseline=baseline,
+                                           on_interrupt=self._interrupted):
                     with self.turns.lease(cancellation, owner.synchronize) if self.turns else nullcontext():
                         yield
-            except L2ResourceError:
+            except L2ResourceError as error:
+                self._interrupted(error)
                 owner.unload('resource_pressure')
                 raise
             finally:
@@ -765,6 +788,7 @@ class LocalResidency:
     def pair_healthy(self):
         try:
             self.policy.check(mac_memory(), self.baseline)
-        except L2ResourceError:
+        except L2ResourceError as error:
+            self._interrupted(error)
             return False
         return True

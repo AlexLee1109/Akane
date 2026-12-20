@@ -1,0 +1,5 @@
+# 7S8H-A progress
+
+- Started from bd8a713 on main in one session. Preserved separate HEAD, index and worktree copies of overlapping Settings files, original staged and unstaged patches and untracked inventory in private scratch. Eight dirty paths include staged popup.py and index.html. No existing saved or environment NEXT_L2_CONCURRENT value observed.
+- Reuse the existing boolean with OFF default. Restrict the experimental branch to the checked deployment. The production registry stays empty. Test with synthetic owners before any native run.
+- Implemented opt-in arbitration, release check, pressure cause, health and restart-only Settings. The first focused pass hit a sandbox loopback denial (88 passed). With local loopback the expanded pass passed 92 tests and 22 subtests. The Node Settings test passed. The scripted worker advanced inside a held foreground reply, then finished and delivered once. Final hardening separates lifecycle rejection from resource eviction and preserves fallback information on Settings reads during a busy desktop health response. Run clean export regressions next.

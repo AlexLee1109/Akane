@@ -151,6 +151,46 @@ def test_cooperation_requires_supported_host_roles_and_permission(monkeypatch):
     assert not session._cooperative_pair(config, g, q)
 
 
+def test_remote_worker_preserves_local_gemma_profile_and_guard(monkeypatch, tmp_path):
+    from unittest.mock import Mock
+    from scripts.gguf_fixture import metadata_only_gguf
+    from test_independent_runtime import Model
+
+    path = tmp_path / 'local.gguf'
+    path.write_bytes(metadata_only_gguf('gemma4'))
+    settings = replace(session.SETTINGS, next_runtime='independent', next_l1_model_path=path,
+                       next_l2_model_path=None, next_l2_remote_url='https://fixture.invalid',
+                       next_l2_remote_token='synthetic-remote-worker-token-for-tests',
+                       next_async_delegation=True, next_auto_delegation=True, next_l2_lazy_load=False)
+    monkeypatch.setattr(session, 'SETTINGS', settings)
+    monkeypatch.setattr(session, 'RemoteL2', Mock(return_value=Mock(colocated=False, ready=True, timeout=3)))
+    gemma = model.NativeProfile('on', 'on', 'qualified', (), 'last', 'last')
+    factory = Mock(requires_exclusive_local_memory=True, return_value=Model(path, 4096, 'gemma4', []))
+    factory.native_profile.return_value = gemma
+    monkeypatch.setattr(session, 'NativeModel', factory)
+    stop = Mock()
+
+    def guard(construct, token, abort, **kwargs):
+        assert kwargs['model_path'] == path and kwargs['name'] == 'Gemma L1'
+        assert kwargs['allocation_bytes'] == 5632 * 2**20
+        return construct(stop)
+
+    monkeypatch.setattr(session, 'guarded_l2_load', guard)
+    app = session.Application()
+    app.root = tmp_path / 'synthetic'
+    try:
+        app.start()
+        factory.native_profile.assert_called_once_with('L1', path, 4096, settings.next_l1_outputs,
+                                                       embedding=settings.next_l1_embedding)
+        factory.assert_called_once_with(path, context_size=4096, profile=gemma, load_cancelled=stop)
+        status = app.runtime_status()
+        assert status['l1']['embedding'] == 'on' and status['l1']['outputs'] == 'last'
+        assert status['l2']['backend'] == 'remote' and 'outputs' not in status['l2']
+        assert app._residency.turns is None and app._l2.scheduler.native_handoff is None
+    finally:
+        app.close()
+
+
 @pytest.mark.parametrize('pause_at', [3, 5, 6, 7])
 def test_private_pending_boundary_and_final_remain_on_worker(pause_at):
     from test_native import NativeAdapterTests

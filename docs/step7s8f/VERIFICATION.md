@@ -22,3 +22,5 @@ Private fixture directory T/fixture from git archive 8703de5 app tests scripts p
 S1 on export at e1bcdff, same command with "$D/synthesis.py" S1. Public synthesis only, P1 scratch required and never imported to a real store. Offline report.py S1. Both ledger synthesis events must have same=true.
 
 Cooperative change at e1bcdff plus copied sources in T/fixture. Focused command as above. 125 passed initially then 126 including PID checks. Two skips and 32 subtests both times. S1 exit 0 and lsof exit 1 for each path.
+
+Focused fixture on e2cb631 plus G remote-boundary changes. 127 passed with 32 subtests and two skips. Synthetic endpoint object only.

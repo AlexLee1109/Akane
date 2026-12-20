@@ -120,15 +120,17 @@ def calibrated_host():
 
 def local_native_memory(gemma_path, qwen_path, gemma_context, qwen_context):
     """Resolve the incremental allocations for the effective native artifacts."""
-    sizes = (gemma_path.stat().st_size, qwen_path.stat().st_size)
+    gemma_size = gemma_path.stat().st_size
     policy = UNIFIED_NATIVE_MEMORY
     calibrated = calibrated_host()
     gemma = policy.gemma_allocation_bytes
     qwen = policy.qwen_allocation_bytes
-    if not calibrated or (sizes[0], gemma_context) != (4_215_695_776, 4096):
-        gemma = max(gemma, sizes[0] + _COLD_LOAD_HEADROOM)
-    if not calibrated or (sizes[1], qwen_context) != (5_680_522_464, 2048):
-        qwen = max(qwen, sizes[1] + _COLD_LOAD_HEADROOM)
+    if not calibrated or (gemma_size, gemma_context) != (4_215_695_776, 4096):
+        gemma = max(gemma, gemma_size + _COLD_LOAD_HEADROOM)
+    if qwen_path is not None:
+        qwen_size = qwen_path.stat().st_size
+        if not calibrated or (qwen_size, qwen_context) != (5_680_522_464, 2048):
+            qwen = max(qwen, qwen_size + _COLD_LOAD_HEADROOM)
     if (gemma, qwen) == (policy.gemma_allocation_bytes, policy.qwen_allocation_bytes):
         return policy
     return replace(policy, gemma_allocation_bytes=gemma, qwen_allocation_bytes=qwen)

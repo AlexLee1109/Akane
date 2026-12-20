@@ -329,26 +329,28 @@ class Application:
                 if exclusive and not remote and not settings.next_l2_lazy_load:
                     raise ValueError('Local independent Metal models require a lazy L2 worker.')
                 handoff = self._local_worker_lease if exclusive and not remote else None
-                if handoff is not None and native_memory_policy is None:
-                    native_memory_policy = local_native_memory(l1_path, l2_path, settings.next_l1_context_size,
+                if exclusive and native_memory_policy is None:
+                    native_memory_policy = local_native_memory(l1_path, None if remote else l2_path,
+                                                               settings.next_l1_context_size,
                                                                settings.next_l2_context_size)
                 local_overlap = (handoff is not None and settings.next_l2_concurrent
                                  and getattr(NativeModel, 'supports_independent_overlap', False) is True
                                  and settings.next_l1_context_size <= 4096 and settings.next_l2_context_size <= 2048)
                 if handoff is not None:
                     resources.check_model_holders(l2_path)
-                    resolve = getattr(NativeModel, 'native_profile', None)
-                    if resolve is not None:
+                resolve = getattr(NativeModel, 'native_profile', None)
+                if exclusive and resolve is not None:
+                    self._gemma_profile = resolve('L1', l1_path, settings.next_l1_context_size,
+                                                  settings.next_l1_outputs, embedding=settings.next_l1_embedding)
+                    if handoff is not None:
                         self._residency.adaptive = True
-                        self._gemma_profile = resolve('L1', l1_path, settings.next_l1_context_size,
-                                                      settings.next_l1_outputs, embedding=settings.next_l1_embedding)
                         self._qwen_profile = resolve('L2', l2_path, settings.next_l2_context_size,
                                                      settings.next_l2_outputs)
                         local_overlap = _cooperative_pair(settings, self._gemma_profile, self._qwen_profile)
                         if local_overlap:
                             self._residency.turns = resources.DeviceTurns()
                 l1 = _open_runtime(startup, l1_path, role='l1', context_size=settings.next_l1_context_size,
-                                   native_stop=self._native_stop if handoff else None,
+                                   native_stop=self._native_stop if exclusive else None,
                                    native_memory_policy=native_memory_policy, profile=self._gemma_profile)
                 if remote:
                     l2 = _ModelRuntime(None, InferenceScheduler())
@@ -405,8 +407,9 @@ class Application:
             asynchronous_delegation=self._async,
             overlap_safe=(local_overlap if handoff else all(
                 getattr(runtime.model, 'supports_independent_overlap', False) for runtime in (l1, l2))),
-            foreground_guard=partial(self._residency.guard_foreground, scheduler=l2.scheduler,
-                                     synchronize=lambda: self._l1.model.synchronize()) if handoff else None,
+            foreground_guard=(partial(self._residency.guard_foreground, scheduler=l2.scheduler,
+                                      synchronize=lambda: self._l1.model.synchronize())
+                              if handoff or self._gemma_profile is not None else None),
         )
 
     def _deliver_ready(self):
@@ -552,6 +555,7 @@ class Application:
             l1 = describe('l1', self._l1)
             if self._gemma_profile is not None:
                 l1.update(self._gemma_profile.status())
+            if self._qwen_profile is not None:
                 l2.update(self._qwen_profile.status())
             if self._l2 is not None and self._l2.scheduler.native_handoff is not None:
                 l1.update(ready=self.foreground_ready, loaded=self._l1.model is not None,

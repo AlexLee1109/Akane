@@ -21,3 +21,17 @@ sh "$H/over.sh" maintained
 ```
 
 On interruption inspect latest records, ledger last events, `ps -axo pid,rss,comm`, `lsof -nP -iTCP -sTCP:LISTEN` and `lsof -t` on each model. Require empty outputs with exit 1 on file probes. Confirm drained scheduler, released owners and no leases. Any missing terminal record means interrupted until investigated. Preserve evidence. Never overwrite an ID or repeat completed work. Use a fresh mktemp directory only if T is missing. See [A](step7s8a/README.md) for equivalent overlay. No push.
+
+## E1 complete · E3 control next
+
+Checkpoint ec0a486. [Inventory](step7s8e/inventory.json) from `PYTHONPATH=. "$py" -B "$D/inventory.py"`. No alternative placement trial. Metal already carries all layers, attention and state, no evidence of CPU compute limiting these paths. One GT diagnostic with three threads of each kind to test possible host scheduling overhead at half the performance core count. Strict extra 512 MiB at entry and again as remaining allowance after weights for GT only. Derived 8192/2048, 4096/4096 and both lose qualified defaults, turn off thinking and reduce execution to 75 s. No settings change.
+
+Created T/tracked and T/maintained as above. Both app/tests/scripts identical to A exports before observer changes. Copied tracked to T/finalist and applied C diagnostic-only.patch with patch -p1 there only. App hashes match GI. Deterministic gates passed with original listener. Now both tracked and finalist have B's journey.patch on the observer and test listener. No checkout production edits. See verification.txt. No active trial yet. EC then review before EM. Only run an unfinished approved ID once, from the matching export.
+
+```sh
+ID=EC  # tracked for EC or GT, finalist for EM
+cd "$T/tracked"
+PYTHONPATH="$R/docs/step7s8c" "$py" -B - "$ID" < "$D/run.py" > "$T/$ID.out" 2> "$T/$ID.err"
+```
+
+Exclusive ledger and synthetic-ID profile. Inspect effective, guards, stopped generations, authorized, ack_persisted, result, delivery, durable, drained, reopened, no_holders, complete. Observer completion alone does not qualify a candidate. No private responses or paths in committed logs. Review actual worker entrance separately from starting pool. E2/E4–E7 pending.

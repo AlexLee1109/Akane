@@ -1,0 +1,19 @@
+52ba22f exports before listener instrumentation. Unmodified app/tests/scripts matched A tracked and maintained with diff -qr excluding caches.
+Collected tracked then maintained
+332 tests collected in 0.48s
+1070 tests collected in 0.74s
+Maintained supplementary, tracked targeted, isolated finalist targeted + selectors
+249 passed, 39 subtests passed in 1.82s
+203 passed, 50 subtests passed in 11.08s
+213 passed, 50 subtests passed in 10.79s
+1..17
+# tests 17
+# suites 0
+# pass 17
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 59.878166
+Rechecked C evidence including GI cancellation
+13 passed in 0.07s

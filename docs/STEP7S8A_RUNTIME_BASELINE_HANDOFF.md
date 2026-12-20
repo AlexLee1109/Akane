@@ -200,13 +200,15 @@ Keep [7S5 issues](STEP7S5_ISSUES.md) including T05 and J04. 7S6 remains complete
 
 Retain the 1,536 MiB reserve, 10% availability and all current pressure and paging limits. Reject invalid counters, holder uncertainty, low entry margin and aborts. Require verified release, fresh safe restoration entry and successful post-restore work before counting recovery. Replay adverse traces including G6 and H pressure failures and deterministic denial/deferred cases. Seek role-specific upper bounds including variance and safety margin before considering any policy change. Do not target a lower allowance just because separate averages look small.
 
+The roadmap below was updated in 7S8E. The original 7S8A closing commit is `eef7fe6c78546bc57031f22e42f1b62d1b7d8ef1`. Use this reference for the historical handoff now that the roadmap has changed.
+
 | Phase | Experiment after calibration |
 | --- | --- |
 | 7S8C | Compare Q8_0 with supported F16 reference and, only after backend and quality checks, Q8 K/Q4_0 V. Isolate 512/128 then 256/128 versus 512/256. Measure actual KV, graph workspace and first draw at projected contexts, prefix validity and matched quality. Test longer private budgets separately only with adequate fitted context. |
-| 7S8D | Check Core ML operator placement and state, numerical and memory feasibility separately by family. |
-| 7S8E | Compare supported CPU, GPU and viable ANE placement without duplicate ownership. |
-| 7S8F | Only with guarded admission, measure overlapping pressure, swap, foreground tail latency, cancellation and protected sequential fallback. |
-| 7S8G | Trace assembly outliers, retrieval and lock costs on larger stores before considering embeddings. Preserve authority and byte integrity. |
-| 7S8H | Repeated sustained sessions, recovery, cleanup, quality and headroom for future speech. |
+| 7S8D | **SKIPPED BY USER** |
+| 7S8E | Native CPU/Metal execution optimization. [Decision and evidence](STEP7S8E_NATIVE_EXECUTION_HANDOFF.md) |
+| 7S8F | Concurrent inference and model residency. Qualify guarded admission, pressure, swap, foreground latency, cancellation and sequential fallback. |
+| 7S8G | Memory and retrieval optimization. Trace assembly outliers, retrieval and lock costs on larger stores. Preserve authority and byte integrity. |
+| 7S8H | Sustained runtime qualification. Check recovery, cleanup, quality and headroom for future speech across long sessions. |
 
-After stabilization resume 7S7C Celestial identity, conversational configuration and sampling, D memory attribution, routing and analytical synthesis, E integrated qualification. Then Phase 8 speech, interruptible duplex and expressive avatar integration, 7C authorized tools and 9 perception and autonomy. **Stop at 7S8A.**
+After 7S8H return to 7S7 and resume 7S7C Celestial identity, conversational configuration and sampling, D memory attribution, routing and analytical synthesis, E integrated qualification. Then Phase 8 speech, interruptible duplex and expressive avatar integration, 7C authorized tools and 9 perception and autonomy. **Stop at 7S8A.**

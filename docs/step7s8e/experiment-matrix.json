@@ -1,0 +1,26 @@
+{
+  "start":"52ba22fa5634f3222da8dc44bda51ee1c8fa795e",
+  "app":"59416aaae3698016f091f27eed3331a9f0b9e12b",
+  "binding":"llama-cpp-python 0.3.38",
+  "roles":{
+    "L1":{"file":"gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf","context":4096,"seed":320,"thinking":false,"ordinary_ack_synthesis":[256,64,384],"temperature_k_p_minp_repeat":[0.8,40,0.95,0.05,1.05]},
+    "L2":{"file":"Qwen3.5-9B-Q4_K_M.gguf","context":2048,"seed":84121,"thinking":true,"private_with_boundary_final":[1024,256],"private_execution_seconds":[72,120],"temperature_k_p_minp_repeat_presence":[1,20,0.95,0,1,1.5]}
+  },
+  "native":{"n_gpu_layers":-1,"offload_kqv":true,"op_offload":true,"flash_attn":true,"use_mmap":true,"kv":["Q8_0","Q8_0"],"batch":512},
+  "ownership":"independent local automatic async lazy, protected sequential only",
+  "policy":"../step7s8b/policy-before.json",
+  "start_screen_MiB":11000,
+  "columns":["microbatch","inference_threads","batch_threads"],
+  "trials":{"EC":[256,6,6],"EM":[128,6,6],"GT":[256,3,3]},
+  "order":["EC","EM","GT"],
+  "disposition":{
+    "EC":"pending, exact B automatic seating + ordinary turn + reopen",
+    "EM":"pending safety and control, same task and observer, C diagnostic patch only in private export",
+    "GT":"pending inventory, C Gemma short/warm/suffix/session/boxes and six teacher comparisons vs G0",
+    "C_GI":"preserved cancellation and restoration denial",
+    "QX_GX":"reuse C capacity, fit, latency and protocol constraints",
+    "expanded_pair":"conditional on qualified savings and unchanged protocol eligibility",
+    "placement":"conditional on a credible mechanism, no forced fallback"
+  },
+  "ceiling":"one launch per reviewed ID, preserve denials and interruptions, no pressure creation, no concurrent work"
+}

@@ -395,6 +395,16 @@ class ContextAssembler:
             pinned = selected
             excluded_ids = ()
             memory_date = None
+            siblings = None
+            if (automatic and include_analysis and memory_query is not None
+                    and automatic_memory_exclusions is not None):
+                # Reuse this lock's bounded, validated sibling window for approval
+                # checks. Other source sessions are still loaded on demand.
+                siblings = tuple(self.store._other_sessions(current.conversation_id, cancellation))
+                archives = {}
+                for document, turns in siblings:
+                    sibling = self.store._session(document)
+                    archives[sibling.conversation_id] = (sibling.created_at, {e.turn_id: e for e in turns[::2]})
             if selected or automatic_memory_exclusions is not None:
                 # Selection and provenance checks share the locked archive used for context.
                 try:
@@ -483,7 +493,8 @@ class ContextAssembler:
             if automatic and memory_query is not None:
                 if include_analysis and automatic_memory_exclusions is not None and memory_data is not None:
                     past = historical_evidence(
-                        self.store, data, entries, memory_data, records, automatic_memory_exclusions, cancellation)
+                        self.store, data, entries, memory_data, records, automatic_memory_exclusions, cancellation,
+                        siblings)
                     if past.findings:
                         analysis = relevant_analysis(memory_query, past.findings, self.store._analysis_recall,
                                                      cancellation, recent, past.support)

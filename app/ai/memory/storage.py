@@ -100,6 +100,7 @@ class JSONContinuityStore:
         _identifier(profile_id)
         self._profile_id = profile_id
         self._clock = clock
+        self._approval_cache = None
         self._semantic_recall = SemanticRecall()
         # Compare analytical requests in question form only in the derived vector.
         self._analysis_recall = SemanticRecall(attrgetter('source'), lambda r:
@@ -528,6 +529,7 @@ class JSONContinuityStore:
                 cancellation.raise_if_cancelled()
 
     def close(self) -> None:
+        self._approval_cache = None
         self._semantic_recall.clear()
         self._analysis_recall.clear()
         self._exchange_recall.clear()

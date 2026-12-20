@@ -426,10 +426,13 @@ def check_delivery(store, data, entries, claim):
         raise ContinuityConflict('The claimed finding is unavailable.') from error
 
 
-def historical_evidence(store, data, entries, memory_data, records, excluded, cancellation, *, current_receipts=None):
+def historical_evidence(store, data, entries, memory_data, records, excluded, cancellation, siblings=None, *,
+                        current_receipts=None):
     """One locked, read-only window. Never recover jobs while looking up evidence."""
     current = store._session(data)
-    archives = [(data, entries), *store._other_sessions(current.conversation_id, cancellation)]
+    if siblings is None:
+        siblings = store._other_sessions(current.conversation_id, cancellation)
+    archives = [(data, entries), *siblings]
     active = {m.memory_id: m.source.attribution for m in records
               if m.status == 'active' and m.memory_id not in excluded}
     blocked = {m.source.attribution for m in records if m.source and m.memory_id not in active}
@@ -470,11 +473,12 @@ def historical_evidence(store, data, entries, memory_data, records, excluded, ca
             exchanges.append((user.created_at, session, document, i, (user, reply)))
 
     permitted, pairs, replies = set(), [], {}
+    approved_sources = set(active.values())
     for _, session, document, i, pair in sorted(exchanges, key=lambda x: x[0])[-MAX_INDEXED_RECORDS:]:
         payload = document['turns'][i:i+2]
         bound = tuple(replace(e, attribution=bound_source(session, e.source, payload)) for e in pair)
         permitted.update(e.source for e in bound)
-        if session.conversation_id != current.conversation_id and pair[0].source not in active.values():
+        if session.conversation_id != current.conversation_id and pair[0].source not in approved_sources:
             pairs.append(bound)
 
     candidates = {}

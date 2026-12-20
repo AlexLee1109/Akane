@@ -1,10 +1,13 @@
 """Memory selection and lifecycle through the production store on synthetic profiles."""
 from datetime import datetime, timezone
+import os
+from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
 
 from app.ai.memory.findings import check_reasoning_context
+from app.ai.memory import memory
 from scripts import evaluate_step7s5b as b, evaluate_step7s5f as f
 
 
@@ -147,3 +150,34 @@ def test_withdrawn_local_dialogue_cannot_reenter_through_finding(tmp_path, deliv
         assert not f.recover_findings(store, source, uuid4())
         assert select(store, target, query, token).context.l3_projection.analysis is None
         assert all(r.text != text for r in f.select(store, source, query, token, 'L2')[1].recent)
+
+
+def test_reuse_is_content_bound_and_checks_live_sources(tmp_path):
+    profile, token = uuid4(), b.TurnCancellationOwner().begin(uuid4())
+    text, query = 'Vela cover is blue.', 'What color is the Vela cover?'
+    with b.JSONContinuityStore(tmp_path, profile) as store:
+        target = b.seed(store, b.Case('blue', query, quotes=(text,)), token)
+        def read():
+            return select(store, target, query, token).memories
+        with patch.object(store, '_load', wraps=store._load) as load, \
+             patch.object(memory, '_validate', wraps=memory._validate) as validate:
+            first, = read()
+            assert read() == (first,)
+            assert load.call_count == 4  # current and one sibling, once per selection
+            assert validate.call_count == 1
+        root = tmp_path / 'profiles' / str(profile)
+        approvals = root / 'memories.json'
+        source = root / 'sessions' / f'{first.source.session_id}.json'
+        for path in (approvals, source):
+            info, original = path.stat(), path.read_bytes()
+            path.write_bytes(original.replace(b'blue', b'pink'))
+            os.utime(path, ns=(info.st_atime_ns, info.st_mtime_ns))
+            assert read() == ()
+            path.write_bytes(original)
+            assert read() == (first,)
+            path.chmod(0o644)
+            assert read() == ()
+            path.chmod(0o600)
+            assert read() == (first,)
+        approvals.write_bytes(b'{"revision":1,' + approvals.read_bytes()[1:])
+        assert read() == ()

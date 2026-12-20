@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Literal
 from hashlib import sha256
+import json
 import os
 import re
 from uuid import UUID, uuid4, uuid5
@@ -15,7 +16,7 @@ from ..contracts import SourceAttribution
 from . import retrieval
 from .files import (
     ContinuityConflict, SessionNotFound, _date, _expected_revision, _identifier, _keys, _publish, _read,
-    _stored_uuid, _timestamp,
+    _stored_uuid, _timestamp, _unique_object,
 )
 from .retrieval import semantic_candidates
 
@@ -377,10 +378,30 @@ def _validate(data: dict, profile_id: UUID) -> tuple[MemoryRecord, ...]:
     return records
 
 
-def _load(store: JSONContinuityStore) -> tuple[dict, tuple[MemoryRecord, ...]]:
-    data = _read(store._profile_dir, _FILE)
+def _load(store: JSONContinuityStore, *, read_only=False) -> tuple[dict, tuple[MemoryRecord, ...]]:
+    # Under the profile lock, reuse only immutable approval records. Every
+    # selection checks the private descriptor, exact bytes and live sources.
+    if read_only:
+        cached, store._approval_cache = store._approval_cache, None
+        raw = _read(store._profile_dir, _FILE, raw=True)
+        digest = sha256(raw).digest()
+        if cached and cached[0] == digest:
+            store._approval_cache = cached
+            return json.loads(cached[1]), cached[2]
+        del cached
+        size = len(raw)
+        data = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique_object)
+        del raw
+    else:
+        data = _read(store._profile_dir, _FILE)
     records = _validate(data, store.profile_id)
     _filter_maintenance(data, records)
+    if read_only:
+        # Consumers use the header and proposals alongside decoded records.
+        # Do not retain a second, mutable copy of the full JSON document.
+        del data['records']
+        if size <= 64 * 1024 * 1024 and len(records) <= 50_000:
+            store._approval_cache = digest, json.dumps(data), records
     return data, records
 
 
@@ -393,6 +414,7 @@ def _save(store: JSONContinuityStore, data: dict, records: tuple[MemoryRecord, .
     data["revision"] += 1
     _validate(data, store.profile_id)
     _filter_maintenance(data, records)
+    store._approval_cache = None
     _publish(store._profile_dir, _FILE, data, cancellation)
     store._semantic_recall.retain(records)
 
@@ -513,7 +535,7 @@ class JSONMemoryStore:
             raise InvalidMemorySource("Memory span does not match its original durable user statement.")
 
     def _state(self, *, source_archive=None, archives=None, repair=True) -> tuple[dict, tuple[MemoryRecord, ...]]:
-        data, records = _load(self._store)
+        data, records = _load(self._store, read_only=not repair)
         archives = {} if archives is None else archives
         if source_archive is not None:
             session_data, entries = source_archive
@@ -534,6 +556,8 @@ class JSONMemoryStore:
                     record = _redact(record, MemoryDeletion("source_unavailable", self._store._clock()))
             updated.append(record)
         result = tuple(updated)
+        if result != records:
+            self._store._approval_cache = None
         if repair and result != records:
             _save(self._store, data, result)
         else:

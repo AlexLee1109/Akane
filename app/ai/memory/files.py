@@ -106,13 +106,15 @@ def _regular(descriptor: int) -> None:
         raise ValueError("Storage files must be private (0600).")
 
 
-def _read(directory: int, name: str, *, limit: int | None = None):
+def _read(directory: int, name: str, *, limit: int | None = None, raw=False):
     descriptor = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
     try:
         _regular(descriptor)
         with os.fdopen(descriptor, "r", encoding="utf-8") as stream:
             descriptor = -1
             if limit is None:
+                if raw:
+                    return stream.buffer.read()
                 return json.load(stream, object_pairs_hook=_unique_object)
             # Runtime settings retain their existing character limit and decoder.
             content = stream.read(limit + 1)

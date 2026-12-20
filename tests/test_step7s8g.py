@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 
 from app.ai.memory.findings import check_reasoning_context
-from app.ai.memory import memory
+from app.ai.memory import memory, retrieval
 from scripts import evaluate_step7s5b as b, evaluate_step7s5f as f
 
 
@@ -40,6 +40,37 @@ def test_complementary_and_conflicting_matches_remain_visible(tmp_path):
         for query, expected in [('What did Rei Lee reserve?', quotes[:2]),
                                 ('Compare what Rei Lee and Ren Lee reserved.', quotes)]:
             assert {r.content for r in select(store, target, query, token).memories} == set(expected)
+
+
+def test_unique_possessive_recall_and_named_topic_change(tmp_path, monkeypatch):
+    monkeypatch.setattr(retrieval, '_encoder', lambda: None)
+    token = b.TurnCancellationOwner().begin(uuid4())
+    text = 'I prefer moss green for my sketchbook covers.'
+    query = 'What color did I say I like for my sketchbooks?'
+    roof = 'The Marigold observatory roof is copper.'
+    with b.JSONContinuityStore(tmp_path, uuid4()) as store:
+        source, target = store.create_session(), store.create_session()
+        book = approve(store, source, f.append(store, source, text, 'OK.'), text)
+        approve(store, source, f.append(store, source, roof, 'OK.'), roof)
+        assert [r.content for r in select(store, target, query, token).memories] == [text]
+        assert not select(store, target, query, token, excluded=(book.memory_id,)).memories
+        assert not select(store, target, 'How can I safely recycle my sketchbooks?', token).memories
+        assert not select(store, target, 'What color did I say I like for her sketchbooks?', token).memories
+        new = 'I prefer navy for my sketchbook covers now.'
+        approve(store, source, f.append(store, source, new, 'OK.'), new, book)
+        assert [r.content for r in select(store, target, query, token).memories] == [new]
+        other = 'What covers the Marigold observatory roof?'
+        assert [r.content for r in select(store, target, other, token).memories] == [roof]
+
+
+def test_possessive_fallback_abstains_on_ambiguous_subject(tmp_path, monkeypatch):
+    monkeypatch.setattr(retrieval, '_encoder', lambda: None)
+    token = b.TurnCancellationOwner().begin(uuid4())
+    with b.JSONContinuityStore(tmp_path, uuid4()) as store:
+        query = 'What color did I say I like for my binoculars?'
+        quotes = ('My binoculars need repairs.', 'I lost my binoculars on Friday.')
+        target = b.seed(store, b.Case('ambiguous', query, quotes=quotes), token)
+        assert not select(store, target, query, token).memories
 
 
 def approval(store, item, action):

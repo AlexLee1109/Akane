@@ -322,6 +322,10 @@ def semantic_candidates(records):
     return tuple(distinct.values())
 
 
+def _possessive_subjects(words):
+    return {(owner, _term(word)) for owner, word in zip(words, words[1:]) if owner in ('my', 'our')}
+
+
 def relevant_groups(records, pinned_ids, excluded_ids, query, recent, exchange, focus, *, limit, today, cancellation,
                     semantic, evidence=None):
     """Rank direct evidence, then a short reference to the last supplied quote, then a pin."""
@@ -367,7 +371,7 @@ def relevant_groups(records, pinned_ids, excluded_ids, query, recent, exchange, 
                 phrase_match = max((len(phrase) for phrase in phrases if len(phrase) > 1
                                     and ' ' + ' '.join(phrase) + ' ' in current_phrase), default=0)
                 weak = (len(current) >= 3 and len(hits) == 1 and not (terms & nearby or hits & topics)
-                        and not record.supersedes and record.memory_id not in pinned
+                        and record.memory_id not in pinned
                         and not names.intersection(_WORD.findall(normalize('NFKC', record.content)))
                         and max(len(query), len(record.content)) <= MAX_EMBEDDED_CHARACTERS)
                 matches.append((record, hits, phrase_match, len(quote_terms & current), len(terms & nearby), weak))
@@ -403,7 +407,7 @@ def relevant_groups(records, pinned_ids, excluded_ids, query, recent, exchange, 
         outcome = 'overlapping_terms'
         # A single incidental word in a larger query must not short-circuit
         # sentence recall. Keep explicit search labels and contextual support.
-        if weak:
+        if weak and (not record.supersedes or (specific and len(strongest) > 1)):
             outcome = 'weak_overlap'
         elif group is not None:
             # Keep provenance for identical evidence while charging its words once.
@@ -445,6 +449,20 @@ def relevant_groups(records, pinned_ids, excluded_ids, query, recent, exchange, 
             groups.append(('related', group))
             if evidence is not None:
                 evidence['group_methods'].append('semantic')
+    # A direct question about the user's earlier words can share just one
+    # subject after stop-word removal. Require the same possessive in the
+    # actual quote and no competitor, named subject or stronger recall.
+    if (not groups and not names and len(ranked) == 1 and ranked[0][-1]
+            and 'i' in words and {'say', 'said', 'tell', 'told'}.intersection(words)):
+        record, hits, *_ = ranked[0]
+        common = _possessive_subjects(words) & _possessive_subjects(_words(record.content))
+        if any(term in hits for _, term in common):
+            group = [record]
+            groups.append(('related', group))
+            by_content[_key(record)] = group
+            if evidence is not None:
+                evidence['group_methods'].append('lexical')
+                evidence['lexical_candidates'][str(record.memory_id)]['outcome'] = 'selected'
     if len(groups) < limit:
         # A pin still supplies explicitly selected evidence. An unmatched one
         # never displaces a relevant quote or opens a follow-up chain.

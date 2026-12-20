@@ -7,3 +7,5 @@ Reconcile git rev-parse HEAD HEAD:app, status, log from 3f41412, four original f
 Recovery scratch /private/tmp/akane8g.AsHefDvA replaces the absent original. Four completed base reductions recorded in BASELINE.md. Recreate only missing synthetic inputs with benchmark.py seed SIZE from the base export. Use benchmark.py measure SIZE in a sibling export for new candidates. Keep the same input files. Progress records completed decisions. Inspect git log 3f41412..HEAD for scoped commits.
 
 Named selection e0ddc65, draft review 332153e, automatic derivatives 4debcf5 and H03 742fd1d complete. Periodic recovery follows. Next run complete exports, guarded vocabulary and limited integrated inference on the combined app. Check for exclusive ledgers and never duplicate a native attempt. Do not run 7S8F native scripts.
+
+N1 sealed on c931c20 product, registered in 4898ca1. Do not regenerate. The later lexical change has frozen candidate results final-*.json and CPU template checks in recall.jsonl. Original templates-current.jsonl and cache-*.json refer to the earlier product. See progress for differences. Preserve all results.

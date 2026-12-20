@@ -1,0 +1,50 @@
+{
+  "100": {
+    "bytes": {
+      ".lock": 0,
+      "memories.json": 105433,
+      "profile.json": 134,
+      "sessions": 118514,
+      "findings": 17803
+    },
+    "file_count": 13,
+    "vectors": 68,
+    "vector_payload_bytes": 278528
+  },
+  "1000": {
+    "bytes": {
+      ".lock": 0,
+      "memories.json": 1056613,
+      "profile.json": 134,
+      "sessions": 924594,
+      "findings": 17803
+    },
+    "file_count": 13,
+    "vectors": 68,
+    "vector_payload_bytes": 278528
+  },
+  "10000": {
+    "bytes": {
+      ".lock": 0,
+      "memories.json": 10577158,
+      "profile.json": 134,
+      "sessions": 9004274,
+      "findings": 17803
+    },
+    "file_count": 17,
+    "vectors": 44,
+    "vector_payload_bytes": 180224
+  },
+  "50000": {
+    "bytes": {
+      ".lock": 0,
+      "memories.json": 52935897,
+      "profile.json": 134,
+      "sessions": 44999877,
+      "findings": 17803
+    },
+    "file_count": 37,
+    "vectors": 44,
+    "vector_payload_bytes": 180224
+  }
+}

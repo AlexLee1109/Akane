@@ -65,3 +65,29 @@ Verified unchanged baseline and no holders after a time gap. Revised roadmap wri
 ## F0-3 complete · pre-closure
 
 All requested deliverables written. Offline checks passed. Remaining action is the final audit-only Git and holder reconciliation, then stop. No production work authorized in this phase.
+
+## Final · 2026-12-20 13:44 UTC · STOP
+
+**No unfinished F0 task.** The [handoff](STEP7S8F0_SYSTEM_AUDIT_HANDOFF.md) is complete at `eed3e08084d725a83cd5967ae9056d18e14d2e47`. The first following local commit records closure only. Resolve it without embedding a self-referential commit hash.
+
+```sh
+git rev-list --first-parent --reverse eed3e08084d725a83cd5967ae9056d18e14d2e47..HEAD | head -1
+git rev-parse HEAD HEAD:app
+git log --oneline 246f046..HEAD
+git diff --name-status 246f046..HEAD
+git diff --cached --binary | shasum
+git diff --binary | shasum
+git ls-files --others --exclude-standard -z | shasum
+git ls-files --others --ignored --exclude-standard --directory | shasum
+PYTHONPATH=. .venv/bin/python -B docs/step7s8f0/verify_audit.py
+```
+
+| Check at closure | Expected |
+| --- | --- |
+| Tracked app | 59416aaae3698016f091f27eed3331a9f0b9e12b |
+| Existing index · 2 | 8e4cc9d7d06cbed40db1977a21eab592d01f0038 |
+| Existing work · 8 | cc4e9a1ff5bcf863bf7ac5b46acb8d3afd43d8c6 |
+| Untracked · 6,329 | 5d71648301ce36efe4e25356736c361800581d5c |
+| Ignored · 34 collapsed | ec1a31b4ae5632b7ad25645f1193fb110df09721 |
+
+Both model holder queries empty with status 1. Process and TCP listener names clear of audit and application services. No outstanding native work. D1–D4 are closed. [Verification](step7s8f0/VERIFICATION.md) and [coverage](step7s8f0/AUDIT_MATRIX.md) are sufficient for review. Physical paired high water, actual cooperative continuity, later live recovery and sustained behavior remain explicit production gates. No default changed. Do not run the [7S8F prompt](step7s8f0/NEXT_PHASE_PROMPT.md) without a separate request.

@@ -277,10 +277,12 @@ class NativeProfile:
     embedding: str = 'auto'
     reason: str = 'stock'
     identity: tuple | None = None
+    requested_outputs: str = 'stock'
+    outputs: str = 'stock'
 
     def status(self):
         return dict(requested_embedding=self.requested_embedding, embedding=self.embedding,
-                    profile_reason=self.reason)
+                    requested_outputs=self.requested_outputs, outputs=self.outputs, profile_reason=self.reason)
 
 
 def _identity(path):
@@ -305,11 +307,27 @@ def _supported_binding(binding):
             and api.llama_model_default_params().lazy_mode == api.LLAMA_LAZY_MODE_AUTO == 1)
 
 
-def gemma_profile(path, context, embedding):
-    if embedding == 'auto':
+def _last_row_supported(binding):
+    # Only this text eval path has a verified single last-logits flag per submitted batch.
+    try:
+        for name, digest in (
+            ('llama.py', '2e6cf4e2b1ed5ae04ecc57679c04240e0ef5bcec8932d07e068cc25fae05a2e0'),
+            ('_internals.py', '349a1794a0061685ce1ad52e38aba0c9906a7907e83df1167cf36bfbbba0dd58'),
+            ('llama_cpp.py', 'c7b8198ab2967476058c8b87f56fcf9be7ac20aab04fa58cd4917f72d64353d1'),
+        ):
+            if hashlib.sha256(Path(binding.__file__).with_name(name).read_bytes()).hexdigest() != digest:
+                return False
+        params = binding.llama_cpp.llama_context_default_params()
+        return params.n_seq_max == 1 and params.n_outputs_max == 0
+    except (OSError, AttributeError):
+        return False
+
+
+def gemma_profile(path, context, embedding, outputs='stock'):
+    if embedding not in ('auto', 'on') or outputs not in ('stock', 'last'):
+        raise ValueError('Invalid Gemma profile.')
+    if embedding == 'auto' and outputs == 'stock':
         return NativeProfile(embedding)
-    if embedding != 'on':
-        raise ValueError('Invalid Gemma embedding mode.')
     import llama_cpp
     try:
         identity = _identity(path)
@@ -319,15 +337,27 @@ def gemma_profile(path, context, embedding):
                 directory = hashlib.sha256(stream.read(15822944)).hexdigest()
             if directory == '50416df3c5b78c6d98dc9996cf87b30f64cdb13cdfc01ad7e89f95a25a8c9c44':
                 if _supported_binding(llama_cpp):
-                    return NativeProfile(embedding, 'on', 'qualified', identity)
-                return NativeProfile(embedding, reason='unsupported_binding')
+                    if outputs == 'last' and not _last_row_supported(llama_cpp):
+                        return NativeProfile(embedding, embedding, 'unsupported_batch', identity, outputs)
+                    return NativeProfile(embedding, embedding, 'qualified', identity, outputs, outputs)
+                return NativeProfile(embedding, reason='unsupported_binding', requested_outputs=outputs)
     except (OSError, AttributeError):
-        return NativeProfile(embedding, reason='unverified')
-    return NativeProfile(embedding, reason='unsupported_artifact')
+        return NativeProfile(embedding, reason='unverified', requested_outputs=outputs)
+    return NativeProfile(embedding, reason='unsupported_artifact', requested_outputs=outputs)
+
+
+def _require_text_batch(llm):
+    ctx = llm.context_params
+    if (llm._logits_all or llm.draft_model is not None or ctx.embeddings
+            or ctx.n_seq_max != 1 or ctx.n_outputs_max != 1):
+        raise ValueError('Single-output inference requires single-sequence last-logits text batches.')
 
 
 def _load_with_checkpoints(llama, api, cancelled, *, profile=None, **kwargs):
     """Install per-instance callbacks in the pinned llama-cpp-python constructor."""
+    last_only = profile is not None and profile.outputs == 'last'
+    if last_only and (kwargs.get('logits_all') or kwargs.get('embedding') or kwargs.get('draft_model') is not None):
+        raise ValueError('Incompatible request for single-output inference.')
     active_check = [cancelled]
 
     def stopping():
@@ -338,6 +368,11 @@ def _load_with_checkpoints(llama, api, cancelled, *, profile=None, **kwargs):
     abort = api.ggml_abort_callback(lambda _data: stopping())
 
     class GuardedLlama(llama):
+        def eval(self, tokens):
+            if last_only:
+                _require_text_batch(self)
+            return super().eval(tokens)
+
         def __setattr__(self, name, value):
             if name == 'model_params':
                 value.progress_callback = progress
@@ -345,6 +380,10 @@ def _load_with_checkpoints(llama, api, cancelled, *, profile=None, **kwargs):
                     value.lazy_mode = api.LLAMA_LAZY_MODE_ON
             elif name == 'context_params':
                 value.abort_callback = abort
+                if last_only:
+                    if value.n_outputs_max != 0 or value.n_seq_max != 1:
+                        raise ValueError('Unexpected native context defaults.')
+                    value.n_outputs_max = 1
             super().__setattr__(name, value)
             # In the pinned binding _model is assigned before creating the context.
             if name in ('model_params', '_model', '_ctx'):
@@ -356,6 +395,8 @@ def _load_with_checkpoints(llama, api, cancelled, *, profile=None, **kwargs):
     instance = GuardedLlama.__new__(GuardedLlama)
     try:
         instance.__init__(**kwargs)
+        if last_only:
+            _require_text_batch(instance)
         api.llama_set_abort_callback(instance._ctx.ctx, api.ggml_abort_callback(), None)
     except BaseException:
         if hasattr(instance, '_stack'):

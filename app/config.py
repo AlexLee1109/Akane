@@ -135,6 +135,7 @@ class Settings:
     next_l2_execution_seconds: float | None = None
     next_l2_thinking: bool | None = None
     next_l1_embedding: str = 'on'
+    next_l1_outputs: str = 'last'
 
     @property
     def deliberate_l2(self) -> bool:
@@ -160,6 +161,8 @@ class Settings:
     def validate(self) -> None:
         if self.next_l1_embedding not in ('on', 'auto'):
             raise ValueError('AKANE_NEXT_L1_EMBEDDING must be on or auto.')
+        if self.next_l1_outputs not in ('last', 'stock'):
+            raise ValueError('AKANE_NEXT_L1_OUTPUTS must be last or stock.')
         if not 1 <= self.server_port <= 65535:
             raise ValueError("AKANE_SERVER_PORT must be between 1 and 65535.")
         if self.max_input_chars < 1:
@@ -399,6 +402,7 @@ def _settings(values, overrides, preferences):
         next_async_delegation=runtime == 'independent' and values['NEXT_ASYNC_DELEGATION'],
         next_l2_concurrent=values['NEXT_L2_CONCURRENT'],
         next_l1_embedding=_raw('NEXT_L1_EMBEDDING', 'on').casefold(),
+        next_l1_outputs=_raw('NEXT_L1_OUTPUTS', 'last').casefold(),
         next_l2_thinking=values[thinking_key] if thinking_key in preferences or thinking_key in overrides else None,
         **next_options,
     )

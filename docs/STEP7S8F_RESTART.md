@@ -9,3 +9,7 @@ Private export base at 616e9a8 plus copied production files from worktree and te
 G1 terminal clean. G1A rollback.py G1A once as registered. Inspect ledgers before proceeding.
 
 G1 and G1A completed once each, released and qualified. Commit lazy change. Next independent single-row G, then Q contract and limited residual batch decision. No unresolved owner. Preserve ledgers.
+
+G2 registered. one_row.py G2 once. Compare report to G1. Next if qualified adopt the setting, then establish the Q contract.
+
+G2 completed with release, adopted L1 last row. Next verify Q contract on all text paths before independently qualifying Q. No G batch change planned.

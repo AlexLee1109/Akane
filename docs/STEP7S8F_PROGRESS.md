@@ -22,3 +22,11 @@ Both exit 0. [Measured](step7s8f/gemma-lazy.json). Production control AKANE_NEXT
 - Intelligence pass on bounded set. Color, code, edited suffix, new session and counting preserved. No broader accuracy claim.
 
 Adopt now on matching artifact and pinned libraries. Keep explicit stock mode and fallback on unsupported layout. Unqualified native pair remains disabled.
+
+## G2 · preregistration at 387e210
+
+New single-row production setting, configuration rollback and shape checks. 48 tests and 21 subtests pass. D4 used AUTO and an observer override. Verify one G2 execution of the production ON + last combination using G1 controls, placement, start, restoration, prefix and teacher checks. Confirm actual logits flags and 102.09 Metal on both owners. G1 is the matching stock-output control, no duplicate. Same G1 exposure, exact extra guard and stops, no Q owner, release after each construction. File range may remain hot from G1A. Compare equivalent first-draw and public timing including instrumentation, no separate cold claim. No smaller G batch if the measured graph reduction qualifies.
+
+## G2 outcome · adopt L1 last row
+
+Exit 0. [Reduction](step7s8f/gemma-row.json). Infrastructure pass, both owners verified 1 row and all 59 calls including 512 inputs marked only the last position. Restore and ordinary follow-up successful. Safety pass 51 guards pressure 1, zero swap and pageout growth, no holders. Configuration pass, matched five prompts, answers, evaluated counts and six teacher values. Native Metal / CPU reservations 102.09 / 24.53 vs G1 284.51 / 28.52 MiB. RSS peak 3029.33 vs 3029.11, footprint 503.66 vs 506.29. Already cached table stayed fully present from G1A, no new physical credit. Warm first piece .532 s vs .814. No controlled speed claim. Intelligence pass on the same bounded inputs. Adopt default last with AKANE_NEXT_L1_OUTPUTS=stock rollback. Maintain 512/256 to protect first-piece latency. No evidence that further G chunking would improve physical consumption or availability enough to offset prefill work.

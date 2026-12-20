@@ -47,3 +47,36 @@ def test_named_lazy_field_before_load_preserves_callbacks(mode, expected):
     cancelled.checkpoint = calls.append
     model._load_with_checkpoints(Binding, api, cancelled, profile=model.NativeProfile(mode, mode))
     assert calls == ["model_params", (expected, True), "_model", "_ctx"]
+
+@pytest.mark.parametrize("invalid", ["logits_all", "draft", "embeddings", "sequences", "outputs"])
+def test_one_row_incompatible_shapes(invalid):
+    ctx = SimpleNamespace(n_seq_max=1, n_outputs_max=1, embeddings=False)
+    llm = SimpleNamespace(context_params=ctx, _logits_all=False, draft_model=None)
+    model._require_text_batch(llm)
+    if invalid == "logits_all":
+        llm._logits_all = True
+    elif invalid == "draft":
+        llm.draft_model = object()
+    elif invalid == "embeddings":
+        ctx.embeddings = True
+    elif invalid == "sequences":
+        ctx.n_seq_max = 2
+    else:
+        ctx.n_outputs_max = 0
+    with pytest.raises(ValueError, match="last-logits"):
+        model._require_text_batch(llm)
+
+
+@pytest.mark.parametrize("option", ["logits_all", "embedding", "draft_model"])
+def test_one_row_rejects_before_native_dispatch(option):
+    with pytest.raises(ValueError, match="Incompatible"):
+        model._load_with_checkpoints(None, None, None,
+                                     profile=model.NativeProfile("auto", outputs="last"), **{option: True})
+
+
+def test_row_limit_is_independent(monkeypatch):
+    with pytest.raises(ValueError, match="NEXT_L1_OUTPUTS"):
+        replace(config.SETTINGS, next_l1_outputs="none").validate()
+    assert not model._last_row_supported(SimpleNamespace())
+    monkeypatch.setenv("AKANE_NEXT_L1_OUTPUTS", "stock")
+    assert config._settings(*config.runtime_preference_view({}), {}).next_l1_outputs == "stock"

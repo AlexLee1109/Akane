@@ -326,7 +326,7 @@ class Application:
                     resolve = getattr(NativeModel, 'gemma_profile', None)
                     if resolve is not None:
                         self._gemma_profile = resolve(l1_path, settings.next_l1_context_size,
-                                                      settings.next_l1_embedding)
+                                                      settings.next_l1_embedding, settings.next_l1_outputs)
                 l1 = _open_runtime(startup, l1_path, role='l1', context_size=settings.next_l1_context_size,
                                    native_stop=self._native_stop if handoff else None,
                                    native_memory_policy=native_memory_policy, profile=self._gemma_profile)

@@ -1,7 +1,7 @@
 """Local native admission, guarded construction and per-companion residency."""
 
 from collections.abc import Callable
-from contextlib import ExitStack, contextmanager
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from enum import Enum
 from functools import partial
@@ -519,6 +519,8 @@ class LocalResidency:
         self._lock = condition
         self.policy = policy
         self.overlap = False
+        self.adaptive = False
+        self.decision = ('idle', 'no_lease')
         self.baseline = None  # Accessed by the L2 lease owner, cleared after drain.
         self.phase = 'ready'
         self.retry_after = 0.0
@@ -569,37 +571,49 @@ class LocalResidency:
     @contextmanager
     def worker_lease(self, owner, cancellation, *, foreground_path, park, detach, restore):
         """Admit an independent pair or lend the protected slot to the worker."""
+        self.decision = ('blocked', 'admission')
         owner.require_cold_start_available()
         cancellation.raise_if_cancelled()
         policy = self.policy
-        if self.overlap:
-            with ExitStack() as guards:
-                cold = not owner.ready
+        cold = not owner.ready
+        protected = not self.overlap
+        try:
+            reading = mac_memory()
+            baseline = reading if cold or protected else self.baseline
+            if protected:
+                policy.check(reading, baseline)
+            else:
                 try:
-                    reading = mac_memory()
-                    baseline = reading if cold else self.baseline
                     policy.check(reading, baseline, entry=cold,
                                  allocation_bytes=policy.qwen_allocation_bytes if cold else 0)
-                    guards.enter_context(guard_sequential_work(cancellation, read=mac_memory, memory_policy=policy,
-                                                               baseline=baseline))
-                except L2ResourceError:
-                    owner.unload('resource_pressure')
-                    self.baseline = None
-                    raise
-                else:
-                    self.baseline = baseline
-                    try:
-                        yield
-                        guards.close()
-                    except L2ResourceError:
-                        owner.unload('resource_pressure')
+                except L2CapacityError:
+                    # Only the initial incremental pool test may change a cold lease's mode.
+                    if not (cold and self.adaptive):
                         raise
-                    finally:
-                        if cancellation.cause and cancellation.cause.origin == 'native_resource_guard':
-                            owner.unload('resource_pressure')
-                    return
-        reading = mac_memory()
-        policy.check(reading, reading)
+                    policy.check(reading, baseline)
+                    protected = True
+        except L2ResourceError:
+            if self.overlap:
+                owner.unload('resource_pressure')
+                self.baseline = None
+            raise
+        if not protected:
+            self.decision = ('cooperative' if self.adaptive else 'independent', 'cold' if cold else 'warm')
+            self.baseline = baseline
+            try:
+                with guard_sequential_work(cancellation, read=mac_memory, memory_policy=policy, baseline=baseline):
+                    yield
+            except L2ResourceError:
+                owner.unload('resource_pressure')
+                raise
+            finally:
+                if cancellation.cause and cancellation.cause.origin == 'native_resource_guard':
+                    owner.unload('resource_pressure')
+            return
+        if not cold:
+            raise L2ResourceError('Protected handoff requires an unloaded worker.')
+        self.decision = ('protected', 'incremental_capacity' if self.overlap else 'sequential')
+        self.baseline = None
 
         deadline = monotonic() + 20.0
         cancellation.raise_if_cancelled()
@@ -620,7 +634,8 @@ class LocalResidency:
         with self._lock:
             self.phase = 'background'
         try:
-            with guard_sequential_work(cancellation, read=mac_memory, memory_policy=self.policy):
+            with guard_sequential_work(cancellation, read=mac_memory, memory_policy=self.policy,
+                                       baseline=baseline if self.adaptive else None):
                 yield
         finally:
             try:

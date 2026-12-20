@@ -346,6 +346,63 @@ class LazyDuplexTests(unittest.TestCase):
         self.assertEqual(self.gemma.closed, 0)
         self.assertEqual(self.turn('after-refusal', 'Hello.')['outcome'], 'completed')
 
+    def test_adaptive_cold_shortfall_uses_one_protected_handoff(self):
+        self.create(overlap=True)
+        self.companion._residency.adaptive = True
+        self.read = lambda: replace(NORMAL, available_vm_bytes=(10 if self.gemma.closed else 8) * 2**30)
+        task = UUID(self.turn()['task']['task_id'])
+        self.assertEqual(self.finish(task).status, TaskState.COMPLETED)
+        self.assertEqual(self.attempts, ['gemma4', 'qwen35', 'gemma4'])
+        self.assertEqual(self.status()['last_lease_reason'], 'incremental_capacity')
+        self.assertFalse(self.status()['loaded'])
+        self.assertTrue(self.companion.foreground_ready)
+        self.assertEqual([m.closed for m in self.models], [1, 1, 0])
+
+    def test_adaptive_does_not_park_on_an_unsafe_cold_reading(self):
+        self.create(overlap=True)
+        self.companion._residency.adaptive = True
+        for index, unsafe in enumerate((dict(pressure=2), dict(available=9), dict(pageout_mib=-1),
+                                        dict(available_vm_bytes=1024 * 2**20))):
+            self.read = lambda: replace(NORMAL, **dict({'available_vm_bytes': 8 * 2**30}, **unsafe))
+            job = self.companion.submit_job('popup', f'Compare the options {index}.')
+            self.assertEqual(self.finish(UUID(job['job_id'])).status, TaskState.FAILED)
+        self.assertEqual(self.attempts, ['gemma4'])
+        self.assertEqual(self.gemma.closed, 0)
+
+    def test_adaptive_failure_after_load_starts_cannot_switch_to_protected(self):
+        self.create(overlap=True)
+        self.companion._residency.adaptive = True
+
+        def fail(stop):
+            raise session_runtime.resources.L2CapacityError('late capacity failure')
+
+        self.loader = fail
+        task = UUID(self.turn()['task']['task_id'])
+        self.assertEqual(self.finish(task).status, TaskState.FAILED)
+        self.assertEqual(self.attempts, ['gemma4', 'qwen35'])
+        self.assertEqual(self.gemma.closed, 0)
+
+    def test_deferred_cold_maintenance_keeps_capture_and_resumes_at_idle(self):
+        self.create(exclusive=True, concurrent=False)
+        host, store = self.companion._host, self.companion._store
+        session = host.session.conversation_id
+        for index in range(6):
+            turn = uuid4()
+            store.append_turn(session, HistoryEntry(turn, 'user', f'Original note {index}. ' * 14),
+                              HistoryEntry(turn, 'assistant', 'Fictional detail remained unverified. ' * 7))
+        compactor = host.automatic.compactor
+        token = TurnCancellationOwner().begin(uuid4())
+        with host._foreground_lease(token.turn_id, token):
+            operation = compactor.start_segment(session, cancellation=token, max_exchanges=4)
+            self.assertEqual(compactor.summaries.get_segments(session).frontier, 0)
+            self.assertEqual(self.scheduler.get_job(store.profile_id, operation.job_id).status, TaskState.PENDING)
+        with self.assertRaises(TimeoutError):
+            self.scheduler.wait_result(store.profile_id, operation.job_id, timeout=.1)
+        self.assertEqual(self.attempts, ['gemma4'])
+        self.assertEqual(compactor.finish(operation).end, 4)
+        self.assertEqual(compactor.summaries.get_segments(session).frontier, 4)
+        self.assertEqual(self.attempts, ['gemma4', 'qwen35', 'gemma4'])
+
     def test_foreground_request_signals_a_parked_l2_to_restore_gemma(self):
         self.create(exclusive=True, concurrent=False)
         self.read = lambda: replace(NORMAL, available_vm_bytes=(8 if not self.gemma.closed else 10) * 2**30)

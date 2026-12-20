@@ -17,3 +17,7 @@ G2 completed with release, adopted L1 last row. Next verify Q contract on all te
 Q1 registered. journey.py Q1 once with same private environment, B patch, fixture HTTP. Inspect terminal events and decisions before continuing. A new Qwen reservation remains unqualified until proof.
 
 Q1 released and completed, adopt L2 last row with AKANE_NEXT_L2_OUTPUTS=stock rollback, keep batches. Next protected decision and maintenance, matched public synthesis control, then cooperative implementation and gates. No active load.
+
+P1 protected.py P1 registered. One production journey. Inspect before frozen control. No qualified paired profile.
+
+P1 complete and released. Commit protected policy, next registered synthesis.py S1 once to resolve G public fidelity. Then cooperative implementation, proof and final regression.

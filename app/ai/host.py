@@ -607,11 +607,13 @@ class ConversationHost:
 
     @contextmanager
     def _foreground_lease(self, turn_id, cancellation):
-        pause_options = {'drain_active': False} if self._overlap_safe else {}
+        # A local protected worker waits for this foreground turn before parking.
+        # Pause new dispatch and preempt maintenance without waiting on that worker.
+        handoff = self.background_scheduler.native_handoff is not None
+        pause_options = {'drain_active': False} if self._overlap_safe or handoff else {}
         with (self.scheduler.foreground(self.profile_id, turn_id, cancellation=cancellation) as token,
               self.background_scheduler.pause_background(cancellation=token, **pause_options)
               if (self.background_scheduler is not self.scheduler
-                  and (self.background_scheduler.native_handoff is None or self._overlap_safe)
                   and not getattr(self.executor, 'independent_resources', False)) else nullcontext(),
               self._foreground_guard(token) if self._foreground_guard is not None else nullcontext()):
             yield token

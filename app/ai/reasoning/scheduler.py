@@ -104,6 +104,7 @@ class InferenceScheduler:
         self._requests: dict[tuple[UUID, UUID], UUID] = {}
         self._active: _Background | _Foreground | None = None
         self._background_pauses = 0
+        self._maintenance_after = 0.0
         self._thread: Thread | None = None
         self._stopping = False
         self._lazy_l2 = lazy_l2
@@ -150,6 +151,8 @@ class InferenceScheduler:
             self._thread = worker
 
     def _enqueue(self, entry):
+        if entry.maintenance and self.native_handoff is not None and self._lazy_l2 and not self._lazy_l2.ready:
+            self._maintenance_after = monotonic() + 1.0
         if self._prioritize_tasks and not entry.maintenance:
             position = next((i for i, queued in enumerate(self._background) if queued.maintenance), len(self._background))
             self._background.insert(position, entry)
@@ -567,6 +570,8 @@ class InferenceScheduler:
         finally:
             with self._condition:
                 self._background_pauses -= 1
+                if self.native_handoff is not None:
+                    self._maintenance_after = monotonic() + 1.0
                 self._condition.notify_all()
 
     def _finish(
@@ -657,10 +662,15 @@ class InferenceScheduler:
                 self._condition.notify_all()
             pending = self.pending_background_count()
             available = self._active is None and not self._foreground and not self._background_pauses
+            timeout = None
             if self._background and available:
                 self._idle_until = None
-                return None
-            timeout = None
+                quiet = self._maintenance_after - monotonic()
+                if not (self._background[0].maintenance and not self._lazy_l2.ready and quiet > 0):
+                    return None
+                # Keep the real queue entry and immutable capture. New user work wakes
+                # this wait and takes priority. Never mark deferred history processed.
+                timeout = quiet
             if pending or self._active is not None or not self._lazy_l2.ready:
                 self._idle_until = None
             else:

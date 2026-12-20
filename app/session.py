@@ -327,6 +327,7 @@ class Application:
                     resources.check_model_holders(l2_path)
                     resolve = getattr(NativeModel, 'native_profile', None)
                     if resolve is not None:
+                        self._residency.adaptive = True
                         self._gemma_profile = resolve('L1', l1_path, settings.next_l1_context_size,
                                                       settings.next_l1_outputs, embedding=settings.next_l1_embedding)
                         self._qwen_profile = resolve('L2', l2_path, settings.next_l2_context_size,
@@ -541,6 +542,11 @@ class Application:
                           architecture='gemma4', context_size=self.settings.next_l1_context_size,
                           lifecycle_state=self._residency.phase)
                 l2['execution_policy'] = 'concurrent_when_admitted' if self._residency.overlap else 'sequential'
+                l2['last_lease_mode'], l2['last_lease_reason'] = self._residency.decision
+                l2['pair_eligible'] = self._residency.overlap
+                if not self._residency.overlap:
+                    l2['pair_disabled_reason'] = ('explicit_sequential' if not self.settings.next_l2_concurrent
+                                                  else 'unqualified_profile')
             if mode == 'shared':
                 # Both roles describe the very same native owner.
                 l1 = l2 = {**l2, 'loaded': ready, 'lifecycle_state': 'ready' if ready else 'unavailable'}

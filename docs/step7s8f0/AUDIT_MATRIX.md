@@ -1,12 +1,10 @@
 # F0 coverage
 
-| Stage | Question | State | Evidence |
-| --- | --- | --- | --- |
-| Entry | What is running and what must remain unchanged? | Complete | [Inventory](inventory.json) |
-| 1 | Ownership, efficiency, lifecycle, test validity | In progress | [Map](ARCHITECTURE_MAP.md) |
-| 2 | Allocation, admission, loader and alternatives | Pending | Reuse A, B, C, E first |
-| 3 | Production decision and executable release path | Pending | No implementation here |
-
-### F0-1 closure
-
-Covered app/HTTP/UI, conversation, L1/L2/L3, storage, inference, settings, controls, historical discrepancies, qualification and stop paths in [architecture](ARCHITECTURE_MAP.md). [D1](VERIFICATION.md) confirms present fixture behavior. Native attribution, upstream eligibility and physical feasibility remain in F0-2.
+| Stage | Scope | Verdict and evidence |
+| --- | --- | --- |
+| Intake | Host, installed stack, settings, tree and workspace | Complete · [inventory](inventory.json) |
+| F0-1 | Product path, failures, L1/L2/L3, prior work, interfaces, tests | Complete · [map](ARCHITECTURE_MAP.md), [D1](VERIFICATION.md) |
+| F0-2 | D2 package and cold admission | Complete · [wheel](native.json), [resident observations](resident.json) |
+| F0-2 | D3 Gemma explicit lazy versus AUTO | Complete · [comparison](comparison.json), [verification](VERIFICATION.md) |
+| F0-2 | D4 output rows, ledger, upstream and alternatives | In progress · registered in [progress](../STEP7S8F0_PROGRESS.md) |
+| F0-3 | Findings, target, adoption, sequence, prompt and handoff | Pending |

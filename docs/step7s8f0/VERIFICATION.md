@@ -43,3 +43,7 @@ PYTHONPATH=.:docs/step7s8c "$py" -B "$D/compare_gemma.py" LZ
 ```
 
 Stop and inspect the exclusive ledger. ST uses the same command with the last argument changed to ST, only after a successful LZ and a separate registration. No retry loop. Do not repeat completed IDs.
+
+Both LZ and ST exited 0 on 44e666b. [LZ](LZ.jsonl) and [ST](ST.jsonl) have one Gemma construction each, one verified release each, one Python thread at no_holders, empty owner and scheduler state, seven clean holder checks per arm and no denied or missing probes. D3 results and answers appear in [comparison.json](comparison.json). `PYTHONPATH=. .venv/bin/python -B docs/step7s8f0/verify_comparison.py` independently replays all 65 policy decisions with the registered limits, checks phases, allocation logs, digests against C, stops, answers and terminal markers. It matched the saved result byte for byte on resume. Device initialization reported MTL0 M3 Pro, shared buffers and residency sets, recommended working set 14,302.25 decimal MB. Aggregate process peaks use recorded checkpoints and interval poll peaks.
+
+Resume checks at 12:10 UTC matched all four baseline fingerprints outside F0, 202 local asset checks, 54 app digests, model lengths, package versions and A settings. Process and TCP names showed no diagnostic service. Each GGUF lsof returned 1 empty. No interrupted execution to relaunch.

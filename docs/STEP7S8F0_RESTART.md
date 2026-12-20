@@ -33,3 +33,15 @@ Clock advanced between 05:01 and 08:26 UTC. Rechecked HEAD, tree and both diff h
 ## D3 ready · LZ next once
 
 At 9089712 created and syntax checked compare_gemma.py, compiled file_pages.c with warnings as errors in T. B patch applies to T/base observer and fixture listener only. Symlink T/base/models to local models. From root use the command in [verification](step7s8f0/VERIFICATION.md) for LZ once after this checkpoint. If LZ.jsonl exists inspect instead. Confirm selection, guard, output, release, drained and no_holders before ST. Never infer a pass from process exit alone.
+
+## 08:30 · LZ complete, ST once next
+
+44e666b. LZ exit 0. 33 accepted checks, 7 clear holders, 5 normal stops, 1 release, empty drained, no_holders and complete. One file span selected. No reattempt. ST only next, with its own full guards per D3. Stop after ST, retain both records. No paired load.
+
+## 08:31 · D3 finished, no further inference
+
+Both LZ and ST exit 0. ST 32 accepted guards, seven holder checks clear, all stops normal, released, empty drain, no_holders and complete. Both processes exited, no pending lease or diagnostic. No retrial, paired load or CLI. Next offline verification of records, frozen source applicability, memory ledger, F0-3. Private T/base contains only observer and listener patch from B plus model symlink. Never apply to working product.
+
+## 12:10 · Resumed at 44e666b
+
+D1–3 complete. Reconciled worktree and holders. Next D4 per progress, new single-output reservation mechanism found during upstream review. Exclusive OUT once only with D3 protections. If OUT.jsonl exists inspect it and cleanup instead of relaunching. Then write native and memory records, close F0-2 and decide F0-3. No further cases planned.

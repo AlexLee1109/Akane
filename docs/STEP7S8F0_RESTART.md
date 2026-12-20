@@ -53,3 +53,7 @@ OUT exited 0. All three ledgers are terminal, verified offline. Both models clea
 ## F0-2 complete
 
 All measurements finished, no live native work. Scratch observer and fixture restored to the tracked base and scratch weight link detached. Do not replay them. Next F0-3, starting with the prioritized findings, target and adoption decision, then roadmap, next prompt, verification and handoff. Consult [ledger](step7s8f0/MEMORY_ACCOUNTING.md) and [upstream](step7s8f0/UPSTREAM_RESEARCH.md).
+
+## F0-3 decision checkpoint
+
+From 65e8fd8, findings, target and production plan ready. Remaining work is the text V1.0 roadmap, executable 7S8F prompt, final audit matrix, handoff and integrity/cleanup verification. No diagnostic or production step is pending.

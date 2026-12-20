@@ -62,3 +62,7 @@ One OUT process, 33 accepted guards, 43 single-row requests, largest logical bat
 ## 12:40 · F0-2 complete
 
 [Ledger](step7s8f0/MEMORY_ACCOUNTING.md) reconciles D3/D4, A–E, native lifetimes, bounds and fresh snapshots. [Upstream](step7s8f0/UPSTREAM_RESEARCH.md) pins public sources and separates local evidence from inferred implementation. Keep the engine. No admission discount. Verified original fingerprints, config, assets and installed stack at 320afbf. Reversed the B fixture patch in the private archive only, compared both files to 246f046 and detached the temporary models link. No more weighted work.
+
+## 12:47 · F0-3 architecture checkpoint
+
+At 65e8fd8, classified 15 [findings](step7s8f0/FINDINGS.json). Selected [adaptive residency](step7s8f0/TARGET_ARCHITECTURE.md) with foreground-priority cooperation only for proven tuples. [Implementation](step7s8f0/PRODUCTION_IMPLEMENTATION_PLAN.md) combines former F1/F2, changes production first and separates releases. Proposed warm first-piece screen is a planning assumption, not a measured SLA. No active pair, threshold change or product implementation. Finish roadmap, next prompt and closure.

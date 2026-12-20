@@ -66,3 +66,11 @@ One OUT process, 33 accepted guards, 43 single-row requests, largest logical bat
 ## 12:47 · F0-3 architecture checkpoint
 
 At 65e8fd8, classified 15 [findings](step7s8f0/FINDINGS.json). Selected [adaptive residency](step7s8f0/TARGET_ARCHITECTURE.md) with foreground-priority cooperation only for proven tuples. [Implementation](step7s8f0/PRODUCTION_IMPLEMENTATION_PLAN.md) combines former F1/F2, changes production first and separates releases. Proposed warm first-piece screen is a planning assumption, not a measured SLA. No active pair, threshold change or product implementation. Finish roadmap, next prompt and closure.
+
+## 13:40 · Resume at 9229e42
+
+Resumed the unchanged F0 request. Reconciled restart, progress, matrix, findings, architecture, research and roadmap against Git. Only the new roadmap and the first part of the F prompt remained outside the six F0 commits. All four unrelated fingerprints, 54 application digests, 202 earlier assets, configuration, installed versions and model lengths matched. No related process, listener or open weight file. No live run to resume. Next finish the prompt at its resource, adoption and verification contract.
+
+## 13:44 · F0-3 decisions complete
+
+Finished the [V1.0 roadmap](step7s8f0/REVISED_ROADMAP.md), [next production prompt](step7s8f0/NEXT_PHASE_PROMPT.md), [coverage](step7s8f0/AUDIT_MATRIX.md) and [15-answer handoff](STEP7S8F0_SYSTEM_AUDIT_HANDOFF.md). The [offline checker](step7s8f0/verify_audit.py) reproduced all three reductions, 98 policy calls, release ordering, mapped ranges, residency difference and protected gap bounds. No new model run. Last step is Git and resource closure. Do not execute F.

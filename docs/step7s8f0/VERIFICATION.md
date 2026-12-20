@@ -68,3 +68,18 @@ PYTHONPATH=. .venv/bin/python -B docs/step7s8f0/verify_comparison.py OUT | diff 
 At 12:15 UTC the process and TCP listener inspection found no related service or observer. Both GGUFs returned empty lsof status 1. No kill, cache purge or model file operation was needed to release either owner.
 
 D4 postprocessing at 320afbf inspected construction_end lines for ST, LZ, OUT, C G and Q controls. Summed separately by CPU_Mapped, MTL0_Mapped and device allocation label. Computed service gaps directly from B and EM release and construction_end timestamps. Rechecked all workspace fingerprints at 12:40. In the private archive only, reversed journey.patch with patch -R -p1. Both modified files compared byte-for-byte equal to git show 246f046 versions. Detached only the temporary models symlink after verifying its target. No native work outstanding.
+
+## F0-3 · Offline closure
+
+At 9229e42 on resume, Git showed the six F0 checkpoints and the two new in-progress roadmap and prompt documents. The tracked app tree, staged and working binary diff digests, NUL-delimited untracked inventory, collapsed ignored inventory, 54 working application file hashes, 202 earlier assets, 44 installed distribution versions, model lengths and allowlisted settings matched intake. No local model service, new listener from the tests, live observer or model holder. Both lsof checks returned status 1 with empty output.
+
+```sh
+PYTHONPATH=. .venv/bin/python -B docs/step7s8f0/verify_audit.py
+git diff --check 246f046..HEAD -- docs/STEP7S8F0_*.md docs/step7s8f0
+git diff --name-status 246f046..HEAD
+git rev-parse HEAD HEAD:app
+```
+
+[Offline checker](verify_audit.py) ran at the audit's application revision. All 12 Markdown documents, local links and fragments, 15 numbered answers, 15 findings with 17 fields, six classes and local source line bounds passed. GitHub URL pins checked syntactically. No automated assertion of remote content equality. Resident, D3 and D4 reductions reproduced byte for byte with the actual policy. 3 of 5 possible entries, 98 guard decisions, three ordered releases and terminal sequences, 44 mapped G Metal ranges per arm, 1,477.46875 MiB file-range difference, B and EM minimum service gaps 71.763 and 62.138 s. The check neither runs a model nor asserts the paired outcome.
+
+D1 + D2 test totals are 142 tests passed, 32 subtests passed and two skips across separate selections. The native cases are observations, excluded from the test count. Full maintained regression, private GUI, paired service, new Qwen generation and sustained use were outside this documentation change.

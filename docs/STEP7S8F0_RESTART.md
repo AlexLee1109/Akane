@@ -57,3 +57,11 @@ All measurements finished, no live native work. Scratch observer and fixture res
 ## F0-3 decision checkpoint
 
 From 65e8fd8, findings, target and production plan ready. Remaining work is the text V1.0 roadmap, executable 7S8F prompt, final audit matrix, handoff and integrity/cleanup verification. No diagnostic or production step is pending.
+
+## 13:40 · 9229e42
+
+Verified unchanged baseline and no holders after a time gap. Revised roadmap written. Complete the last sections of NEXT_PHASE_PROMPT, matrix, handoff and final verification. No tests or native diagnostics need restarting.
+
+## F0-3 complete · pre-closure
+
+All requested deliverables written. Offline checks passed. Remaining action is the final audit-only Git and holder reconciliation, then stop. No production work authorized in this phase.

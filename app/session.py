@@ -629,8 +629,7 @@ class Application:
                                                   else self._pair_blocker)
             if mode == 'shared':
                 # Both roles describe the very same native owner.
-                l2 = {**l2, 'loaded': ready, 'lifecycle_state': 'ready' if ready else 'unavailable'}
-                l1 = l2.copy()
+                l1 = l2 = {**l2, 'loaded': ready, 'lifecycle_state': 'ready' if ready else 'unavailable'}
             elif self._l2 is None or self._remote is None and not isinstance(self._l2.model, LazyL2):
                 l2.update(loaded=ready, lifecycle_state='ready' if ready else 'unavailable')
             state, reason = self._concurrency_status(l2)

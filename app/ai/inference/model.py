@@ -270,7 +270,63 @@ def _metal_device(llama_cpp) -> str:
     raise RuntimeError("No accessible Metal GPU. Run from a terminal with GPU access.")
 
 
-def _load_with_checkpoints(llama, api, cancelled, **kwargs):
+@dataclass(frozen=True, slots=True)
+class NativeProfile:
+    """Resolved once per local owner. No GGUF payload reads to determine eligibility."""
+    requested_embedding: str
+    embedding: str = 'auto'
+    reason: str = 'stock'
+    identity: tuple | None = None
+
+    def status(self):
+        return dict(requested_embedding=self.requested_embedding, embedding=self.embedding,
+                    profile_reason=self.reason)
+
+
+def _identity(path):
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
+def _supported_binding(binding):
+    if binding.__version__ != '0.3.38':
+        return False
+    library = Path(binding.__file__).parent / 'lib'
+    for name, digest in (
+        ('libllama', '59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35'),
+        ('libggml-base', '259e0c68da131c62edc2f7b7ca6a4d7c0d363f14638412737059c6fbc8256506'),
+        ('libggml-metal', '1b778c2a6af95b2408397c622f81c4fd8171f477ade3fa0c8ad6444642b572d8'),
+    ):
+        with (library / (name + '.dylib')).open('rb') as stream:
+            if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
+                return False
+    api = binding.llama_cpp
+    return (api.llama_supports_mmap() and api.LLAMA_LAZY_MODE_ON == 2
+            and api.llama_model_default_params().lazy_mode == api.LLAMA_LAZY_MODE_AUTO == 1)
+
+
+def gemma_profile(path, context, embedding):
+    if embedding == 'auto':
+        return NativeProfile(embedding)
+    if embedding != 'on':
+        raise ValueError('Invalid Gemma embedding mode.')
+    import llama_cpp
+    try:
+        identity = _identity(path)
+        if (context == 4096 and identity[2] == 4215695776
+                and path.name == 'gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf'):
+            with path.open('rb') as stream:
+                directory = hashlib.sha256(stream.read(15822944)).hexdigest()
+            if directory == '50416df3c5b78c6d98dc9996cf87b30f64cdb13cdfc01ad7e89f95a25a8c9c44':
+                if _supported_binding(llama_cpp):
+                    return NativeProfile(embedding, 'on', 'qualified', identity)
+                return NativeProfile(embedding, reason='unsupported_binding')
+    except (OSError, AttributeError):
+        return NativeProfile(embedding, reason='unverified')
+    return NativeProfile(embedding, reason='unsupported_artifact')
+
+
+def _load_with_checkpoints(llama, api, cancelled, *, profile=None, **kwargs):
     """Install per-instance callbacks in the pinned llama-cpp-python constructor."""
     active_check = [cancelled]
 
@@ -285,6 +341,8 @@ def _load_with_checkpoints(llama, api, cancelled, **kwargs):
         def __setattr__(self, name, value):
             if name == 'model_params':
                 value.progress_callback = progress
+                if profile is not None and profile.embedding == 'on':
+                    value.lazy_mode = api.LLAMA_LAZY_MODE_ON
             elif name == 'context_params':
                 value.abort_callback = abort
             super().__setattr__(name, value)
@@ -336,11 +394,12 @@ class GenerationMetrics:
 
 class NativeModel:
     supports_decisions = True
-    supports_independent_overlap = True
+    supports_independent_overlap = False
+    gemma_profile = staticmethod(gemma_profile)
     requires_exclusive_local_memory = True
 
     def __init__(self, model_path: Path, *, context_size: int = 4096,
-                 load_cancelled: Callable[[], bool] | None = None) -> None:
+                 load_cancelled: Callable[[], bool] | None = None, profile: NativeProfile | None = None) -> None:
         if not model_path.is_file():
             raise FileNotFoundError(model_path)
         from llama_cpp import Llama, LlamaGrammar, StoppingCriteriaList, llama_cpp
@@ -358,7 +417,11 @@ class NativeModel:
         self.seed: int | None = None
         self.last_metrics: GenerationMetrics | None = None
         started = perf_counter()
-        load = Llama if load_cancelled is None else partial(_load_with_checkpoints, Llama, llama_cpp, load_cancelled)
+        if profile and profile.identity is not None:
+            if load_cancelled is None or _identity(self.model_path) != profile.identity:
+                raise RuntimeError('Native profile requires a guarded load of the verified file.')
+        load = Llama if load_cancelled is None else partial(
+            _load_with_checkpoints, Llama, llama_cpp, load_cancelled, profile=profile)
         self._llm = load(
             model_path=str(self.model_path), n_ctx=context_size,
             n_gpu_layers=-1, flash_attn=True, offload_kqv=True, op_offload=True,
@@ -370,6 +433,10 @@ class NativeModel:
             # The vocabulary is borrowed for this owner's lifetime. Capturing the
             # owner here would retain the closed binding and its Python buffers.
             vocab = self._llm._model.vocab
+            if profile and profile.embedding == 'on' and (
+                    self._llm.model_params.lazy_mode != llama_cpp.LLAMA_LAZY_MODE_ON
+                    or self._llm.model_params.load_mode != llama_cpp.LLAMA_LOAD_MODE_MMAP):
+                raise RuntimeError('Gemma did not retain the required lazy mmap parameters.')
             self._grammar_factory = lambda schema: _checked_grammar(
                 LlamaGrammar.from_json_schema(schema, verbose=False), vocab, llama_cpp,
             )

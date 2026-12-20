@@ -1,0 +1,24 @@
+# 7S8F production record
+
+## Intake 2026-12-20 13:48 UTC
+
+At 616e9a8, approved single-session prompt. Four fingerprints match F0 closure, eight working paths including original two staged, 202 prior assets and 54 app hashes, settings, 44 distributions and GGUF lengths unchanged. No model holders, local diagnostic or Akane service. OUT reduction byte-identical with pipefail. No F job pending. Reuse F0 pins and observations, no research or reruns. Read only GGUF metadata through the tensor directory to pin the layout without faulting payload pages. Use an isolated tracked export with B observer patch only, synthetic data, unchanged existing weights. All new live cases require registration.
+
+## G1 · before execution
+
+Guarded Gemma defaults and rollback implemented. Four new fixture cases. Focused 100 passed, 32 subtests passed, two vocabulary skips in private model-free export. Production tuple remains protected, real NativeModel unqualified for pairing. Verify the installed named field with actual app startup and restore. F0 LZ used an observer override and never exercised either product path. One G1 process, disposable profile, no Q load. Same C prompts and seed, five public answers versus ST and teacher suffix versus G0. Observe faulting, native allocation, first pieces, output prefix reuse, idle, pre-borrow handoff, restore and ordinary follow-up. Refuse below 11,000 MiB at two samples 2 s apart or failed standard health. Add 512 MiB to G estimate and remaining gate as D3. Stop on first denial, failure, unexpected owner, callback or release failure. No pressure creation or retry. Registry is exclusive, harness and source hashes saved inside. No timed claim from one run.
+
+## 13:53 · G1 outcome and G1A registration
+
+G1 completed, ON selected before both native loads. Range from zero to 591 pages at boxes and 592 after restore. All five public answers identical to ST. Teacher six values match G0. Two releases, no holders. Warm first piece .814 s vs .174 in the lighter F0 observer. G1 has additional per-generation and first-draw subprocess samples. Before adoption resolve an apparent responsiveness concern and confirm the real stock rollback on both constructors with one G1A same-observer AUTO control. Only live difference is AKANE_NEXT_L1_EMBEDDING=auto. Same workload, limits, guards, refusal and stop rules. No repeats. Natural file warming can bias cold times. Evaluate warm first draw separately from the observer-heavy first public piece.
+
+## G1 and G1A · adopt Gemma lazy by default
+
+Both exit 0. [Measured](step7s8f/gemma-lazy.json). Production control AKANE_NEXT_L1_EMBEDDING=auto exercised rollback at both constructions. G1 on vs G1A auto after boxes 9.23 / 1,512.02 MiB present (1,502.78 fewer), starting at 0 / 9.25. After restore 9.25 / 1,512.02. RSS peaks 3,029 / 4,484, footprint 506 / 503. Separate physical file presence gain. No policy credit. Warm first public .814 / .923, first draw .458 / .559, acquisition to first public 4.883 / 5.466 s. Instrumented .1 s poll plus concurrent guard and event samples, unequal caches, one each. No evidence of systematic first-piece regression or speedup. Do not use this observer for a product latency claim.
+
+- Infrastructure pass. Startup, pre-borrow protected release, restored new owner, follow-up, ten clear holder checks and terminal drain each. No Q. Fixture checks cover negative cases.
+- Safety pass. 57 + 58 replayed guards, pressure 1, swap flat, pageouts +.250 / .281 MiB, minimum available 54 / 52%. No paired inference.
+- Configuration pass. Five matched input digests, answers, evaluated counts, teacher-forced G0 suffix, lazy selection and row prefetch on both G1 owners, neither G1A.
+- Intelligence pass on bounded set. Color, code, edited suffix, new session and counting preserved. No broader accuracy claim.
+
+Adopt now on matching artifact and pinned libraries. Keep explicit stock mode and fallback on unsupported layout. Unqualified native pair remains disabled.

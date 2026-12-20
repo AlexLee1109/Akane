@@ -1,0 +1,11 @@
+# 7S8F restart
+
+Base main 616e9a8d99f7043913a569449213213a34491b23, app 59416aaae3698016f091f27eed3331a9f0b9e12b. Use [approved prompt](step7s8f0/NEXT_PHASE_PROMPT.md), [progress](STEP7S8F_PROGRESS.md) and the last entry below. Preserve [inventory](step7s8f0/inventory.json) including index and work overlays. Stage and commit only owned paths with git commit --only. No push. On resume check HEAD, app tree, both diff digests, unrelated inventories, process and TCP names, both GGUF holders, scratch and terminal ledgers. No repeat of completed attempts. Current scratch /private/tmp/akane8f.31I2YS1Z. No active native run at intake. Next implement Gemma lazy before row controls, evaluate batches, then protected and cooperative changes. Stop after F.
+
+## G1 registered
+
+Private export base at 616e9a8 plus copied production files from worktree and test_step7s8f.py. B journey.patch only inside scratch. Local models linked. Observer uses os.environ D, entry path docs/step7s8f/gemma.py G1, python -B with PYTHONPATH=.:docs/step7s8c from scratch base. If G1.jsonl exists inspect it, never repeat. Check health, both releases and holder cleanup.
+
+G1 terminal clean. G1A rollback.py G1A once as registered. Inspect ledgers before proceeding.
+
+G1 and G1A completed once each, released and qualified. Commit lazy change. Next independent single-row G, then Q contract and limited residual batch decision. No unresolved owner. Preserve ledgers.

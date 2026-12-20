@@ -88,7 +88,7 @@ class _ModelRuntime:
 
 
 def _open_runtime(startup, path: Path, *, role: str = 'shared', context_size: int = 4096,
-                  native_stop=None, native_memory_policy=None) -> _ModelRuntime:
+                  native_stop=None, native_memory_policy=None, profile=None) -> _ModelRuntime:
     if role == 'shared':
         model = NativeModel(path)
         startup.callback(model.close)
@@ -98,7 +98,7 @@ def _open_runtime(startup, path: Path, *, role: str = 'shared', context_size: in
                 model = load_model(NativeModel, path, context_size, 'L2', guard=guarded_l2_load,
                                    cancellation=CancellationToken(uuid4(), Event()), on_abort=lambda: None)
             elif native_stop is not None:
-                model = _load_gemma(path, context_size, native_stop, memory_policy=native_memory_policy)
+                model = _load_gemma(path, context_size, native_stop, memory_policy=native_memory_policy, profile=profile)
             else:
                 model = load_model(NativeModel, path, context_size, 'L1', guard=None)
             startup.callback(model.close)
@@ -109,11 +109,12 @@ def _open_runtime(startup, path: Path, *, role: str = 'shared', context_size: in
     return _ModelRuntime(model, scheduler)
 
 
-def _load_gemma(path, context_size, stop, *, memory_policy=None, restoring=False):
+def _load_gemma(path, context_size, stop, *, memory_policy=None, restoring=False, profile=None):
     memory = ({} if memory_policy is None else
               {'allocation_bytes': memory_policy.gemma_allocation_bytes, 'memory_policy': memory_policy})
     return load_model(
-        NativeModel, path, context_size, 'L1', guard=guarded_l2_load, exact_context=restoring,
+        partial(NativeModel, profile=profile) if profile else NativeModel,
+        path, context_size, 'L1', guard=guarded_l2_load, exact_context=restoring,
         cancellation=CancellationToken(uuid4(), stop), on_abort=lambda: None, name='Gemma L1',
         wait_for_reclaim=restoring, **memory,
     )
@@ -155,6 +156,7 @@ class Application:
         self._close_lock = Lock()
         self._native_stop = Event()
         self._residency = LocalResidency(self._lock, native_memory_policy)
+        self._gemma_profile = None
         self._owner = TurnCancellationOwner()
         self._active: ActiveTurn | None = None
         self._recall_pending = False
@@ -321,9 +323,13 @@ class Application:
                                  and settings.next_l1_context_size <= 4096 and settings.next_l2_context_size <= 2048)
                 if handoff is not None:
                     resources.check_model_holders(l2_path)
+                    resolve = getattr(NativeModel, 'gemma_profile', None)
+                    if resolve is not None:
+                        self._gemma_profile = resolve(l1_path, settings.next_l1_context_size,
+                                                      settings.next_l1_embedding)
                 l1 = _open_runtime(startup, l1_path, role='l1', context_size=settings.next_l1_context_size,
                                    native_stop=self._native_stop if handoff else None,
-                                   native_memory_policy=native_memory_policy)
+                                   native_memory_policy=native_memory_policy, profile=self._gemma_profile)
                 if remote:
                     l2 = _ModelRuntime(None, InferenceScheduler())
                     startup.callback(l2.scheduler.shutdown)
@@ -482,7 +488,8 @@ class Application:
             self._residency.phase = 'restoring'
         settings = self.settings
         load = partial(_load_gemma, settings.next_l1_model_path, settings.next_l1_context_size,
-                       self._native_stop, memory_policy=self._residency.policy, restoring=True)
+                       self._native_stop, memory_policy=self._residency.policy, restoring=True,
+                       profile=self._gemma_profile)
         self._residency.restore(settings.next_l2_model_path, load, self._install_foreground)
 
     def _local_worker_lease(self, cancellation):
@@ -521,6 +528,8 @@ class Application:
                 l2.update(self._l2.model.snapshot(), lazy=True, **self._l2.scheduler.background_activity())
                 l2['ready'] = ready and l2['lifecycle_state'] == 'ready'
             l1 = describe('l1', self._l1)
+            if self._gemma_profile is not None:
+                l1.update(self._gemma_profile.status())
             if self._l2 is not None and self._l2.scheduler.native_handoff is not None:
                 l1.update(ready=self.foreground_ready, loaded=self._l1.model is not None,
                           model=self.settings.next_l1_model_path.name,

@@ -63,3 +63,9 @@ Next E4 deterministic replay including a second pressure denial at retry maturit
 T/tracked with AKANE_NEXT_L2_CONCURRENT=false PYTHONPATH=.:tests "$py" -B -m pytest -q -p no:cacheprovider "$D/test_recovery.py" passed. Real application and scheduler with fixture models and C readings. Early request blocked even with recovered reading, pressure still blocked a due request, next fresh admission at new deadline succeeded. Exact two turns, separate IDs, no resurrected findings after reopen. No live post-denial retry attempted. No defect demonstrated. A references rechecked. Production unchanged, no live run.
 
 From root run `PYTHONPATH=. "$py" -B "$D/check_start.py"` once. Inspect preflight.json. This no-load screen is in addition to the E runner's own preflight. A failed screen blocks EM. A successful screen permits one EM attempt with the same settings as originally planned. No rerun of EC. Do not patch the checkout.
+
+## EM first comparison check blocked · explicit user recheck
+
+At ef5b9ac preflight.json recorded no holders, normal pressure, flat paging and 10827.70 then 10551.77 MiB. Both below the advance 11000 MiB screen, so no model launch. Preserved. User then requested “try again”. Perform one new check with `PYTHONPATH=. "$py" -B "$D/check_start.py" --user-recheck` in recheck.json. No change to comparison bar or actual policy. Only if eligible proceed to the single EM journey in T/finalist. No repeat of the failed EC control or of GI, no previous EM loads. No production change.
+
+Requested recheck eligible. Both pools over 12500 MiB, 71%, pressure 1, no paging growth and both holders clear. Next EM once in T/finalist with its own repeat preflight, original contexts, Q8_0, actual 512/128 selector, native six threads each and unchanged policy. Preserve failures and cleanup. No production changes.

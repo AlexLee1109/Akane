@@ -1,0 +1,26 @@
+{
+  "utc": "2026-12-20T00:27:23.024057+00:00",
+  "cleared": [
+    "L1",
+    "L2"
+  ],
+  "samples": [
+    {
+      "available": 61,
+      "pressure": 1,
+      "swap_mib": 718.44,
+      "pageout_mib": 4036.59375,
+      "available_vm_bytes": 11353669632
+    },
+    {
+      "available": 59,
+      "pressure": 1,
+      "swap_mib": 718.44,
+      "pageout_mib": 4036.59375,
+      "available_vm_bytes": 11064328192
+    }
+  ],
+  "screen_mib": 11000,
+  "eligible": false,
+  "constructed": false
+}

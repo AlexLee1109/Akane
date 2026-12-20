@@ -7,3 +7,7 @@ E1 complete. Six performance and six efficiency cores. Binding exposes both thre
 EC failed to finish the worker. Real 512/256 guard stopped reasoning under pressure 2. Fresh safe Gemma restoration, ordinary reply and four-message reopen succeeded. No partial finding, lingering owner or scheduler. Production unchanged. Retain EC and GI failures independently. Check recovery deterministically before any further load.
 
 E4 fresh application replay passed. Five-second request-driven foreground retry requires a new holder and resource check. A due request under continuing pressure failed without a load or transcript write. A later healthy request recovered cleanly at the next deadline. No policy change. Historical controls rechecked.
+
+EM initial no-load comparison blocked below 11000 MiB. First check preserved. User requested a new attempt. One separate same-threshold eligibility check next.
+
+Requested recheck passed the original comparison gate. Proceed to a single EM with independent admission.

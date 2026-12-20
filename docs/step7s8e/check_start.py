@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import json
 from pathlib import Path
 import time
+import sys
 
 from app import session
 from app.ai.inference import resources
@@ -13,7 +14,8 @@ matrix = json.loads((here/'experiment-matrix.json').read_text())
 paths = dict(session.SETTINGS.model_files())
 policy = resources.local_native_memory(*paths.values(),4096,2048)
 assert asdict(policy) == json.loads((here/matrix['policy']).read_text())
-with (here/'preflight.json').open('x') as log:
+name = {(): 'preflight.json', ('--user-recheck',): 'recheck.json'}[tuple(sys.argv[1:])]
+with (here/name).open('x') as log:
     record = dict(utc=datetime.now(timezone.utc).isoformat(),cleared=[],samples=[],
                   screen_mib=matrix['start_screen_MiB'],eligible=False,constructed=False)
     try:

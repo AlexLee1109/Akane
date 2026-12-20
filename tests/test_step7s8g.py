@@ -183,6 +183,23 @@ def test_withdrawn_local_dialogue_cannot_reenter_through_finding(tmp_path, deliv
         assert all(r.text != text for r in f.select(store, source, query, token, 'L2')[1].recent)
 
 
+def test_historical_finding_loses_its_withdrawn_explicit_attachment(tmp_path):
+    token = b.TurnCancellationOwner().begin(uuid4())
+    with b.JSONContinuityStore(tmp_path, uuid4()) as store:
+        source, target = store.create_session(), store.create_session()
+        text = 'The Atlas kiln costs nine dollars.'
+        turn = f.append(store, source, text, 'Understood.')
+        record = approve(store, source, turn, text)
+        support = b.ContextRecord(text, (record.source.attribution,))
+        job = f.publish(store, source, 'Check the kiln cost.', 'Allow nine dollars.', support=support)
+        def recalled():
+            return select(store, target, str(job.request_id), token).context.l3_projection.analysis
+        assert recalled().task_id == job.request_id
+        deactivate(store, source, record, 'delete')
+        assert not recalled()
+        assert store.transcript(source.conversation_id)[0].text == text
+
+
 def test_reuse_is_content_bound_and_checks_live_sources(tmp_path):
     profile, token = uuid4(), b.TurnCancellationOwner().begin(uuid4())
     text, query = 'Vela cover is blue.', 'What color is the Vela cover?'

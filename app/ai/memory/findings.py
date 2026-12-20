@@ -491,6 +491,11 @@ def historical_evidence(store, data, entries, memory_data, records, excluded, ca
             if row is None:
                 continue
             request, payload, _ = row
+            # An explicit attachment authorized the original task. Automatic
+            # reuse of its conclusion still depends on that turn's eligibility.
+            if request.supporting_source and turn_digest(
+                    session.conversation_id, session.created_at, user_source_turn(request.supporting_source)) in inactive:
+                continue
             finding = payload.findings[0]
             used = request.detached.context_sources
             approvals = _approvals(receipt, used, active, deleted)

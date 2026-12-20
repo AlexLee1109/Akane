@@ -11,3 +11,5 @@ E4 fresh application replay passed. Five-second request-driven foreground retry 
 EM initial no-load comparison blocked below 11000 MiB. First check preserved. User requested a new attempt. One separate same-threshold eligibility check next.
 
 Requested recheck passed the original comparison gate. Proceed to a single EM with independent admission.
+
+E3 EM completed the mechanical journey, but qualification failed public synthesis. Qwen selected Pine correctly. The public answer reversed the $7 margin and omitted $72 and $103. A single archived, committed and consumed result reopened exactly. Preserve this as a quality failure, no causal claim. Baseline retained. One isolated Gemma thread screen remains.

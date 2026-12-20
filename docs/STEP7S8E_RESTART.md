@@ -69,3 +69,27 @@ From root run `PYTHONPATH=. "$py" -B "$D/check_start.py"` once. Inspect prefligh
 At ef5b9ac preflight.json recorded no holders, normal pressure, flat paging and 10827.70 then 10551.77 MiB. Both below the advance 11000 MiB screen, so no model launch. Preserved. User then requested “try again”. Perform one new check with `PYTHONPATH=. "$py" -B "$D/check_start.py" --user-recheck` in recheck.json. No change to comparison bar or actual policy. Only if eligible proceed to the single EM journey in T/finalist. No repeat of the failed EC control or of GI, no previous EM loads. No production change.
 
 Requested recheck eligible. Both pools over 12500 MiB, 71%, pressure 1, no paging growth and both holders clear. Next EM once in T/finalist with its own repeat preflight, original contexts, Q8_0, actual 512/128 selector, native six threads each and unchanged policy. Preserve failures and cleanup. No production changes.
+
+EM · IN PROGRESS. Exclusive EM.jsonl. No production change. · 2026-12-20T00:28:10.426524+00:00 · 091bc6efc2
+
+EM · construction 1 L1 4096 512/128 threads 6/6 started. No retry. · 2026-12-20T00:28:15.306306+00:00 · 091bc6efc2
+
+EM · construction 1 L1 4096 512/128 threads 6/6 verified. Work and cleanup pending. · 2026-12-20T00:28:16.393049+00:00 · 091bc6efc2
+
+EM · construction 2 L2 2048 512/128 threads 6/6 started. No retry. · 2026-12-20T00:28:20.377531+00:00 · 091bc6efc2
+
+EM · construction 2 L2 2048 512/128 threads 6/6 verified. Work and cleanup pending. · 2026-12-20T00:28:23.078221+00:00 · 091bc6efc2
+
+EM · construction 3 L1 4096 512/128 threads 6/6 started. No retry. · 2026-12-20T00:29:20.028635+00:00 · 091bc6efc2
+
+EM · construction 3 L1 4096 512/128 threads 6/6 verified. Work and cleanup pending. · 2026-12-20T00:29:22.312488+00:00 · 091bc6efc2
+
+EM · Observer ended. 3 constructions, denied=False, no holders. Review before selection. · 2026-12-20T00:29:32.664560+00:00 · 091bc6efc2
+
+## E3 EM resource journey complete · qualification failed
+
+091bc6e EM, exit 0, three verified 512/128 owners. Protected G6 B admission, acknowledgment, 1023 private plus boundary, 97 final, verified release and restoration, one commit and consumption, Moss follow-up and exact five-message reopen. No leaked owners, queues or holders. Qwen returned the B finding, Pine at $93 with $7 left. Gemma publicly reversed the margin to $7 over budget and omitted both other totals. Synthesis input differs from B. No causal inference. **Reject integration. Keep 512/256.** No checkout application changes to revert, diagnostic patch only in T/finalist. No further Qwen or journey trial.
+
+Next E2 GT, one Gemma-only 3/3 screen against C G0 with full 512/256 and extra 512 MiB entry and post-weight protection. Use T/tracked and ID=GT with the existing E runner command. No further screen if rejected. A thread comparison is independent of EM. E5 to E7 and final docs pending.
+
+E3 evidence verified. Corrected offline MemoryReading keyword call without changing any trial or expected outcome. Nine E tests passed. Proceed to GT. No active native processes from EC or EM.

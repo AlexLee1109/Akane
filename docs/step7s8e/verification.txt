@@ -20,3 +20,4 @@ Rechecked C evidence including GI cancellation
 Fresh E4 deterministic GI readings, repeated denial and successful new turn, original 52ba22f application and synthetic fixtures
 1 passed in 0.32s
 A checkrefs.py replay matched step7s8a/regression.txt lines 1–10, including ordered B/D/F and durable byte checks.
+Initial offline evidence run had two replay errors. Corrected keyword-only available_vm_bytes in the new test. Replayed unmodified ledgers, nine cases passed.

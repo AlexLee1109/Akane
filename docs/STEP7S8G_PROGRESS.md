@@ -1,0 +1,15 @@
+# 7S8G progress and decisions
+
+## 2026-12-20 17:31 UTC · intake and control
+
+[Baseline](step7s8g/BASELINE.md) at 3f41412. All Git fingerprints, settings, 202 assets and clear holders matched. At the user's request all three child sessions were interrupted before any product edits. The only repository work recovered was the intake and these two records. Continue directly in the main session only. Synthetic stores in private exports. No personal data, UI, model, guide or dependency edits. No push, pair attempt or H.
+
+## G.1 · implementation order
+
+First measure the unchanged code with persisted, diverse records. Trace stale evidence across segment publication and maintenance. Correct demonstrated authority defects, then optimize reproducible recall and lock costs. Keep 7S5 B/D/F evidence, existing maintenance first-window guards and 7S8F operator settings. Qualify independent edits against the original export before path-scoped commits.
+
+## G.1 complete · G.2 named subjects
+
+Recovered baseline stdout across all four sizes, preserved in the baseline. Verified main, app, four workspace fingerprints and no model holders or diagnostic listeners. Reconstructed private exports without rerunning the baseline. No production changes had been committed or left in the working tree.
+
+The initial Corvus test returned two irrelevant sibling facts. When the best match covers all named subjects, skip less specific strict subsets. Preserve ties, distinct facets, topic phrases, repeated support and explicit pin fallback. Focused tests test_{step7s8g,advanced_memory,step7s5g3,step7s5d}.py passed 47 with 3 local vocabulary skips. The 100 and 1,000 row rank-only checks retained 12/13 and 11/12 first with 15 selections instead of 23 and zero negative injections. Missed paraphrase, three extra selections and higher observed latency retained in rank-*.json. No speed claim. Next address inactive evidence in draft review and compaction.

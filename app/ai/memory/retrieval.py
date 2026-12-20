@@ -388,11 +388,16 @@ def relevant_groups(records, pinned_ids, excluded_ids, query, recent, exchange, 
     by_content = {}
     used_terms = set()
     ranked = sorted(matches, key=score, reverse=True)
+    # A project or surname alone can match a sibling. Only narrow when one
+    # direct match covers every named subject. Keep ties and additional facets.
+    named_terms = {_term(word.casefold()) for word in names}
+    strongest = ranked[0][1] if ranked and not ranked[0][-1] else set()
+    specific = bool(named_terms) and named_terms <= strongest
     if evidence is not None:
         evidence.update(lexical_match_count=len(ranked), eligible_count=len(eligible),
                         lexical_candidates={str(record.memory_id): lexical_scores[record.memory_id]
                                             for record, *_ in ranked[:128]}, group_methods=[])
-    for index, (record, hits, *_, weak) in enumerate(ranked):
+    for index, (record, hits, phrase_match, *_, weak) in enumerate(ranked):
         key = _key(record)
         group = by_content.get(key)
         outcome = 'overlapping_terms'
@@ -407,6 +412,8 @@ def relevant_groups(records, pinned_ids, excluded_ids, query, recent, exchange, 
                 outcome = 'supporting_source'
             else:
                 outcome = 'support_limit' if len(group) >= 3 else 'duplicate_source'
+        elif specific and not phrase_match and hits < strongest:
+            outcome = 'less_specific'
         elif len(groups) < limit and (len(hits) > 1 or not hits <= used_terms):
             group = [record]
             by_content[key] = group

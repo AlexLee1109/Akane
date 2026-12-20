@@ -17,3 +17,7 @@ E3 EM completed the mechanical journey, but qualification failed public synthesi
 E2 GT on Gemma matched G0 on long throughput, graph allocations, fixed positions, answers and stop behavior. Warm first deltas mixed. Keep six/six. E5 context defaults retained. E6 no production change. E7 ledger checks and handoff next.
 
 E7 verification complete. All 248 accepted resource checks and the EC denial replayed. Seven owners released. All 35 holder events clear. Verified post-run process and listener cleanup. Temporary export patches reversed and compared to unchanged files. Ten E tests and thirteen C tests passed. No deployed savings. Handoff pending.
+
+**7S8E COMPLETE · PASS WITH LIMITATIONS** at [handoff](STEP7S8E_NATIVE_EXECUTION_HANDOFF.md) 87fde572aac40f81defd50e4dd67b918d00fb624, evidence 155a72b69589649b907621f4e1c70065ffc4adc4 and final log-only child. No production change. Updated A roadmap records D skipped, E native CPU/Metal, F residency, G retrieval, H sustained qualification, then return to 7S7.
+
+Verified the 34 handoff and 27 README links, tables, ten verdicts, runner identity at each of three launch snapshots and 710 ledger rows. B, GI, EC and EM memory, loading and recovery tables agree with the raw records. Git diff --check clean from 52ba22f. App, scripts, tests and prior ledgers unchanged. Staged/working and untracked/ignored fingerprints matched, 6329 untracked, 34 ignored, 202 asset checks passed. No remaining work. Stop at E.

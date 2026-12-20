@@ -1,6 +1,19 @@
 # 7S8E · Native CPU/Metal execution optimization
 
-## E0 · Checkpoint before experiments
+## Final state · COMPLETE through E7
+
+**PASS WITH LIMITATIONS for investigation. Production adoption BLOCKED. Stop here.** [Handoff](STEP7S8E_NATIVE_EXECUTION_HANDOFF.md) `87fde572aac40f81defd50e4dd67b918d00fb624`. E evidence `155a72b69589649b907621f4e1c70065ffc4adc4`. Start `52ba22fa5634f3222da8dc44bda51ee1c8fa795e`, unchanged app `59416aaae3698016f091f27eed3331a9f0b9e12b`. Resolve the final log-only commit from main or descendants with `git rev-list --first-parent --reverse 87fde572aac40f81defd50e4dd67b918d00fb624..HEAD | head -1`.
+
+- EC stock cancelled at pressure 2. Immediate fresh Gemma entry passed. Ordinary turn and four-message reopen passed. No worker payload.
+- First EM comparison check blocked without constructing. User-requested recheck passed. EM completed once at 512/128 on both roles, with verified consumption and five-message reopen. Public synthesis reversed a $7 surplus and omitted totals. Qualification failed. Do not replace either observation.
+- GT three threads each matched the six-thread reference on long prefill, all five answers and six teacher positions. No consistent improvement. Deferred recovery replay passed even with a second denial. A live request after a failed restore remains unverified.
+- Final selection unchanged 512/256, six/six, Q8_0 K/V, G4096 and Q2048, original sampling, limits and B policy. Zero deployed savings. No joint context expansion, alternate placement, additional Qwen thread trial or concurrent work. [Matrix](step7s8e/experiment-matrix.json) and [verification](step7s8e/verification.txt) include all outcomes. H01, T05, J04 and other earlier issues remain open.
+- All E work complete. No interrupted observers, pending load, retry, active owner, lease, diagnostic server, scheduler or temporary code change. No production changes and no push. Both private exports restored. Preserve unrelated work exactly as below. The only historical document edited was the roadmap in A. D skipped by user.
+- Next executable action for inspection only is `.venv/bin/python -B docs/step7s8e/report.py B GI EC EM GT G0` at repository root, then the [offline checks](step7s8e/README.md#offline-checks). No more E runs. If separately authorized for F, begin with the handoff's offline paired-admission review. No F work started.
+
+## Historical notes · E0 checkpoint before experiments
+
+The final state above supersedes all historical next actions below.
 
 Start and latest before logging `52ba22fa5634f3222da8dc44bda51ee1c8fa795e` on main. C handoff `3298dd682197b186c49645c742d0a42371a176e3`, evidence `dbf4bf07ab034c025e725cb94f2189080659b819`. Application `59416aaae3698016f091f27eed3331a9f0b9e12b`. Resolve current HEAD and latest E checkpoint with `git rev-parse HEAD HEAD:app` and `git log -1 --format=%H -- docs/STEP7S8E_RESTART.md`. Last dated entries below supersede earlier actions. User brief c0d54114-556b-43b6-93c0-5b07fb59bef4. 7S8D SKIPPED BY USER. Local only, single session, stop after E.
 

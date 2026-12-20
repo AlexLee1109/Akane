@@ -379,7 +379,9 @@ def _validate(data: dict, profile_id: UUID) -> tuple[MemoryRecord, ...]:
 
 def _load(store: JSONContinuityStore) -> tuple[dict, tuple[MemoryRecord, ...]]:
     data = _read(store._profile_dir, _FILE)
-    return data, _validate(data, store.profile_id)
+    records = _validate(data, store.profile_id)
+    _filter_maintenance(data, records)
+    return data, records
 
 
 def _save(store: JSONContinuityStore, data: dict, records: tuple[MemoryRecord, ...],
@@ -390,6 +392,7 @@ def _save(store: JSONContinuityStore, data: dict, records: tuple[MemoryRecord, .
     data["records"] = [_encode(record) for record in records]
     data["revision"] += 1
     _validate(data, store.profile_id)
+    _filter_maintenance(data, records)
     _publish(store._profile_dir, _FILE, data, cancellation)
     store._semantic_recall.retain(records)
 
@@ -399,7 +402,34 @@ def turn_digest(session_id, created_at, turn_id):
     return sha256(f'{session_id}:{_timestamp(created_at)}:{turn_id}'.encode()).hexdigest()
 
 
+def _source_digest(source):
+    return turn_digest(source.session_id, source.session_created_at, source.turn_id)
+
+
+def inactive_turns(records, excluded=()):
+    """Automatic derivatives cannot safely separate a withdrawn span from its turn."""
+    blocked = set()
+    for record in records:
+        if record.deletion:
+            if record.deletion.excluded_turn:
+                blocked.add(record.deletion.excluded_turn)
+        elif record.status == 'superseded' or record.memory_id in excluded:
+            blocked.add(_source_digest(record.source))
+    return blocked
+
+
+def _filter_maintenance(data, records):
+    if not data.get("proposals"):
+        return
+    blocked = inactive_turns(records)
+    if blocked:
+        data["proposals"] = [row for row, draft in zip(data["proposals"], _drafts(data))
+                             if draft.origin != "maintenance" or not draft.source
+                             or _source_digest(draft.source) not in blocked]
+
+
 def _redact(record: MemoryRecord, deletion: MemoryDeletion) -> MemoryRecord:
+    deletion = replace(deletion, excluded_turn=_source_digest(record.source))
     return replace(record, status="deleted", content=None, source=None, details=None, deletion=deletion)
 
 
@@ -574,6 +604,7 @@ class JSONMemoryStore:
             known = {draft.memory_id for draft in drafts} | {record.memory_id for record in records}
             recorded = {record.source for record in records if record.source is not None}
             pending = sum(draft.source is not None for draft in drafts)
+            blocked = inactive_turns(records) if origin == "maintenance" else set()
             size = len(drafts)
             for turn_id, quote, details in candidates:
                 user = users.get(turn_id)
@@ -585,7 +616,7 @@ class JSONMemoryStore:
                 source = candidate.source
                 digest = sha256(quote.encode()).hexdigest()
                 identifier = uuid5(session_id, f'{session.created_at.isoformat()}:{turn_id}:{source.start}:{digest}')
-                if identifier in known or source in recorded:
+                if identifier in known or source in recorded or (blocked and _source_digest(source) in blocked):
                     continue
                 if pending >= MAX_PENDING_DRAFTS:
                     if origin == "editor":
@@ -753,9 +784,7 @@ class JSONMemoryStore:
                     return data["revision"]
                 raise ContinuityConflict("Memory is already deleted; original payload cannot be restored.")
             self._compare(data, expected_revision)
-            source = record.source
-            deletion = MemoryDeletion("manual", self._store._clock(), approval,
-                                      turn_digest(source.session_id, source.session_created_at, source.turn_id))
+            deletion = MemoryDeletion("manual", self._store._clock(), approval)
             _save(self._store, data, tuple(_redact(item, deletion) if item.memory_id == memory_id else item
                                           for item in records))
             return data["revision"]

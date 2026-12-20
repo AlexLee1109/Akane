@@ -3,3 +3,7 @@
 E0 complete at 52ba22f. Reconciled A/B/C, C closure, issue register and roadmap. All preservation checks matched. Allowlisted configuration matched A byte for byte. No diagnostic listener, native owner or holder found. 7S8D skipped by user. No new model load. [Resume](STEP7S8E_RESTART.md) · [Matrix](step7s8e/experiment-matrix.json)
 
 E1 complete. Six performance and six efficiency cores. Binding exposes both thread getters. Compare three/three on Gemma only after full journeys. No evidence to justify changing placement. Expanded contexts change qualified defaults, so retain originals. Prepared two private exports and checked both against prior sources. Targeted production, candidate and maintained tests passed. EC next.
+
+EC failed to finish the worker. Real 512/256 guard stopped reasoning under pressure 2. Fresh safe Gemma restoration, ordinary reply and four-message reopen succeeded. No partial finding, lingering owner or scheduler. Production unchanged. Retain EC and GI failures independently. Check recovery deterministically before any further load.
+
+E4 fresh application replay passed. Five-second request-driven foreground retry requires a new holder and resource check. A due request under continuing pressure failed without a load or transcript write. A later healthy request recovered cleanly at the next deadline. No policy change. Historical controls rechecked.

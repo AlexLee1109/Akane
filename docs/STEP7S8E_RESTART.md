@@ -35,3 +35,31 @@ PYTHONPATH="$R/docs/step7s8c" "$py" -B - "$ID" < "$D/run.py" > "$T/$ID.out" 2> "
 ```
 
 Exclusive ledger and synthetic-ID profile. Inspect effective, guards, stopped generations, authorized, ack_persisted, result, delivery, durable, drained, reopened, no_holders, complete. Observer completion alone does not qualify a candidate. No private responses or paths in committed logs. Review actual worker entrance separately from starting pool. E2/E4–E7 pending.
+
+EC · IN PROGRESS. Exclusive EC.jsonl. No production change. · 2026-12-20T00:25:41.061991+00:00 · 97cf251ffe
+
+EC · construction 1 L1 4096 512/256 threads 6/6 started. No retry. · 2026-12-20T00:25:45.973883+00:00 · 97cf251ffe
+
+EC · construction 1 L1 4096 512/256 threads 6/6 verified. Work and cleanup pending. · 2026-12-20T00:25:48.336985+00:00 · 97cf251ffe
+
+EC · construction 2 L2 2048 512/256 threads 6/6 started. No retry. · 2026-12-20T00:25:53.123767+00:00 · 97cf251ffe
+
+EC · construction 2 L2 2048 512/256 threads 6/6 verified. Work and cleanup pending. · 2026-12-20T00:25:55.850465+00:00 · 97cf251ffe
+
+EC · construction 3 L1 4096 512/256 threads 6/6 started. No retry. · 2026-12-20T00:25:57.135824+00:00 · 97cf251ffe
+
+EC · construction 3 L1 4096 512/256 threads 6/6 verified. Work and cleanup pending. · 2026-12-20T00:25:59.356816+00:00 · 97cf251ffe
+
+EC · Observer ended. 3 constructions, denied=True, no holders. Review before selection. · 2026-12-20T00:26:07.825063+00:00 · 97cf251ffe
+
+## EC qualification failed · E4 next
+
+EC at 97cf251, observer exit 0. Real 512/256 worker pressure 2 at t=16.182, cancelled at first draw, zero credited private or final positions and no result. Foreground release verified, worker closed at 16.845, fresh L1 entry passed at 16.998 after pressure returned to 1. Restored and answered Sheldon, four messages cold reopened with zero pending. Scheduler stopped and no holders. No retry. Preserve EC alongside successful B and failed GI. No change to production. End pool about 10095 MiB, below the 11000 initial comparison screen. Do not force another trial.
+
+Next E4 deterministic replay including a second pressure denial at retry maturity. Then use a single no-load comparison gate for EM after independent offline work. Require natural recovery, two normal readings above screen with strict paging checks, no holders and unchanged admission. If ineligible record blocked before construction. Do not repeatedly poll for a favorable start. GT remains pending review. If EM eligible, use the B journey on T/finalist, compare with successful B for completion and with EC for matched stages. Neither dose attribution nor a latency win can be established against an interrupted control.
+
+## E4 replay complete · E3 host check next
+
+T/tracked with AKANE_NEXT_L2_CONCURRENT=false PYTHONPATH=.:tests "$py" -B -m pytest -q -p no:cacheprovider "$D/test_recovery.py" passed. Real application and scheduler with fixture models and C readings. Early request blocked even with recovered reading, pressure still blocked a due request, next fresh admission at new deadline succeeded. Exact two turns, separate IDs, no resurrected findings after reopen. No live post-denial retry attempted. No defect demonstrated. A references rechecked. Production unchanged, no live run.
+
+From root run `PYTHONPATH=. "$py" -B "$D/check_start.py"` once. Inspect preflight.json. This no-load screen is in addition to the E runner's own preflight. A failed screen blocks EM. A successful screen permits one EM attempt with the same settings as originally planned. No rerun of EC. Do not patch the checkout.

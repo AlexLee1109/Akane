@@ -1,5 +1,3 @@
-# 7S8H-A checkpoint
+# 7S8H-A terminal checkpoint
 
-Work in the primary session only. Check git status and log, preserve original UI changes including the index. Scratch /private/tmp/akane8ha.aDOz0z23. Read PROGRESS.md before resuming. Finish configuration, arbitration, health, Settings and deterministic checks first. At most one bounded native attempt. A started H1 ledger consumes the attempt, even after interruption. Verify holders and cleanup. Never repeat after pressure. Finish only the concurrency handoff.
-
-Product aa5a8a9 passed deterministic checks. H1 is single use. Check docs/step7s8ha/H1.jsonl and scratch final/H1 before any action. If either exists, do not launch. Check shutdown, preserve outcomes and finish evidence and handoff.
+H1 has run. Do not launch it again. No native owner remains. Review [progress](PROGRESS.md) and the [handoff](../STEP7S8HA_CONCURRENT_INFERENCE_HANDOFF.md). Replay with `.venv/bin/python -B docs/step7s8ha/verify.py` from the shipped tree. The app tree is 022bc98f3a4d385de29d6945c0cbfc47faddf179. Preserve existing user changes, including staged popup.py and index.html. Only finish the focused handoff if interrupted. Stop here.

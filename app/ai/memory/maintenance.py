@@ -300,7 +300,8 @@ class Compactor:
         result = self.scheduler.wait_result(self.summaries.profile_id, operation.job_id)
         job = self.scheduler.get_job(self.summaries.profile_id, operation.job_id)
         if result.status == TaskState.CANCELLED or job.invalidated:
-            raise GenerationCancelled('Compaction cancelled; no checkpoint was published.')
+            raise GenerationCancelled('Compaction cancelled; no checkpoint was published.',
+                                      cause=job.cancellation.cause)
         if result.status != TaskState.COMPLETED or operation.executor.candidate is None:
             raise ValueError(result.error or 'Compaction produced no valid candidate.')
         # wait_result returns only after actual native unwind/lease release.
@@ -440,11 +441,13 @@ class AutomaticContextManager:
                 self._deadline = None
                 return 'session_replaced'
             incarnation = (session_id, session.created_at)
-            checked_revision, tried_boundary = self._periodic_seen.get(incarnation, (-1, 0))
+            checked_revision, tried_boundary, resume = self._periodic_seen.get(incarnation, (-1, 0, None))
             if periodic:
-                if session.revision == checked_revision:
+                catch_up = (session.revision == checked_revision and resume is not None and self._checks >= resume)
+                if session.revision == checked_revision and not catch_up:
                     return 'unchanged_revision'
-                self._remember(self._periodic_seen, incarnation, (session.revision, tried_boundary))
+                self._remember(self._periodic_seen, incarnation,
+                               (session.revision, tried_boundary, None if catch_up else resume))
             entries = self.store.transcript(session_id)
             # Preserve the latest completed pairs and cover intervening diagnostics.
             remaining = self.policy.compaction.keep_recent_exchanges
@@ -466,11 +469,10 @@ class AutomaticContextManager:
 
             prior_count, armed = self._suppression.get(key, (0, True))
             if periodic:
-                # A single pass over a static backlog. After a failed attempt at
-                # this frontier, require meaningful new eligible originals.
-                if eligible <= tried_boundary:
+                # A failed frontier still requires meaningful new originals.
+                if not catch_up and eligible <= tried_boundary:
                     return 'no_new_eligible_history'
-                if prior_count and eligible - tried_boundary < self.policy.retry_advance_exchanges:
+                if not catch_up and prior_count and eligible - tried_boundary < self.policy.retry_advance_exchanges:
                     return 'retry_held'
             else:
                 if pressure <= self.policy.low_water:
@@ -482,7 +484,7 @@ class AutomaticContextManager:
                     return 'pressure_held'
             self._remember(self._suppression, key, (count, False))
             if self.policy.segment_exchanges is not None:
-                self._remember(self._periodic_seen, incarnation, (session.revision, eligible))
+                self._remember(self._periodic_seen, incarnation, (session.revision, eligible, None))
             self._attempts += 1
             self._status = MaintenanceStatus(session_id, 'queued', source_revision=session.revision,
                                              boundary_exchanges=count, attempts=self._attempts,
@@ -530,10 +532,13 @@ class AutomaticContextManager:
                 operation = self._operation
             state, error = 'completed', None
             published = None
+            preempted = False
             try:
                 published = self.compactor.finish(operation)
             except GenerationCancelled as exception:
                 state, error = 'cancelled', str(exception)
+                preempted = exception.cause is not None and exception.cause.origin in (
+                    'foreground_preemption', 'task_priority')
             except ContinuityConflict as exception:
                 state, error = 'revision_conflict', str(exception)
             except SessionNotFound as exception:
@@ -544,6 +549,14 @@ class AutomaticContextManager:
                 state, error = 'invalid_result', f'{type(exception).__name__}: {exception}'
             finally:
                 with self._condition:
+                    # Leave a full quiet window before another bounded slot.
+                    # Only a committed advance or a priority yield can arm it.
+                    if isinstance(operation.prefix, SegmentCapture):
+                        session = operation.prefix.session
+                        key = (session.conversation_id, session.created_at)
+                        revision, eligible, _ = self._periodic_seen[key]
+                        if preempted or (published is not None and published.end < eligible):
+                            self._remember(self._periodic_seen, key, (revision, eligible, self._checks + 1))
                     self._status = replace(self._status, state=state, error=error,
                                            boundary_exchanges=getattr(published, "end", self._status.boundary_exchanges))
                     self._owner.finish(operation.cancellation.turn_id)

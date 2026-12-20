@@ -13,3 +13,7 @@ EM initial no-load comparison blocked below 11000 MiB. First check preserved. Us
 Requested recheck passed the original comparison gate. Proceed to a single EM with independent admission.
 
 E3 EM completed the mechanical journey, but qualification failed public synthesis. Qwen selected Pine correctly. The public answer reversed the $7 margin and omitted $72 and $103. A single archived, committed and consumed result reopened exactly. Preserve this as a quality failure, no causal claim. Baseline retained. One isolated Gemma thread screen remains.
+
+E2 GT on Gemma matched G0 on long throughput, graph allocations, fixed positions, answers and stop behavior. Warm first deltas mixed. Keep six/six. E5 context defaults retained. E6 no production change. E7 ledger checks and handoff next.
+
+E7 verification complete. All 248 accepted resource checks and the EC denial replayed. Seven owners released. All 35 holder events clear. Verified post-run process and listener cleanup. Temporary export patches reversed and compared to unchanged files. Ten E tests and thirteen C tests passed. No deployed savings. Handoff pending.

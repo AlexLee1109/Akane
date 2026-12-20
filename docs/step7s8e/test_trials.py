@@ -107,6 +107,11 @@ def test_effective_settings_resources_and_cleanup(case):
         with pytest.raises(resources.L2ResourceError,match='pressure level 2'):
             resources.UNIFIED_NATIVE_MEMORY.check(resources.MemoryReading(**row['memory']),
                                                   resources.MemoryReading(**row['baseline']),**row['options'])
+    constructors=events(rows,'construct')
+    for i,released in enumerate(events(rows,'released')[:2]):
+        following=constructors[i+1]
+        between=[r['file'] for r in events(rows,'holder') if released['t']<r['t']<following['t']]
+        assert between==[constructors[i]['file'],following['file']]
     settings=events(rows,'effective')
     assert [r['role'] for r in settings]==['L1','L2','L1']
     for r,m in zip(settings,reduce_case(case)['owners'],strict=True):
@@ -148,3 +153,29 @@ def test_candidate_consumption_success_but_public_accuracy_failure():
     assert one(rows,'reopened')['messages']=={'popup':5}
     for snap in events(rows,'durable'):
         assert snap['revision']==2 and snap['pending']==0 and snap['receipts']==snap['continuations']==[key]
+
+
+def test_thread_screen_against_g0():
+    rows=read('GT')
+    before,after=[reduce_case(k) for k in ('G0','GT')]
+    assert rows[-1]['event']=='complete' and rows[-2]['event']=='no_holders'
+    assert not any(events(rows,k) for k in ('denied','abort','interrupted','sample_missing'))
+    assert len(events(rows,'released'))==len(events(rows,'owner'))==1
+    assert not one(rows,'drained')['active'] and not one(rows,'drained')['owners']
+    assert all(r['clear'] for r in events(rows,'holder'))
+    actual=one(rows,'effective')
+    assert actual['shape']==[4096,512,256] and actual['threads']==[3,3]
+    assert actual['prefix'] and all(actual['binding'].values())
+    assert after['fidelity']==[6,0,0]
+    ref,probe=[c['owners'][0] for c in (before,after)]
+    assert probe['compute']==ref['compute'] and probe['attention']==ref['attention']
+    assert len(probe['cases'])==5 and len(probe['recovery'])==5
+    for name,sample in probe['cases'].items():
+        for k in ('sha','render','evaluated','reuse','finish','answer','sampled'):
+            assert sample[k]==ref['cases'][name][k]
+    policy=resources.NativeMemoryPolicy(**one(rows,'screen_policy')['policy'])
+    assert policy.gemma_entry_bytes==(7168+512)*2**20
+    assert policy.cold_load_allowance_bytes==1024*2**20
+    for row in events(rows,'guard'):
+        policy.check(resources.MemoryReading(*row['m'][:4],available_vm_bytes=row['m'][4]),
+                     resources.MemoryReading(**row['baseline']),**row['options'])

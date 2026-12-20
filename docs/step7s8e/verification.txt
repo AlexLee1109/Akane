@@ -21,3 +21,11 @@ Fresh E4 deterministic GI readings, repeated denial and successful new turn, ori
 1 passed in 0.32s
 A checkrefs.py replay matched step7s8a/regression.txt lines 1–10, including ordered B/D/F and durable byte checks.
 Initial offline evidence run had two replay errors. Corrected keyword-only available_vm_bytes in the new test. Replayed unmodified ledgers, nine cases passed.
+
+EC at 97cf251, EM at 091bc6e, GT at d2c9a71. Three observer exits 0. EC qualification stopped at worker pressure 2. EM public answer failed. GT did not support a thread change.
+Seven constructions matched seven releases. All 35 in-run holder events clear. 53 EC, 170 EM, 25 GT accepted policy decisions replayed plus one EC pressure denial.
+Post-trial ps and listener filters clear for Python, Akane and llama. Each model lsof exit 1 with empty stdout and stderr.
+Reversed the private diagnostic and observer patches after all runs. Both private app/tests/scripts trees matched A tracked with diff -qr excluding caches. A observer files matched repository originals.
+No production modifications. Fresh final E replay and C replay, run separately with PYTHONPATH=. and -B -m pytest -q -p no:cacheprovider
+10 passed in 0.27s
+13 passed in 0.07s

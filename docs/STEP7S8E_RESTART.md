@@ -56,7 +56,7 @@ EC · Observer ended. 3 constructions, denied=True, no holders. Review before se
 
 EC at 97cf251, observer exit 0. Real 512/256 worker pressure 2 at t=16.182, cancelled at first draw, zero credited private or final positions and no result. Foreground release verified, worker closed at 16.845, fresh L1 entry passed at 16.998 after pressure returned to 1. Restored and answered Sheldon, four messages cold reopened with zero pending. Scheduler stopped and no holders. No retry. Preserve EC alongside successful B and failed GI. No change to production. End pool about 10095 MiB, below the 11000 initial comparison screen. Do not force another trial.
 
-Next E4 deterministic replay including a second pressure denial at retry maturity. Then use a single no-load comparison gate for EM after independent offline work. Require natural recovery, two normal readings above screen with strict paging checks, no holders and unchanged admission. If ineligible record blocked before construction. Do not repeatedly poll for a favorable start. GT remains pending review. If EM eligible, use the B journey on T/finalist, compare with successful B for completion and with EC for matched stages. Neither dose attribution nor a latency win can be established against an interrupted control.
+Next E4 deterministic replay including a second pressure denial at retry maturity. Then use a single no-load comparison gate for EM after independent offline work. Require natural recovery, two normal readings above screen with strict paging checks, no holders and unchanged admission. If ineligible record blocked before construction. Do not repeatedly poll for a favorable start. GT remains pending review. If EM eligible, use the B journey on T/finalist, compare with successful B for completion and with EC for matched stages. An interrupted control cannot establish the effect of microbatch size on completion latency.
 
 ## E4 replay complete · E3 host check next
 
@@ -93,3 +93,19 @@ EM · Observer ended. 3 constructions, denied=False, no holders. Review before s
 Next E2 GT, one Gemma-only 3/3 screen against C G0 with full 512/256 and extra 512 MiB entry and post-weight protection. Use T/tracked and ID=GT with the existing E runner command. No further screen if rejected. A thread comparison is independent of EM. E5 to E7 and final docs pending.
 
 E3 evidence verified. Corrected offline MemoryReading keyword call without changing any trial or expected outcome. Nine E tests passed. Proceed to GT. No active native processes from EC or EM.
+
+GT · IN PROGRESS. Exclusive GT.jsonl. No production change. · 2026-12-20T00:30:10.678159+00:00 · d2c9a71d3e
+
+GT · construction 1 L1 4096 512/256 threads 3/3 started. No retry. · 2026-12-20T00:30:15.102459+00:00 · d2c9a71d3e
+
+GT · construction 1 L1 4096 512/256 threads 3/3 verified. Work and cleanup pending. · 2026-12-20T00:30:16.231991+00:00 · d2c9a71d3e
+
+GT · Observer ended. 1 constructions, denied=False, no holders. Review before selection. · 2026-12-20T00:30:28.877863+00:00 · d2c9a71d3e
+
+## E2, E5, E6 complete · no further inference
+
+At d2c9a71 GT verified 3/3, full offload and original graph dimensions. Same five answers, 796 warm positions, 0 across sessions, all six suffix sites unchanged. Long prefill 927.50 vs 927.36 on G0, first public delta 2.193 s on both. No consistent benefit. No Qwen thread sweep. Released, no holders. No change to six threads. E5 retains Qwen 2048 and Gemma 4096 because expansion would lose qualified settings. No qualified savings to spend. No new combined mode. E6 retains all shipping settings. No production changes. E7 pending final ledger checks and handoff. Scope now includes only the roadmap section of A in addition to the E deliverables. Next check all E cases offline from root with PYTHONPATH=.:tests "$py" -B -m pytest -q -p no:cacheprovider "$D" and read "$py" -B "$D/report.py" B GI EC EM GT G0. Check final lsof, listeners, staged, working, untracked, ignored and asset checks. No retry.
+
+## E7 verified · handoff next
+
+All ten E and thirteen C evidence tests passed separately. Both file probes returned 1 and empty output. No remaining diagnostic listener or native process, owners, leases or scheduler. Reversed only the temporary candidate and observer patches under T. Verified restored exports against A. No temporary code modifications remain. Synthetic profiles and diagnostic text in T are private scratch. All readings and outcomes preserved in docs/step7s8e. No further runs. Complete README, evidence commit, handoff and log closure, then stop at E.

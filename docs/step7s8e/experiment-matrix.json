@@ -13,7 +13,7 @@
   "columns":["microbatch","inference_threads","batch_threads"],
   "trials":{"EC":[256,6,6],"EM":[128,6,6],"GT":[256,3,3]},
   "order":["EC","EM","GT"],
-  "disposition":{
+  "original_plan":{
     "EC":"pending, exact B automatic seating + ordinary turn + reopen",
     "EM":"pending safety and control, same task and observer, C diagnostic patch only in private export",
     "GT":"pending inventory, C Gemma short/warm/suffix/session/boxes and six teacher comparisons vs G0",
@@ -21,6 +21,18 @@
     "QX_GX":"reuse C capacity, fit, latency and protocol constraints",
     "expanded_pair":"conditional on qualified savings and unchanged protocol eligibility",
     "placement":"conditional on a credible mechanism, no forced fallback"
+  },
+  "disposition":{
+    "EC":"ISSUES. Pressure 2 at first worker draw, restored, four messages reopened",
+    "EM_first_check":"BLOCKED. No load. Both readings below 11000 MiB",
+    "EM_user_recheck":"PASS. Original comparison screen cleared, one EM launch",
+    "EM":"ISSUES. Consumed once, five messages reopened, incorrect public margin and missing totals. Production adoption BLOCKED",
+    "GT":"PASS WITH LIMITATIONS. Matched G0 fidelity, no consistent improvement",
+    "Qwen_threads":"NOT RUN. No host-thread bottleneck demonstrated",
+    "placement":"NOT RUN. Already full layer Metal, no credible alternate",
+    "contexts":"NOT RUN in E. C measurements reused, expansion loses qualified defaults",
+    "E4":"PASS WITH LIMITATIONS. Live immediate restore and deterministic deferred retries",
+    "selected":"Original settings. No deployed savings"
   },
   "ceiling":"one launch per reviewed ID, preserve denials and interruptions, no pressure creation, no concurrent work"
 }

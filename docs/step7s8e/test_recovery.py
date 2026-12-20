@@ -1,18 +1,20 @@
 """Replay C's actual pressure readings with fake weights and the real sequential application."""
+from dataclasses import replace
 import json
 from pathlib import Path
 from unittest.mock import patch
 from uuid import UUID, uuid4
 
 import pytest
-import test_lazy_duplex as fixture
 from app import session
 from app.ai.inference import resources
 from app.ai.memory.storage import JSONContinuityStore
 from app.ai.memory.findings import recover_findings
 
 
-def test_fresh_admission_after_repeated_pressure():
+def test_fresh_admission_after_repeated_pressure(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[2]/'tests'))
+    import test_lazy_duplex as fixture
     rows = list(map(json.loads, (Path(__file__).parents[1]/'step7s8c/GI.jsonl').read_text().splitlines()))
     stopped, denied = [resources.MemoryReading(**r['memory']) for r in rows if r['event']=='denied']
     recovered = next(resources.MemoryReading(**r['memory']) for r in rows if r['event']=='reclaim'
@@ -28,7 +30,6 @@ def test_fresh_admission_after_repeated_pressure():
             token.raise_if_cancelled()
         env.worker = worker
         # Use the same paging baseline as the recorded reading once the worker starts.
-        from dataclasses import replace
         env.read = lambda: replace(stopped,pressure=1,available_vm_bytes=12*2**30)
         original = app._restore_foreground
         def after_close(**kw):

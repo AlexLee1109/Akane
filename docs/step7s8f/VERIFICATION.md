@@ -24,3 +24,65 @@ S1 on export at e1bcdff, same command with "$D/synthesis.py" S1. Public synthesi
 Cooperative change at e1bcdff plus copied sources in T/fixture. Focused command as above. 125 passed initially then 126 including PID checks. Two skips and 32 subtests both times. S1 exit 0 and lsof exit 1 for each path.
 
 Focused fixture on e2cb631 plus G remote-boundary changes. 127 passed with 32 subtests and two skips. Synthetic endpoint object only.
+
+## Final production tree
+
+App tree 055753b38342be4c824b4895854f0cf6590bf9cb at 1d08abc. Replaced the changed app files from the workspace in T/base before X1. All 37 Python file hashes matched the committed version in each case. Source and harness identity are checked offline. X1 was the only paired attempt. Original invocation from T/base with the same py and D as above was PYTHONPATH=.:docs/step7s8c "$py" -B "$D/paired.py" X1. It exited 1 at the assertion on the recorded denial after the cold turn. No retry. The paired observer permits a second owner only for Q after G, supplies the exact candidate tuple in this process only and uses the normal application and native guards. It requests real turns on separate synthetic sessions, observes the device fence and counts positions without reading private IDs. No shipping override.
+
+### Regression
+
+From the checkout with T exported, the model-free exports used the following zsh commands. The maintained copy adds local fixtures and scripts to the same tracked production tree. Neither copy has personal data, models, dependency edits or the historical observer patches. User UI overlays remain only in the original checkout. Scratch logs stayed inside T.
+
+```sh
+set -eo pipefail
+T=/private/tmp/akane8f.31I2YS1Z
+for tree in tracked maintained; do
+    mkdir "$T/$tree"
+    git archive HEAD app tests scripts pyproject.toml docs/STEP7S5C_NATIVE_RESULTS.md docs/step7s8{a,b,c,e} | tar -xf - -C "$T/$tree"
+    test ! -e "$T/$tree/models"
+done
+cp tests/*.py "$T/maintained/tests/"
+cp -R tests/fixtures "$T/maintained/tests/"
+cp scripts/*.py scripts/*.json "$T/maintained/scripts/"
+mkdir -p "$T/maintained/docs/step7b-planning"
+cp docs/step7b-planning/gguf.json "$T/maintained/docs/step7b-planning/"
+cp docs/step5b-baseline-character.md "$T/maintained/docs/"
+diff -qr "$T/maintained/app" "$T/tracked/app"
+find "$T/maintained" -type l | head
+git rev-parse HEAD HEAD:app
+export T=/private/tmp/akane8f.31I2YS1Z py="$PWD/.venv/bin/python" PYTHONPATH=.:tests AKANE_NEXT_L2_CONCURRENT=false
+for tree in tracked maintained; do
+  cd "$T/$tree" || exit 1
+  test ! -e models || exit 1
+  "$py" -B -m pytest -q -rs --tb=short -p no:cacheprovider tests > "$T/$tree.log" 2>&1
+  echo "$tree exited $?"
+  tail -16 "$T/$tree.log"
+done
+cd "$T/tracked"
+node --test tests/*.cjs
+```
+
+- Tracked exit 0, **355 passed, 8 skipped, 215 subtests**. Node 20.12.1 exit 0, **17 passed**. Coverage includes loopback requests and delivery, runtime details, task status and UI contracts.
+- Maintained initial exit 1, **1092 passed, 8 skipped, 464 subtests** and one FileNotFoundError in test_resume_guard_never_retries_a_native_failure. The fixture computes a real Qwen SHA-256 before testing that a simulated failure refuses retry. Both suites skipped the same 8 cases requiring vocabulary access.
+- V1 once with a temporary model-directory symlink in T/maintained, same exports and "$py" -B "$D/vocabulary.py". **9 passed**, exit 0. The missing digest fixture plus all eight vocabulary cases, including real grammar masking, correction, history fit and recovery. CPU vocabulary only, zero native inference, no context or Metal generation. Guarded readings and four clear holder checks in [V1](V1.jsonl). This completes the tracked 363 and maintained 1101 distinct test selections across passes. The suites overlap. No result was overwritten.
+
+### Evidence and fixture reconciliation
+
+Ran PYTHONPATH=.:tests "$py" -B -m pytest -q --tb=short -p no:cacheprovider docs/step7s8b, then c and e separately in the tracked export. C **13 passed**, E **10 passed**, including deferred restoration. Initial B 20 passed and four failed. One needed historical JSONL references absent from that partial export. The other three used an unspecified truthy mock for owner.ready. Marked the B mock as unloaded so the original Gemma, Qwen and uncertain-holder release faults run through the intended protected path. No assertion or archived reading changed. Rechecked from the repository with the historical ledgers present. B **24 passed**.
+
+Use these checks from the repository root with the local Git history. The verifier explicitly requires the X1 denial, zero worker draws, cancellation, shutdown and empty qualified set. It checks the original report fields, source fingerprints and V1 outcomes. An initial verifier draft expected exactly stock guard values for every case. Corrected the reducer to require the stronger preregistered +512 MiB G entry and post-weight allowances for G1/G1A/G2/S1. No measurement change.
+
+```sh
+set -eo pipefail
+export PYTHONPATH=.:tests
+.venv/bin/python -B docs/step7s8f/verify.py | diff - docs/step7s8f/replay.json
+.venv/bin/python -B docs/step7s8f0/verify_comparison.py OUT | diff - docs/step7s8f0/output.json
+for phase in b c e; do
+  .venv/bin/python -B -m pytest -q -p no:cacheprovider "docs/step7s8$phase"
+done
+git diff --check 616e9a8..HEAD
+```
+
+Replay units are MiB and seconds. Entry is the admission event. Peak is the independent maximum of recorded RSS and Darwin physical footprint before the final no-holder sample. Weights and context are actual constructor checkpoints. VM arrays give wired, compressor occupied, then logical pages represented in MiB at 16 KiB per page. Pool arrays give entry, observed minimum and settled. Guard gap includes preflight. VM probe gap is the maximum spacing for full host samples, separate from the 100 ms process observer and 400 ms nominal guard. Missing inter-probe peaks, driver scratch and exact wired attribution are unknown. See [replay](replay.json).
+
+After X1 and V1 verified and unlinked only the two temporary symlinks created in T, reversed the observer patch with patch -R -p1 in T/base and checked app, scripts, tests and docs/step7s8a against T/tracked by diff -qr. All matched. No symlinks remain in T. No outside process was signalled.

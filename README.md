@@ -56,7 +56,7 @@ From the repository root, with the project's dependencies installed in `.venv`:
 .venv/bin/python -m app server
 ```
 
-On a memory-constrained Mac, use the protected sequential mode:
+To require protected sequential execution explicitly, start the backend with
 
 ```bash
 AKANE_NEXT_L2_CONCURRENT=false .venv/bin/python -m app popup
@@ -64,11 +64,19 @@ AKANE_NEXT_L2_CONCURRENT=false .venv/bin/python -m app popup
 
 Apply the setting to the backend process and restart an existing backend before
 changing modes. The popup may reuse an already-running compatible server.
-The qualified 18 GiB M3 Pro configuration is protected sequential execution:
-Gemma is parked during Qwen inference, then restored. A new foreground turn can
-request cooperative worker reclaim. The default guarded concurrent mode retains
-Gemma if Qwen admission fails; it does not guarantee that both models fit.
-Qwen loads lazily and an idle retained worker is unloaded after 60 seconds.
+The 18 GiB M3 Pro uses protected sequential execution. Gemma is parked for
+Qwen and restored after Qwen releases its model. A new turn during that gap
+requests reclaim and stays a draft until Gemma is ready. The default concurrent
+setting allows only a qualified pair under live memory checks. No pair is
+enabled in this release. The [7S8F handoff](docs/STEP7S8F_PRODUCTION_RUNTIME_HANDOFF.md)
+records the pressure stop and the measured service gap.
+
+Verified local text profiles use lazy lookup of Gemma's large embedding table
+and reserve a single output row for each model. They keep the original 512/256
+batch sizes. Unsupported artifacts or bindings retain stock settings for
+unverified features. The three overrides below are independent backend
+settings. They apply on restart. Local Gemma also uses its profile when the
+existing worker runs on a separate host.
 
 ## Configuration
 
@@ -86,6 +94,9 @@ independent model ownership.
 | `AKANE_NEXT_L2_MODEL_PATH` | Reasoning GGUF path |
 | `AKANE_NEXT_L1_CONTEXT_SIZE` | L1 context capacity (qualified: 4096) |
 | `AKANE_NEXT_L2_CONTEXT_SIZE` | L2 context capacity (qualified: 2048) |
+| `AKANE_NEXT_L1_EMBEDDING` | Request `on` (default) or `auto` for stock embedding loading |
+| `AKANE_NEXT_L1_OUTPUTS` | Request `last` (default) or `stock` for Gemma's output reservation |
+| `AKANE_NEXT_L2_OUTPUTS` | Request `last` (default) or `stock` for local Qwen's output reservation |
 | `AKANE_NEXT_AUTO_DELEGATION=false` | Disable automatic delegation |
 | `AKANE_NEXT_L2_CONCURRENT=false` | Select protected sequential operation |
 | `AKANE_NEXT_L2_IDLE_UNLOAD_SECONDS` | Idle retained-worker eviction interval |

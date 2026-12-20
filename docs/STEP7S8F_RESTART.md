@@ -27,3 +27,9 @@ S1 terminal complete, both controls exact, owners clear. Protected commit e1bcdf
 Cooperative code checkpoint. No approved pair. Confirm independent Gemma path with the existing external worker boundary. Then register one paired qualification, gated by healthy resources. Keep inactive on any incomplete proof.
 
 e2cb631 cooperative implementation disabled pending proof. Independent guarded local Gemma with external L2 verified in fixture. Next prepare bounded paired case. No live pair attempted yet.
+
+1d08abc independent Gemma. X1 registered once, paired.py X1 in T/base with current copied sources. Check X1.jsonl before proceeding. On any refusal or incomplete proof keep set empty. Finish regression, rollback documentation and F handoff.
+
+X1 terminal no_holders after interrupted. Resource denial pressure 2, no private draw. Do not repeat or enable pair. V1 registered CPU-only vocabulary and digest fixture coverage in T/maintained. No inference. Next verify offline reductions, finish documentation and Git cleanup.
+
+V1 completed once, clean. All inference ledgers closed. Scratch links detached and B patch reversed. No live work remaining. Verify offline with docs/step7s8f/VERIFICATION.md, then close documentation and stop at F.

@@ -53,7 +53,8 @@ def test_no_unsafe_transfer(monkeypatch,failure):
     monkeypatch.setattr(r,'check_model_holders',
         Mock(side_effect=[None,r.L2ResourceError('unknown') if failure=='holder' else None]))
     slot = r.LocalResidency(threading.Condition(),policy)
-    model, owner, restore = Mock(), Mock(), Mock()
+    # An unloaded worker is required before the protected release sequence.
+    model, owner, restore = Mock(), Mock(ready=False), Mock()
     if failure!='holder':
         (model.close if failure=='G' else owner.unload).side_effect = RuntimeError('failed release')
     entered = False

@@ -14,7 +14,8 @@ from ..inference.cancellation import CancellationToken
 from .compaction import CompactionLimits, SummaryEntry, JSONSummaryStore, SummaryCheckpoint, SummarySegment
 from .storage import JSONContinuityStore
 from .files import ContinuityConflict, _identifier
-from .memory import JSONMemoryStore, MemoryDetails, MemoryNotFound, MemoryRecord, credential_bearing
+from .memory import (JSONMemoryStore, MemoryDetails, MemoryNotFound, MemoryRecord, credential_bearing,
+                     inactive_ids, inactive_turns)
 from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms
 from .findings import bound_source, historical_evidence
 
@@ -464,9 +465,6 @@ class ContextAssembler:
                 boundary = 2 * (manifest.frontier if manifest else len(summary.covered_turn_ids))
                 recent = _dialogue(self.store._conversation_entries(data, entries, after=boundary // 2))
                 baseline = () if automatic else _dialogue(self.store._conversation_entries(data, entries))
-                references[:0] = [ContextReference(f's/{source.alias}', current.conversation_id,
-                                                   source.turn_id, source.role, source.attribution, source.outcome)
-                                  for source in (summary.sources if summary else ())]
             else:
                 recent = _dialogue(self.store._conversation_entries(data, entries,
                     after=0 if automatic else max(0, current.revision - max_recent_turns)))
@@ -477,7 +475,11 @@ class ContextAssembler:
             analysis = historical_summary = None
             history = ()
             stale = set()
-            replaced = set()
+            if automatic and automatic_memory_exclusions is not None:
+                # A summary or worker pair is indivisible. If the approval file
+                # cannot be validated, withhold derivatives for this read.
+                stale = ({e.turn_id for e in entries[::2]} if memory_data is None else
+                         inactive_ids(current, entries, inactive_turns(records, set(automatic_memory_exclusions))))
             if automatic and memory_query is not None:
                 if include_analysis and automatic_memory_exclusions is not None and memory_data is not None:
                     past = historical_evidence(
@@ -494,8 +496,9 @@ class ContextAssembler:
                 replaced = {(r.source.turn_id, r.content) for r in records or () if r.status == 'superseded'
                             and r.source.session_id == current.conversation_id}
                 if replaced:
-                    stale = {e.turn_id for e in entries[::2] if (e.turn_id, e.text) in replaced}
-                    recent = tuple(e for e in recent if e.turn_id not in stale)
+                    whole = {e.turn_id for e in entries[::2] if (e.turn_id, e.text) in replaced}
+                    recent = tuple(e for e in recent if e.turn_id not in whole)
+                    stale.update(turn for turn, _ in replaced)
                 if manifest and manifest.frontier:
                     # L2 accepts attributed originals, never aggregate model prose.
                     pairs = tuple(entries[i:i+2] for i in range(0, 2 * manifest.frontier, 2)
@@ -504,8 +507,14 @@ class ContextAssembler:
                     selected_turns = {pair[0].turn_id for pair in ranked}
                     historical = tuple(pair for pair in pairs if pair[0].turn_id in selected_turns)
             projected_segments = []
+            if summary and stale.intersection(summary.covered_turn_ids):
+                summary = None
+            if summary:
+                references[:0] = [ContextReference(f's/{source.alias}', current.conversation_id,
+                                                   source.turn_id, source.role, source.attribution, source.outcome)
+                                  for source in summary.sources]
             if segment_mode:
-                if summary and not stale.intersection(summary.covered_turn_ids):
+                if summary:
                     projected_segments.append(ProjectedSegment('legacy', None, SourceAttribution('l3',f'summary:{summary.checkpoint_id}'),
                                                                 entries=summary.candidate.entries))
                 for index, segment in enumerate(segments, 1):
@@ -533,7 +542,7 @@ class ContextAssembler:
             cancellation.raise_if_cancelled()
             assembly = ContextAssembly(ConversationContext(snapshot, l3_projection=projection), state,
                                        summary, tuple(memories), tuple(lineages), segments, excluded_ids, historical,
-                                       frozenset(turn for turn, _ in replaced))
+                                       frozenset(stale))
         if capture is not None:
             emit_prompt_diagnostic(cancellation.turn_id, 'memory', lambda _: _memory_evidence(
                 records, memory_data['revision'] if memory_data is not None else None, archives, projection, groups,

@@ -23,7 +23,8 @@ from .files import (
     ContinuityConflict, SessionNotFound, _archive_directory, _date, _identifier, _keys, _publish, _read,
     _regular, _stored_uuid, _sync_directory, _timestamp,
 )
-from .memory import JSONMemoryStore, _drafts, _load as _load_memories, credential_bearing, turn_digest
+from .memory import (JSONMemoryStore, _drafts, _load as _load_memories, credential_bearing, inactive_ids,
+                     inactive_turns, turn_digest)
 from .retrieval import MAX_INDEXED_RECORDS
 
 
@@ -84,7 +85,7 @@ def check_reasoning_context(store, memories, request, cancellation):
         checked_task_origin(store, data, entries, request)
         context = request.reasoning_context
         archives = {}
-        if context.analysis or context.history or context.memories:
+        if context.analysis or context.history or context.memories or context.recent:
             try:
                 if context.analysis or context.history:
                     memory_data, records = memories._state(source_archive=(data, entries), archives=archives, repair=False)
@@ -92,7 +93,11 @@ def check_reasoning_context(store, memories, request, cancellation):
                     memory_data, records = _load_memories(store)
             except (OSError, TypeError, ValueError):
                 # The task origin and required support are already verified.
-                return replace(context, memories=(), analysis=None, history=())
+                return replace(context, recent=(), memories=(), analysis=None, history=())
+        if context.recent:
+            inactive = inactive_ids(store._session(data), entries, inactive_turns(records))
+            blocked = {entry.source for entry in entries if entry.turn_id in inactive}
+            context = replace(context, recent=tuple(r for r in context.recent if r.sources[0] not in blocked))
         if context.analysis or context.history:
             history = historical_evidence(store, data, entries, memory_data, records, (), cancellation)
             if context.analysis not in history.findings:
@@ -375,8 +380,10 @@ def _check_pending_sources(store, data, entries, receipt, used, cancellation=Non
     approvals = _approvals(receipt, used, active, any(m.deletion for m in records))
     if approvals is None or any(m.source and m.status != 'active' and m.source.attribution in used for m in records):
         raise ContinuityConflict('An approved finding source is no longer available.')
+    inactive = inactive_ids(store._session(data), entries, inactive_turns(records))
     local = {e.source for e in entries[:2 * (receipt['source_revision'] - 1)]
-             if e.outcome == 'completed' and not (e.source.uri or '').startswith('urn:akane:history:')}
+             if e.outcome == 'completed' and e.turn_id not in inactive
+             and not (e.source.uri or '').startswith('urn:akane:history:')}
     required = set(used) - approvals - local
     analyses, earlier = {}, {}
     if required:
@@ -428,6 +435,7 @@ def historical_evidence(store, data, entries, memory_data, records, excluded, ca
     blocked = {m.source.attribution for m in records if m.source and m.memory_id not in active}
     pending = {d.source.attribution for d in _drafts(memory_data) if d.source}
     deleted = {m.deletion.excluded_turn for m in records if m.deletion}
+    inactive = inactive_turns(records, set(excluded))
     origins, exchanges, support = [], [], {}
     for document, turns in archives:
         session = store._session(document)
@@ -438,9 +446,13 @@ def historical_evidence(store, data, entries, memory_data, records, excluded, ca
                             else _receipts(store, session)['findings'])
             except (OSError, ValueError, ContinuityConflict, RecursionError):
                 receipts = {}
-            local = {e.source: i // 2 for i, e in enumerate(turns) if e.outcome == 'completed'}
-            support.update((e.source, e.text) for e in turns[::2] if e.source == replace(e, attribution=None).source)
-            users = (turns[i] for i in range(len(turns)-2, -1, -2) if delivery_uri(turns[i].turn_id) in delivered)
+            withheld = inactive_ids(session, turns, inactive)
+            local = {e.source: i // 2 for i, e in enumerate(turns)
+                     if e.outcome == 'completed' and e.turn_id not in withheld}
+            support.update((e.source, e.text) for e in turns[::2]
+                           if e.turn_id not in withheld and e.source == replace(e, attribution=None).source)
+            users = (turns[i] for i in range(len(turns)-2, -1, -2)
+                     if turns[i].turn_id not in withheld and delivery_uri(turns[i].turn_id) in delivered)
             for user in islice(users, MAX_INDEXED_RECORDS):
                 origins.append((user.created_at, session, document, turns, receipts.get(str(user.turn_id)), user, local))
             origins.sort(key=lambda item: item[0])

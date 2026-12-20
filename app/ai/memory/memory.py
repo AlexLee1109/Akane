@@ -418,6 +418,13 @@ def inactive_turns(records, excluded=()):
     return blocked
 
 
+def inactive_ids(session, entries, blocked):
+    if not blocked:
+        return set()
+    return {e.turn_id for e in entries[::2]
+            if turn_digest(session.conversation_id, session.created_at, e.turn_id) in blocked}
+
+
 def _filter_maintenance(data, records):
     if not data.get("proposals"):
         return

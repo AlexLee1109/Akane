@@ -4,6 +4,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.ai.memory.findings import check_reasoning_context
 from scripts import evaluate_step7s5b as b, evaluate_step7s5f as f
 
 
@@ -81,3 +82,68 @@ def test_maintenance_cannot_resuggest_withdrawn_turn(tmp_path, action):
         assert memories.list_proposals() == ()
         memories.stage(cid, [(turn, 'I paint daily.', None)], origin='editor')
         assert [(p.content, origin) for p, origin in memories.list_proposals()] == [('I paint daily.', 'editor')]
+
+
+def compact(store, session, text, token):
+    summaries, limits = b.JSONSummaryStore(store), b.CompactionLimits()
+    capture = summaries.capture_segment(session.conversation_id, max_exchanges=1, limits=limits, cancellation=token)
+    candidate = b.SegmentCandidate(text, 1, datetime.now(timezone.utc), 'fixture', None, 256, 64,
+                                   b.GenerationInfo(300, 64, 64, 1, 2))
+    summaries.commit_segment(capture, candidate, checkpoint_id=uuid4(), limits=limits, cancellation=token)
+
+
+@pytest.mark.parametrize('action', ['delete', 'supersede', 'exclude'])
+def test_inactive_mixed_span_no_longer_feeds_compaction_or_worker(tmp_path, action):
+    profile, token = uuid4(), b.TurnCancellationOwner().begin(uuid4())
+    query = 'What color does Orchid use?'
+    with b.JSONContinuityStore(tmp_path, profile) as store:
+        session = store.create_session()
+        turn = f.append(store, session, 'Orchid uses sienna. I paint daily.', 'OK.')
+        old = approve(store, session, turn, 'Orchid uses sienna.')
+        f.append(store, session, 'Larch uses lilac.', 'Clear.')
+        for note in ('Lunch break.', 'Snow.', 'Home.'):
+            f.append(store, session, note, 'OK.')
+        for text in ('The Orchid color was sienna.', 'Larch uses lilac.'):
+            compact(store, session, text, token)
+        assert len(select(store, session, query, token).context.l3_projection.segments) == 2
+        if action != 'exclude':
+            deactivate(store, session, old, action)
+    with b.JSONContinuityStore(tmp_path, profile) as store:
+        session = store.get_session(session.conversation_id)
+        excluded = (old.memory_id,) if action == 'exclude' else ()
+        result = select(store, session, query, token, excluded=excluded)
+        assert [s.text for s in result.context.l3_projection.segments] == ['Larch uses lilac.']
+        assert not any(pair[0].turn_id == turn for pair in result.historical_exchanges)
+        expected = ['Orchid uses teal now.'] if action == 'supersede' else []
+        assert [r.content for r in result.memories] == expected
+        if not excluded:
+            _, worker = f.select(store, session, query, token, 'L2')
+            assert all('sienna' not in r.text for r in worker.recent)
+            sibling = store.create_session()
+            assert [r.content for r in select(store, sibling, query, token).memories] == expected
+        else:
+            assert len(select(store, session, query, token).context.l3_projection.segments) == 2
+
+
+@pytest.mark.parametrize('delivered', [False, True])
+def test_withdrawn_local_dialogue_cannot_reenter_through_finding(tmp_path, delivered):
+    profile, token = uuid4(), b.TurnCancellationOwner().begin(uuid4())
+    query = 'Compare Orchid kiln costs.'
+    text = 'Orchid kiln costs seven dollars.'
+    with b.JSONContinuityStore(tmp_path, profile) as store:
+        source, target = store.create_session(), store.create_session()
+        turn = f.append(store, source, text, 'Thanks.')
+        _, context = f.select(store, source, query, token, 'L2')
+        assert context.recent[0].text == text
+        job = f.publish(store, source, query, 'Allow seven dollars.', context, deliver=delivered)
+        assert check_reasoning_context(store, b.JSONMemoryStore(store), job, token).recent == context.recent
+        if delivered:
+            assert select(store, target, query, token).context.l3_projection.analysis
+        else:
+            assert f.recover_findings(store, source, uuid4())
+        deactivate(store, source, approve(store, source, turn, text), 'delete')
+    with b.JSONContinuityStore(tmp_path, profile) as store:
+        assert not check_reasoning_context(store, b.JSONMemoryStore(store), job, token).recent
+        assert not f.recover_findings(store, source, uuid4())
+        assert select(store, target, query, token).context.l3_projection.analysis is None
+        assert all(r.text != text for r in f.select(store, source, query, token, 'L2')[1].recent)

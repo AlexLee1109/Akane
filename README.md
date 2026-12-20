@@ -3,8 +3,7 @@
 Akane is a local-first AI companion built to combine natural conversation,
 on-demand analytical reasoning and persistent memory. The current application
 runs local GGUF models through llama.cpp and provides a streaming macOS desktop
-popup and a loopback server. Akane is currently text-based; speech, avatar
-animation, vision, gaming and autonomous tool use are future work.
+popup and a loopback server. V1.0 is a text-based Celestial AI Companion.
 
 [Project website](https://alexlee1109.github.io/Akane/)
 
@@ -209,23 +208,10 @@ models/           Local GGUF files (ignored)
 
 ## Development status
 
-Phase 7S4 qualified the protected sequential pipeline, including actual-model
-reasoning, automatic finding delivery, restart recovery and synthesis with newer
-user corrections. Independent scheduling exists, but simultaneous native
-inference on the 18 GiB Mac remains hardware-qualification deferred. Automatic
-routing accuracy is the next intelligence milestone; controlled routing used
-for infrastructure tests is not evidence of unforced delegation accuracy.
+[Phase 7S8F](docs/STEP7S8F_PRODUCTION_RUNTIME_HANDOFF.md) shipped lower-memory
+local model settings and protected handoff. Foreground chat still pauses during
+local analysis. The [V1.0 roadmap](docs/step7s8f0/REVISED_ROADMAP.md) covers
+memory continuity, sustained runtime qualification and conversation quality.
 
-| Phase | Planned work |
-| --- | --- |
-| 7S5 | Routing accuracy, contextual retrieval, reasoning and analytical memory |
-| 7S6 | Deletion-first codebase consolidation |
-| 7S7 | Natural conversation and personality |
-| 7S8 | Memory efficiency and heterogeneous inference qualification |
-| 8 | Local streaming speech, full-duplex interaction, voice and avatar |
-| 7C | Authorized tool use, including read-only repository intelligence |
-| 9 | Visual perception, gaming, proactive behavior and autonomy |
-
-Qualification evidence: [L3 reliability](docs/STEP7S6E_MEMORY_SIMPLIFICATION_HANDOFF.md),
-[automatic delivery](docs/STEP7S4BE_HANDOFF.md), and
-[native inference and synthesis](docs/STEP7S4CD_HANDOFF.md).
+Earlier evidence covers [L3 reliability](docs/STEP7S6E_MEMORY_SIMPLIFICATION_HANDOFF.md)
+and [integrated reasoning, delivery and recovery](docs/STEP7S5G6_FINAL_INTEGRATED_QUALIFICATION_HANDOFF.md).

@@ -86,3 +86,20 @@ git diff --check 616e9a8..HEAD
 Replay units are MiB and seconds. Entry is the admission event. Peak is the independent maximum of recorded RSS and Darwin physical footprint before the final no-holder sample. Weights and context are actual constructor checkpoints. VM arrays give wired, compressor occupied, then logical pages represented in MiB at 16 KiB per page. Pool arrays give entry, observed minimum and settled. Guard gap includes preflight. VM probe gap is the maximum spacing for full host samples, separate from the 100 ms process observer and 400 ms nominal guard. Missing inter-probe peaks, driver scratch and exact wired attribution are unknown. See [replay](replay.json).
 
 After X1 and V1 verified and unlinked only the two temporary symlinks created in T, reversed the observer patch with patch -R -p1 in T/base and checked app, scripts, tests and docs/step7s8a against T/tracked by diff -qr. All matched. No symlinks remain in T. No outside process was signalled.
+
+### Shipping defaults and closure
+
+The sequential override in the historical recipe is one control. Verified the tracked tree a second time with the actual default requests. Same 355 passed, 8 vocabulary skips and 215 subtests. Exit 0.
+
+```sh
+export T=/private/tmp/akane8f.31I2YS1Z py="$PWD/.venv/bin/python" PYTHONPATH=.:tests
+cd "$T/tracked" && test ! -e models || exit 1
+unset AKANE_NEXT_L2_CONCURRENT NEXT_L2_CONCURRENT
+"$py" -B -c 'from app.config import SETTINGS as s; assert s.next_l2_concurrent and (s.next_l1_embedding, s.next_l1_outputs, s.next_l2_outputs)==("on","last","last")' || exit 1
+"$py" -B -m pytest -q -rs --tb=short -p no:cacheprovider tests > "$T/defaults.log" 2>&1
+outcome=$?
+tail -18 "$T/defaults.log"
+exit "$outcome"
+```
+
+At 3681328 the original four Git fingerprints, 202 asset checks, 48 untouched app hashes, six owned app files against Git, 44 installed versions, model lengths and prior configuration allowlist all matched. The three new requested settings resolved to on, last, last. No settings file edited. Use git diff --check 616e9a8..HEAD for phase scope. The original unrelated working diff contains pre-existing whitespace in app/ui/static/index.html. Prior staged contents remain untouched.

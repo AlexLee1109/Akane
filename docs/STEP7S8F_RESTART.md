@@ -1,5 +1,9 @@
 # 7S8F restart
 
+**Closed.** Read the [production handoff](STEP7S8F_PRODUCTION_RUNTIME_HANDOFF.md) first. The entries below are chronological history. No pending native work or active lease. Do not restart a completed or denied case.
+
+## Intake and execution history
+
 Base main 616e9a8d99f7043913a569449213213a34491b23, app 59416aaae3698016f091f27eed3331a9f0b9e12b. Use [approved prompt](step7s8f0/NEXT_PHASE_PROMPT.md), [progress](STEP7S8F_PROGRESS.md) and the last entry below. Preserve [inventory](step7s8f0/inventory.json) including index and work overlays. Stage and commit only owned paths with git commit --only. No push. On resume check HEAD, app tree, both diff digests, unrelated inventories, process and TCP names, both GGUF holders, scratch and terminal ledgers. No repeat of completed attempts. Current scratch /private/tmp/akane8f.31I2YS1Z. No active native run at intake. Next implement Gemma lazy before row controls, evaluate batches, then protected and cooperative changes. Stop after F.
 
 ## G1 registered
@@ -33,3 +37,5 @@ e2cb631 cooperative implementation disabled pending proof. Independent guarded l
 X1 terminal no_holders after interrupted. Resource denial pressure 2, no private draw. Do not repeat or enable pair. V1 registered CPU-only vocabulary and digest fixture coverage in T/maintained. No inference. Next verify offline reductions, finish documentation and Git cleanup.
 
 V1 completed once, clean. All inference ledgers closed. Scratch links detached and B patch reversed. No live work remaining. Verify offline with docs/step7s8f/VERIFICATION.md, then close documentation and stop at F.
+
+Final checkpoint at 3681328 plus documentation closure. [7S8F production handoff](STEP7S8F_PRODUCTION_RUNTIME_HANDOFF.md). All F tasks closed. No permission to start another phase in this task. No repeat of G1, G1A, G2, Q1, P1, S1, X1 or V1. No approved pair. The sole live pair stopped at pressure 2 before private progress. Only offline reconciliation is appropriate on restart.

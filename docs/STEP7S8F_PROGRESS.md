@@ -92,3 +92,7 @@ V1 · one supplementary CPU-only pass to close those 9 specific gaps. Existing t
 ## Integrated verification complete
 
 V1 9/9 pass in 6.41 s including the digest prerequisite. No inference. All seven inference ledgers reconciled to their local commits and script checksums. 616 accepted checks and one required pressure stop. 75 clear pre/post holder probes and two exclusive resident checks, plus four V1 clears. Both scratch links detached, observer patch reversed and clean export compared. [Verification](step7s8f/VERIFICATION.md) and [replay](step7s8f/replay.json). Default remains protected. Next final Git and resource reconciliation and handoff.
+
+## F complete · 2026-12-20
+
+3681328 records the rejected pair, operator settings and measured evidence. Defaults regression also passed 355 with 215 subtests and the same eight prerequisites covered by V1. Replayed 24 B, 13 C and 10 E tests and compared F0 OUT and F replay offline. All six owned source files match 055753b38342be4c824b4895854f0cf6590bf9cb. The other 48 app files, all 202 prior asset checks, package versions, model lengths and original Git overlays match. See [production handoff](STEP7S8F_PRODUCTION_RUNTIME_HANDOFF.md) for limits, verdicts and rollback. No remaining F work. Stop for review.

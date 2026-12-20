@@ -13,3 +13,7 @@ G1 and G1A completed once each, released and qualified. Commit lazy change. Next
 G2 registered. one_row.py G2 once. Compare report to G1. Next if qualified adopt the setting, then establish the Q contract.
 
 G2 completed with release, adopted L1 last row. Next verify Q contract on all text paths before independently qualifying Q. No G batch change planned.
+
+Q1 registered. journey.py Q1 once with same private environment, B patch, fixture HTTP. Inspect terminal events and decisions before continuing. A new Qwen reservation remains unqualified until proof.
+
+Q1 released and completed, adopt L2 last row with AKANE_NEXT_L2_OUTPUTS=stock rollback, keep batches. Next protected decision and maintenance, matched public synthesis control, then cooperative implementation and gates. No active load.

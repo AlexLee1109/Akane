@@ -19,9 +19,13 @@ def test_embedding_precedence_and_validation(monkeypatch):
 def test_unknown_profile_retains_stock(tmp_path):
     path = tmp_path / "unknown.gguf"
     path.touch()
-    assert model.gemma_profile(path, 4096, "auto").embedding == "auto"
+    assert model.native_profile("L1", path, 4096, "stock").embedding == "auto"
+    assert model.native_profile("L2", path, 2048, "stock").outputs == "stock"
+    with pytest.raises(ValueError, match="Invalid native"):
+        model.native_profile("L2", path, 2048, "last", embedding="on")
     pytest.importorskip("llama_cpp")
-    assert model.gemma_profile(path, 4096, "on").embedding == "auto"
+    assert model.native_profile("L1", path, 4096, "last", embedding="on").embedding == "auto"
+    assert model.native_profile("L2", path, 2048, "last").outputs == "stock"
     assert not model._supported_binding(SimpleNamespace(__version__="0.3.39"))
     assert not model.NativeModel.supports_independent_overlap
 
@@ -80,3 +84,33 @@ def test_row_limit_is_independent(monkeypatch):
     assert not model._last_row_supported(SimpleNamespace())
     monkeypatch.setenv("AKANE_NEXT_L1_OUTPUTS", "stock")
     assert config._settings(*config.runtime_preference_view({}), {}).next_l1_outputs == "stock"
+    with pytest.raises(ValueError, match="NEXT_L2_OUTPUTS"):
+        replace(config.SETTINGS, next_l2_outputs="all").validate()
+
+
+def test_installed_text_batch_contract_without_weights():
+    """Both roles use Llama.eval. Exercise the native batch builder at a mocked decode boundary."""
+    binding = pytest.importorskip("llama_cpp")
+    from llama_cpp._internals import LlamaBatch
+
+    if not model._last_row_supported(binding):
+        pytest.skip("Unsupported binding stays on stock output limits")
+    submitted = []
+
+    def decode(batch):
+        raw = batch.batch
+        n = raw.n_tokens
+        assert [i for i in range(n) if raw.logits[i]] == [n - 1]
+        assert all(raw.n_seq_id[i] == 1 and raw.seq_id[i][0] == 0 for i in range(n))
+        submitted.append(n)
+
+    batch = LlamaBatch(n_tokens=512, embd=0, n_seq_max=1, verbose=False)
+    try:
+        owner = SimpleNamespace(_ctx=SimpleNamespace(kv_cache_seq_rm=lambda *args: None, decode=decode),
+                                _batch=batch, n_tokens=0, n_batch=512, _logits_all=False, input_ids=[])
+        # Full worker input, private/last pending/boundary/final calls, long maintenance prefill.
+        for size in (272, 1, 1, 1, 1, 1099, 1):
+            binding.Llama.eval(owner, list(range(size)))
+        assert submitted == [272, 1, 1, 1, 1, 512, 512, 75, 1]
+    finally:
+        batch.close()

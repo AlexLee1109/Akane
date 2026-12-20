@@ -323,19 +323,28 @@ def _last_row_supported(binding):
         return False
 
 
-def gemma_profile(path, context, embedding, outputs='stock'):
-    if embedding not in ('auto', 'on') or outputs not in ('stock', 'last'):
-        raise ValueError('Invalid Gemma profile.')
+_LAYOUTS = {
+    'L1': ('gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf', 4096, 4215695776, 15822944,
+           '50416df3c5b78c6d98dc9996cf87b30f64cdb13cdfc01ad7e89f95a25a8c9c44'),
+    'L2': (INITIAL_MODEL_FILENAME, 2048, 5680522464, 10968288,
+           'c2515f5348a9a29303199c28105682892c490aff4b8e26cebb062b1caed8a2e1'),
+}
+
+
+def native_profile(role, path, context, outputs, *, embedding='auto'):
+    if (role not in _LAYOUTS or embedding not in ('auto', 'on') or outputs not in ('stock', 'last')
+            or role == 'L2' and embedding != 'auto'):
+        raise ValueError('Invalid native text profile.')
     if embedding == 'auto' and outputs == 'stock':
         return NativeProfile(embedding)
     import llama_cpp
+    name, size, length, offset, expected = _LAYOUTS[role]
     try:
         identity = _identity(path)
-        if (context == 4096 and identity[2] == 4215695776
-                and path.name == 'gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf'):
+        if context == size and identity[2] == length and path.name == name:
             with path.open('rb') as stream:
-                directory = hashlib.sha256(stream.read(15822944)).hexdigest()
-            if directory == '50416df3c5b78c6d98dc9996cf87b30f64cdb13cdfc01ad7e89f95a25a8c9c44':
+                directory = hashlib.sha256(stream.read(offset)).hexdigest()
+            if directory == expected:
                 if _supported_binding(llama_cpp):
                     if outputs == 'last' and not _last_row_supported(llama_cpp):
                         return NativeProfile(embedding, embedding, 'unsupported_batch', identity, outputs)
@@ -436,7 +445,7 @@ class GenerationMetrics:
 class NativeModel:
     supports_decisions = True
     supports_independent_overlap = False
-    gemma_profile = staticmethod(gemma_profile)
+    native_profile = staticmethod(native_profile)
     requires_exclusive_local_memory = True
 
     def __init__(self, model_path: Path, *, context_size: int = 4096,

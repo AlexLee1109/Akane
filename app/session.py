@@ -121,8 +121,9 @@ def _load_gemma(path, context_size, stop, *, memory_policy=None, restoring=False
 
 
 def _open_lazy_runtime(startup, path, *, context_size, idle_seconds, native_handoff=None, native_memory_policy=None,
-                       idle_health_check=None, reclaim_after_release=None):
-    acquire = partial(load_model, NativeModel, path, context_size, 'L2', guard=guarded_l2_load, exact_context=True)
+                       idle_health_check=None, reclaim_after_release=None, profile=None):
+    factory = partial(NativeModel, profile=profile) if profile else NativeModel
+    acquire = partial(load_model, factory, path, context_size, 'L2', guard=guarded_l2_load, exact_context=True)
 
     def load(cancellation, on_abort):
         options = {}
@@ -157,6 +158,7 @@ class Application:
         self._native_stop = Event()
         self._residency = LocalResidency(self._lock, native_memory_policy)
         self._gemma_profile = None
+        self._qwen_profile = None
         self._owner = TurnCancellationOwner()
         self._active: ActiveTurn | None = None
         self._recall_pending = False
@@ -323,10 +325,12 @@ class Application:
                                  and settings.next_l1_context_size <= 4096 and settings.next_l2_context_size <= 2048)
                 if handoff is not None:
                     resources.check_model_holders(l2_path)
-                    resolve = getattr(NativeModel, 'gemma_profile', None)
+                    resolve = getattr(NativeModel, 'native_profile', None)
                     if resolve is not None:
-                        self._gemma_profile = resolve(l1_path, settings.next_l1_context_size,
-                                                      settings.next_l1_embedding, settings.next_l1_outputs)
+                        self._gemma_profile = resolve('L1', l1_path, settings.next_l1_context_size,
+                                                      settings.next_l1_outputs, embedding=settings.next_l1_embedding)
+                        self._qwen_profile = resolve('L2', l2_path, settings.next_l2_context_size,
+                                                     settings.next_l2_outputs)
                 l1 = _open_runtime(startup, l1_path, role='l1', context_size=settings.next_l1_context_size,
                                    native_stop=self._native_stop if handoff else None,
                                    native_memory_policy=native_memory_policy, profile=self._gemma_profile)
@@ -338,7 +342,7 @@ class Application:
                                             idle_seconds=settings.next_l2_idle_unload_seconds, native_handoff=handoff,
                                             native_memory_policy=native_memory_policy if handoff else None,
                                             idle_health_check=self._residency.pair_healthy if local_overlap else None,
-                                            reclaim_after_release=self._residency.parked)
+                                            reclaim_after_release=self._residency.parked, profile=self._qwen_profile)
                 else:
                     l2 = _open_runtime(startup, l2_path, role='l2', context_size=settings.next_l2_context_size)
             else:
@@ -530,6 +534,7 @@ class Application:
             l1 = describe('l1', self._l1)
             if self._gemma_profile is not None:
                 l1.update(self._gemma_profile.status())
+                l2.update(self._qwen_profile.status())
             if self._l2 is not None and self._l2.scheduler.native_handoff is not None:
                 l1.update(ready=self.foreground_ready, loaded=self._l1.model is not None,
                           model=self.settings.next_l1_model_path.name,

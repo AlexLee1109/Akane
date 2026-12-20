@@ -47,12 +47,32 @@ def report(case):
         assert [r['digest'] for r in events('input')][:5] == [r['digest'] for r in prior if r['event']=='input'][:5]
         old = next(r for r in prior if r['event']=='teacher')
         assert all(old[k] == events('teacher')[0][k] for k in ('sha','positions','values'))
+    if case in ('Q1', 'P1'):
+        prior = read(here.parent/'step7s8b/measurements.jsonl')
+        assert [r['digest'] for r in events('input')][:3] == [
+            r['digest'] for r in prior if r['event']=='input'][:3]
+        assert [r['arch'] for r in events('owner')] == ['gemma4','qwen35','gemma4']
+        assert all(r['rows']==1 and r['calls']>0 for r in events('batch_contract'))
+        assert events('authorized') and events('ack_persisted')[0]['linked']
+        assert events('delivery')[0]['state']=='consumed' and events('reopened')[0]['delivered']
+        assert events('reopened')[0]['messages']=={'popup':5}
+        assert len(events('consume_result'))==1
+        assert all(r['finish_reason']=='stop' for r in events('stop'))
+        assert events('stop')[2]['reasoning_closed'] and events('stop')[2]['finding_tokens']>0
+        if events('teacher'):
+            old = next(r for r in read(here.parent/'step7s8c/Q0.jsonl') if r['event']=='teacher')
+            assert all(old[k] == events('teacher')[0][k] for k in ('sha','positions','values'))
     return dict(guards=len(guards),holders=len(events('holder')),peak_rss_footprint=peaks,
                 pressure=max(r['pressure'] for r in readings),min_pct=min(r['available'] for r in readings),
                 min_pool=min(r['available_vm_bytes'] for r in readings)/M,
                 swap_growth=max(r['swap_mib']-first['swap_mib'] for r in readings),
                 pageout_growth=max(r['pageout_mib']-first['pageout_mib'] for r in readings),
                 guard_max_gap_s=round(max(b['t']-a['t'] for a,b in zip(guards,guards[1:])),3),
+                http_first_s=[round(r['ttft'],3) for r in events('reply')],
+                guard_bounds=[dict(arch=o['arch'],low_mib=min(r['m'][4] for r in guards
+                             if c['t']<=r['t']<=end['t'])/M) for c,o,end in
+                              zip(events('construct'),events('owner'),events('release'))],
+                max_probe_s=round(max(r['t']-r['began'] for r in data if 'began' in r),3),
                 construct=[round(r['seconds'],3) for r in constructors],compute=[compute(c) for c in constructors],
                 close=[round(r['seconds'],3) for r in events('released')],
                 pages_mib={r['stage']:[r['present']/64,r['ple_present']/64] for r in events('file_pages')},

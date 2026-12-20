@@ -1,0 +1,91 @@
+{
+  "Q1": {
+    "guards": 185,
+    "holders": 14,
+    "peak_rss_footprint": [
+      5640.234,
+      551.035
+    ],
+    "pressure": 1,
+    "min_pct": 39,
+    "min_pool": 6986.515625,
+    "swap_growth": 0.0,
+    "pageout_growth": 3.8125,
+    "guard_max_gap_s": 2.229,
+    "http_first_s": [
+      4.116,
+      1.563
+    ],
+    "guard_bounds": [
+      {
+        "arch": "gemma4",
+        "low_mib": 9752.28125
+      },
+      {
+        "arch": "qwen35",
+        "low_mib": 6986.515625
+      },
+      {
+        "arch": "gemma4",
+        "low_mib": 9301.265625
+      }
+    ],
+    "max_probe_s": 0.412,
+    "construct": [
+      0.738,
+      3.066,
+      1.713
+    ],
+    "compute": [
+      [
+        "102.09 MiB",
+        "24.53 MiB"
+      ],
+      [
+        "57.42 MiB",
+        "17.01 MiB"
+      ],
+      [
+        "102.09 MiB",
+        "24.53 MiB"
+      ]
+    ],
+    "close": [
+      0.072,
+      0.072,
+      0.076
+    ],
+    "pages_mib": {
+      "before": [
+        4020.40625,
+        1512.015625
+      ],
+      "constructed": [
+        2493.34375,
+        0.03125
+      ]
+    },
+    "first": [
+      0.984,
+      0.753,
+      0.91,
+      1.488,
+      1.126
+    ],
+    "first_public": [],
+    "prefill": [
+      917.5,
+      939.1,
+      274.6,
+      887.8,
+      913.9
+    ],
+    "decode": [
+      20.3,
+      12.8,
+      19.6,
+      34.4,
+      21.8
+    ]
+  }
+}

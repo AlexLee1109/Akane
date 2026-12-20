@@ -47,3 +47,24 @@ Stop and inspect the exclusive ledger. ST uses the same command with the last ar
 Both LZ and ST exited 0 on 44e666b. [LZ](LZ.jsonl) and [ST](ST.jsonl) have one Gemma construction each, one verified release each, one Python thread at no_holders, empty owner and scheduler state, seven clean holder checks per arm and no denied or missing probes. D3 results and answers appear in [comparison.json](comparison.json). `PYTHONPATH=. .venv/bin/python -B docs/step7s8f0/verify_comparison.py` independently replays all 65 policy decisions with the registered limits, checks phases, allocation logs, digests against C, stops, answers and terminal markers. It matched the saved result byte for byte on resume. Device initialization reported MTL0 M3 Pro, shared buffers and residency sets, recommended working set 14,302.25 decimal MB. Aggregate process peaks use recorded checkpoints and interval poll peaks.
 
 Resume checks at 12:10 UTC matched all four baseline fingerprints outside F0, 202 local asset checks, 54 app digests, model lengths, package versions and A settings. Process and TCP names showed no diagnostic service. Each GGUF lsof returned 1 empty. No interrupted execution to relaunch.
+
+## D4 · Gemma only, after resumption
+
+At 320afbf in the same private archive after [registration](../STEP7S8F0_PROGRESS.md), with the variables above, ran once.
+
+```sh
+cd "$T/base"
+PYTHONPATH=.:docs/step7s8c "$py" -B "$D/output_probe.py" OUT
+```
+
+[Observer](output_probe.py) pins D3 source, sets the installed context field before construction and records logits flags. [OUT](OUT.jsonl) exit 0, 158 lines. 33 guards, seven clear holder checks, five stops, 43 batch calls, single release, drained, no_holders, complete. The following two offline comparisons from root reproduced [D3](comparison.json) and [D4](output.json) byte for byte. They include all 98 policy checks, compare digests against C and verify sampled and evaluated counts plus exact synthetic public answers against ST. No claim of general numerical equivalence.
+
+```sh
+set -o pipefail
+PYTHONPATH=. .venv/bin/python -B docs/step7s8f0/verify_comparison.py | diff - docs/step7s8f0/comparison.json
+PYTHONPATH=. .venv/bin/python -B docs/step7s8f0/verify_comparison.py OUT | diff - docs/step7s8f0/output.json
+```
+
+At 12:15 UTC the process and TCP listener inspection found no related service or observer. Both GGUFs returned empty lsof status 1. No kill, cache purge or model file operation was needed to release either owner.
+
+D4 postprocessing at 320afbf inspected construction_end lines for ST, LZ, OUT, C G and Q controls. Summed separately by CPU_Mapped, MTL0_Mapped and device allocation label. Computed service gaps directly from B and EM release and construction_end timestamps. Rechecked all workspace fingerprints at 12:40. In the private archive only, reversed journey.patch with patch -R -p1. Both modified files compared byte-for-byte equal to git show 246f046 versions. Detached only the temporary models symlink after verifying its target. No native work outstanding.

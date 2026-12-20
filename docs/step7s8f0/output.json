@@ -1,0 +1,105 @@
+{
+  "OUT": {
+    "guards": 33,
+    "peak_rss_footprint": [
+      4363.734,
+      498.692
+    ],
+    "constructor": 2.3487328329938464,
+    "acquire": 2.601134540978819,
+    "close": 0.09852266701636836,
+    "cold_to_first": 3.851060749962926,
+    "pool_entry_min_guard_warm": [
+      13124.3125,
+      9795.078125,
+      9795.3125
+    ],
+    "pressure_max": 1,
+    "min_pct": 55,
+    "swap_peak_growth": 0.0,
+    "pageouts_growth": 0.09375,
+    "host_vm_delta": {
+      "Pageins": 3483.015625,
+      "Pageouts": 0.09375,
+      "Pages occupied by compressor": 221.84375,
+      "Pages stored in compressor": 625.0,
+      "Pages wired down": 3107.375,
+      "File-backed pages": -1623.609375,
+      "Pages free": -493.21875
+    },
+    "pages_mib": {
+      "before": [
+        589.75,
+        561.75
+      ],
+      "short": [
+        3992.40625,
+        1484.015625
+      ],
+      "warm": [
+        3992.40625,
+        1484.015625
+      ],
+      "boxes": [
+        3969.03125,
+        1460.640625
+      ]
+    },
+    "tokens": [
+      821,
+      819,
+      820,
+      790,
+      1860
+    ],
+    "evaluated": [
+      821,
+      23,
+      24,
+      790,
+      1860
+    ],
+    "sampled": [
+      4,
+      6,
+      5,
+      5,
+      18
+    ],
+    "prefill_tps": [
+      936.37,
+      279.8,
+      332.68,
+      943.01,
+      955.77
+    ],
+    "decode_tps": [
+      20.73,
+      33.47,
+      16.82,
+      32.24,
+      31.69
+    ],
+    "first_delta_s": [
+      1.0987,
+      0.1861,
+      0.2845,
+      1.075,
+      2.1181
+    ],
+    "total_s": [
+      1.1077,
+      0.2542,
+      0.3327,
+      0.9957,
+      2.5301
+    ],
+    "answers": [
+      "Violet",
+      "V24",
+      "Violet.",
+      "Shelly",
+      "Box 71 contains 2 blue pens and 3 red pens."
+    ]
+  }
+}

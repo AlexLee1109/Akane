@@ -45,3 +45,11 @@ Both LZ and ST exit 0. ST 32 accepted guards, seven holder checks clear, all sto
 ## 12:10 · Resumed at 44e666b
 
 D1–3 complete. Reconciled worktree and holders. Next D4 per progress, new single-output reservation mechanism found during upstream review. Exclusive OUT once only with D3 protections. If OUT.jsonl exists inspect it and cleanup instead of relaunching. Then write native and memory records, close F0-2 and decide F0-3. No further cases planned.
+
+## 12:15 · D4 complete at 320afbf
+
+OUT exited 0. All three ledgers are terminal, verified offline. Both models clear after OUT, no service or diagnostic running. Preserve evidence and do no more native work in F0. Next finish F0-2 ledger and source comparison from saved observations, then F0-3 decisions.
+
+## F0-2 complete
+
+All measurements finished, no live native work. Scratch observer and fixture restored to the tracked base and scratch weight link detached. Do not replay them. Next F0-3, starting with the prioritized findings, target and adoption decision, then roadmap, next prompt, verification and handoff. Consult [ledger](step7s8f0/MEMORY_ACCOUNTING.md) and [upstream](step7s8f0/UPSTREAM_RESEARCH.md).

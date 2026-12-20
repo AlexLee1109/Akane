@@ -14,6 +14,7 @@ def rows(path):
 
 
 def arm(case):
+    assert case in ("LZ", "ST", "OUT")
     data = rows(here / (case + ".jsonl"))
 
     def events(label):
@@ -27,7 +28,8 @@ def arm(case):
     assert all(not events(e) for e in ("interrupted","abort","denied","sample_missing"))
     assert one("owner")["arch"] == "gemma4"
     assert one("construct")["file"].startswith("gemma-")
-    assert one("plan")["harness"] == sha256((here/"compare_gemma.py").read_bytes()).hexdigest()
+    harness = "output_probe.py" if case == "OUT" else "compare_gemma.py"
+    assert one("plan")["harness"] == sha256((here/harness).read_bytes()).hexdigest()
     assert one("no_holders")["python_threads"] == 1
     assert not one("drained")["owners"] and not one("drained")["active"]
     assert len(events("holder")) == 7 and all(x["clear"] for x in events("holder"))
@@ -37,7 +39,14 @@ def arm(case):
     assert len(effective["selected"]) == int(case == "LZ")
     lines = "\n".join(one("construction_end")["allocations"])
     assert ("enabling prefetch for 'per_layer_token_embd.weight'" in lines) == (case == "LZ")
-    assert "offloaded 43/43" in lines and "284.51 MiB" in lines and "28.52 MiB" in lines
+    assert "offloaded 43/43" in lines
+    if case == "OUT":
+        assert one("outputs_limit")["rows"] == one("batch_contract")["rows"] == 1
+        assert one("batch_contract")["largest"] == 512
+        assert "n_outputs_max         = 1" in lines and "n_outputs_max_per_seq = 1" in lines
+        assert "102.09 MiB" in lines and "24.53 MiB" in lines
+    else:
+        assert "284.51 MiB" in lines and "28.52 MiB" in lines
     assert lines.count("MTL0 KV buffer size") == 2
     review = replace(policy, gemma_allocation_bytes=policy.gemma_allocation_bytes+512*M,
                      cold_load_allowance_bytes=policy.cold_load_allowance_bytes+512*M)
@@ -88,7 +97,12 @@ def arm(case):
 
 
 if __name__ == "__main__":
+    import sys
     arms = {c:arm(c) for c in ("LZ","ST")}
+    if sys.argv[1:] == ["OUT"]:
+        arms["OUT"] = arm("OUT")
     for key in ("answers","tokens","evaluated","sampled"):
-        assert arms["ST"][key] == arms["LZ"][key]
+        assert all(v[key] == arms["ST"][key] for v in arms.values())
+    if "OUT" in arms:
+        arms = {"OUT": arms["OUT"]}
     print(json.dumps(arms, indent=2))

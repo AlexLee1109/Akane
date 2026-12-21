@@ -15,3 +15,5 @@ Next action: C1 using saved ON in the same private desktop export. Check outcome
 Next action: Commit idle configuration. Adjust deadline under test and use E1 with fresh tasks, warm reuse, idle, cancellation. Never rerun S1/C1.
 
 Next action: E1 endurance with a fresh task for the longer deadline and the matched protected comparison. No concurrent benchmark while native models are running.
+
+Next action: Run E1 once. Preserve T/E1.jsonl and record actual outcomes.

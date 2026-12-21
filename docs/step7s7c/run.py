@@ -186,7 +186,7 @@ def matrix(data, split, start_at):
 def main():
     global out
     parser = argparse.ArgumentParser()
-    parser.add_argument('variant', choices=['base', 'voice', 'beat', 'cadence'])
+    parser.add_argument('variant', choices=['base', 'voice', 'beat', 'cadence', 'grounded'])
     parser.add_argument('split', choices=['dev', 'held', 'screen'])
     parser.add_argument('output', type=Path)
     parser.add_argument('--start-at')

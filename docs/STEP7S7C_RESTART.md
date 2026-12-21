@@ -5,3 +5,5 @@ Start with [progress](step7s7c/PROGRESS.md) and [procedure](step7s7c/VERIFICATIO
 C.2 tests and Beat screen are closed. Finish Voice and run Cadence development, then freeze one finalist. See progress for the expanded serious-to-casual coverage. Run compare.py from its own directory or by path.
 
 Voice is complete and rejected. Next check Cadence development and freeze the comparison before either held run. Use d661745 or later for Cadence. The app tree remains unchanged.
+
+Cadence rejected and complete. Grounded is the frozen final challenger. Finish its dev ledger and review. Run held once per arm, masked review and the independent dispatch checks. Use the current driver. No further tuning. Preserve all ledgers.

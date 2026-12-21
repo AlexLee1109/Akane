@@ -33,8 +33,9 @@ def read(variant, split):
     rows = list(map(json.loads, (HERE/f'{variant}-{split}.jsonl').read_text().splitlines()))
     plan = rows[0]
     assert plan['variant'] == variant and plan['split'] == split and rows[-1]['event'] == 'complete'
-    # First three batches used the frozen driver at 6756471.
+    # Driver snapshots at 6756471 and d661745 before adding further guide choices.
     assert plan['runner'] in {digest((HERE/'run.py').read_text()),
+                              'c3614edd5d194e2c6c05ac65256552b3a2a1f7b21e86b127f150b37df401afbf',
                               '55c5f7ff3985efd4d096dec5d235c6939999739cc1c664a01b1260eb48fbc78c'}
     assert plan['cases'] == digest(json.dumps(list(cases(split))))
     expected = {(key, seed): (cat, texts) for key, cat, seed, texts in cases(split)}

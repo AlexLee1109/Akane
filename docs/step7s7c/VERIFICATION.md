@@ -66,7 +66,18 @@ From the repository root run the following with the recorded ledgers. Rerunning 
 
 ```sh
 .venv/bin/python -B -m pytest -q -p no:cacheprovider docs/step7s7c/test_compare.py
-.venv/bin/python -B docs/step7s7c/compare.py dev cadence
+.venv/bin/python -B docs/step7s7c/compare.py dev grounded
 ```
 
 One whitespace-separated review row per shuffled scenario contains key-seed, ten marks for A, ten for B, holistic choice A/B/=, A flags, B flags and a rationale. Use q for each turn with gratuitous questioning, e for invented personal experience, s for speaker error, d for character drift, a for unsupported action or memory, p for public process narration. A dash marks no flags. Flags can overlap. Never use question count as a substitute for evaluation. Labels, stage directions or gratuitous identity intrusions can count as drift even with a valid native stop. For comparisons the denominator is attempted scenarios. Timings include completed turns only, p95 by nearest rank. Paired success requires both sides complete with the same route and index. Draws include all model passes, including private route positions.
+
+### Final challenger
+
+Cadence's failure on action and attribution triggered a last change before any held inference. Grounded directly addresses fictional framing, speaker ownership and unavailable actions. Run in the export.
+
+```sh
+cp "$D/grounded.md" app/ai/conversation/conversation.md
+run_matrix grounded dev "$T/grounded-dev.jsonl"
+```
+
+The script after 2fbbe7f adds just this guide choice. The protocol and evaluation data are unchanged. Results files in this repository use the same basenames in docs/step7s7c. Native scripts open new ledgers exclusively.

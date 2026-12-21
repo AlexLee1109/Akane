@@ -31,3 +31,11 @@ Beat 477 joined tokens versus 499. Screen 24/24 delivered versus 21/22 attempted
 ## C.3/C.4 · Voice rejected
 
 Voice completed 64/65 with all three admissions, a normal native stop but no speech on pause 320, 31 question-bearing turns and 3,238 draws. Ten replies began with Akane, including cancellation and all three duet 947 turns. This reproduced a 7S7B presentation risk. It also answered 80 instead of 12 and treated an approved user preference as its own. Joining cost was 489 tokens, down ten. Concision of the guide alone did not buy brevity or reliability. No change to sampling. Final development trial Cadence running separately.
+
+## C.4/C.5 · scope decision before held inference
+
+Cadence gave the correct percentage and reduced rambling. It falsely said a message was sent, invented a motel experience and credited the user with its own deputy nickname. Keep that failure. Freeze one final guide, Grounded, combining a conversational length cue with an explicit response to unavailable requests and a speaker distinction. Evaluate the full development set, then compare this challenger to base even if development already rules it out. No further variants, sampling changes or tuning from held evidence.
+
+## C.4 complete · Cadence
+
+Cadence at d661745 driver, joined 495, 65/65 completed, 17 question-bearing turns, 1,625 draws. Median first/finish 1.182/1.685 seconds. No admissions lost or added. It repeated the entire concert sentence on the updated choice and final question (recant 1 and 2). The shorter replies and improved completion rate did not meet the adoption gate in light of the speaker and action failures. All product files unchanged.

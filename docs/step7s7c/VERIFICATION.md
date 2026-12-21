@@ -118,3 +118,16 @@ Read and reduce from the repository root.
 .venv/bin/python -B docs/step7s7c/compare.py held grounded
 .venv/bin/python -B docs/step7s7c/compare.py report grounded
 ```
+
+### Registered observations and follow-up
+
+Native order after the two held runs was base failure, base protected, base concurrent, then Grounded failure and Grounded protected. Use run_worker base failure, run_worker base protected, then the corresponding Grounded commands after copying grounded.md. **Do not repeat the pressure-stopped concurrent attempt.** Its command was run_worker base concurrent. The planned Grounded concurrent arm was withheld. There was no simultaneous generation in this phase. The earlier evidence was checked offline from the repository root with `.venv/bin/python -B docs/step7s8h/reduce.py S1 C1 E1` and byte comparison to docs/step7s8h/results.json.
+
+In the same temporary export, after protected release, the separate post-review diagnostic uses the same isolated entry, dispatch pause and model policy. It does not alter the original matrix. Run Grounded then base with the appropriate archived guide installed.
+
+```sh
+for name in grounded base; do
+  if [[ "$name" == base ]]; then cp "$D/../step7s7b/original.md" app/ai/conversation/conversation.md; fi
+  env -i HOME="$T" PATH=/usr/bin:/bin:/usr/sbin:/sbin PYTHONPATH=. "$P" -B "$D/sensitivity.py" "$name" "$T/$name-sensitivity.jsonl"
+done
+```

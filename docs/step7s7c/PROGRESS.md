@@ -55,3 +55,17 @@ Held both 35/35, one exact D apiece. All 20 pairs (15 primary plus 5 repeats) in
 ## C.7 · pending worker comparison
 
 The base injected outage led to an honest failed-status response and no retry. The outing supplemental moved aquarium → planetarium and recalled the first choice. Live protected and concurrent checks remain.
+
+## C.7 · pressure boundary and sensitivity decision
+
+Base protected consumed once and recalled the correct $48. The concurrent request was admitted but the guard saw pressure 2 after loading before any worker inference. CANCELLED with memory_pressure, no spurious delivery, two messages reopened. Swap rose from 0 to 392.88 MiB by release. Recheck after teardown cleared holders with pressure 1 and stable swap. Do not repeat or start a second concurrent load on this host. No new live L1/L2 overlap proof. Prior S1/C1/E1 reduction reproduced exactly offline. Grounded injected outage produced no claimed result. Both outing conversations switched from aquarium to planetarium and correctly remembered why.
+
+Before promotion, separately check whether the critical gains and new errors survive a second seed. Post-review selection uses all three weak development threads (bridge, edit, crown), the simple percentage check, both high-impact capability examples, the private-process request and the held perception failure. Seed 947 has not been run on any of these. Run once per arm on guarded Gemma only. No new tuning. Do not pool this targeted diagnostic with the measured win rate.
+
+## C.7 complete with a resource limitation
+
+The Grounded protected worker also finished under normal pressure. Both used 1,023 private tokens, 32 final and 1,056 draws, but the public answer changed from correct by $5 to wrong by $6 with the same three correct totals. Restore and follow-up worked. The worker answer was validated and L2-owned in both. Neither stored private reasoning nor a byte comparison of findings is needed for the end-to-end failure. We cannot isolate its origin within the synthesis pipeline. Grounded fails the adoption gate. Keep the entire shipping application at the starting tree.
+
+## C.8 complete · targeted seed and verdict
+
+Each diagnostic arm ran 15/15 messages on eight existing scenarios at 947. Grounded still declined texting but invented the motel and claimed to have checked the snow. Both found /fern and got 12. Base called the user the author of both titles. Grounded narrated how to respond, then denied knowing either origin. It repeated "Tuesday at noon." after the sign request and again after closure. Base delivered a sign. No extra admissions. Scores remain frozen. Eight evidence tests plus eight subtests passed including both worker controls, negative checks, separate sensitivity coverage and reproduction of results.json.

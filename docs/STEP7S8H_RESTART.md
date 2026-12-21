@@ -1,0 +1,5 @@
+# Step 7S8H restart
+
+Read [progress](step7s8h/PROGRESS.md) from the end and check local Git and exact GGUF holders. Continue only the unfinished H unit in the same session, preserve unrelated changes, no remote push. Never stop user processes, repeat H-A H1 or retry a stopped native attempt. Use synthetic exports only. Pending H.1 launcher verification then H.2 terminal diagnostics before admission changes.
+
+Next action: Implement H.2 diagnostics and budget tests. Preserve temporary allocation patch until controlled evaluation.

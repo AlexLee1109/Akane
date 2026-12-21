@@ -79,6 +79,8 @@ class NativeBackgroundExecutor:
         self.last_output = ""
         self.last_status = TaskState.RUNNING
         self.last_cancellation = None
+        self.failure_stage = 'stale_task'
+        self.terminal_metrics = None
         started = self._clock()
         automatic = self.automatic_limits if request.automatic else None
         limits = automatic or self.limits
@@ -111,13 +113,16 @@ class NativeBackgroundExecutor:
             if expected_context != context.sources:
                 raise ValueError('The exact authorized supplemental context is unavailable for execution.')
             if lazy:
+                self.failure_stage = 'construction_failed'
                 model, lease = self._scheduler.borrow_background_model(model, cancellation)
                 started = self._clock()
                 token = CancellationToken(request.turn_id, Event(), _parent=lease,
                                           _deadline=started + limits.max_seconds, _clock=self._clock,
                                           _deadline_origin='background_executor')
+            self.failure_stage = 'stale_task'
             if self._validate_context is not None and request.detached is not None:
                 context = self._validate_context(request, token)
+            self.failure_stage = 'native_exception'
             if automatic:
                 prompt, context = findings._fit_automatic_finding(
                     model, request, limits, context, deliberate=self.deliberate,
@@ -143,17 +148,22 @@ class NativeBackgroundExecutor:
             token.raise_if_cancelled()
             metrics = getattr(model, "last_metrics", None)
             if metrics is not None and metrics.finish_reason == "length":
+                self.failure_stage = 'finding_exhausted'
                 raise ValueError("Output token limit reached; diagnostic result is incomplete.")
             if metrics is not None and metrics.finish_reason in ('reasoning_limit', 'reasoning_timeout', 'reasoning_incomplete'):
+                self.failure_stage = 'reasoning_incomplete'
                 raise ValueError(f'Qwen stopped before completing private reasoning ({metrics.finish_reason}).')
             if automatic and metrics is not None and metrics.finish_reason != 'stop':
+                self.failure_stage = 'missing_end_turn'
                 raise ValueError('Automatic findings require a normal generation stop.')
+            self.failure_stage = 'malformed_finding'
             if not self.last_output.strip():
                 raise ValueError("The model returned an empty task result.")
             finding = findings._finding_text(self.last_output, limits.max_result_chars) if automatic else self.last_output
             if automatic:
                 token.raise_if_cancelled()
             sources = (*required_finding_sources(request), *context.sources)
+            self.failure_stage = None
             self.last_status = TaskState.COMPLETED
             return DelegationResult(
                 request.request_id, request.conversation_id, request.turn_id, "completed",
@@ -170,6 +180,10 @@ class NativeBackgroundExecutor:
                 cancellation_cause=error.cause,
             )
         except Exception as error:
+            if isinstance(error, ContextBudgetExceeded):
+                self.failure_stage = 'context_exhausted'
+            elif str(error) == 'Qwen final finding did not finish with its verified end-of-turn token.':
+                self.failure_stage = 'missing_end_turn'
             self.last_status = TaskState.FAILED
             return DelegationResult(
                 request.request_id, request.conversation_id, request.turn_id, "failed",
@@ -181,6 +195,7 @@ class NativeBackgroundExecutor:
         # A preparation failure must never reuse the preceding generation's metrics.
         if metrics is not None and (metrics.started_monotonic is None or metrics.started_monotonic < started):
             metrics = None
+        self.terminal_metrics = metrics
         first_token = (
             metrics.started_monotonic + metrics.first_token_seconds
             if metrics is not None and metrics.first_token_seconds is not None else None

@@ -227,6 +227,8 @@ class BackgroundJob:
                 and (result.error or '').startswith(('L2CapacityError:', 'L2ResourceError:')))):
             data['failure'] = 'l2_resources'
         data['execution'] = {'backend': backend, 'dispatched': dispatched, 'inference_started': started}
+        if result and result.terminal:
+            data['terminal'] = dict(result.terminal)
         if progress is not None:
             data['execution']['progress'] = progress
             if progress.get('sampled_tokens') is not None:
@@ -251,6 +253,7 @@ class BackgroundResult:
     generation: GenerationInfo | None = None
     released_monotonic: float | None = None
     cancellation_cause: CancellationCause | None = None
+    terminal: dict | None = None
 
     @property
     def local_load_failed(self) -> bool:

@@ -50,6 +50,13 @@ class _Background:
     retired_worker: ReferenceType[BackgroundIntelligence] | None = None
     native_borrowed: bool = False
     native_metrics_before: object | None = None
+    submitted: float | None = None
+    started: float | None = None
+    ended: float | None = None
+    load_seconds: float | None = None
+    residency: str | None = None
+    metrics: object | None = None
+    failure_stage: str | None = None
 
     def update(self, **changes):
         """Publish a new immutable job snapshot under the scheduler condition."""
@@ -109,6 +116,7 @@ class InferenceScheduler:
         self._stopping = False
         self._lazy_l2 = lazy_l2
         self.native_handoff = native_handoff
+        self.history = None
         self._idle_until = None
         self._evicting = False
         self._foreground_reclaim = False
@@ -225,7 +233,7 @@ class InferenceScheduler:
             job = BackgroundJob(job_id, profile_id, request, self._timestamp(), budget_seconds, token)
             if reserve:
                 job = replace(job, status=TaskState.RESERVED)
-            entry = _Background(job, worker, signal, maintenance, commit_finding, withdraw)
+            entry = _Background(job, worker, signal, maintenance, commit_finding, withdraw, submitted=self._clock())
             if not token.cancelled:
                 self._start_worker()
             self._jobs[job_id] = entry
@@ -291,6 +299,7 @@ class InferenceScheduler:
             entry = self._entry(profile_id, task_id)
             if entry.job.delivered_turn_id is None:
                 entry.update(delivery_error=message)
+                self._record_terminal(entry)
 
     def restore_detached(self, request, payload, completed_at, *, budget_seconds, withdraw=None):
         """Register an already validated archived finding without queuing work."""
@@ -416,7 +425,13 @@ class InferenceScheduler:
                     entry.update(load_aborting=True)
                     self._condition.notify_all()
 
-        model = self._lazy_l2.acquire(cancellation, mark_aborting)
+        entry.residency = 'warm' if self._lazy_l2.ready else 'cold'
+        loading = self._clock()
+        try:
+            model = self._lazy_l2.acquire(cancellation, mark_aborting)
+        finally:
+            entry.load_seconds = self._clock() - loading if entry.residency == 'cold' else 0
+        entry.started = self._clock()
         with self._condition:
             cancellation.raise_if_cancelled()
             # Warm residency can carry metrics from an earlier job. Associate
@@ -574,6 +589,16 @@ class InferenceScheduler:
                     self._maintenance_after = monotonic() + 1.0
                 self._condition.notify_all()
 
+    def _record_terminal(self, entry):
+        if self.history is None or entry.job.request.detached is None or entry.result is None:
+            return
+        try:
+            row = self.history.record(entry, self._clock())
+            entry.result = replace(entry.result, terminal=row)
+        except Exception:
+            # Telemetry must never roll back an authorized publication or break the queue.
+            self.history.writable = False
+
     def _finish(
         self, entry: _Background, payload: DelegationResult | None, error: str | None,
         observed_cancellation: CancellationCause | None = None,
@@ -623,6 +648,8 @@ class InferenceScheduler:
             entry.job.job_id, entry.job.profile_id, entry.job.request.conversation_id,
             status, payload, self._timestamp(), error, generation, cancellation_cause=cause,
         )
+        self._record_terminal(entry)
+        entry.metrics = entry.native_metrics_before = None
         # Results outlive execution. Keep the original identity for replay
         # without retaining a compaction executor's capture and prepared prompt.
         try:
@@ -741,7 +768,20 @@ class InferenceScheduler:
                 if entry.worker is None:
                     raise RuntimeError('Running work has no executor.')
                 with self.native_handoff(token) if self.native_handoff is not None else nullcontext():
-                    payload = entry.worker.execute(entry.job.request, cancellation=token)
+                    if not self._lazy_l2:
+                        entry.started = self._clock()
+                    try:
+                        payload = entry.worker.execute(entry.job.request, cancellation=token)
+                    except Exception:
+                        entry.failure_stage = 'stale_task' if entry.job.request.detached else 'worker_failed'
+                        raise
+                    else:
+                        executor = getattr(entry.worker, 'executor', entry.worker)
+                        entry.metrics = getattr(executor, 'terminal_metrics', None)
+                        entry.failure_stage = getattr(executor, 'failure_stage', None)
+                        del executor
+                    finally:
+                        entry.ended = self._clock()
                 if not isinstance(payload, DelegationResult) or payload.status not in ("completed", "failed", "cancelled"):
                     payload, error = None, "Executor returned an invalid DelegationResult."
             except GenerationCancelled as interruption:

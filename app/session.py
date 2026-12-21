@@ -16,6 +16,7 @@ from threading import Condition, Event, Lock, Thread, Timer
 from time import monotonic
 from uuid import UUID, uuid4, uuid5
 
+from app.diagnostics import TerminalHistory
 from app.config import (
     SETTINGS, next_data_directory, next_preferences_directory, runtime_preferences, validate_storage_path,
 )
@@ -418,6 +419,10 @@ class Application:
 
     def _build_continuity_host(self, settings, store, session, memory_store, remote,
                                l1, l2, local_overlap, handoff):
+        if self._async:
+            policy = ('remote' if remote else 'concurrent_when_admitted' if local_overlap
+                      else 'sequential' if handoff else settings.next_runtime)
+            l2.scheduler.history = TerminalHistory(store._profile_dir, self._residency, policy)
         bounded_reasoning = settings.qualified_local_l2 and settings.deliberate_l2
         limits = production_limits(
             bounded_reasoning=bounded_reasoning, remote_timeout=remote.timeout if remote else None,
@@ -661,6 +666,10 @@ class Application:
             # Desktop bridges can omit the body of a busy (503) health response.
             if self._residency.decision[0] == 'protected' and self._residency.experimental:
                 result['protected_fallback'] = self._residency.capacity_reason
+            history = self._l2.scheduler.history if self._l2 else None
+            if history is not None:
+                result['diagnostics'] = [dict(row) for row in history.rows]
+                result['diagnostics_persistent'] = history.writable
             loaded = self._host.interaction.prompt_revision if self._host else None
             on_disk = None
             with suppress(OSError, ValueError):

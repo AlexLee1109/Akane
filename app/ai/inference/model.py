@@ -433,6 +433,7 @@ class GenerationMetrics:
     reasoning_closed: bool = False
     finding_tokens: int | None = None
     reasoning_boundary: str | None = None
+    finding_started_monotonic: float | None = None
 
     @property
     def decode_tokens_per_second(self) -> float | None:
@@ -870,6 +871,7 @@ class NativeModel:
         if binding.n_tokens != len(prompt.tokens) + metrics.reasoning_tokens:
             raise ValueError('Native Qwen state does not match the reasoning boundary.')
         metrics.reasoning_closed = True
+        metrics.finding_started_monotonic = perf_counter()
         self._release_sampler()
         cancellation.raise_if_cancelled()
         with closing(binding.generate([boundary], reset=False, **sampling, grammar=grammar,

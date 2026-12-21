@@ -632,6 +632,7 @@ class LocalResidency:
         self.capacity_reason = None
         self.turns = None
         self.decision = ('idle', 'no_lease')
+        self.last_reading = None
         self.baseline = None  # Accessed by the L2 lease owner, cleared after drain.
         self.phase = 'ready'
         self.retry_after = 0.0
@@ -655,6 +656,10 @@ class LocalResidency:
     def retry_due(self):
         # The host checks shutdown and reset under the same condition.
         return self.phase == 'restore_failed' and monotonic() >= self.retry_after
+
+    def _worker_read(self):
+        self.last_reading = mac_memory()
+        return self.last_reading
 
     def _interrupted(self, error):
         self.decision = ('interrupted', str(error))
@@ -689,6 +694,7 @@ class LocalResidency:
     @contextmanager
     def worker_lease(self, owner, cancellation, *, foreground_path, park, detach, restore):
         """Admit an independent pair or lend the protected slot to the worker."""
+        self.last_reading = None
         self.decision = ('blocked', 'admission')
         self.capacity_reason = None
         try:
@@ -710,7 +716,7 @@ class LocalResidency:
                     check_model_holders(owner.model_path)
                 else:
                     check_resident_holder(owner.model_path)
-            reading = mac_memory()
+            reading = self._worker_read()
             baseline = reading if cold or protected else self.baseline
             if protected:
                 policy.check(reading, baseline)
@@ -736,7 +742,7 @@ class LocalResidency:
             self.decision = (mode, 'cold' if cold else 'warm')
             self.baseline = baseline
             try:
-                with guard_sequential_work(cancellation, read=mac_memory, memory_policy=policy, baseline=baseline,
+                with guard_sequential_work(cancellation, read=self._worker_read, memory_policy=policy, baseline=baseline,
                                            on_interrupt=self._interrupted):
                     with self.turns.lease(cancellation, owner.synchronize) if self.turns else nullcontext():
                         yield
@@ -772,7 +778,7 @@ class LocalResidency:
         with self._lock:
             self.phase = 'background'
         try:
-            with guard_sequential_work(cancellation, read=mac_memory, memory_policy=self.policy,
+            with guard_sequential_work(cancellation, read=self._worker_read, memory_policy=self.policy,
                                        baseline=baseline if self.adaptive else None):
                 with self.turns.lease(cancellation, owner.synchronize) if self.turns else nullcontext():
                     yield

@@ -58,6 +58,7 @@ _RUNTIME_DEFAULTS = {
     'NEXT_AUTO_DELEGATION': True,
     'NEXT_ASYNC_DELEGATION': True,
     'NEXT_L2_LAZY_LOAD': True,
+    'NEXT_L2_IDLE_UNLOAD_SECONDS': 60,
     'NEXT_L2_CONCURRENT': False,
     'NEXT_L2_REMOTE_URL': '',
     'SHOW_INFERENCE_DETAILS': True,
@@ -228,6 +229,7 @@ class Settings:
             'automatic': self.next_auto_delegation,
             'asynchronous': independent and self.next_auto_delegation and self.next_async_delegation,
             'lazy': independent and self.next_l2_lazy_load,
+            'idle_unload_seconds': self.next_l2_idle_unload_seconds if independent and self.next_l2_lazy_load else None,
             'concurrent': independent and self.next_l2_lazy_load and self.next_l2_concurrent and not remote,
             'l2_backend': 'remote' if remote else 'local',
             'remote_url': self.next_l2_remote_url,
@@ -287,6 +289,8 @@ def _validate_preferences(values) -> None:
             raise ValueError('Invalid runtime preference text.')
         if key == 'NEXT_RUNTIME' and value not in ('independent', 'shared'):
             raise ValueError('Select independent or shared runtime.')
+        if key == 'NEXT_L2_IDLE_UNLOAD_SECONDS' and not 1 <= value <= 86400:
+            raise ValueError('Set idle unload between 1 and 86400 seconds.')
         if key.endswith('_CONTEXT_SIZE') and value < 2048:
             raise ValueError('Context size must be at least 2048 tokens.')
         if key in ('MODEL_PATH', 'NEXT_L1_MODEL_PATH', 'NEXT_L2_MODEL_PATH') and not value.strip():
@@ -382,7 +386,7 @@ def _settings(values, overrides, preferences):
                 raise ValueError('AKANE_NEXT_L2_EXECUTION_SECONDS must be a number.') from error
         if values['NEXT_L2_LAZY_LOAD'] and (not remote or _override('NEXT_L2_LAZY_LOAD') is not None):
             try:
-                idle_seconds = float(_raw('NEXT_L2_IDLE_UNLOAD_SECONDS', '60'))
+                idle_seconds = float(values['NEXT_L2_IDLE_UNLOAD_SECONDS'])
             except ValueError as error:
                 raise ValueError('AKANE_NEXT_L2_IDLE_UNLOAD_SECONDS must be finite and positive.') from error
             next_options.update(next_l2_lazy_load=True, next_l2_idle_unload_seconds=idle_seconds)

@@ -13,7 +13,9 @@ def reduce(case):
     def events(name):
         return [r for r in rows if r['event']==name]
     plan,=events('plan')
-    assert plan['script']==sha256((here/'native.py').read_bytes()).hexdigest()
+    from endurance import source
+    observer=source().encode() if case=='E1' else (here/'native.py').read_bytes()
+    assert plan['script']==sha256(observer).hexdigest()
     guards=events('guard')
     def pool(r):
         return r['reading']['available_vm_bytes']/M

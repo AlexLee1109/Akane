@@ -17,3 +17,5 @@ Next action: Commit idle configuration. Adjust deadline under test and use E1 wi
 Next action: E1 endurance with a fresh task for the longer deadline and the matched protected comparison. No concurrent benchmark while native models are running.
 
 Next action: Run E1 once. Preserve T/E1.jsonl and record actual outcomes.
+
+Next action: Finish H.3 admission, H.6 matched data, H.8 layout and H.9 regressions. No repeat native runs.

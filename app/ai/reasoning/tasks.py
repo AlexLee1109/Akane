@@ -75,7 +75,7 @@ class AutoDelegationLimits:
                                 self.seconds if seconds is None else seconds)
 
 
-QUALIFIED_FINDING_TOKENS = 256
+QUALIFIED_FINDING_TOKENS = 512
 PRODUCTION_AUTODELEGATION_LIMITS = AutoDelegationLimits(
     task_tokens=1024, output_tokens=192, wait_seconds=24.0, min_task_tokens=40,
 )

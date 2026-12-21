@@ -5,3 +5,5 @@ Read [progress](step7s8h/PROGRESS.md) from the end and check local Git and exact
 Next action: Implement H.2 diagnostics and budget tests. Preserve temporary allocation patch until controlled evaluation.
 
 Next action: Evaluate H.2 finding budgets. Start H.3 with historical thresholds.
+
+Next action: Use H-A and new desktop workloads to evaluate H.3 through H.5. No retry of H-A H1.

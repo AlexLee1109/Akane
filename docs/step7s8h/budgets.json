@@ -1,0 +1,98 @@
+[
+    {
+        "factories": 3,
+        "cap": 256,
+        "prompt": 247,
+        "private_budget": 1024,
+        "answer_with_terminator": 58,
+        "fits": true
+    },
+    {
+        "factories": 3,
+        "cap": 384,
+        "prompt": 247,
+        "private_budget": 1024,
+        "answer_with_terminator": 58,
+        "fits": true
+    },
+    {
+        "factories": 3,
+        "cap": 512,
+        "prompt": 247,
+        "private_budget": 1024,
+        "answer_with_terminator": 58,
+        "fits": true
+    },
+    {
+        "factories": 9,
+        "cap": 256,
+        "prompt": 321,
+        "private_budget": 1024,
+        "answer_with_terminator": 168,
+        "fits": true
+    },
+    {
+        "factories": 9,
+        "cap": 384,
+        "prompt": 321,
+        "private_budget": 1024,
+        "answer_with_terminator": 168,
+        "fits": true
+    },
+    {
+        "factories": 9,
+        "cap": 512,
+        "prompt": 321,
+        "private_budget": 1024,
+        "answer_with_terminator": 168,
+        "fits": true
+    },
+    {
+        "factories": 14,
+        "cap": 256,
+        "prompt": 395,
+        "private_budget": 1024,
+        "answer_with_terminator": 277,
+        "fits": false
+    },
+    {
+        "factories": 14,
+        "cap": 384,
+        "prompt": 395,
+        "private_budget": 1024,
+        "answer_with_terminator": 277,
+        "fits": true
+    },
+    {
+        "factories": 14,
+        "cap": 512,
+        "prompt": 395,
+        "private_budget": 1024,
+        "answer_with_terminator": 277,
+        "fits": true
+    },
+    {
+        "factories": 21,
+        "cap": 256,
+        "prompt": 500,
+        "private_budget": 1024,
+        "answer_with_terminator": 431,
+        "fits": false
+    },
+    {
+        "factories": 21,
+        "cap": 384,
+        "prompt": 500,
+        "private_budget": 1024,
+        "answer_with_terminator": 431,
+        "fits": false
+    },
+    {
+        "factories": 21,
+        "cap": 512,
+        "prompt": 500,
+        "private_budget": 1024,
+        "answer_with_terminator": 431,
+        "fits": true
+    }
+]

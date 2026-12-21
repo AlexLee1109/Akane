@@ -86,8 +86,20 @@ def prepare_automatic_finding(model, task, sources, limits, *, context=Reasoning
 def _fit_automatic_finding(model, request, limits, context, *, deliberate, bounded_reasoning, cancellation):
     def prepare(evidence):
         cancellation.raise_if_cancelled()
-        return prepare_automatic_finding(model, request.task, request.source_context, limits, context=evidence,
-                                         deliberate=deliberate, bounded_reasoning=bounded_reasoning)
+        # Spend only spare context on a longer answer. Render each candidate
+        # with its actual limit. Keep the prior 256-token fit for long sources.
+        budgets = (512, 384, 256) if bounded_reasoning and limits.max_output_tokens == 512 else (limits.max_output_tokens,)
+        for cap in budgets:
+            try:
+                prompt = prepare_automatic_finding(
+                    model, request.task, request.source_context, replace(limits, max_output_tokens=cap),
+                    context=evidence, deliberate=deliberate, bounded_reasoning=bounded_reasoning)
+            except ContextBudgetExceeded:
+                if cap == budgets[-1]:
+                    raise
+                continue
+            if cap == budgets[-1] or fits(prompt, QUALIFIED_REASONING_TOKENS):
+                return prompt
 
     def fits(prompt, private_tokens):
         return (len(prompt.tokens) <= limits.max_prompt_tokens and prompt.reasoning_tokens >= private_tokens

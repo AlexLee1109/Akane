@@ -15,3 +15,5 @@ Both held ledgers, masked reviews and results are complete. No tuning. Base fail
 C.7 closed. Do not retry concurrent sampling. Finish the separate sensitivity ledgers, isolated regression exports, vocabulary supplement and handoff. The public margin regression blocks promotion.
 
 Both sensitivity arms finished, no inference remaining. Eight evidence tests plus eight subtests passed. The only remaining execution is final regression and vocabulary-only coverage. Then close the record with the original guide.
+
+All native, deterministic and supplement passes closed. No further executions pending. Preserve the failed candidate and concurrent guard evidence. Next action is the handoff.

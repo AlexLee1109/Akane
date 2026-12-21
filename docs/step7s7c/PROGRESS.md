@@ -69,3 +69,7 @@ The Grounded protected worker also finished under normal pressure. Both used 1,0
 ## C.8 complete · targeted seed and verdict
 
 Each diagnostic arm ran 15/15 messages on eight existing scenarios at 947. Grounded still declined texting but invented the motel and claimed to have checked the snow. Both found /fern and got 12. Base called the user the author of both titles. Grounded narrated how to respond, then denied knowing either origin. It repeated "Tuesday at noon." after the sign request and again after closure. Base delivered a sign. No extra admissions. Scores remain frozen. Eight evidence tests plus eight subtests passed including both worker controls, negative checks, separate sensitivity coverage and reproduction of results.json.
+
+## Verification sealed
+
+Product still at 0194d397d0e0652b063a1576c711de7f05157a3f. Separate clean tracked and maintained exports passed the shipping suites. Guarded V1 passed the remaining nine cases. Both holder checks and scratch link cleanup passed. See VERIFICATION.md and regression.txt. No open native run. Next action is the closing record only.

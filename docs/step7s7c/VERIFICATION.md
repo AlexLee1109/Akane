@@ -131,3 +131,53 @@ for name in grounded base; do
   env -i HOME="$T" PATH=/usr/bin:/bin:/usr/sbin:/sbin PYTHONPATH=. "$P" -B "$D/sensitivity.py" "$name" "$T/$name-sensitivity.jsonl"
 done
 ```
+
+### Commands and provenance
+
+The qualified project interpreter is Python 3.13.3, llama-cpp-python 0.3.38, MTL0 Apple M3 Pro. Full-file SHA-256 read with hashlib.file_digest after native runs, in addition to production profile checks.
+
+| Artifact | Bytes | SHA-256 |
+|---|---:|---|
+| gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf | 4215695776 | df0fd4ee07072c607c29a0a1cb4f98918426cca12f45a2776bdd6ee6d09a4de3 |
+| Qwen3.5-9B-Q4_K_M.gguf | 5680522464 | 03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8 |
+
+From the repo root with P, T set as above. The command block shows the source preparation, proposed-guide focused run and shipping checks. Trial is a copy of maintained without models, with only conversation.md replaced. The trial assertion at test_character.py:49 requires the old literal phrase "shared jokes". Its remaining "genuine curiosity" phrase is also reworded. No assertion was relaxed.
+
+```sh
+export PYTHONPATH=.:tests
+unset AKANE_NEXT_L2_CONCURRENT NEXT_L2_CONCURRENT
+for tree in tracked maintained; do
+  mkdir "$T/$tree"
+  git archive 5f4db94 app tests scripts pyproject.toml docs/STEP7S5C_NATIVE_RESULTS.md docs/step7s8{a,b,c,e} | tar -xf - -C "$T/$tree"
+done
+cp scripts/verify.py "$T/tracked/scripts/"
+cp tests/*.py tests/*.cjs "$T/maintained/tests/"
+cp -R tests/fixtures "$T/maintained/tests/"
+cp scripts/*.py scripts/*.json "$T/maintained/scripts/"
+mkdir -p "$T/maintained/docs/step7b-planning"
+cp docs/step7b-planning/gguf.json "$T/maintained/docs/step7b-planning/"
+cp docs/step5b-baseline-character.md "$T/maintained/docs/"
+diff -qr "$T/maintained/app" "$T/tracked/app"
+cp docs/step7s8f/vocabulary.py "$T/"
+cp -R "$T/maintained" "$T/trial"
+cp "$D/grounded.md" "$T/trial/app/ai/conversation/conversation.md"
+(cd "$T/trial" && "$P" -B -m pytest -q -rs --tb=short -p no:cacheprovider tests/test_character.py tests/test_gemma_native.py tests/test_instruction_ownership.py tests/test_instruction_consolidation.py tests/test_routing_marker_leakage.py tests/test_step7s5b.py tests/test_step7s5c.py tests/test_step7s5d.py tests/test_step7s5f.py)
+(cd "$T/maintained" && mkdir models && "$P" -B -c "from scripts.gguf_fixture import metadata_only_gguf; from pathlib import Path; Path('models/Qwen3.5-9B-Q4_K_M.gguf').write_bytes(metadata_only_gguf('qwen35'))")
+(cd "$T/tracked" && "$P" -B -m scripts.verify && "$P" -B -m pytest -q -rs --tb=short -p no:cacheprovider tests && node --test tests/*.cjs)
+(cd "$T/maintained" && "$P" -B -m scripts.verify && mv models "$T/metadata" && "$P" -B -m pytest -q -rs --tb=short -p no:cacheprovider tests --deselect=tests/test_llama_memory_benchmark.py::LlamaMemoryBenchmarkTests::test_resume_guard_never_retries_a_native_failure && node --test tests/*.cjs)
+```
+
+### Results for the retained app
+
+The [digest list and test summaries](regression.txt) include the trial failure. The trial and shipping trees were separate. Both scripts.verify runs passed startup without models, help and empty session listing. Tracked unittest 147, maintained 792. Tracked pytest 404 passes and 215 subtests. Maintained 1,141 passes and 464 subtests. Eight vocabulary-dependent cases skipped per export, one maintained digest case deselected as described above. Node 20 passed per export. The same tests run by different commands are overlapping coverage. Among them are character loading, instruction precedence and escaping, speaker attribution, public/private control handling, structured acknowledgment, delegated authority, cancellation, failure recovery, shared/independent schedulers, corrections, memory, popup and configuration. The native comparison exercised independent owners only.
+
+From the checkout, with a clean maintained export after the model-free runs, use the 7S8F CPU vocabulary guard. [V1](V1.jsonl) passed all nine cases with real files in 11.09 s. Final model holder checks were clear. Both temporary model symlinks were verified and removed. No temporary links remain.
+
+```sh
+ln -s "$PWD/models" "$T/maintained/models"
+(cd "$T/maintained" && PYTHONPATH=.:tests "$P" -B "$T/vocabulary.py")
+.venv/bin/python -B -m pytest -q -p no:cacheprovider docs/step7s7c/test_compare.py
+.venv/bin/python -B docs/step7s7c/compare.py report grounded | cmp - docs/step7s7c/results.json
+```
+
+The eight offline evidence tests and eight subtests check the frozen observations, including failures. For new research runs, retain these as historical results and use a fresh comparison directory and fresh blind review. The held prompts are now known.

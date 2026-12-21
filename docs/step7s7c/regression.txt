@@ -1,0 +1,52 @@
+maintained.node.log 7fafa5346ea7828dc5b013419a5975975039bb278ff32c3f167302d37eccbf7f
+# tests 20
+# pass 20
+# fail 0
+# skipped 0
+
+maintained.pytest.log b66e11818a22d37b35621c2c05f91d4d4b6cb401775683721fa15f32bf14f343
+SKIPPED [2] tests/test_automatic_finding_delivery.py:393: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s5c.py:25: requires local Qwen vocabulary
+SKIPPED [2] tests/test_step7s5g3.py:60: requires both local vocabularies
+SKIPPED [1] tests/test_step7s5g3.py:218: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s5g5.py:17: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s6c.py:23: requires local Gemma vocabulary
+1141 passed, 8 skipped, 1 deselected, 464 subtests passed in 41.41s
+
+maintained.verify.log 1f38baa982bbb784457599d767a1b8aeabb5344c2472f4265d3f8477146aa06a
+[verify] unit tests
+Ran 792 tests in 19.062s
+OK
+[verify] no-model startup
+[verify] CLI help
+[verify] empty-profile session listing
+[verify] PASS: no-model validation complete; native Metal/GGUF not exercised
+
+tracked.node.log ad11ba5515c6ad25dfd19559336c47ad52e9db29e4236c35d1ec03e12c4a09c9
+# tests 20
+# pass 20
+# fail 0
+# skipped 0
+
+tracked.pytest.log 18cbafb9aa5ca428f14186a392dd363fda6500ebb74f9092f5086fb599c06d9d
+SKIPPED [2] tests/test_automatic_finding_delivery.py:393: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s5c.py:25: requires local Qwen vocabulary
+SKIPPED [2] tests/test_step7s5g3.py:60: requires both local vocabularies
+SKIPPED [1] tests/test_step7s5g3.py:218: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s5g5.py:17: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s6c.py:23: requires local Gemma vocabulary
+404 passed, 8 skipped, 215 subtests passed in 18.66s
+
+tracked.verify.log 1ce8f8fcaff98e9a8f2a1a7b265acdb0ff2881c5294c7f735f59ce66314b22f7
+[verify] unit tests
+Ran 147 tests in 7.744s
+OK
+[verify] no-model startup
+[verify] CLI help
+[verify] empty-profile session listing
+[verify] PASS: no-model validation complete; native Metal/GGUF not exercised
+
+trial-focus.log 347670df65c135b20dbf85b339c3bd674c29ae86b25c89fa63eea3efc0a60bcf
+tests/test_character.py:49: in test_packaged_l1_instructions_load_identity_then_conversation_once
+SKIPPED [1] tests/test_step7s5c.py:25: requires local Qwen vocabulary
+1 failed, 113 passed, 1 skipped, 187 subtests passed in 3.00s

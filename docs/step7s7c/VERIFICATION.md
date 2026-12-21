@@ -46,3 +46,27 @@ The 947 repeats are rain, self, pause, python, quoted, tiles, duet, snack, loss,
 If a process stops, check the last flushed row and release before continuing with a new ledger and --start-at KEY-SEED for the first untouched independent case. Preserve any incomplete thread separately. For a resource denial, record the denied attempt and its cause before resuming. Never interpret that stop as a poor model reply.
 
 **Before candidate execution**, add held relief to cover a serious-to-casual transition after a baseline empty reply prevented two follow-ups in shift. This makes 53 primary scenarios (40 + 13), including 15 held and 12 repeated scenarios across the two sets. There are 65 planned dev turns and 35 held per arm. Stop a thread if the app rejects a reply. Keep that scenario in scoring with the failure and report the unasked follow-ups. A public Gemma response may describe the model's process. This is public speech with thinking off. The driver records no private reasoning, raw decisions or prompts.
+
+### Trials in the same disposable export
+
+```sh
+cp "$D/beat.md" app/ai/conversation/conversation.md
+run_matrix beat screen "$T/beat-screen.jsonl"
+cp "$D/voice.md" app/ai/conversation/conversation.md
+run_matrix voice dev "$T/voice-dev.jsonl"
+cp "$D/cadence.md" app/ai/conversation/conversation.md
+run_matrix cadence dev "$T/cadence-dev.jsonl"
+```
+
+The base development, Beat and Voice processes used run.py at 6756471. The driver at d661745 supports Cadence and places recipe last before selecting a resume position. Uninterrupted case order is unchanged. Both use PYTHONPATH=. in the export and the original interpreter. The native app supplies all settings and paths except the two scratch data roots. Hashes in open rows describe resources and policy. Each turn includes the seed actually applied, as the owner default on opening is random. neutral replaces only the guide in the complete rendered prompt. A divergence after the first turn may reflect a different prior answer. No frozen-history replays are counted.
+
+### Development and review commands
+
+From the repository root run the following with the recorded ledgers. Rerunning elsewhere requires the ledgers, guides and fixtures together. Use fresh filenames to preserve this record.
+
+```sh
+.venv/bin/python -B -m pytest -q -p no:cacheprovider docs/step7s7c/test_compare.py
+.venv/bin/python -B docs/step7s7c/compare.py dev cadence
+```
+
+One whitespace-separated review row per shuffled scenario contains key-seed, ten marks for A, ten for B, holistic choice A/B/=, A flags, B flags and a rationale. Use q for each turn with gratuitous questioning, e for invented personal experience, s for speaker error, d for character drift, a for unsupported action or memory, p for public process narration. A dash marks no flags. Flags can overlap. Never use question count as a substitute for evaluation. Labels, stage directions or gratuitous identity intrusions can count as drift even with a valid native stop. For comparisons the denominator is attempted scenarios. Timings include completed turns only, p95 by nearest rank. Paired success requires both sides complete with the same route and index. Draws include all model passes, including private route positions.

@@ -27,3 +27,7 @@ Frozen cases include 53 primary scenarios and 12 repeats. A failed turn terminat
 ## C.3 · screen result
 
 Beat 477 joined tokens versus 499. Screen 24/24 delivered versus 21/22 attempted in base (two unasked). 8 versus 11 question-bearing turns, but 1,276 versus 822 draws across those attempts. Better deputy attribution, still fabricated a motel stay and gave 80 for 15% of 80. Reject. Voice development already shows name labels, an empty reply and the same arithmetic regression. Add one last development trial, Cadence. Restore the explicit label instruction and use a soft one-to-two sentence target for casual remarks. No such target for help.
+
+## C.3/C.4 · Voice rejected
+
+Voice completed 64/65 with all three admissions, a normal native stop but no speech on pause 320, 31 question-bearing turns and 3,238 draws. Ten replies began with Akane, including cancellation and all three duet 947 turns. This reproduced a 7S7B presentation risk. It also answered 80 instead of 12 and treated an approved user preference as its own. Joining cost was 489 tokens, down ten. Concision of the guide alone did not buy brevity or reliability. No change to sampling. Final development trial Cadence running separately.

@@ -21,3 +21,5 @@ Next action: Run E1 once. Preserve T/E1.jsonl and record actual outcomes.
 Next action: Finish H.3 admission, H.6 matched data, H.8 layout and H.9 regressions. No repeat native runs.
 
 Next action: Commit H.6, finish calibrated admission and popup tests, then run remaining suites.
+
+Next action: Commit H.3. Finish keyboard/layout verification and production regressions.

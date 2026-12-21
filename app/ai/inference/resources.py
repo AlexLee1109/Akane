@@ -107,6 +107,13 @@ UNIFIED_NATIVE_MEMORY = NativeMemoryPolicy(
 )
 
 
+# Cold incremental pool declines on the checked local profiles, including
+# sustained decode and foreground contention. See step7s8h/results.json.
+OPTIMIZED_NATIVE_MEMORY = replace(
+    UNIFIED_NATIVE_MEMORY, gemma_allocation_bytes=4608 * 2**20, qwen_allocation_bytes=6656 * 2**20,
+)
+
+
 def calibrated_host():
     try:
         host = subprocess.check_output(

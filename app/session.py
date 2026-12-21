@@ -148,6 +148,13 @@ def _pair_blocker(settings, gemma, qwen):
     return None
 
 
+def _profile_memory(policy, blocker, gemma, qwen):
+    # Only a complete, file-bound pair can use the measured construction costs.
+    if policy is resources.UNIFIED_NATIVE_MEMORY and blocker is None and gemma.identity and qwen.identity:
+        return resources.OPTIMIZED_NATIVE_MEMORY
+    return policy
+
+
 def _sampling_together(*streams):
     # Count only intersecting token spans of two still-open generators. Dispatch,
     # prefill and a resident but idle context do not establish sampling progress.
@@ -377,6 +384,9 @@ class Application:
                         self._qwen_profile = resolve('L2', l2_path, settings.next_l2_context_size,
                                                      settings.next_l2_outputs)
                         self._pair_blocker = _pair_blocker(settings, self._gemma_profile, self._qwen_profile)
+                        if self._residency.policy is None:
+                            native_memory_policy = _profile_memory(
+                                native_memory_policy, self._pair_blocker, self._gemma_profile, self._qwen_profile)
                         # Independent context slots only. DeviceTurns would suspend
                         # active Qwen reasoning for the duration of each reply.
                         local_overlap = settings.next_l2_concurrent and self._pair_blocker is None

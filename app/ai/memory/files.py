@@ -13,6 +13,7 @@ from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from ..inference.cancellation import CancellationToken
 
+DIAGNOSTICS_FILE = 'l2-diagnostics.json'
 LOCAL_PROFILE_ID = uuid5(NAMESPACE_URL, "https://akane.local/profiles/local-owner")
 
 
@@ -304,7 +305,7 @@ def _active_root(project):
         raise ValueError('Occupied or unverified storage destination. Resolve offline.')
     _private_directory(path)
     names = set(os.listdir(path))
-    allowed = {'profile.json', 'memories.json', 'sessions', 'findings', 'summaries', '.server.lock', '.lock'}
+    allowed = {'profile.json', 'memories.json', DIAGNOSTICS_FILE, 'sessions', 'findings', 'summaries', '.server.lock', '.lock'}
     if any(not _temporary(name) for name in names - allowed) or not {'profile.json', 'sessions'} <= names:
         raise ValueError('Incomplete or mixed single-profile store.')
     for name in names & {'sessions', 'findings', 'summaries'}:

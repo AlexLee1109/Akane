@@ -16,7 +16,7 @@ from uuid import uuid4, uuid5
 
 from .compaction import JSONSummaryStore
 from .files import (
-    LOCAL_PROFILE_ID as _PROFILE_ID, _check_path, _read, _root, _sync_directory,
+    DIAGNOSTICS_FILE, LOCAL_PROFILE_ID as _PROFILE_ID, _check_path, _read, _root, _sync_directory,
     _active_root, _check_defaults, _fence, _identity, _journal, _lease, _private_directory,
     _publish, _regular, _save_journal, _stored_uuid, _temporary, closing_fd,
 )
@@ -226,7 +226,7 @@ def _inventory(path):
                         suffix = '.segments.json' if group == 'summaries' and name.endswith('.segments.json') else '.json'
                         if not name.endswith(suffix) or name[:-len(suffix)] not in stems:
                             raise ValueError('Unbound profile archive.')
-                    elif name not in ('profile.json', 'memories.json'):
+                    elif name not in ('profile.json', 'memories.json', DIAGNOSTICS_FILE):
                         raise ValueError('Unknown profile payload.')
                 digest = sha256()
                 for block in iter(lambda: stream.read(1024 * 1024), b''):

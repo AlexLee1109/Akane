@@ -25,3 +25,5 @@ Next action: Commit H.6, finish calibrated admission and popup tests, then run r
 Next action: Commit H.3. Finish keyboard/layout verification and production regressions.
 
 Next action: Commit UI then run tracked and maintained model-free suites on exported shipping app, guarded vocabulary supplement and handoff.
+
+Next action: Commit managed storage fix then repeat model-free regression on final product. Run guarded metadata V1 once after that.

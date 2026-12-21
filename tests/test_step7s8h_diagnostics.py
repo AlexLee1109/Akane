@@ -76,3 +76,52 @@ def test_resources(error, classification):
     result = SimpleNamespace(status=TaskState.FAILED, error=error, execution_timed_out=False,cancellation_cause=None)
     job = SimpleNamespace(delivery_error=None,invalidated=False)
     assert _classify(SimpleNamespace(result=result,job=job),'')==classification
+
+
+def test_restart_discovery_and_relocation_after_failure(pair, tmp_path):
+    from app.ai.memory.files import LOCAL_PROFILE_ID, _active_root, _publish
+    from app.ai.memory.migration import relocate
+    from app.ai.memory.storage import JSONContinuityStore
+
+    pair.worker = lambda _: 'malformed'
+    row = pair.finish(UUID(pair.turn()['task']['task_id'])).terminal
+    assert row['failure'] == 'malformed_finding'
+    (tmp_path / 'app').mkdir()
+    old = tmp_path / 'app/memory'
+    with JSONContinuityStore(old, LOCAL_PROFILE_ID, single_profile=True) as store:
+        store.create_session()
+        _publish(store._profile_dir, 'l2-diagnostics.json', {'tasks': [row]}, None)
+
+    def reopen(path):
+        assert _active_root(tmp_path) == path
+        with JSONContinuityStore(path, LOCAL_PROFILE_ID, project=tmp_path) as store:
+            assert TerminalHistory(store._profile_dir, None, 'sequential').rows == (row,)
+
+    reopen(old)
+    relocate(tmp_path, check_idle=lambda _: None)
+    target = tmp_path / 'data'
+    reopen(target)
+    (target / 'l2-diagnostics.json').chmod(0o644)
+    with pytest.raises(ValueError, match='private'):
+        _active_root(tmp_path)
+
+
+def test_failure_recovery_through_retention_and_multiple_reloads(pair):
+    def broken(_):
+        raise RuntimeError('private fixture error')
+    for i in range(36):
+        pair.worker = broken if i % 2 else lambda _: 'malformed'
+        task = UUID(pair.turn(str(i), session=f'round{i}')['task']['task_id'])
+        result = pair.finish(task)
+        assert result.status == TaskState.FAILED and not result.payload
+        assert result.terminal['failure'] == ('native_exception' if i % 2 else 'malformed_finding')
+        if i % 9 == 8:
+            pair.expire_idle(pair.models[-1])
+        assert pair.scheduler.pending_background_count() == 0
+    assert len(pair.scheduler.history.rows) == len(pair.scheduler._jobs) == 32
+    assert all(model.closed == 1 for model in pair.models[1:])
+    assert not pair.gemma.closed
+    pair.worker = lambda _: '{"text":"Complete."}'
+    result = pair.finish(UUID(pair.turn('recovered')['task']['task_id']))
+    assert result.status == TaskState.COMPLETED and result.terminal['failure'] is None
+    assert len(pair.scheduler.history.rows) == 32

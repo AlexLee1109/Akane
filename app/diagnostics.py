@@ -3,9 +3,8 @@ import logging
 from math import isfinite
 from uuid import UUID
 
-from app.ai.memory.files import _publish, _read
+from app.ai.memory.files import DIAGNOSTICS_FILE, _publish, _read
 
-_FILE = 'l2-diagnostics.json'
 _LIMIT = 32
 _LOG = logging.getLogger(__name__)
 DETAIL = {
@@ -106,7 +105,7 @@ class TerminalHistory:
         self.rows = ()
         self.writable = True
         try:
-            data = _read(directory, _FILE, limit=65536)
+            data = _read(directory, DIAGNOSTICS_FILE, limit=65536)
             self.rows = tuple(_clean(row) for row in data['tasks'][-_LIMIT:])
         except FileNotFoundError:
             pass
@@ -143,7 +142,7 @@ class TerminalHistory:
         self.rows = (*[r for r in self.rows if r['task_id'] != row['task_id']], row)[-_LIMIT:]
         if self.writable:
             try:
-                _publish(self.directory, _FILE, {'tasks': self.rows}, None)
+                _publish(self.directory, DIAGNOSTICS_FILE, {'tasks': self.rows}, None)
             except (ValueError, OSError):
                 self.writable = False
                 _LOG.warning('L2 diagnostics could not be saved. Recording in memory only.')

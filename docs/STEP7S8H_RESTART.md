@@ -29,3 +29,5 @@ Next action: Commit UI then run tracked and maintained model-free suites on expo
 Next action: Commit managed storage fix then repeat model-free regression on final product. Run guarded metadata V1 once after that.
 
 Next action: V1 once after offline workflow exits, existing docs/step7s8f/vocabulary.py copied to T/shipping, read-only vocabulary and SHA checks with holder and pressure gates. Remove only private link. No native inference.
+
+Next action: Seal 7S8H evidence and finish handoff only.

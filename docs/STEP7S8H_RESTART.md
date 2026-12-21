@@ -7,3 +7,5 @@ Next action: Implement H.2 diagnostics and budget tests. Preserve temporary allo
 Next action: Evaluate H.2 finding budgets. Start H.3 with historical thresholds.
 
 Next action: Use H-A and new desktop workloads to evaluate H.3 through H.5. No retry of H-A H1.
+
+Next action: Run S1 then inspect release, proceed to C1 only if safe. Check ledgers before launch.

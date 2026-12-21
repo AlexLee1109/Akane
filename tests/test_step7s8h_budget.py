@@ -24,3 +24,17 @@ def test_finding_uses_only_spare_context(length,cap,private):
                                    bounded_reasoning=True,cancellation=SimpleNamespace(raise_if_cancelled=lambda:None))
     assert (prompt.max_tokens,prompt.reasoning_tokens)==(cap,private)
     assert length+cap+private<=2048
+
+
+def test_only_experimental_pair_gets_additional_finding_time(monkeypatch):
+    from app import config
+    monkeypatch.setattr(config,'_local_secrets',None)
+    monkeypatch.setattr(config.os,'environ',{})
+    assert config.load_settings({}).l2_execution_seconds==120
+    on={'NEXT_L2_CONCURRENT':True}
+    assert config.load_settings(on).l2_execution_seconds==144
+    monkeypatch.setenv('AKANE_NEXT_L2_EXECUTION_SECONDS','120')
+    assert config.load_settings(on).l2_execution_seconds==120
+    monkeypatch.setenv('AKANE_NEXT_L2_EXECUTION_SECONDS','145')
+    with pytest.raises(ValueError,match='EXECUTION_SECONDS'):
+        config.load_settings(on)

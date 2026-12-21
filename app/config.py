@@ -46,6 +46,7 @@ _QWEN_PATH = 'models/Qwen3.5-9B-Q4_K_M.gguf'
 _MODEL_PATH_SETTINGS = {'L1': 'AKANE_NEXT_L1_MODEL_PATH', 'L2': 'AKANE_NEXT_L2_MODEL_PATH', 'Shared': 'AKANE_MODEL_PATH'}
 _LOCAL_L2_EXECUTION_SECONDS = 75.0
 _QUALIFIED_L2_EXECUTION_SECONDS = 120.0
+_CONCURRENT_L2_EXECUTION_SECONDS = 144.0
 _PREFERENCE_FILE = 'runtime-settings.json'
 _RUNTIME_DEFAULTS = {
     'NEXT_RUNTIME': 'independent',
@@ -149,8 +150,13 @@ class Settings:
     def l2_execution_seconds(self) -> float:
         if self.next_l2_execution_seconds is not None:
             return self.next_l2_execution_seconds
-        return (_QUALIFIED_L2_EXECUTION_SECONDS if self.qualified_local_l2 and self.deliberate_l2
-                else _LOCAL_L2_EXECUTION_SECONDS)
+        if self.qualified_local_l2 and self.deliberate_l2:
+            return self.qualified_execution_limit
+        return _LOCAL_L2_EXECUTION_SECONDS
+
+    @property
+    def qualified_execution_limit(self):
+        return _CONCURRENT_L2_EXECUTION_SECONDS if self.next_l2_concurrent else _QUALIFIED_L2_EXECUTION_SECONDS
 
     @property
     def qualified_local_l2(self) -> bool:
@@ -184,7 +190,7 @@ class Settings:
                 raise ValueError('Remote L2 timeout must be positive and at most 120 seconds.')
         elif self.next_runtime == 'independent' and self.next_auto_delegation and self.next_async_delegation:
             timeout = self.l2_execution_seconds
-            ceiling = _QUALIFIED_L2_EXECUTION_SECONDS if self.qualified_local_l2 and self.deliberate_l2 else 90
+            ceiling = self.qualified_execution_limit if self.qualified_local_l2 and self.deliberate_l2 else 90
             if type(timeout) not in (int, float) or not isfinite(timeout) or not 0 < timeout <= ceiling:
                 raise ValueError(f'AKANE_NEXT_L2_EXECUTION_SECONDS must be positive and at most {ceiling:g} seconds.')
         if self.next_runtime == 'independent':

@@ -13,3 +13,5 @@ Next action: Run S1 then inspect release, proceed to C1 only if safe. Check ledg
 Next action: C1 using saved ON in the same private desktop export. Check outcomes before any other native work.
 
 Next action: Commit idle configuration. Adjust deadline under test and use E1 with fresh tasks, warm reuse, idle, cancellation. Never rerun S1/C1.
+
+Next action: E1 endurance with a fresh task for the longer deadline and the matched protected comparison. No concurrent benchmark while native models are running.

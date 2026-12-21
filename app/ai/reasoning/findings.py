@@ -185,7 +185,9 @@ def _prepare_work(model, task, sources, limits, *, automatic=False, context=Reas
     if deliberate:
         instructions += 'Keep the private reasoning brief enough to leave time for the complete final JSON. '
         reserve = QUALIFIED_REASONING_TOKENS if bounded_reasoning else DELIBERATE_REASONING_TOKENS
-        options = {'reasoning_tokens': reserve, 'reasoning_seconds': limits.max_seconds * 0.6}
+        private_seconds = limits.max_seconds * 0.6
+        options = {'reasoning_tokens': reserve,
+                   'reasoning_seconds': min(72.0, private_seconds) if bounded_reasoning else private_seconds}
     allowance = 'final output' if deliberate else 'output'
     return model.prepare((
         ChatMessage("system", instructions + f"Use at most {limits.max_output_tokens} {allowance} tokens and {limits.max_result_chars} characters."),

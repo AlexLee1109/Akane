@@ -136,8 +136,8 @@ def _cooperative_pair(settings, gemma, qwen):
 def _pair_blocker(settings, gemma, qwen):
     if not settings.qualified_local_l2:
         return 'Requires local lazy Gemma 4096 and Qwen 2048 with the standard model paths.'
-    if not settings.deliberate_l2 or settings.l2_execution_seconds != 120:
-        return 'Requires automatic asynchronous reasoning with the 120 second worker budget.'
+    if not settings.deliberate_l2 or not 120 <= settings.l2_execution_seconds <= 144:
+        return 'Requires automatic asynchronous reasoning with a 120 to 144 second worker budget.'
     for name, profile in (('Gemma', gemma), ('Qwen', qwen)):
         if profile.reason != 'qualified':
             return f'{name} native profile failed validation ({profile.reason}).'

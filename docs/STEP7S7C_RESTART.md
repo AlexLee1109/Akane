@@ -9,3 +9,5 @@ Voice is complete and rejected. Next check Cadence development and freeze the co
 Cadence rejected and complete. Grounded is the frozen final challenger. Finish its dev ledger and review. Run held once per arm, masked review and the independent dispatch checks. Use the current driver. No further tuning. Preserve all ledgers.
 
 Development complete including dev.tsv. Grounded held runs first, then base held. Finish C.7 and C.8. Fresh worker tests use worker.py, in the isolated live export. Both app prompts in the checkout still match intake.
+
+Both held ledgers, masked reviews and results are complete. No tuning. Base failure control closed. Finish the registered protected and concurrent checks and Grounded failure control, then regression and handoff. Use the run files for current release/terminal states.

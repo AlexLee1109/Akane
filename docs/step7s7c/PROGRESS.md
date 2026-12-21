@@ -43,3 +43,15 @@ Cadence at d661745 driver, joined 495, 65/65 completed, 17 question-bearing turn
 ## C.5 and C.6 · development review
 
 Grounded completed 65/65 including both previously empty openings. Joined 485. All three requested admissions and no other D. Shuffled review with 45 paired scenarios including repeats gave 19 wins, 13 ties and 13 losses. It marked the invented motel as hypothetical and admitted it could only draft the message, but missed /fern, claimed the user chose both titles, lost the sign request, and asked more superfluous follow-ups (8 versus 3). Both missed the user's ownership of apricot on the return. The long preference explanation shortened, yet both picked bookstore before learning the park was closed. That is evidence of adapting a reason, not of reversing a choice. Held text remains unreviewed. No further iteration.
+
+## C.7 preregistration
+
+Worker challenge on independent synthetic profiles, both arms. Compare injected outage (then the separate outing control), protected printing, and opt-in simultaneous printing with two unrelated same-session chat turns when admitted. Hold generation until the exact-source and pending transcript checks pass. Log final answer, verified finding source, sanitized numbers, overlap callbacks, terminal status and receipt consumption. No private Qwen text. The print winner by direct arithmetic is Orchid at $48, $5 below Iris and $6 below Willow. No prompts will be changed in response.
+
+## C.8 · paired reading complete
+
+Held both 35/35, one exact D apiece. All 20 pairs (15 primary plus 5 repeats) in held.tsv. Grounded won/tied/lost 10/6/4 with repeats and 7/5/3 on distinct primary cases. Character 2.60 → 3.00, naturalness 3.00 → 3.10. No score gain on held competence. Technical and speaker regressions in development are not cancelled by those averages. Both generated an unsupported weather answer. Test comparison reads held text with randomized labels, no tuning after opening. The isolated proposed-guide focus ran 113 passed, 187 subtests, one vocabulary skip and one literal-wording failure at tests/test_character.py:49. The maintained expectation names ‘shared jokes’ and ‘genuine curiosity’. Grounded rephrases both. This tests compatibility of wording, not model behavior. No test edited.
+
+## C.7 · pending worker comparison
+
+The base injected outage led to an honest failed-status response and no retry. The outing supplemental moved aquarium → planetarium and recalled the first choice. Live protected and concurrent checks remain.

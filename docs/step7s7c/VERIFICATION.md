@@ -103,3 +103,18 @@ Only concurrent sets the temporary opt-in environment variable. Both worker owne
 Use the clean 7S8H export procedure in [its verification record](../step7s8h/VERIFICATION.md) with commit 5f4db94 and the new private T. Tracked app files compare byte-identical in both trees. Copy the untracked maintained verifier into tracked/scripts, and all local test sources, test fixtures, scripts and two fixture documents into maintained as in that procedure. Before running scripts.verify only, provide the 70-byte metadata-only Qwen file in maintained for the test whose setup computes a digest. Move that directory outside the test tree before pytest to keep a synthetic header out of the vocabulary loader. Deselect only the same digest test in the maintained model-free pytest pass. Exercise it with real files in the guarded vocabulary pass. Avoid any access to local preferences by using the exports. The suites overlap. Counts are reported by command and never added.
 
 After the failure observation, three supplementary outing messages in a distinct session test a genuine reason to switch preferences. Both arms initially preferred the available option in recant. Here the follow-up always rules out the model's own first choice. Register before running either arm and report separately. No changes to the scored matrix.
+
+The two evaluation batches follow the development commands above in this order. No sampling changes, regenerated replies or case selection based on held text.
+
+```sh
+run_matrix grounded held "$T/grounded-held.jsonl"
+cp "$D/../step7s7b/original.md" app/ai/conversation/conversation.md
+run_matrix base held "$T/base-held.jsonl"
+```
+
+Read and reduce from the repository root.
+
+```sh
+.venv/bin/python -B docs/step7s7c/compare.py held grounded
+.venv/bin/python -B docs/step7s7c/compare.py report grounded
+```

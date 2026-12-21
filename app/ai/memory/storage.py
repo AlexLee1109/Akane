@@ -5,6 +5,8 @@ from contextlib import contextmanager
 from dataclasses import replace
 from datetime import datetime, timezone
 import fcntl
+from hashlib import sha256
+import json
 from itertools import islice
 import os
 from operator import attrgetter
@@ -20,7 +22,7 @@ from ..inference.cancellation import CancellationToken
 from .files import (
     LOCAL_PROFILE_ID, _lease, closing_fd, purge_closed_memory, _active_root, _fence, _identity, _save_journal, _within,
     ContinuityConflict, SessionNotFound, _date, _directory, _expected_revision, _identifier, _keys, _publish,
-    _read, _regular, _root, _stored_uuid, _sync_directory, _timestamp,
+    _read, _unique_object, _regular, _root, _stored_uuid, _sync_directory, _timestamp,
 )
 from .retrieval import SemanticRecall
 from .compaction import _delete_session_summary
@@ -101,6 +103,7 @@ class JSONContinuityStore:
         self._profile_id = profile_id
         self._clock = clock
         self._approval_cache = None
+        self._sibling_cache = {}
         self._semantic_recall = SemanticRecall()
         # Compare analytical requests in question form only in the derived vector.
         self._analysis_recall = SemanticRecall(attrgetter('source'), lambda r:
@@ -283,9 +286,24 @@ class JSONContinuityStore:
         identifier = _identifier(conversation_id)
         return 'popup' if conversation_id == self._popup_id else identifier
 
-    def _load(self, conversation_id: UUID) -> tuple[dict, tuple[HistoryEntry, ...]]:
+    def _load(self, conversation_id: UUID, *, sibling=False) -> tuple[dict, tuple[HistoryEntry, ...]]:
         name = self._session_stem(conversation_id) + ".json"
         try:
+            if sibling:
+                # The original descriptor checks and full byte read are mandatory
+                # on hits too. Share only immutable entries, never mutable JSON.
+                cached = self._sibling_cache.pop(conversation_id, None)
+                raw = _read(self._sessions_dir, name, raw=True)
+                digest = sha256(raw).digest()
+                if cached and cached[0] == digest:
+                    self._sibling_cache[conversation_id] = cached
+                    return json.loads(raw), cached[1]
+                data = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique_object)
+                entries = self._validate(data, conversation_id)
+                if (128 <= len(entries) <= 4096 and len(raw) <= 2 * 1024 * 1024
+                        and len(self._sibling_cache) < 32):
+                    self._sibling_cache[conversation_id] = digest, entries
+                return data, entries
             data = _read(self._sessions_dir, name)
         except FileNotFoundError as error:
             raise SessionNotFound("Session is not available for this profile.") from error
@@ -363,11 +381,14 @@ class JSONContinuityStore:
                             candidates.append(identifier)
                 except (SessionNotFound, ContinuityConflict, OSError, ValueError, TypeError, RecursionError):
                     continue
-        for identifier in sorted(candidates)[:32]:
+        selected = sorted(candidates)[:32]
+        for identifier in self._sibling_cache.keys() - set(selected):
+            del self._sibling_cache[identifier]
+        for identifier in selected:
             if cancellation:
                 cancellation.raise_if_cancelled()
             try:
-                yield self._load(identifier)
+                yield self._load(identifier, sibling=True)
             except (SessionNotFound, ContinuityConflict, OSError, ValueError, TypeError, RecursionError):
                 continue
 
@@ -530,6 +551,7 @@ class JSONContinuityStore:
 
     def close(self) -> None:
         self._approval_cache = None
+        self._sibling_cache.clear()
         self._semantic_recall.clear()
         self._analysis_recall.clear()
         self._exchange_recall.clear()

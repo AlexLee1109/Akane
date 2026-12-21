@@ -401,7 +401,7 @@ def _load(store: JSONContinuityStore, *, read_only=False) -> tuple[dict, tuple[M
         # Do not retain a second, mutable copy of the full JSON document.
         del data['records']
         if size <= 64 * 1024 * 1024 and len(records) <= 50_000:
-            store._approval_cache = digest, json.dumps(data), records
+            store._approval_cache = digest, json.dumps(data), records, {}
     return data, records
 
 
@@ -562,7 +562,7 @@ class JSONMemoryStore:
             _save(self._store, data, result)
         else:
             self._store._semantic_recall.retain(result)
-        return data, result
+        return data, records if result == records else result
 
     def warm_semantic(self, cancellation: CancellationToken) -> bool:
         """Fill one bounded batch from this profile's current approved evidence."""

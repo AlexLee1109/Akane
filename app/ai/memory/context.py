@@ -432,10 +432,12 @@ class ContextAssembler:
                                  and exchange[-1].outcome == 'completed'
                                  and exchange[-1].turn_id == memory_focus.turn_id else None)
                         memory_date = self.store._clock().date()
+                        cache = self.store._approval_cache
                         groups = {group[0].memory_id: (selection, group[1:]) for selection, group in relevant_groups(
                             records, pinned, automatic_memory_exclusions, memory_query, previous_users, exchange, focus,
                             limit=self.max_memories, today=memory_date, cancellation=cancellation,
                             semantic=self.store._semantic_recall, evidence=retrieval,
+                            term_index=cache[3] if cache and records is cache[2] else None,
                         )}
                         selected = tuple(groups)
                         used = set(selected) | {record.memory_id for _, support in groups.values() for record in support}

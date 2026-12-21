@@ -326,8 +326,41 @@ def _possessive_subjects(words):
     return {(owner, _term(word)) for owner, word in zip(words, words[1:]) if owner in ('my', 'our')}
 
 
+def _lexical_candidates(records, eligible, current, index, cancellation):
+    # Scope postings to the byte-verified approval tuple. Status, exclusions,
+    # live source checks, inherited terms and ranking still apply each time.
+    if index is None or len(records) < 512 or index.get('oversize'):
+        return eligible.values()
+    if not index:
+        postings = {}
+        inherited = []
+        count = 0
+        for position, record in enumerate(records):
+            cancellation.raise_if_cancelled()
+            if record.status != 'active':
+                continue
+            if record.supersedes:
+                inherited.append(position)
+                continue
+            terms = subject_terms(record.content)
+            if record.details:
+                for topic in record.details.topics:
+                    terms.update(subject_terms(topic))
+            count += len(terms)
+            if count > 600_000 or len(postings) > 100_000:
+                index['oversize'] = True
+                return eligible.values()
+            for term in terms:
+                postings.setdefault(term, []).append(position)
+        index.update(postings=postings, inherited=inherited)
+    possible = set(index['inherited'])
+    for word in current:
+        possible.update(index['postings'].get(word, ()))
+    return (records[i] for i in sorted(possible) if records[i].memory_id in eligible)
+
+
 def relevant_groups(records, pinned_ids, excluded_ids, query, recent, exchange, focus, *, limit, today, cancellation,
-                    semantic, evidence=None):
+                    semantic, evidence=None, term_index=None):
     """Rank direct evidence, then a short reference to the last supplied quote, then a pin."""
     active = {record.memory_id: record for record in records if record.status == 'active'}
     pinned = set(pinned_ids)
@@ -354,7 +387,7 @@ def relevant_groups(records, pinned_ids, excluded_ids, query, recent, exchange, 
         # A short replacement may omit the subject. Use validated ancestors
         # as search keys only, never as quotes or supporting provenance.
         ancestors = {r.memory_id: r for r in records if r.status == 'superseded' and r.memory_id not in excluded}
-        for record in eligible.values():
+        for record in _lexical_candidates(records, eligible, current, term_index, cancellation):
             cancellation.raise_if_cancelled()
             phrases = [_terms(_words(topic)) for topic in record.details.topics] if record.details else []
             topics = {term for phrase in phrases for term in phrase}

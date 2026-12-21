@@ -83,6 +83,12 @@ class Frame:
     width: int
     height: int
 
+    def contains(self, x: float, y: float) -> bool:
+        return (
+            self.x <= x <= self.x + self.width
+            and self.y <= y <= self.y + self.height
+        )
+
 
 class PopupLayout:
     """Single companion window anchored to the bottom-right corner."""
@@ -129,6 +135,9 @@ class WindowApi:
             if SETTINGS.server_api_token
             else {}
         )
+
+    def runtime_health(self) -> dict:
+        return self._loopback_json("GET", "/health")
 
     def runtime_preferences(self, data: dict | None = None) -> dict:
         if not popup_backend_is_local() or urlsplit(self.app.backend_url).scheme != 'http':
@@ -193,6 +202,10 @@ class WindowApi:
                     detail = json.load(error)
                 except (OSError, ValueError):
                     detail = None
+                # The fixed health route returns useful owner state during a handoff (503).
+                if (method == 'GET' and target == '/health' and error.code == 503
+                        and isinstance(detail, dict) and isinstance(detail.get('inference'), dict)):
+                    return detail
                 message = detail.get('error') if isinstance(detail, dict) else None
                 result = {'error': message or 'The local companion could not complete that request.'}
                 if include_http_status:
@@ -566,14 +579,10 @@ class PopupApp:
             dom_y = float(frame.origin.y + frame.size.height - point.y)
             with self._region_lock:
                 passthrough = any(
-                    region.x <= dom_x <= region.x + region.width
-                    and region.y <= dom_y <= region.y + region.height
-                    for region in self._passthrough_regions
+                    region.contains(dom_x, dom_y) for region in self._passthrough_regions
                 )
                 interactive = not passthrough and any(
-                    region.x <= dom_x <= region.x + region.width
-                    and region.y <= dom_y <= region.y + region.height
-                    for region in self._interactive_regions
+                    region.contains(dom_x, dom_y) for region in self._interactive_regions
                 )
             pressed = bool(AppKit.NSEvent.pressedMouseButtons())
             if pressed and self._mouse_capture:
@@ -830,10 +839,7 @@ class PopupApp:
         if self._shutdown_started():
             return
         for window in self.windows.values():
-            try:
-                window.minimize()
-            except Exception:
-                pass
+            self._window_call(window, "minimize")
 
     def toggle_composer(self) -> None:
         if self._shutdown_started():
@@ -908,10 +914,7 @@ class PopupApp:
 
         windows = list(self.windows.values())
         for window in windows:
-            try:
-                window.destroy()
-            except Exception:
-                pass
+            self._window_call(window, "destroy")
 
     def run(self):
         try:

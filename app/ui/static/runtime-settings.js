@@ -49,6 +49,7 @@ function taskExecutionText(execution) {
 }
 
 function runtimeStatusText(health) {
+  if (!health?.inference?.l1 || !health?.inference?.l2) return "Live runtime status could not be checked.";
   const { l1, l2, background, instance_id, prompt_revision } = health.inference;
   const concurrency = {
     disabled: "Disabled",
@@ -86,20 +87,49 @@ function runtimeStatusText(health) {
   ].filter(Boolean).join("\n");
 }
 
-function mountRuntimeSettings({ request, health, changed, showDetails, reviewMemory, afterForget }) {
+function runtimeModelRows(health, effective) {
+  const labels = {
+    loading: "Loading", unloading: "Unloading", unloaded: "On demand",
+    paused: "Paused", parked: "Paused", background: "Paused",
+    restoring: "Restoring", releasing: "Pausing", aborting: "Stopping load",
+    unavailable: "Not ready", load_failed: "Load failed", restore_failed: "Restore failed",
+    release_failed: "Pause failed", unload_failed: "Unload failed", remote: "Not ready",
+  };
+  return ["l1", "l2"].map(role => {
+    const owner = health?.inference?.[role];
+    const path = effective?.[role + "_model_path"];
+    const remote = owner?.backend === "remote" ||
+      (!owner?.backend && role === "l2" && effective?.l2_backend === "remote");
+    const raw = owner?.model || owner?.configured_model || path;
+    let name = remote ? "Remote worker" : "Model not reported";
+    if (!remote && typeof raw === "string" && raw.trim() && raw !== "None") {
+      const filename = raw.trim().split(/[\\/]/).at(-1).replace(/\.gguf$/i, "");
+      if (/gemma[ _.-]*4/i.test(filename)) name = "Gemma 4";
+      else if (/qwen[ _.-]*3[._-]?5/i.test(filename)) name = "Qwen 3.5";
+      else if (filename) name = filename;
+    }
+    const state = !owner
+      ? (name === "Model not reported" ? "Status unavailable" : "Configured · live status unknown")
+      : owner.ready === true ? "Ready"
+        : owner.last_load_failure ? "Load blocked or failed"
+          : labels[owner.lifecycle_state] || (owner.ready === false ? "Not ready" : "Status unknown");
+    return {name, state};
+  });
+}
+
+function mountRuntimeSettings({ request, health, changed, showDetails, afterForget }) {
   const get = id => document.getElementById(id);
   const panel = get("runtimeSettings");
   if (!panel) return;
   const open = get("runtimeSettingsOpen"), close = get("runtimeSettingsClose");
   const form = get("runtimeSettingsForm"), notice = get("runtimeSettingsNotice"), status = get("runtimeSettingsStatus");
-  const memory = get("settingsMemory"), runtime = get("settingsRuntime"), appearance = get("settingsAppearance");
+  const runtime = get("settingsRuntime"), appearance = get("settingsAppearance");
   const tabs = [...panel.querySelectorAll("[data-settings-tab]")];
   const confirmBox = get("settingsForgetConfirm"), feedback = get("settingsForgetStatus");
   const fields = [...form.querySelectorAll("[name]")];
   let view, busy = false, resetting = false, terminal = false;
   const selectTab = name => {
-    memory.hidden = name !== "memory";
-    runtime.hidden = name !== "runtime";
+    runtime.hidden = name !== "general";
     if (appearance) appearance.hidden = name !== "appearance";
     for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.settingsTab === name));
     confirmBox.hidden = true;
@@ -149,26 +179,18 @@ function mountRuntimeSettings({ request, health, changed, showDetails, reviewMem
       + (view.prompt?.active && view.prompt?.on_disk && view.prompt.active !== view.prompt.on_disk ? "\nPrompt files changed. Restart the companion to load them." : "")
       + (overrides ? "\nFields set by environment or local configuration are locked." : "");
   };
-  const modelLabel = owner => {
-    if (!owner) return "Unavailable";
-    if (owner.backend === "remote") return "Remote worker";
-    const name = owner.model || owner.configured_model;
-    if (!name) return "Unavailable";
-    if (/gemma[ _.-]*4/i.test(name)) return "Gemma 4";
-    if (/qwen[ _-]*3\.5/i.test(name)) return "Qwen3.5";
-    return String(name).replace(/\.gguf$/i, "");
+  let liveHealth;
+  const renderModels = () => {
+    runtimeModelRows(liveHealth, view?.effective).forEach(({ name, state }, index) => {
+      get(`settingsL${index + 1}Model`).textContent = name;
+      get(`settingsL${index + 1}State`).textContent = state;
+    });
   };
   const refresh = async () => {
-    try {
-      const result = await health();
-      const owners = result.inference;
-      get("settingsL1Model").textContent = modelLabel(owners?.l1);
-      get("settingsL2Model").textContent = modelLabel(owners?.l2);
-      status.textContent = runtimeStatusText(result);
-    } catch {
-      get("settingsL1Model").textContent = get("settingsL2Model").textContent = "Unavailable";
-      status.textContent = "Runtime status is unavailable.";
-    }
+    try { liveHealth = await health(); }
+    catch { liveHealth = undefined; }
+    renderModels();
+    status.textContent = runtimeStatusText(liveHealth);
   };
   const update = async data => {
     if (busy || resetting || terminal) return;
@@ -177,9 +199,10 @@ function mountRuntimeSettings({ request, health, changed, showDetails, reviewMem
     get("settingsForgetCommit").disabled = true;
     try {
       populate(await request(data));
-      if (!panel.hidden) await refresh();
+      renderModels();
     } catch (error) { notice.textContent = error.message || "Could not update runtime preferences."; }
     finally {
+      if (!panel.hidden) await refresh();
       busy = false;
       for (const button of form.querySelectorAll("button")) button.disabled = false;
       get("settingsForgetCommit").disabled = false;
@@ -187,9 +210,8 @@ function mountRuntimeSettings({ request, health, changed, showDetails, reviewMem
     }
   };
   for (const tab of tabs) tab.addEventListener("click", () => {
-    if (!resetting && !terminal) { selectTab(tab.dataset.settingsTab); if (tab.dataset.settingsTab === "runtime") void update(); }
+    if (!resetting && !terminal) { selectTab(tab.dataset.settingsTab); if (tab.dataset.settingsTab === "general") void update(); }
   });
-  get("settingsReviewMemory").addEventListener("click", () => { if (!resetting && !terminal) { hide(); reviewMemory?.(); } });
   get("settingsForgetAll").addEventListener("click", () => { if (!resetting && !terminal) { confirmBox.hidden = false; get("settingsForgetCancel").focus(); changed(); } });
   get("settingsForgetCancel").addEventListener("click", () => { confirmBox.hidden = true; get("settingsForgetAll").focus(); changed(); });
   get("settingsForgetCommit").addEventListener("click", async () => {
@@ -223,7 +245,7 @@ function mountRuntimeSettings({ request, health, changed, showDetails, reviewMem
     if (!panel.hidden) { hide(); return; }
     panel.hidden = false;
     open.setAttribute("aria-expanded", "true");
-    if (!terminal) selectTab("memory");
+    if (!terminal) selectTab("general");
     close.focus(); changed();
     if (!terminal) void update();
   });

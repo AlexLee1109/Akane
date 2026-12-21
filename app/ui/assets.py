@@ -4,13 +4,20 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 IMAGES_DIR = PROJECT_ROOT / "images"
+UI_ICONS_DIR = Path(__file__).resolve().parent / "static" / "icons"
 UI_ASSET_PATHS = {
-    "/images/trash.svg": IMAGES_DIR / "trash.svg",
-    "/images/memory.svg": IMAGES_DIR / "memory.svg",
-    "/images/settings.svg": IMAGES_DIR / "settings.svg",
-    "/images/minimize.svg": IMAGES_DIR / "minimize.svg",
-    "/images/close.svg": IMAGES_DIR / "close.svg",
-    "/images/send.svg": IMAGES_DIR / "send.svg",
+    "/icons/close.svg": UI_ICONS_DIR / "close.svg",
+    "/icons/memory.svg": UI_ICONS_DIR / "memory.svg",
+    "/icons/minimize.svg": UI_ICONS_DIR / "minimize.svg",
+    "/icons/send.svg": UI_ICONS_DIR / "send.svg",
+    "/icons/settings.svg": UI_ICONS_DIR / "settings.svg",
+    "/icons/trash.svg": UI_ICONS_DIR / "trash.svg",
+    "/images/trash.svg": UI_ICONS_DIR / "trash.svg",
+    "/images/memory.svg": UI_ICONS_DIR / "memory.svg",
+    "/images/settings.svg": UI_ICONS_DIR / "settings.svg",
+    "/images/minimize.svg": UI_ICONS_DIR / "minimize.svg",
+    "/images/close.svg": UI_ICONS_DIR / "close.svg",
+    "/images/send.svg": UI_ICONS_DIR / "send.svg",
     "/images/Vtuber_model.png": IMAGES_DIR / "Vtuber_model.png",
     "/images/Chat Icon.png": IMAGES_DIR / "Chat Icon.png",
     "/images/Input Bar.png": IMAGES_DIR / "Input Bar.png",
@@ -18,6 +25,13 @@ UI_ASSET_PATHS = {
     "/images/Minimize icon.png": IMAGES_DIR / "Minimize icon.png",
     "/images/Close Icon.png": IMAGES_DIR / "Close Icon.png",
 }
+
+# The default animated avatar lives alongside the popup. Keep its previous URL.
+DEFAULT_AVATAR = Path(__file__).resolve().parent / "static" / "vtuber_model.png"
+UI_ASSET_PATHS.update({
+    "/vtuber_model.png": DEFAULT_AVATAR,
+    "/images/vtuber_model.png": DEFAULT_AVATAR,
+})
 
 
 STATIC = Path(__file__).resolve().parent / "static"

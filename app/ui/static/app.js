@@ -1257,6 +1257,23 @@ async function loadStatePayload(
   return payload;
 }
 
+function postPopupChat(path, message, options = {}) {
+  return apiFetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message,
+      session_id: SESSION_ID,
+      source: "popup",
+      ...options,
+    }),
+  });
+}
+
+function popupChatError(payload) {
+  return new Error(payload.error || payload.detail || "Something went wrong.");
+}
+
 async function sendMessage(message, draft) {
   const traceId = message.startsWith("/") ? "" : beginTTFT();
   preservePreview = false;
@@ -1299,37 +1316,19 @@ async function sendMessage(message, draft) {
   }
 
   try {
-    const response = await apiFetch(
-      "/api/chat/stream",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message,
-          session_id: SESSION_ID,
-          source: "popup",
-          request_id: requestId,
-          trace_ttft: Boolean(traceId),
-        }),
-      },
-    );
+    const response = await postPopupChat("/api/chat/stream", message, {
+      request_id: requestId,
+      trace_ttft: Boolean(traceId),
+    });
 
     if (!response.ok) {
-      let payload = {};
-
+      let payload;
       try {
         payload = await response.json();
       } catch {
         payload = {};
       }
-
-      throw new Error(
-        payload.error ||
-          payload.detail ||
-          "Something went wrong.",
-      );
+      throw popupChatError(payload);
     }
 
     const reader =
@@ -1403,30 +1402,9 @@ async function sendCommand(message) {
     if (window.pywebview?.api?.send_command) {
       payload = await window.pywebview.api.send_command(message, SESSION_ID);
     } else {
-      const response = await apiFetch(
-        "/api/chat",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            message,
-            session_id: SESSION_ID,
-            source: "popup",
-          }),
-        },
-      );
-
+      const response = await postPopupChat("/api/chat", message);
       payload = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          payload.error ||
-            payload.detail ||
-            "Something went wrong.",
-        );
-      }
+      if (!response.ok) throw popupChatError(payload);
     }
 
     if (Array.isArray(payload.messages)) {
@@ -1453,6 +1431,7 @@ async function sendCommand(message) {
 function finishActiveTurn(turn) {
   if (activeTurn !== turn) return;
   activeTurn = null;
+  window.akaneMouth?.stop();
   finishSubtitle();
   setSendingState(false);
 }
@@ -1472,6 +1451,7 @@ function handleStreamEvent(event, turn) {
     return;
   }
   try {
+    if (event.type === "delta" && !turn.mouthMuted) window.akaneMouth?.push(event.content);
     presentStreamEvent(event, turn.message);
   } finally {
     if (["done", "error", "cancelled"].includes(event.type)) finishActiveTurn(turn);
@@ -1690,6 +1670,8 @@ elements.composer?.addEventListener(
 
 async function cancelReply(turn) {
   if (!turn || turn !== activeTurn) return;
+  turn.mouthMuted = true;
+  window.akaneMouth?.stop();
   if (!turn.generationId) {
     turn.cancelOnStart = true;
     return;
@@ -1702,7 +1684,10 @@ async function cancelReply(turn) {
     });
     if (!response.ok) throw new Error("Could not cancel the reply.");
   } catch (error) {
-    if (activeTurn === turn) showNotice(error.message, "error");
+    if (activeTurn === turn) {
+      turn.mouthMuted = false;
+      showNotice(error.message, "error");
+    }
   }
 }
 
@@ -2319,9 +2304,14 @@ async function boot() {
       return (await apiFetch("/api/runtime-settings", options)).json();
     },
     async health() {
-      return (await apiFetch("/health", { cache: "no-store" })).json();
+      if (POPUP_ROLE === "companion" && window.pywebview?.api?.runtime_health) {
+        return callTaskBridge("runtime_health");
+      }
+      return apiFetch("/health", { cache: "no-store" }, {
+        timeoutMs: 5000,
+        consume: response => response.json(),
+      });
     },
-    reviewMemory() { void openMemoryPanel(); },
     afterForget() {
       // Reload only the WebView document: discard subtitle, task and request
       // state without quitting the application or restarting the Python backend.

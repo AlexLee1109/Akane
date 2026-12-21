@@ -911,12 +911,20 @@ body[data-popup-role="companion"] .notice {
   overscroll-behavior: contain;
   padding: 16px;
   background: #151c2b;
-  color: #edf1f7;
-  border: 1px solid #3c485a;
+  color: var(--af-text, #edf1f7);
+  border: 1px solid var(--af-edge, rgba(164, 200, 245, .72));
   border-radius: 16px;
   font: 14px/1.5 var(--font-ui, -apple-system, BlinkMacSystemFont, sans-serif);
   box-shadow: none;
   pointer-events: auto;
+}
+/* Same blue frost as the composer, with a denser tint for long settings text. */
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  #runtimeSettings {
+    background: linear-gradient(180deg, rgba(27, 39, 63, .70), rgba(23, 34, 56, .79));
+    -webkit-backdrop-filter: blur(var(--af-settings-blur, 12px)) saturate(124%);
+    backdrop-filter: blur(var(--af-settings-blur, 12px)) saturate(124%);
+  }
 }
 body[data-popup-role="companion"] #runtimeSettings {
   top: auto;
@@ -934,15 +942,9 @@ body[data-popup-role="companion"] #runtimeSettings * { pointer-events: auto; }
 #runtimeSettings #runtimeSettingsClose { border:0; background:transparent; font-size:21px; padding:0 4px; color:#c7ced9; }
 #runtimeSettings .ak-settings-tabs { display:flex; gap:7px; margin:14px 0 16px; }
 #runtimeSettings .ak-settings-tabs button { border:0; background:transparent; color:#aab1be; border-radius:999px; padding:6px 15px; font-weight:500; }
-#runtimeSettings .ak-settings-tabs button[aria-pressed="true"] { background:#282d35; color:#f2f4f8; }
+#runtimeSettings .ak-settings-tabs button[aria-pressed="true"] { background:rgba(var(--af-glass, 82, 111, 156), .36); color:var(--af-text, #f2f4f8); }
 #runtimeSettings h3 { margin:0 0 6px; font-size:14px; font-weight:600; }
 #runtimeSettings p { margin:6px 0 12px; color:#c7ced9; font-size:13px; line-height:1.5; white-space:pre-line; }
-#runtimeSettings .ak-settings-review { display:flex; align-items:center; text-align:left; gap:10px; width:100%; border:0; border-radius:8px; background:transparent; padding:8px 0; }
-#runtimeSettings .ak-settings-review strong { display:block; font-weight:600; }
-#runtimeSettings .ak-settings-review small { display:block; font-size:12px; color:#c7ced9; }
-#runtimeSettings .ak-settings-symbol { width:16px; height:16px; object-fit:contain; flex-shrink:0; }
-#runtimeSettings .ak-settings-chevron { margin-left:auto; font-size:22px; }
-#runtimeSettings .ak-settings-divider { border-top:1px solid #3a4353; margin:14px 0 18px; }
 #runtimeSettings .ak-settings-danger { color:#ff777d; border:1px solid #d34e58; border-radius:999px; background:transparent; padding:7px 12px; }
 #runtimeSettings #settingsForgetAll { width:100%; display:flex; align-items:center; justify-content:center; gap:7px; }
 #runtimeSettings #settingsForgetAll img { width:15px; height:15px; object-fit:contain; }
@@ -952,6 +954,9 @@ body[data-popup-role="companion"] #runtimeSettings * { pointer-events: auto; }
 #runtimeSettings .ak-settings-model { display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid #3a4353; padding:14px 0; }
 #runtimeSettings .ak-settings-model strong { text-align:right; font-weight:400; overflow-wrap:anywhere; min-width:0; }
 #runtimeSettings .ak-settings-model span { flex-shrink:0; }
+#runtimeSettings .ak-settings-model .ak-settings-model-value { text-align:right; min-width:0; max-width:65%; flex:0 1 auto; overflow-wrap:anywhere; }
+#runtimeSettings .ak-settings-model-value small { display:block; font-size:11px; color:var(--af-muted, #c6d4e9); }
+#runtimeSettings .ak-settings-reset { margin-top:16px; padding-top:14px; border-top:1px solid rgba(164, 200, 245, .28); }
 #runtimeSettings .ak-settings-details { margin-top:12px; }
 #runtimeSettings .ak-settings-details > summary { color:#a4c8f5; cursor:pointer; font-weight:500; }
 #runtimeSettings button:focus-visible, #runtimeSettings summary:focus-visible { outline:2px solid #a4c8f5; outline-offset:2px; }
@@ -1008,3 +1013,384 @@ body[data-popup-role="companion"] #runtimeSettings * { pointer-events: auto; }
 #runtimeSettings .ak-appearance-switch:checked { background: #3679f1; border-color: #76a7f4; }
 #runtimeSettings .ak-appearance-switch:checked::before { transform: translateX(16px); }
 #runtimeSettings #settingsAppearanceStatus:empty { display: none; }
+
+/* aether-frost.config */
+/* Aether Frost — EDIT THIS FILE to customize the companion.
+ * All lengths are logical CSS pixels, not Retina backing pixels.
+ * Restart/reload the popup after editing. Keep the native canvas unchanged.
+ */
+:root {
+  /* Avatar: full source-image height; positive Y moves down. */
+  --af-avatar-height: 680px;
+  --af-avatar-x: 6px;
+  --af-avatar-y: 240px;
+  --af-avatar-scale: 1;
+
+  /* Controls: width includes BOTH pills and the gap. */
+  --af-ui-width: 360px;
+  --af-status-width: 88px;
+  --af-row-gap: 6px;
+  --af-row-right: 35px;
+  --af-row-bottom: 55px;
+  --af-control-height: 36px;
+  --af-send-size: 28px;
+  --af-input-padding: 11px;
+  --af-status-padding: 5px;
+  --af-status-inner-gap: 4px;
+
+  /* Output: anchored automatically above the control row. */
+  --af-dialogue-gap: 6px;
+  --af-dialogue-radius: 12px;
+  --af-dialogue-padding-y: 9px;
+  --af-dialogue-padding-x: 12px;
+  --af-reply-lines: 3;
+  --af-reply-font: 13px;
+  --af-reply-line-height: 1.55;
+  --af-input-font: 12px;
+  --af-status-font: 11px;
+  --af-status-dot: 8px;
+
+  /* Hover-only window controls; relative to the avatar container. */
+  --af-hover-right: 35px;
+  --af-hover-bottom: 186px;
+  --af-hover-size: 26px;
+  --af-hover-gap: 7px;
+
+  /* Glass material: opacity affects only the surface, not text or icons. */
+  --af-glass: 82, 111, 156;
+  --af-glass-opacity: .30;
+  --af-input-opacity: .34;
+  --af-hover-opacity: .50;
+  --af-blur: 3px;
+  --af-edge: rgba(164, 200, 245, .80);
+  --af-edge-width: 1px;
+  --af-text: #f2f6ff;
+  --af-muted: #c6d4e9;
+  --af-send-color: #3679f1;
+
+  /* Status colors never change the outlines. */
+  --af-ready: #45d6ae;
+  --af-replying: #91bbff;
+  --af-worker: #e8c68c;
+  --af-offline: #d88383;
+  --af-waiting: #a1b7d1;
+}
+
+/* aether-frost.layout */
+/* Aether Frost Signature — production popup only.
+ * Preserve the native canvas, avatar transform, transport and existing IDs.
+ * Dimensions are logical CSS pixels, not Retina backing pixels.
+ */
+/* Layout owns the geometry; aether-frost.config.css owns the values. */
+body[data-popup-role="companion"] {
+  --avatar-height: var(--af-avatar-height);
+  --avatar-offset-x: var(--af-avatar-x);
+  --avatar-offset-y: var(--af-avatar-y);
+  --avatar-scale: var(--af-avatar-scale);
+  --composer-right: var(--af-row-right);
+  --composer-bottom: var(--af-row-bottom);
+  --composer-height: var(--af-control-height);
+  /* Compatibility for legacy selectors; actual controls are laid out by grid. */
+  --composer-left: calc(var(--shell-width) - var(--af-row-right) - var(--af-ui-width) + var(--af-status-width) + var(--af-row-gap));
+  --send-size: var(--af-send-size);
+  --side-buttons-right: var(--af-hover-right);
+  --side-buttons-bottom: var(--af-hover-bottom);
+  --side-button-size: var(--af-hover-size);
+  --side-button-gap: var(--af-hover-gap);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+/* The full/non-native popup retains its existing absolute-positioned layout. */
+.companion-controls { display: contents; }
+body[data-popup-role="companion"] .companion-controls {
+  position: absolute;
+  right: var(--af-row-right);
+  bottom: var(--af-row-bottom);
+  width: var(--af-ui-width);
+  height: var(--af-control-height);
+  display: grid;
+  grid-template-columns: minmax(0, var(--af-status-width)) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--af-row-gap);
+  pointer-events: none;
+}
+body[data-popup-role="companion"] .companion-controls > :is(.background-tasks, .composer) {
+  position: relative;
+  inset: auto;
+  grid-row: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+body[data-popup-role="companion"] .companion-controls > .background-tasks { grid-column: 1; }
+body[data-popup-role="companion"] .companion-controls > .composer { grid-column: 2; }
+
+/* layoutDialogue reads this on documentElement, not body. */
+:root[data-popup-role="companion"] { --dialogue-gap: var(--af-dialogue-gap); }
+
+body[data-popup-role="companion"] :is(.dialogue-panel, .response-panel, .composer, .background-tasks, .avatar-action-btn) {
+  background: rgba(var(--af-glass), var(--af-glass-opacity));
+  border: var(--af-edge-width) solid var(--af-edge);
+  color: var(--af-text);
+  box-shadow: none;
+  -webkit-backdrop-filter: blur(var(--af-blur));
+  backdrop-filter: blur(var(--af-blur));
+}
+
+body[data-popup-role="companion"] .dialogue-panel {
+  border-radius: var(--af-dialogue-radius);
+  /* Preserve the current subtitle manager's 1–3 line scrolling behavior. */
+}
+body[data-popup-role="companion"] .dialogue-open {
+  margin: var(--af-dialogue-padding-y) var(--af-dialogue-padding-x);
+  max-height: min(calc(var(--af-reply-lines) * var(--af-reply-font) * var(--af-reply-line-height)), var(--dialogue-max-height, 100vh));
+}
+body[data-popup-role="companion"] .dialogue-text {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: var(--af-reply-font);
+  line-height: var(--af-reply-line-height);
+}
+body[data-popup-role="companion"] .response-panel {
+  background: rgba(28, 42, 64, .80);
+  border-radius: var(--af-dialogue-radius);
+}
+
+body[data-popup-role="companion"] .composer {
+  gap: 5px;
+  padding: 3px 3px 3px var(--af-input-padding);
+  border-radius: 999px;
+  background: rgba(var(--af-glass), var(--af-input-opacity));
+}
+body[data-popup-role="companion"] .composer::before { content: none; }
+body[data-popup-role="companion"] .composer textarea {
+  min-width: 0;
+  min-height: 18px;
+  max-height: calc(var(--composer-height) - 8px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  color: var(--af-text);
+  font-size: var(--af-input-font);
+  line-height: 1.5;
+}
+body[data-popup-role="companion"] .composer textarea::placeholder { color: var(--af-muted); }
+body[data-popup-role="companion"] .composer-send {
+  top: auto;
+  right: auto;
+  border-radius: 50%;
+  background: var(--af-send-color);
+  border: 0;
+  box-shadow: none;
+}
+
+body[data-popup-role="companion"] .background-tasks {
+  height: var(--composer-height);
+  min-height: var(--composer-height);
+  padding: 0 var(--af-status-padding);
+  justify-content: center;
+  border-radius: 999px;
+  gap: var(--af-status-inner-gap);
+  font-size: var(--af-status-font);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+body[data-popup-role="companion"] .background-tasks .background-status-dot {
+  width: var(--af-status-dot);
+  height: var(--af-status-dot);
+  flex: 0 0 var(--af-status-dot);
+  background: var(--af-ready);
+  box-shadow: none;
+}
+body[data-popup-role="companion"] .background-tasks[data-tone="replying"] .background-status-dot { background: var(--af-replying); }
+body[data-popup-role="companion"] .background-tasks:is([data-tone="worker"], [data-tone="warning"]) .background-status-dot { background: var(--af-worker); }
+body[data-popup-role="companion"] .background-tasks[data-tone="offline"] .background-status-dot { background: var(--af-offline); }
+body[data-popup-role="companion"] .background-tasks[data-tone="waiting"] .background-status-dot { background: var(--af-waiting); }
+body[data-popup-role="companion"] .background-tasks button { font-size: 10px; }
+
+/* Only minimize and quit are visible on pointer hover. Existing memory,
+   conversation toggle, and runtime settings remain keyboard reachable. */
+body[data-popup-role="companion"] .avatar-action-dock {
+  flex-direction: row;
+  align-items: center;
+}
+/* Do not reveal controls through the composer or dialogue overlay.
+   Keep keyboard focus as an accessibility exception. */
+body[data-popup-role="companion"]:not(:has(.avatar-hitbox:hover)) .avatar-action-dock:not(:hover):not(:has(:focus-visible)) {
+  opacity: 0;
+  pointer-events: none;
+}
+body[data-popup-role="companion"]:not(:has(.avatar-hitbox:hover)) .avatar-action-dock:not(:hover):not(:has(:focus-visible)) .avatar-action-btn {
+  pointer-events: none;
+}
+body[data-popup-role="companion"] .avatar-action-dock > :is(#memoryActionButton, #messageActionButton):not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  pointer-events: none !important;
+}
+body[data-popup-role="companion"] .avatar-action-btn {
+  border-radius: 50%;
+  font-size: 14px;
+  color: var(--af-text);
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+body[data-popup-role="companion"] .avatar-action-btn:hover {
+  background: rgba(var(--af-glass), var(--af-hover-opacity));
+  box-shadow: none;
+  filter: none;
+  transform: none;
+}
+/* SVG artwork lives in images/aether-frost; CSS owns only presentation. */
+body[data-popup-role="companion"] #runtimeSettingsOpen {
+  font-size: 0;
+  color: transparent;
+}
+body[data-popup-role="companion"] :is(#runtimeSettingsOpen, #minimizeButton, #closeButton)::before {
+  content: "";
+  display: block;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 59% 59%;
+}
+body[data-popup-role="companion"] #runtimeSettingsOpen::before {
+}
+body[data-popup-role="companion"] #minimizeButton::before {
+}
+body[data-popup-role="companion"] #closeButton::before {
+}
+/* Keep a constant outline hue even on focus or runtime state changes. */
+body[data-popup-role="companion"] :is(.composer, .background-tasks, .dialogue-panel, .avatar-action-btn):focus-within {
+  border-color: var(--af-edge);
+}
+
+/* Hide only the compact dialogue's reply/model diagnostic footer. */
+body[data-popup-role="companion"] .dialogue-panel .reply-inference {
+  display: none !important;
+}
+body[data-popup-role="companion"] .dialogue-open:has(+ .reply-inference:not([hidden])) {
+  margin-bottom: var(--af-dialogue-padding-y);
+}
+
+/* Direct SVG control artwork (flat images directory). */
+body[data-popup-role="companion"] :is(#runtimeSettingsOpen, #minimizeButton, #closeButton, #sendButton) {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  font-size: 0;
+  color: transparent;
+}
+body[data-popup-role="companion"] :is(#runtimeSettingsOpen, #minimizeButton, #closeButton, #sendButton)::before,
+body[data-popup-role="companion"] :is(#runtimeSettingsOpen, #minimizeButton, #closeButton, #sendButton)::after {
+  content: none;
+  background-image: none;
+}
+body[data-popup-role="companion"] #sendButton {
+  background: var(--af-send-color, #3679f1);
+}
+.akane-control-icon {
+  display: block;
+  width: 59%;
+  height: 59%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+#sendButton > .akane-control-icon { width: 65%; height: 65%; }
+
+/* Settings gear: direct SVG, normal hover-dock geometry. */
+body[data-popup-role="companion"] .avatar-action-dock > #runtimeSettingsOpen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--af-hover-size, var(--side-button-size, 26px));
+  height: var(--af-hover-size, var(--side-button-size, 26px));
+  flex-shrink: 0;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+  font-size: 0;
+  color: transparent;
+}
+body[data-popup-role="companion"] .avatar-action-dock > #runtimeSettingsOpen::before,
+body[data-popup-role="companion"] .avatar-action-dock > #runtimeSettingsOpen::after {
+  content: none;
+  background-image: none;
+}
+#runtimeSettingsOpen > .akane-control-icon {
+  display: block;
+  width: 59%;
+  height: 59%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* aether-frost.readability */
+/*
+  Small follow-up overrides for Aether Frost.
+  - Make Akane slightly smaller and a bit higher.
+  - Improve subtitle/composer readability without changing the overall layout.
+*/
+
+body[data-popup-role="companion"] {
+  --af-avatar-height: 646px;
+  --af-avatar-y: 255px;
+}
+
+.dialogue-panel {
+  /* Slightly denser glass so the text does not disappear into the art. */
+  background: linear-gradient(
+    180deg,
+    rgba(27, 39, 63, 0.56) 0%,
+    rgba(23, 34, 56, 0.52) 100%
+  );
+  -webkit-backdrop-filter: blur(13px) saturate(128%);
+  backdrop-filter: blur(13px) saturate(128%);
+}
+
+.dialogue-open,
+.response-content {
+  background: linear-gradient(
+    180deg,
+    rgba(6, 12, 22, 0.10) 0%,
+    rgba(6, 12, 22, 0.04) 100%
+  );
+}
+
+.dialogue-text,
+.response-content,
+.background-status-text,
+#messageInput,
+#messageInput::placeholder,
+.composer textarea,
+.composer textarea::placeholder {
+  color: #f6f9ff;
+  text-shadow:
+    0 1px 2px rgba(3, 7, 14, 0.78),
+    0 0 1px rgba(3, 7, 14, 0.42);
+}
+
+.dialogue-text {
+  font-weight: 500;
+  letter-spacing: 0.005em;
+}
+
+#messageInput::placeholder,
+.composer textarea::placeholder {
+  color: rgba(232, 239, 251, 0.86);
+}
+
+.background-status-text {
+  color: #f4f8ff;
+}
+
+.composer,
+.background-tasks {
+  -webkit-backdrop-filter: blur(12px) saturate(124%);

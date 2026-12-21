@@ -21,7 +21,9 @@
         "first": 13630.1,
         "minimum": 10656.7,
         "rss": 2860.0,
-        "footprint": 346.9
+        "footprint": 346.9,
+        "weights": 10870.0,
+        "context": 10657.0
       },
       {
         "role": "L2",
@@ -29,7 +31,9 @@
         "first": 10567.1,
         "minimum": 7553.6,
         "rss": 5591.1,
-        "footprint": 510.1
+        "footprint": 510.1,
+        "weights": 7708.4,
+        "context": 7553.2
       },
       {
         "role": "L1",
@@ -37,7 +41,9 @@
         "first": 7749.2,
         "minimum": 7749.2,
         "rss": 5666.6,
-        "footprint": 430.5
+        "footprint": 430.5,
+        "weights": 10207.8,
+        "context": 9969.4
       }
     ],
     "generations": [
@@ -190,7 +196,9 @@
         "first": 12709.0,
         "minimum": 9900.2,
         "rss": 2909.0,
-        "footprint": 429.5
+        "footprint": 429.5,
+        "weights": 10131.6,
+        "context": 9993.9
       },
       {
         "role": "L2",
@@ -198,7 +206,9 @@
         "first": 9799.5,
         "minimum": 4791.5,
         "rss": 8054.2,
-        "footprint": 554.6
+        "footprint": 554.6,
+        "weights": 4965.7,
+        "context": 4791.6
       }
     ],
     "generations": [
@@ -444,7 +454,9 @@
         "first": 12544.2,
         "minimum": 9742.5,
         "rss": 2898.6,
-        "footprint": 419.1
+        "footprint": 419.1,
+        "weights": 9972.9,
+        "context": 9742.4
       },
       {
         "role": "L2",
@@ -452,7 +464,9 @@
         "first": 9603.0,
         "minimum": 4175.6,
         "rss": 7091.9,
-        "footprint": 561.8
+        "footprint": 561.8,
+        "weights": 4509.2,
+        "context": 4177.6
       },
       {
         "role": "L2",
@@ -460,7 +474,9 @@
         "first": 9469.6,
         "minimum": 4395.0,
         "rss": 8426.0,
-        "footprint": 541.3
+        "footprint": 541.3,
+        "weights": 4490.2,
+        "context": 4478.1
       }
     ],
     "generations": [

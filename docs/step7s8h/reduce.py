@@ -16,6 +16,15 @@ def reduce(case):
     from endurance import source
     observer=source().encode() if case=='E1' else (here/'native.py').read_bytes()
     assert plan['script']==sha256(observer).hexdigest()
+    assert __debug__ and plan['case']==case
+    desktop,=events('desktop')
+    assert not desktop['l2']['pair_qualified']
+    assert desktop['saved']==desktop['l2']['experimental_allowed']==(case!='S1')
+    assert all(desktop[role]['profile_reason']=='qualified' for role in ('l1','l2'))
+    assert all(a['exact'] for a in events('authorization'))
+    assert [a['task'] for a in events('authorization')]==[r['task'] for r in events('result')]
+    assert [r['key'] for r in events('result') if r['status']=='COMPLETED']==[r['key'] for r in events('delivery')]
+    assert not events('unexpected_delegation_cancelled')
     guards=events('guard')
     def pool(r):
         return r['reading']['available_vm_bytes']/M
@@ -44,6 +53,9 @@ def reduce(case):
         if role=='L1':
             overlap=draws('L2',first,last)
             if overlap:
+                q=next(e for e in reversed(events('generation')) if e['role']=='L2' and e['t']<first)
+                assert not q['turns'] and all(gen[k]!=q[k] for k in ('worker','scheduler','token','ctx'))
+                assert all(d['ctx']==q['ctx'] for d in overlap)
                 assert not gen['turns'] and all(d['ctx']!=gen['ctx'] for d in overlap)
                 assert not any(first<e['t']<last for e in events('reset')+events('close'))
                 info.update(private=sum(d['private'] for d in overlap),finding=sum(not d['private'] for d in overlap),
@@ -64,6 +76,18 @@ def reduce(case):
                           visible=round(reply['first']-send['t'],3) if reply['first'] else None,
                           total=round(reply['t']-send['t'],3)))
     loads=[dict(role=e['role'],t=e['t'],**stage(e['t']-.5,until(e,('open','abort')))) for e in events('construct')]
+    for load,opened in zip(loads,events('open'),strict=True):
+        assert load['role']==opened['role']
+        weights,=[r for r in guards if load['t']<r['t']<opened['t'] and r['options'].get('allocation_bytes')==512*M]
+        context=next(r for r in guards if r['t']>opened['t'])
+        load.update(weights=round(pool(weights),1),context=round(pool(context),1))
+    if case=='E1':
+        assert [e['terminal']['residency'] for e in events('result')]==['cold','warm','cold']
+        assert [e['terminal']['failure'] for e in events('result')]==[None,None,'user_cancelled']
+        assert events('idle_end')[0]['snapshot']['last_unload_reason']=='idle'
+        assert events('drain')[0]['threads']==1 and not events('drain')[0]['live']
+        assert sum(g.get('private',0)>0 for g in generations if g['role']=='L1')>=4
+        assert any(g.get('finding') for g in generations if g['role']=='L1')
     assert all(r['device'].startswith('MTL') and r['layers']==2147483647 for r in events('open'))
     assert not events('abort') and rows[-1]['event']=='final' and events('drain')[0]['drained']
     assert len(events('clear'))==4 and len(events('open'))==len(events('close'))

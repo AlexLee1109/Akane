@@ -122,7 +122,7 @@ def metrics(groups):
 
 def parse(line):
     code, left, right, win, a, b, note = line.split(maxsplit=6)
-    assert win in 'AB=' and len(win) == 1
+    assert win in ('A','B','=') and note.strip()
     assert all(len(s)==10 and set(s) <= set('01234-') for s in (left, right))
     assert [x=='-' for x in left] == [x=='-' for x in right]
     assert all(flags == '-' or set(flags) <= FLAGS.keys() for flags in (a, b))
@@ -170,6 +170,13 @@ def evaluate(split, candidate):
 
 def report(candidate):
     results = {'candidate':candidate, 'dimensions':DIMS}
+    results['development_controls'] = {}
+    for variant, split in [('beat','screen'), ('voice','dev'), ('cadence','dev')]:
+        groups = read(variant, split)
+        results['development_controls'][variant] = metrics(groups.values())
+    base = read('base','dev')
+    results['development_controls']['base_screen'] = metrics(
+        [base[key, seed] for key, _, seed, _ in cases('screen')])
     for split in ('dev','held'):
         result = evaluate(split, candidate)
         arms = [read(v,split) for v in ('base',candidate)]
@@ -178,6 +185,9 @@ def report(candidate):
                    if a['outcome']==b['outcome']=='completed' and a['route']==b['route']]
         result['paired_success'] = {side:metrics([[r] for r in rows])
                                     for side,rows in zip(('base','candidate'),zip(*matched))}
+        result['first_turn_input_deltas'] = dict(Counter(
+            b[0]['frames'][0]['input'] - arms[0][key][0]['frames'][0]['input']
+            for key,b in arms[1].items()))
         results[split] = result
     return results
 

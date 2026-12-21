@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from compare import HERE, cases, check_turn, expected_route, metrics, parse, read
+from compare import cases, check_turn, expected_route, metrics, parse, read
 
 
 class Evidence(unittest.TestCase):
@@ -33,6 +33,14 @@ class Evidence(unittest.TestCase):
                 changed = copy.deepcopy(row)
                 changed['frames'][index][field] = bad
                 check_turn(changed)
+
+    def test_observed_control_failures(self):
+        beat = read('beat', 'screen')
+        cadence = read('cadence', 'dev')
+        self.assertEqual('80', beat['number',320][0]['answer'])
+        self.assertEqual('12', cadence['number',320][0]['answer'])
+        self.assertEqual(1, metrics(cadence.values())['duplicate_answers'])
+        self.assertEqual([], metrics(cadence.values())['route_errors'])
 
     def test_review_keys(self):
         parse('row 3333333--4 2222222--3 A q - test')

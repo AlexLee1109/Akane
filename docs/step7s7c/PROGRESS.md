@@ -39,3 +39,7 @@ Cadence gave the correct percentage and reduced rambling. It falsely said a mess
 ## C.4 complete · Cadence
 
 Cadence at d661745 driver, joined 495, 65/65 completed, 17 question-bearing turns, 1,625 draws. Median first/finish 1.182/1.685 seconds. No admissions lost or added. It repeated the entire concert sentence on the updated choice and final question (recant 1 and 2). The shorter replies and improved completion rate did not meet the adoption gate in light of the speaker and action failures. All product files unchanged.
+
+## C.5 and C.6 · development review
+
+Grounded completed 65/65 including both previously empty openings. Joined 485. All three requested admissions and no other D. Shuffled review with 45 paired scenarios including repeats gave 19 wins, 13 ties and 13 losses. It marked the invented motel as hypothetical and admitted it could only draft the message, but missed /fern, claimed the user chose both titles, lost the sign request, and asked more superfluous follow-ups (8 versus 3). Both missed the user's ownership of apricot on the return. The long preference explanation shortened, yet both picked bookstore before learning the park was closed. That is evidence of adapting a reason, not of reversing a choice. Held text remains unreviewed. No further iteration.

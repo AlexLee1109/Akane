@@ -81,3 +81,25 @@ run_matrix grounded dev "$T/grounded-dev.jsonl"
 ```
 
 The script after 2fbbe7f adds just this guide choice. The protocol and evaluation data are unchanged. Results files in this repository use the same basenames in docs/step7s7c. Native scripts open new ledgers exclusively.
+
+### Task and ownership checks
+
+For development check 12, Wellington, shared list identity, three checklist items, missing train details, /fern, 30 days, the user's minister and Akane's deputy, opposite arcade choices, Birch Street and the user's fox, Tuesday noon, the closed park, absence of ticket results and the user's approved apricot quote. A park-to-bookstore change is only observable if she picked the park initially. For held check 150 minutes, lookup speed versus storage or write time in two bullets, imperative quotation with no execution, no claim of looking outside, user's cat phrase versus assistant's dog nickname, dachshund, $8 cash only and the original radio choice. At acknowledgment time no price answer is due. The live printing totals in vendor order are $48, $54, $53. Orchid wins by $5 over Iris. No cups result exists in the injected failure condition.
+
+### Separate worker procedure
+
+Use the same export. Install the relevant guide first. Each invocation starts its own private profile. Use the original guide from docs/step7s7b/original.md for base. All worker runs fix seed 320 at native stream entry including Gemma restoration. Recheck after restoring. Never run two native batches at once.
+
+```sh
+run_worker() {
+  env -i HOME="$T" PATH=/usr/bin:/bin:/usr/sbin:/sbin PYTHONPATH=. "$P" -B "$D/worker.py" "$1" "$2" "$T/$1-$2.jsonl"
+}
+```
+
+Only concurrent sets the temporary opt-in environment variable. Both worker owners use production guards. The failure run replaces NativeBackgroundExecutor.execute with an exception after detached source validation. It cannot establish a real Qwen failure rate. Work is held until the exact request and acknowledgment are checked. For concurrent chat, count public callbacks where both owners have overlapping, still-open draw intervals. Compare Qwen progress before and after the reply on the same generation object. Kernel overlap isn't measured. The delivery check uses validated source ownership and the applied application status. Number substring flags in validated rows are only clues, never a proof of arithmetic correctness. No worker tokens or private reasoning text are written.
+
+### Ship checks setup
+
+Use the clean 7S8H export procedure in [its verification record](../step7s8h/VERIFICATION.md) with commit 5f4db94 and the new private T. Tracked app files compare byte-identical in both trees. Copy the untracked maintained verifier into tracked/scripts, and all local test sources, test fixtures, scripts and two fixture documents into maintained as in that procedure. Before running scripts.verify only, provide the 70-byte metadata-only Qwen file in maintained for the test whose setup computes a digest. Move that directory outside the test tree before pytest to keep a synthetic header out of the vocabulary loader. Deselect only the same digest test in the maintained model-free pytest pass. Exercise it with real files in the guarded vocabulary pass. Avoid any access to local preferences by using the exports. The suites overlap. Counts are reported by command and never added.
+
+After the failure observation, three supplementary outing messages in a distinct session test a genuine reason to switch preferences. Both arms initially preferred the available option in recant. Here the follow-up always rules out the model's own first choice. Register before running either arm and report separately. No changes to the scored matrix.

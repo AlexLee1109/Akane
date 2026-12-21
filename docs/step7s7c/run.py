@@ -157,7 +157,7 @@ def turn(app, key, category, seed, index, text, approved):
 
 def matrix(data, split, start_at):
     from app import session
-    pending = list(cases(split))
+    pending = sorted(cases(split), key=lambda row: row[0] == 'recipe')
     if start_at:
         pending = pending[next(i for i, (k, _, s, _) in enumerate(pending) if f'{k}-{s}' == start_at):]
     with opened(data) as app:
@@ -170,7 +170,7 @@ def matrix(data, split, start_at):
                 if outcome != 'completed':
                     break
             app.reset(key)
-        if split != 'dev':
+        if not any(row[0] == 'recipe' for row in pending):
             return
         key, category, seed, texts = next(row for row in pending if row[0] == 'recipe')
         source, outcome = turn(app, key, category, seed, 0, texts[0], None)
@@ -186,7 +186,7 @@ def matrix(data, split, start_at):
 def main():
     global out
     parser = argparse.ArgumentParser()
-    parser.add_argument('variant', choices=['base', 'voice', 'beat'])
+    parser.add_argument('variant', choices=['base', 'voice', 'beat', 'cadence'])
     parser.add_argument('split', choices=['dev', 'held', 'screen'])
     parser.add_argument('output', type=Path)
     parser.add_argument('--start-at')

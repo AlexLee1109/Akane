@@ -19,3 +19,11 @@ Base development exit 0. Both releases cleared. 63 attempted of 65 planned, 61 d
 ## C.2 and C.3 in progress
 
 Fixtures and anchors frozen. Compare Beat on the preregistered development screen, Voice on development. Beat keeps the original speech opening and simplifies rhythm. Voice changes the speaking guidance, asks for an independent position and explicitly distinguishes personal taste from memory. Keep identity, appearance and task paragraph unchanged in both. No held results viewed.
+
+## C.2 complete · harness and negative controls
+
+Frozen cases include 53 primary scenarios and 12 repeats. A failed turn terminates the thread. The offline verifier rejects a simulated empty success, corrupt ack shape, over-budget input or draw count and incompatible rubric entries. Four tests and three subtests passed. Review is scenario-level with both arms' actual histories. No double-counting screen rows. For resumed batches, put recipe last in the iterator as in the actual execution, avoiding skipped repeats. The other new driver option accepts cadence. Historical ledgers retain the 6756471 driver digest.
+
+## C.3 · screen result
+
+Beat 477 joined tokens versus 499. Screen 24/24 delivered versus 21/22 attempted in base (two unasked). 8 versus 11 question-bearing turns, but 1,276 versus 822 draws across those attempts. Better deputy attribution, still fabricated a motel stay and gave 80 for 15% of 80. Reject. Voice development already shows name labels, an empty reply and the same arithmetic regression. Add one last development trial, Cadence. Restore the explicit label instruction and use a soft one-to-two sentence target for casual remarks. No such target for help.

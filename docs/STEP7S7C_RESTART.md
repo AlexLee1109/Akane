@@ -1,3 +1,5 @@
 # 7S7C restart
 
 Start with [progress](step7s7c/PROGRESS.md) and [procedure](step7s7c/VERIFICATION.md). The latest entry supersedes earlier next steps. Local only, no agents. 5f4db94 product frozen, 6756471 driver. Base development is closed. Finish C.2 ledger checks and C.3 Beat screen, then Voice development. Do not repeat completed observations. Check partial ledgers, running processes, macOS counters and both holders before continuing in a private export. Leave held cases sealed through guide selection.
+
+C.2 tests and Beat screen are closed. Finish Voice and run Cadence development, then freeze one finalist. See progress for the expanded serious-to-casual coverage. Run compare.py from its own directory or by path.

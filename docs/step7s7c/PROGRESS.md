@@ -11,3 +11,11 @@ Application selects spoken decisions on qualified automatic Gemma. InteractionMo
 ## Baseline in progress
 
 The live export is /private/tmp/akane7c.fXqbZ57T/live. See VERIFICATION.md. On the primary shift opening Gemma stopped after three draws (route, separator, stop), zero visible text. The host correctly rejected it. Keep the failed attempt and the two unasked follow-ups visible. Plan an additional independent serious-to-casual thread on both sides to test the transition without retrying the failed sample. Public process narration in private is a quality failure in Gemma speech with thinking disabled. No private tokens were decoded.
+
+## C.1 complete · baseline at 6756471
+
+Base development exit 0. Both releases cleared. 63 attempted of 65 planned, 61 delivered, 3 exact D, 2 empty R (shift 320 and pause 947). All native stops normal, largest input plus reserve 1,396. Median first delta / return among successes 1.178 / 1.942 s. 23 question-bearing turns. 2,526 draws. The approved quote reached recipe 1 after a real application restart and the answer was correct. At recipe 2 the explicit quote was absent and Akane took credit for the user's choice. Preserve this for D. The motel story and texting promise conflict with runtime facts on short, fresh inputs. See base-dev.jsonl. No output trimming, context exhaustion, routing or resource denial explains those two. Changing the seed changed the hospital response from a generic but usable reply to silence. No evidence of a runtime defect. Guide competition, model ability and sampling remain possible contributors.
+
+## C.2 and C.3 in progress
+
+Fixtures and anchors frozen. Compare Beat on the preregistered development screen, Voice on development. Beat keeps the original speech opening and simplifies rhythm. Voice changes the speaking guidance, asks for an independent position and explicitly distinguishes personal taste from memory. Keep identity, appearance and task paragraph unchanged in both. No held results viewed.

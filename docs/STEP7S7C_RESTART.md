@@ -1,3 +1,3 @@
 # 7S7C restart
 
-Read [progress](step7s7c/PROGRESS.md) and [protocol](step7s7c/VERIFICATION.md) first. Local only. Next is the C.1 native development baseline on 5f4db94. Use the checkout interpreter from an isolated export. Run one model experiment at a time. Reconcile any partial ledgers, running processes and model holders before resuming. Never reroll a weak reply or bypass admission. Keep held cases out of iteration.
+Start with [progress](step7s7c/PROGRESS.md) and [procedure](step7s7c/VERIFICATION.md). The latest entry supersedes earlier next steps. Local only, no agents. 5f4db94 product frozen, 6756471 driver. Base development is closed. Finish C.2 ledger checks and C.3 Beat screen, then Voice development. Do not repeat completed observations. Check partial ledgers, running processes, macOS counters and both holders before continuing in a private export. Leave held cases sealed through guide selection.

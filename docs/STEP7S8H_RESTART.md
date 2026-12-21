@@ -23,3 +23,5 @@ Next action: Finish H.3 admission, H.6 matched data, H.8 layout and H.9 regressi
 Next action: Commit H.6, finish calibrated admission and popup tests, then run remaining suites.
 
 Next action: Commit H.3. Finish keyboard/layout verification and production regressions.
+
+Next action: Commit UI then run tracked and maintained model-free suites on exported shipping app, guarded vocabulary supplement and handoff.

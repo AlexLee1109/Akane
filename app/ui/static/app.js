@@ -1186,6 +1186,8 @@ function renderBackgroundTasks() {
   } else {
     tone = state?.warning ? "warning" : "active";
   }
+  const prior = panel.lastElementChild;
+  if (prior && state?.warning && state.detail && prior.title === `${state.label}. ${state.detail}`) return;
   panel.hidden = !state;
   panel.replaceChildren();
   if (state) {
@@ -1199,6 +1201,11 @@ function renderBackgroundTasks() {
     status.setAttribute("role", "status");
     if (state.detail) status.setAttribute("aria-label", `${state.label}. ${state.detail}`);
     status.textContent = state.label;
+    if (state.warning && state.detail) {
+      status.tabIndex = 0;
+      status.title = `${state.label}. ${state.detail}`;
+      document.getElementById("analysisTooltip").textContent = status.title;
+    }
     panel.append(dot, status);
     if (pendingCommitGenerationId) {
       const save = document.createElement("button");

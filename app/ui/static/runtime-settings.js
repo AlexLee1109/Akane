@@ -50,7 +50,7 @@ function taskExecutionText(execution) {
 
 function runtimeStatusText(health) {
   if (!health?.inference?.l1 || !health?.inference?.l2) return "Live runtime status could not be checked.";
-  const { l1, l2, background, instance_id, prompt_revision } = health.inference;
+  const { l1, l2, background } = health.inference;
   const concurrency = {
     disabled: "Disabled",
     experimental_requested: "Experimental mode requested",
@@ -81,8 +81,8 @@ function runtimeStatusText(health) {
     ].filter(Boolean).join(" · "),
     `Background work · ${work[background] || "Unavailable"}`,
     flags && `Active delegation ${flags.automatic ? "on" : "off"} · Async ${flags.asynchronous ? "on" : "off"} · Lazy L2 ${flags.lazy ? "on" : "off"}`,
-    instance_id && `Companion ${instance_id.slice(0, 8)}`,
-    prompt_revision && `Loaded guides ${prompt_revision.slice(0, 12)}`,
+    l1.lifecycle_state === "restoring" && "Recovering Gemma",
+    l2.lifecycle_state === "loading" && "Loading Qwen",
     l2.last_load_failure,
   ].filter(Boolean).join("\n");
 }
@@ -117,6 +117,32 @@ function runtimeModelRows(health, effective) {
   });
 }
 
+function diagnosticSummary(health, view) {
+  const { l1, l2 } = health?.inference || {};
+  const latest = view?.diagnostics?.at(-1);
+  const failure = view?.diagnostics?.findLast(row => row.failure && row.failure !== "user_cancelled");
+  const owner = model => ({
+    state: model?.lifecycle_state, context: model?.context_size, ready: model?.ready,
+    embedding: model?.embedding, outputs: model?.outputs, validation: model?.profile_reason,
+  });
+  // No configuration spreads. Do not copy paths, URLs, error strings, prompts or identifiers.
+  return {
+    gemma: owner(l1), qwen: owner(l2), saved: view?.saved_concurrent ?? view?.values?.NEXT_L2_CONCURRENT,
+    configured: view?.values?.NEXT_L2_CONCURRENT, overridden: view?.overrides?.includes("NEXT_L2_CONCURRENT"),
+    active: l2?.concurrent_requested, restart: view?.restart_required,
+    state: l2?.concurrency_state, lease: l2?.last_lease_mode, policy: l2?.execution_policy,
+    lastFailure: failure?.failure, persistent: view?.diagnostics_persistent,
+    lastTask: latest && {
+      status: latest.status, failure: latest.failure, stop: latest.termination,
+      queueSeconds: latest.queue_seconds, loadSeconds: latest.load_seconds,
+      reasoningSeconds: latest.reasoning_seconds, findingSeconds: latest.finding_seconds,
+      executionSeconds: latest.execution_seconds, reasoning: latest.reasoning_tokens,
+      finding: latest.finding_tokens, samples: latest.sampled_tokens, pressure: latest.pressure,
+      poolBytes: latest.available_vm_bytes, swapMiB: latest.swap_mib, pageoutsMiB: latest.pageout_mib,
+    },
+  };
+}
+
 function mountRuntimeSettings({ request, health, changed, showDetails, afterForget }) {
   const get = id => document.getElementById(id);
   const panel = get("runtimeSettings");
@@ -135,15 +161,16 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
     confirmBox.hidden = true;
     changed();
   };
+  let timer, refreshing = false;
   const hide = () => {
     if (resetting) return;
     confirmBox.hidden = true;
+    clearInterval(timer);
     panel.hidden = true;
     open.setAttribute("aria-expanded", "false");
     open.focus();
     changed();
   };
-  const modeLabel = mode => mode === "shared" ? "Shared Qwen" : "Independent";
   const readField = field => field.type === "checkbox" ? field.checked : field.type === "number" ? field.valueAsNumber : field.value.trim();
   const updateFields = () => {
     if (!view) return;
@@ -153,12 +180,13 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
       group.hidden = group.dataset.runtime !== mode;
       group.disabled = group.hidden;
     }
-    form.querySelector("[data-local-l2]").hidden = Boolean(remote);
+    for (const group of form.querySelectorAll("[data-local-l2]")) group.hidden = Boolean(remote);
     for (const field of fields) {
       const locked = view.overrides.includes(field.name);
       const unsupported = view.values[field.name] === undefined;
-      field.disabled = unsupported || locked || Boolean(remote && field.closest("[data-local-l2]"));
-      field.title = unsupported ? "Requires a newer companion" : locked ? "Set by environment or local configuration" : "";
+      const incompatible = field.name === "NEXT_L2_CONCURRENT" && (mode !== "independent" || remote);
+      field.disabled = Boolean(unsupported || locked || incompatible || (remote && field.closest("[data-local-l2]")));
+      field.title = incompatible ? "Requires independent local models" : unsupported ? "Requires a newer companion" : locked ? "Set by environment or local configuration" : "";
     }
   };
   const populate = result => {
@@ -173,11 +201,11 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
     showDetails(view.values.SHOW_INFERENCE_DETAILS === true);
     form.hidden = false;
     const overrides = view.overrides.some(name => name !== "MODEL_PATH" || view.configured.mode === "shared");
-    notice.textContent = `Configured ${modeLabel(view.configured.mode)} · Active ${modeLabel(view.effective.mode)}`
-      + (view.protected_fallback ? "\nLast protected sequential fallback · " + view.protected_fallback : "")
-      + (view.restart_required ? "\nRestart the companion to apply saved changes." : "")
-      + (view.prompt?.active && view.prompt?.on_disk && view.prompt.active !== view.prompt.on_disk ? "\nPrompt files changed. Restart the companion to load them." : "")
-      + (overrides ? "\nFields set by environment or local configuration are locked." : "");
+    notice.textContent = [
+      view.restart_required && "Restart required · Quit and reopen the companion.",
+      overrides && "Environment overrides lock some settings.",
+      view.prompt?.active && view.prompt?.on_disk && view.prompt.active !== view.prompt.on_disk && "Restart to reload guides.",
+    ].filter(Boolean).join("\n");
   };
   let liveHealth;
   const renderModels = () => {
@@ -186,14 +214,48 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
       get(`settingsL${index + 1}State`).textContent = state;
     });
   };
-  const refresh = async () => {
-    try { liveHealth = await health(); }
-    catch { liveHealth = undefined; }
-    renderModels();
-    status.textContent = runtimeStatusText(liveHealth);
+  const refresh = async (poll = false) => {
+    if (refreshing || panel.hidden || runtime.hidden || resetting || terminal || (poll && busy)) return;
+    refreshing = true;
+    try {
+      const [live, recent] = await Promise.allSettled([health(), poll && request()]);
+      if (panel.hidden || resetting || terminal || (poll && busy)) return;
+      liveHealth = live.value;
+      if (view && recent.value?.diagnostics) {
+        view.diagnostics = recent.value.diagnostics;
+        view.diagnostics_persistent = recent.value.diagnostics_persistent;
+      }
+      renderModels();
+      const last = view?.diagnostics?.findLast(row => row.failure && row.failure !== "user_cancelled");
+      get("runtimeLastFailure").textContent = last ? `Last failure · ${last.detail}` : "";
+      const l2 = liveHealth?.inference?.l2;
+      get("gpuConcurrencyHelp").textContent = "Experimental · Requires restart"
+        + (l2 ? (l2.concurrent_requested ? " · Active request ON" : " · Currently OFF") : "");
+      status.textContent = [runtimeStatusText(liveHealth),
+        view?.overrides?.includes("NEXT_L2_CONCURRENT") && typeof view.saved_concurrent === "boolean"
+          && ("Saved concurrency " + (view.saved_concurrent ? "ON" : "OFF") + " · overridden"),
+        view?.diagnostics_persistent === false && "History available in memory only.",
+        !l2 && view?.protected_fallback && "Protected fallback · " + view.protected_fallback,
+      ].filter(Boolean).join("\n");
+    } finally { refreshing = false; }
   };
+  get("runtimeCopy").addEventListener("click", async () => {
+    const text = JSON.stringify(diagnosticSummary(liveHealth, view), null, 2);
+    const fallback = get("runtimeCopyText");
+    fallback.hidden = true;
+    try {
+      await navigator.clipboard.writeText(text);
+      get("runtimeCopyStatus").textContent = "Copied";
+    } catch {
+      fallback.hidden = false;
+      fallback.value = text;
+      fallback.select();
+      get("runtimeCopyStatus").textContent = "Select and copy the text below.";
+    }
+  });
   const update = async data => {
     if (busy || resetting || terminal) return;
+    const focused = document.activeElement;
     busy = true;
     for (const button of form.querySelectorAll("button")) button.disabled = true;
     get("settingsForgetCommit").disabled = true;
@@ -206,11 +268,14 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
       busy = false;
       for (const button of form.querySelectorAll("button")) button.disabled = false;
       get("settingsForgetCommit").disabled = false;
+      if (!panel.hidden && document.activeElement === document.body && form.contains(focused)) {
+        focused.focus({preventScroll:true});
+      }
       changed();
     }
   };
   for (const tab of tabs) tab.addEventListener("click", () => {
-    if (!resetting && !terminal) { selectTab(tab.dataset.settingsTab); if (tab.dataset.settingsTab === "general") void update(); }
+    if (!resetting && !terminal) { selectTab(tab.dataset.settingsTab); if (tab.dataset.settingsTab === "general") void refresh(true); }
   });
   get("settingsForgetAll").addEventListener("click", () => { if (!resetting && !terminal) { confirmBox.hidden = false; get("settingsForgetCancel").focus(); changed(); } });
   get("settingsForgetCancel").addEventListener("click", () => { confirmBox.hidden = true; get("settingsForgetAll").focus(); changed(); });
@@ -244,6 +309,7 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
     if (resetting) return;
     if (!panel.hidden) { hide(); return; }
     panel.hidden = false;
+    timer = setInterval(() => void refresh(true), 2000);
     open.setAttribute("aria-expanded", "true");
     if (!terminal) selectTab("general");
     close.focus(); changed();
@@ -259,11 +325,10 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
     if (Object.keys(changes).length) void update({ changes });
   });
   get("runtimeSettingsReset").addEventListener("click", () => { if (window.confirm("Reset saved runtime preferences to startup defaults?")) void update({ reset: true }); });
-  get("runtimeSettingsRefresh").addEventListener("click", () => void update());
   void update();
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { runtimeStatusText, inferenceDetailsText, backgroundWorkerText, taskExecutionText,
+  module.exports = { diagnosticSummary, runtimeStatusText, inferenceDetailsText, backgroundWorkerText, taskExecutionText,
     foregroundAvailabilityText };
 }

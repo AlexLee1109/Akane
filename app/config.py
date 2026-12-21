@@ -442,6 +442,7 @@ def runtime_preferences(directory, active, changes=None, *, reset=False):
     effective = active.runtime_configuration()
     pending = configured.runtime_configuration()
     return {'values': values, 'overrides': overrides, 'configured': pending,
+            'saved_concurrent': candidate.get('NEXT_L2_CONCURRENT', False),
             'effective': effective, 'restart_required': effective != pending}
 
 

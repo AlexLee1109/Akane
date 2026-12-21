@@ -28,6 +28,11 @@ def test_saved_idle_and_live_override(tmp_path,monkeypatch):
         assert key in view['overrides'] and view['configured']['idle_unload_seconds']==2.5
         with pytest.raises(ValueError,match='override'):
             config.runtime_preferences(prefs,active,{key:60})
+        os.environ['AKANE_NEXT_L2_CONCURRENT']='true'
+        view=config.runtime_preferences(prefs,active)
+        assert not view['saved_concurrent'] and view['configured']['concurrent']
+        assert not view['effective']['concurrent'] and view['restart_required']
+        del os.environ['AKANE_NEXT_L2_CONCURRENT']
         del os.environ['AKANE_'+key]
         assert config.runtime_preferences(prefs,active,reset=True)['values'][key]==60
 

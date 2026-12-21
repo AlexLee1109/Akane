@@ -89,7 +89,7 @@ class BackgroundTasks {
         execution_timeout: "Qwen reached its execution deadline. Try a more focused task.",
         queue: "The task could not start. Try again when the background queue is clear." };
       return { label: "Analysis failed", warning: true,
-        detail: reasons[latest.failure] || "The worker produced no valid finding. Try the analysis again." };
+        detail: latest.terminal?.detail || reasons[latest.failure] || "The worker produced no valid finding. Try the analysis again." };
     }
     return null;
   }

@@ -75,6 +75,7 @@
       <div class="memory-loading">Loading memory...</div>
     </div>
   </div>
+  <span class="analysis-tooltip" id="analysisTooltip" role="tooltip"></span>
   <section class="runtime-settings" id="runtimeSettings" aria-labelledby="runtimeSettingsTitle" hidden>
     <header class="ak-settings-header">
       <h2 id="runtimeSettingsTitle"><img src="icons/settings.svg" alt="" aria-hidden="true">Akane Settings</h2>
@@ -96,53 +97,55 @@
     <section id="settingsRuntime" aria-label="General settings">
       <div class="ak-settings-model"><span>L1 conversation</span><span class="ak-settings-model-value"><strong id="settingsL1Model">Checking…</strong><small id="settingsL1State"></small></span></div>
       <div class="ak-settings-model"><span>L2 reasoning</span><span class="ak-settings-model-value"><strong id="settingsL2Model">Checking…</strong><small id="settingsL2State"></small></span></div>
-      <details class="ak-settings-details">
-        <summary>Model and delegation settings</summary>
-        <p id="runtimeSettingsStatus" class="runtime-status" role="status"></p>
+      <form id="runtimeSettingsForm" hidden>
+        <label class="runtime-check"><input name="NEXT_AUTO_DELEGATION" type="checkbox"> Automatic delegation</label>
+        <label class="runtime-check"><input name="NEXT_L2_CONCURRENT" type="checkbox" aria-describedby="gpuConcurrencyHelp"> Concurrent GPU Inference</label>
+        <small id="gpuConcurrencyHelp" title="Allow Gemma and Qwen to generate simultaneously on the GPU when memory resources permit. Save and restart the companion to apply.">Experimental · Requires restart</small>
+        <label class="runtime-check"><input name="SHOW_INFERENCE_DETAILS" type="checkbox"> Show inference details</label>
         <p id="runtimeSettingsNotice" role="status"></p>
-        <form id="runtimeSettingsForm" hidden>
-      <label for="runtimeMode">Runtime</label>
-      <select id="runtimeMode" name="NEXT_RUNTIME">
-        <option value="independent">Independent</option>
-        <option value="shared">Shared Qwen compatibility</option>
-      </select>
-      <label class="runtime-check"><input name="NEXT_AUTO_DELEGATION" type="checkbox"> Automatic delegation</label>
-      <label class="runtime-check"><input name="SHOW_INFERENCE_DETAILS" type="checkbox"> Show inference details</label>
-      <details>
-        <summary>Advanced model settings</summary>
-        <fieldset data-runtime="shared">
-          <legend>Shared model</legend>
-          <label>GGUF path <input name="MODEL_PATH" type="text" required></label>
-        </fieldset>
-        <fieldset data-runtime="independent">
-          <legend>Conversation · L1</legend>
-          <label>GGUF path <input name="NEXT_L1_MODEL_PATH" type="text" required></label>
-          <label>Context tokens <input name="NEXT_L1_CONTEXT_SIZE" type="number" min="2048" step="1" required></label>
-        </fieldset>
-        <fieldset data-runtime="independent">
-          <legend>Background intelligence · L2</legend>
-          <label>Remote worker URL <input name="NEXT_L2_REMOTE_URL" type="text" placeholder="Leave empty for local Qwen"></label>
-          <div data-local-l2>
-            <label>GGUF path <input name="NEXT_L2_MODEL_PATH" type="text" required></label>
-            <label>Context tokens <input name="NEXT_L2_CONTEXT_SIZE" type="number" min="2048" step="1" required></label>
-            <label class="runtime-check"><input name="NEXT_L2_LAZY_LOAD" type="checkbox"> Load L2 on demand</label>
-            <label class="runtime-check"><input name="NEXT_L2_CONCURRENT" type="checkbox" aria-describedby="gpuConcurrencyHelp"> Concurrent GPU Inference</label>
-            <p id="gpuConcurrencyHelp">Allow Gemma and Qwen to generate simultaneously on the GPU when memory resources permit. Experimental. Save and restart the companion to apply this change. Memory limits can pause chat or interrupt background work.</p>
-          </div>
-          <label class="runtime-check"><input name="NEXT_ASYNC_DELEGATION" type="checkbox"> Asynchronous delegation</label>
-          <p>For remote L2, set the worker token in the companion environment.</p>
-        </fieldset>
-        <p>Local Qwen uses private reasoning on the standard automatic asynchronous profile. Concurrent GPU Inference leaves the reasoning budget unchanged. With concurrency off, Gemma pauses during local analysis.</p>
-      </details>
-      <div class="runtime-actions">
-        <button type="submit">Save</button>
-        <button id="runtimeSettingsReset" type="button">Reset defaults</button>
-        <button id="runtimeSettingsRefresh" type="button">Refresh status</button>
-      </div>
-    </form>
-      </details>
-      <div class="ak-settings-reset">
-        <h3>Reset personal data</h3>
+        <details id="runtimeAdvanced" class="ak-settings-details">
+          <summary>Advanced</summary>
+          <label for="runtimeMode">Runtime</label>
+          <select id="runtimeMode" name="NEXT_RUNTIME">
+            <option value="independent">Independent</option>
+            <option value="shared">Shared Qwen</option>
+          </select>
+          <fieldset data-runtime="independent">
+            <label>Gemma context <input name="NEXT_L1_CONTEXT_SIZE" type="number" min="2048" required></label>
+            <div data-local-l2>
+              <label>Qwen context <input name="NEXT_L2_CONTEXT_SIZE" type="number" min="2048" required></label>
+              <label>Idle unload (seconds) <input name="NEXT_L2_IDLE_UNLOAD_SECONDS" type="number" min="1" max="86400" required></label>
+              <label class="runtime-check"><input name="NEXT_L2_LAZY_LOAD" type="checkbox"> Load on demand</label>
+            </div>
+            <label class="runtime-check"><input name="NEXT_ASYNC_DELEGATION" type="checkbox"> Asynchronous delegation</label>
+          </fieldset>
+          <details class="ak-settings-details">
+            <summary>Developer configuration</summary>
+            <fieldset data-runtime="shared">
+              <label>Shared GGUF path <input name="MODEL_PATH" type="text" required></label>
+            </fieldset>
+            <fieldset data-runtime="independent">
+              <label>Gemma GGUF path <input name="NEXT_L1_MODEL_PATH" type="text" required></label>
+              <label>Remote worker URL <input name="NEXT_L2_REMOTE_URL" type="text" placeholder="Leave empty for local Qwen"></label>
+              <label data-local-l2>Qwen GGUF path <input name="NEXT_L2_MODEL_PATH" type="text" required></label>
+            </fieldset>
+          </details>
+          <section class="ak-diagnostics" aria-label="Runtime diagnostics">
+            <h3>Runtime diagnostics</h3>
+            <p id="runtimeSettingsStatus" class="runtime-status" role="status"></p>
+            <p id="runtimeLastFailure"></p>
+            <button id="runtimeCopy" type="button">Copy diagnostics</button>
+            <small id="runtimeCopyStatus" role="status"></small>
+            <textarea id="runtimeCopyText" aria-label="Diagnostics to copy" readonly hidden></textarea>
+          </section>
+        </details>
+        <div class="runtime-actions">
+          <button type="submit">Save</button>
+          <button id="runtimeSettingsReset" type="button">Reset defaults</button>
+        </div>
+      </form>
+      <details class="ak-settings-reset ak-settings-details">
+        <summary>Personal data</summary>
         <button id="settingsForgetAll" class="ak-settings-danger" type="button"><img src="icons/trash.svg" alt="" aria-hidden="true">Delete all memory</button>
         <div id="settingsForgetConfirm" class="ak-settings-confirm" hidden>
           <strong>Permanently delete all memory?</strong>
@@ -150,7 +153,7 @@
           <div class="ak-settings-actions"><button id="settingsForgetCancel" type="button">Cancel</button><button id="settingsForgetCommit" class="ak-settings-danger" type="button">Delete all memory</button></div>
         </div>
         <p id="settingsForgetStatus" role="status" aria-live="polite"></p>
-      </div>
+      </details>
     </section>
   </section>
   <template id="emptyState">

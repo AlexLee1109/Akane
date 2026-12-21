@@ -1394,3 +1394,33 @@ body[data-popup-role="companion"] {
 .composer,
 .background-tasks {
   -webkit-backdrop-filter: blur(12px) saturate(124%);
+}
+
+/* Daily settings fit the companion's dialogue panel. */
+#runtimeSettings { padding: 12px 15px; overflow-wrap: anywhere; }
+#runtimeSettings .ak-settings-tabs { margin: 6px 0 8px; }
+#runtimeSettings .ak-settings-model { margin: 0; padding: 3px 0; font-size: 13px; }
+#runtimeSettings .ak-settings-model-value { display: flex; justify-content: flex-end; flex-direction: row; gap: 7px; align-items: baseline; flex-wrap: wrap; }
+#runtimeSettings .ak-settings-model-value small { color: #b9dbfb; }
+#runtimeSettings .runtime-check { display: flex; align-items: center; gap: 8px; margin: 5px 0; cursor: pointer; }
+#runtimeSettings .runtime-check input { margin: 0; width: 16px; height: 16px; accent-color: #75b6ff; }
+#runtimeSettings #gpuConcurrencyHelp { display: block; margin: -4px 0 0 24px; font-size: 12px; color: #c5dbfb; }
+#runtimeSettings .ak-settings-details { margin-top: 7px; }
+#runtimeSettings fieldset { border: 0; padding: 0; margin: 0; }
+#runtimeSettings .ak-settings-reset { padding-top: 6px; }
+#runtimeSettings #settingsForgetAll { margin-top: 8px; }
+#runtimeSettings .runtime-actions { margin-top: 7px; }
+#runtimeSettings .runtime-actions button, #runtimeSettings #runtimeCopy { border-radius: 9px; padding: 5px 12px; font-size: 13px; }
+#runtimeSettings .runtime-actions button[type=submit] { flex: 1; background: #35669e; border-color: #83b4f2; }
+#runtimeSettings .ak-diagnostics { margin-top: 12px; }
+#runtimeSettings p:empty { display: none; }
+#runtimeSettings #runtimeLastFailure { color: #ffcbac; }
+#runtimeSettings textarea { width: 100%; box-sizing: border-box; min-height: 90px; }
+#runtimeSettings :is(input, select, textarea):focus-visible { outline: 2px solid #a4c8f5; outline-offset: 2px; }
+.analysis-tooltip { display: none; }
+.background-status-text[tabindex="0"] { cursor: help; white-space: normal; text-align: center; line-height: 1.1; }
+body:has(.background-status-text[tabindex="0"]:is(:hover,:focus)) .analysis-tooltip {
+  display: block; position: fixed; left: var(--dialogue-left, 16px); bottom: var(--dialogue-bottom, 96px);
+  width: min(260px, calc(100vw - 60px)); padding: 12px; white-space: normal; overflow-wrap: anywhere;
+  border-radius: 12px; background: #202f49; color: #fff; font-size: 13px; line-height: 1.45; z-index: 104;
+}

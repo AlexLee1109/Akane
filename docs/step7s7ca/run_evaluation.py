@@ -54,6 +54,8 @@ def main():
     parser.add_argument("variant", choices=("baseline", "candidate"))
     parser.add_argument("suite", choices=("development", "heldout"))
     parser.add_argument("output", type=Path)
+    parser.add_argument("--start-after", help="Resume at the scenario after a completed key-seed.")
+    parser.add_argument("--omit", action="append", default=[], help="Exclude an attempted key-seed without replay.")
     args = parser.parse_args()
 
     root = Path.cwd()
@@ -71,6 +73,14 @@ def main():
 
     os.umask(0o077)
     plan = list(scenarios(args.suite))
+    all_keys = [f"{key}-{seed}" for key, _, seed, _, _ in plan]
+    if args.start_after:
+        if args.start_after not in all_keys:
+            raise ValueError("The requested restart key is not in this frozen suite.")
+        plan = plan[all_keys.index(args.start_after) + 1:]
+    if set(args.omit) - set(all_keys):
+        raise ValueError("An omitted key is not in this frozen suite.")
+    plan = [row for row in plan if f"{row[0]}-{row[2]}" not in set(args.omit)]
     assert plan and len({(key, seed) for key, _, seed, _, _ in plan}) == len(plan)
     data_hash = digest(json.dumps([(k, c, s, t, split) for k, c, s, t, split in plan],
                                   ensure_ascii=False, separators=(",", ":")).encode())
@@ -81,6 +91,7 @@ def main():
         DRIVER.emit("plan", variant=args.variant, suite=args.suite,
                     runner_sha256=digest(Path(__file__).read_bytes()),
                     candidate_sha256=digest(current), scenarios_sha256=data_hash,
+                    start_after=args.start_after, omitted=sorted(set(args.omit)),
                     scenario_count=len(plan), seed_counts={str(seed): sum(s == seed for _, _, s, _, _ in plan)
                                                            for seed in sorted({s for _, _, s, _, _ in plan})})
         with DRIVER.opened(data) as app:

@@ -58,15 +58,14 @@ def turn(app, key, category, seed, index, text, approved):
     def observe(prompt, **kw):
         assert prompt.text.count("## Conversation") == 1
         system = prompt.messages[0].content
-        guide = system[system.index("## Conversation"):].split("\n\nYour current activity")[0]
-        assert guide and prompt.text.count(guide) == 1
+        normalized = variants.neutral(prompt.text, system)
         try:
             yield from stream(prompt, **kw)
         finally:
             m = model.last_metrics
             frames.append(dict(input=len(prompt.tokens), reserve=prompt.max_tokens, output=m.sampled_tokens,
                                reused=m.reused_prompt_tokens, stop=m.finish_reason, sha=run.digest(prompt.text),
-                               neutral=run.digest(prompt.text.replace(guide, '{guide}')), spoken=kw['exact_spoken'],
+                               neutral=run.digest(normalized), spoken=kw['exact_spoken'],
                                schema=bool(prompt.json_schema), approved=bool(approved and approved in prompt.text)))
 
     session_key = 'reopened' if approved else key

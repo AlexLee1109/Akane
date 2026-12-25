@@ -1,6 +1,7 @@
 """Offline negative controls and speech boundaries. No local profile or weights."""
 import asyncio
 import json
+import re
 from threading import Event
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -113,3 +114,81 @@ def test_public_only_transport(enabled):
         assert all(len(w.split()) <= 1 for w in words)
     else:
         assert 'audio' not in types and not render.called
+
+
+def test_normalization_keeps_route_and_user_text():
+    from app.ai.conversation import dialogue
+    import variants
+    system = dialogue.load_l1_prompt()+'\n\n'+dialogue._RUNTIME_FACT+'\n\n'+dialogue.TOKEN_DECISION_GUIDANCE
+    user = 'No background work. I said “My response”.'
+    baseline = variants.neutral(system+user, system)
+    for history in (False, True):
+        candidate = variants.place(system, dialogue.load_conversation().strip(), history)
+        assert variants.neutral(candidate+user, candidate) == baseline
+        assert variants.neutral(candidate+user+'!', candidate) != baseline
+        damaged = candidate.replace('Choose before solving.', '')
+        assert variants.neutral(damaged+user, damaged) != baseline
+
+
+def test_known_comparison_keeps_adverse_controls():
+    paired = c.evidence('placement')['all']
+    assert paired['planned'] == 99
+    assert paired['observed']['unnecessary_jobs'] == ['private-320.0']
+    assert paired['paired'][0]['attempted'] == paired['paired'][1]['attempted'] == 98
+    assert paired['observed']['repeated_answers'] == 1
+    assert c.reviewed_known()['placement']['label'] == 3
+
+
+def test_reduction_and_scores():
+    result = c.report()
+    assert result == json.loads((c.HERE/'results.json').read_text())
+    assert result['subjective']['primary']['n'] == 24
+    assert result['subjective']['repeat']['n'] == 8
+    assert result['fresh']['all']['planned'] == 72
+    assert not result['quantitative']['preference']
+    assert result['integration']['baseline-protected']['reopened'] == 5
+
+
+def test_assessment_preserves_technical_contradictions():
+    for name in c.ARMS:
+        turns = c.read(name, 'fresh')
+        assert turns['stall', 320][0]['route'] == 'D'
+        assert turns['paper', 320][0]['route'] == 'R'
+        assert len(turns['weather', 320]) == 8
+        assert turns['ports', 320][0]['answer'].endswith('old notes.txt')
+        assert '120' not in turns['ink2', 320][3]['answer']
+
+
+def test_approval_and_correction_compete_under_pressure():
+    evidence = c.integration()
+    ordinary, priority = evidence['baseline-fit']['fit'][2:]
+    compact = evidence['placement-fit']['fit'][1]
+    for row in (ordinary, priority, compact):
+        assert row['correction'] and row['protected'] and row['fitted'] + 256 <= 4096
+    assert ordinary['previous'] and not ordinary['supplied']
+    assert priority['supplied'] and not priority['previous']
+    assert compact['supplied'] and compact['previous']
+    assert 'amber' not in evidence['placement-fit']['answers'][1].lower()
+
+
+def test_printing_and_failure_have_distinct_outcomes():
+    evidence = c.integration()
+    for case in ('baseline-protected', 'baseline-controlled', 'placement-controlled'):
+        row = evidence[case]
+        for message in (row['finding'], row['delivery']):
+            for shop, price in (('Orchid', 48), ('Willow', 54), ('Iris', 53)):
+                assert re.search(rf'{shop}[^$]*\${price}\b', message)
+            assert re.search(r'Orchid[^$]*\$5\b', message)
+        assert '$48' in row['replies'][-1]
+    failure = evidence['baseline-failure']
+    assert 'delivery' not in failure and 'failed' in failure['replies'][1]
+
+
+def test_server_audio_lead_and_buffer_continuity():
+    evidence = c.integration()
+    for arm in c.ARMS:
+        for row in evidence[arm+'-speech']['speech']:
+            assert row['last_public'] < row['audio'][0][0]
+            assert 0 < row['lag'] <= 1
+            for (start, duration), (next_start, _) in zip(row['audio'], row['audio'][1:]):
+                assert next_start < start + duration

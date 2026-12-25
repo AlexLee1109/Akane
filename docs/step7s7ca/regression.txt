@@ -1,0 +1,126 @@
+7S7C-A  2026-12-25  app fba08f6181ce1fb5903813c8c6f31d978397c931
+Isolated local exports. Suites overlap. SHA-256 values identify raw scratch logs. Only summaries retained.
+
+tracked.verify.log sha256 72025e7a875648ebb3042cf52fae06bfa6209969adf6432f3271c3a53c8c3b33
+FAIL: test_disconnect_releases_unsent_deltas_before_worker_returns
+FAIL: test_transport_disconnect_before_and_after_acceptance_and_lost_receipt
+FAIL: test_marker_only_is_not_a_successful_reply
+Ran 147 tests in 9.303s
+FAILED (failures=3)
+[verify] FAIL: unit tests failed with exit code 1
+
+tracked.pytest.log sha256 3989978c743d1ae8535db8b49c62201cbdae5b256eb9ef6ef4ef25569e1bf5e7
+FAILED tests/test_async_delegation.py::AsyncTests::test_disconnect_releases_unsent_deltas_before_worker_returns
+FAILED tests/test_async_delegation.py::AsyncTests::test_transport_disconnect_before_and_after_acceptance_and_lost_receipt
+FAILED tests/test_async_delegation.py::test_actual_loopback_releases_first_http_turn_and_completes_second_during_l2
+FAILED tests/test_late_delivery.py::test_loopback_lists_then_integrates_a_ready_task_with_popup_bridge
+FAILED tests/test_lazy_duplex.py::test_http_ack_and_health_are_available_while_lazy_qwen_is_loading
+FAILED tests/test_routing_marker_leakage.py::InteractionRoutingMarkerTests::test_marker_only_is_not_a_successful_reply
+FAILED tests/test_step7s6c.py::test_packaged_instructions_match_qualified_identity
+SKIPPED [2] tests/test_automatic_finding_delivery.py:393: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s5c.py:25: requires local Qwen vocabulary
+SKIPPED [2] tests/test_step7s5g3.py:60: requires both local vocabularies
+SKIPPED [1] tests/test_step7s5g3.py:218: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s5g5.py:17: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s6c.py:23: requires local Gemma vocabulary
+7 failed, 397 passed, 8 skipped, 215 subtests passed in 25.37s
+
+tracked.node.log sha256 0b11243b9c5c4a5d561d9fb7387f6bfa69ffa7a46f21f311a9974904256e9bd6
+# pass 20
+# fail 0
+# skipped 0
+
+maintained.verify.log sha256 02d3bf762c97173170079e2e765bfe426d8b551cb47650bf3ef8a9c3c4b994f9
+FAIL: test_disconnect_releases_unsent_deltas_before_worker_returns
+FAIL: test_transport_disconnect_before_and_after_acceptance_and_lost_receipt
+FAIL: test_normal_empty_selection_prepares_once_not_six_times
+FAIL: test_recent_context_yields_to_required_foreground_input
+FAIL: test_cancelled_partial_retained_with_outcome_and_no_cross_conversation_leak
+FAIL: test_packaged_l1_instructions_load_identity_then_conversation_once
+FAIL: test_virtual_design_preserves_avatar_identity_and_bounds_experience
+FAIL: test_oversized_recent_context_falls_back_and_keeps_current
+FAIL: test_gemma_plain_stop_without_text_is_a_failed_turn
+FAIL: test_marker_only_is_not_a_successful_reply
+FAIL: test_all_modules_import_without_site_packages_or_workers
+FAIL: test_segment_mode_without_segments_prepares_the_current_prompt_once
+Ran 800 tests in 29.631s
+FAILED (failures=12)
+[verify] FAIL: unit tests failed with exit code 1
+
+maintained.pytest.log sha256 2c92d2f77a14246da36f4296622f18b511f5c898a5e78f33c73b715beba7cff0
+FAILED tests/test_async_delegation.py::AsyncTests::test_disconnect_releases_unsent_deltas_before_worker_returns
+FAILED tests/test_async_delegation.py::AsyncTests::test_transport_disconnect_before_and_after_acceptance_and_lost_receipt
+FAILED tests/test_async_delegation.py::test_actual_loopback_releases_first_http_turn_and_completes_second_during_l2
+FAILED tests/test_automatic_context.py::AutomaticContextTests::test_normal_empty_selection_prepares_once_not_six_times
+FAILED tests/test_automatic_context.py::AutomaticContextTests::test_recent_context_yields_to_required_foreground_input
+FAILED tests/test_budget_and_recent.py::BudgetAndRecentTests::test_cancelled_partial_retained_with_outcome_and_no_cross_conversation_leak
+FAILED tests/test_character.py::CharacterTests::test_packaged_l1_instructions_load_identity_then_conversation_once
+FAILED tests/test_character.py::CharacterTests::test_virtual_design_preserves_avatar_identity_and_bounds_experience
+FAILED tests/test_incremental_compaction.py::IncrementalTests::test_oversized_recent_context_falls_back_and_keeps_current
+FAILED tests/test_interaction.py::InteractionTests::test_gemma_plain_stop_without_text_is_a_failed_turn
+FAILED tests/test_late_delivery.py::test_loopback_lists_then_integrates_a_ready_task_with_popup_bridge
+FAILED tests/test_lazy_duplex.py::test_http_ack_and_health_are_available_while_lazy_qwen_is_loading
+FAILED tests/test_model_configuration_evaluation.py::test_paired_fixture_proves_runner_checks_finding_scope_and_cancellation[None]
+FAILED tests/test_model_configuration_evaluation.py::test_paired_fixture_proves_runner_checks_finding_scope_and_cancellation[concurrent]
+FAILED tests/test_prompt_diagnostics.py::test_global_context_limit_and_older_segment_fit_report_distinct_reasons
+FAILED tests/test_routing_marker_leakage.py::InteractionRoutingMarkerTests::test_marker_only_is_not_a_successful_reply
+FAILED tests/test_startup.py::StartupTests::test_all_modules_import_without_site_packages_or_workers
+FAILED tests/test_step7b6c_memory.py::ConversationMemoryTests::test_segment_mode_without_segments_prepares_the_current_prompt_once
+FAILED tests/test_step7s6c.py::test_packaged_instructions_match_qualified_identity
+SKIPPED [2] tests/test_automatic_finding_delivery.py:393: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s5c.py:25: requires local Qwen vocabulary
+SKIPPED [2] tests/test_step7s5g3.py:60: requires both local vocabularies
+SKIPPED [1] tests/test_step7s5g3.py:218: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s5g5.py:17: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s6c.py:23: requires local Gemma vocabulary
+19 failed, 1130 passed, 8 skipped, 1 deselected, 611 subtests passed in 99.81s (0:01:39)
+
+maintained.node.log sha256 e3731bca3a03d1aedd665843f273a7fbdd1000ec727614b3305890b77982e56a
+# pass 20
+# fail 0
+# skipped 0
+
+Supplemental diagnostics, AKANE_TTS=false. Original failures still count.
+
+transport.log sha256 c3b50173dd019464e9d743d3dc0c4af81bb170a09999ec406aa3da1b87d24297
+5 passed in 1.12s
+
+overlap.log sha256 0cb3f7708dbeef4baa278dc5115d1f5b6035d5439def6cbe6504b0a2717baadd
+3 skipped in 0.42s
+Loopback unavailable in sandbox. Next run allowed local loopback.
+
+overlap-controlled.log sha256 b3e45aef14286bcd5a15c7065b5a3b70b5b3666d38488e054300bd64517d8a3e
+3 passed in 8.88s
+
+CPU vocabulary, grammar and digest verification with real local artifacts
+
+V1.jsonl sha256 11584a37a39dfd3a22050d2a1eeeaddfbef7a9f264b14d478381fd8c36c74bf4
+clear L1
+clear L2
+passed tests/test_automatic_finding_delivery.py::test_continuation_fits_real_template_under_history_pressure[True]
+passed tests/test_automatic_finding_delivery.py::test_continuation_fits_real_template_under_history_pressure[False]
+passed tests/test_step7s5c.py::test_finding_grammar_masks_control_tokens_inside_json_string
+passed tests/test_step7s5g3.py::test_recovered_synthesis_includes_fitted_inputs[True]
+passed tests/test_step7s5g3.py::test_recovered_synthesis_includes_fitted_inputs[False]
+passed tests/test_step7s5g3.py::test_retry_evidence_is_separate_from_execution_authority
+passed tests/test_step7s5g5.py::test_editor_outcome_is_scoped_and_cannot_be_supplied_by_chat
+passed tests/test_step7s6c.py::test_adjacent_assistant_rendering_and_reopened_delivery
+passed tests/test_llama_memory_benchmark.py::LlamaMemoryBenchmarkTests::test_resume_guard_never_retries_a_native_failure
+exit 0
+clear L1
+clear L2
+pressure range 1 1
+pageout_mib range 839.078125 844.46875
+swap_mib range 998.62 998.62
+available_vm_bytes range 11807784960 12857753600
+
+vocabulary.log sha256 bb1c0b35f51fb17ee9e7cb797cba06fa3d46154734a1534cc255d2f947c86fe0
+9 passed in 7.57s
+
+evidence.log sha256 7ad693ab0953af12d43cc97c5eb470b60e061bc35b92bacc671cb6ff9eb4741a
+19 passed in 0.61s
+
+voice.log sha256 c31b66dc16ba31f2678e57e2ee3ad196e1a01065bc5fed9c7c179c14e32d255f
+# pass 1
+# fail 0
+# skipped 0

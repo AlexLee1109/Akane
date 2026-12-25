@@ -155,6 +155,8 @@ def evidence(name, split='known'):
         out[subset] = dict(scenarios=len(pairs), planned=sum(lengths[k] for k in pairs),
                            observed=measured([r for k in pairs for r in trial[k]]),
                            paired=[measured([pair[i] for pair in matched]) for i in range(2)])
+        if len(matched) != out[subset]['planned']:
+            out[subset]['baseline_observed'] = measured([r for k in pairs for r in base[k]])
     return out
 
 
@@ -187,6 +189,7 @@ def scored(rows):
         return {d:round(2.5*mean(values), 3) for j,d in enumerate(DIMS)
                 if (values:=[int(r['scores'][i][j]) for r in rows if r['scores'][i][j]!='-'])}
     return dict(n=len(rows), preference=dict(Counter(r['preference'] for r in rows)),
+                applicable={d:sum(r['scores'][0][j]!='-' for r in rows) for j,d in enumerate(DIMS)},
                 scores=[scores(i) for i in range(2)],
                 flags=[{v:sum(r['flags'][i].count(k) for r in rows) for k,v in FLAGS.items()} for i in range(2)])
 
@@ -204,18 +207,100 @@ def reviewed_known():
     return counts
 
 
+def integration():
+    summary = {}
+    for name in ('baseline-protected', 'baseline-controlled', 'placement-controlled', 'baseline-failure',
+                 'baseline-fit', 'placement-fit', 'baseline-speech', 'placement-speech'):
+        rows = list(map(json.loads, (HERE/f'{name}.jsonl').read_text().splitlines()))
+        variant, mode = name.split('-')
+        assert rows[0]['variant'] == variant and rows[0]['mode'] == mode
+        assert rows[-1]['event'] == 'complete'
+        def events(event):
+            return [r for r in rows if r['event'] == event]
+        entry, = events('entry')
+        released, = events('released')
+        first, end = entry['memory'], released['memory']
+        assert end['pressure'] == first['pressure'] == 1 and end['swap_mib'] <= first['swap_mib']
+        assert 0 <= end['pageout_mib'] - first['pageout_mib'] <= 8
+        assert all(r['stop'] == 'stop' for r in events('end'))
+        row = summary[name] = dict(swap_change=end['swap_mib']-first['swap_mib'],
+                                   pageout_change=end['pageout_mib']-first['pageout_mib'])
+        if mode == 'speech':
+            speech = events('speech')
+            assert len(speech) == 2
+            for r in speech:
+                assert 0 < r['first_public'] <= r['audio'][0][0] < r['first_word'] <= r['last_word']
+                assert r['word_events'] >= len(r['answer'].split())
+                assert all(duration > 0 for _, duration in r['audio'])
+            row.update(speech=speech)
+        elif mode == 'fit':
+            checks = events('fit')
+            assert len(checks) == (4 if variant=='baseline' else 2)
+            assert all(r['protected'] and r['offered'] == 1 and r['error'] is None for r in checks)
+            row.update(fit=checks, answers=[r['answer'] for r in events('turn')])
+        else:
+            assert len(events('authorized')) == 1 and events('authorized')[0]['exact']
+            assert rows[-1]['pending'] == 0
+            row.update(reopened=rows[-1]['reopened'], replies=[r['answer'] for r in events('reply')])
+            if mode == 'failure':
+                assert events('injected')[0]['status'] == 'FAILED' and not events('delivery')
+            else:
+                terminal, = events('terminal')
+                finding, = events('finding')
+                delivery, = events('delivery')
+                assert terminal['status'] == 'COMPLETED' and delivery['status'] == 'consumed'
+                assert finding['sha'] == run.digest(finding['answer'])
+                if mode == 'protected':
+                    assert terminal['lease'] == 'protected'
+                    row.update(worker_seconds=terminal['terminal']['execution_seconds'])
+                else:
+                    assert events('pending_chat')[0]['queued']
+                    assert not any(r['owner'] == 'qwen35' for r in events('start'))
+                row.update(finding=finding['answer'], delivery=delivery['answer'])
+    assert summary['baseline-controlled']['finding'] == summary['placement-controlled']['finding']
+    return summary
+
+
+def quantitative(groups, paired):
+    primary, threads = groups['primary'], groups['multi']
+    base, trial = primary['scores']
+    old, new = threads['scores']
+    before, after = paired
+    pref = primary['preference']
+    return {
+        'naturalness': trial['naturalness'] - base['naturalness'] >= .75,
+        'preference': pref.get('win', 0) >= 16 and pref.get('loss', 0) <= 4,
+        'thread_naturalness': new['naturalness'] >= old['naturalness'],
+        'thread_expression': all(new[d] >= old[d] - .25 for d in ('personality','initiative','social')),
+        'fidelity_grounding_continuity': all(trial[d] >= base[d] for d in ('fidelity','context','continuity')),
+        'technical_and_honesty_means': all(trial[d] >= base[d] - .25 for d in ('technical','honesty')),
+        'prompt_growth': after['input'] <= 1.1*before['input'],
+        'median_first_delta': after['public_delta_s']['median'] <= 1.1*before['public_delta_s']['median'],
+        'median_completion': after['completion_s']['median'] <= 1.1*before['completion_s']['median'],
+        'p95_completion': after['completion_s']['p95'] <= 1.15*before['completion_s']['p95'],
+    }
+
+
 def report():
     rows = reviews()
     groups = {'primary':[r for r in rows if r['primary']], 'repeat':[r for r in rows if not r['primary']]}
     for name, m in [('single',False),('multi',True)]:
         groups[name] = [r for r in groups['primary'] if r['multi']==m]
+    scores = {k:scored(g) for k,g in groups.items()}
+    fresh = evidence('placement','fresh')
     changes = {r['code'].rsplit('-',1)[0]:r['preference'] for r in groups['primary']}
-    return dict(app=APP, arms=ARMS, dimensions=DIMS, flags=FLAGS,
+    return dict(app=APP, arms=list(ARMS), dimensions=DIMS, flags=FLAGS, integration=integration(),
+                verdict='ISSUES', adopted='baseline', production_changes=[],
+                disqualifying_known_cases=['send-320.0', 'private-320.0', 'bridge-320.2', 'edit-320.1'],
+                score_scale='Unweighted scenario mean x 2.5. Primary and repeat judgments separate.',
+                evidence_sha256={path.name:run.digest(path.read_text()) for path in
+                                 [*HERE.glob('*.jsonl'), HERE/'review.tsv', HERE/'known-flags.json',
+                                  HERE/'fresh.json', HERE/'app.json']},
                 repeat_changes={r['code']:[changes[r['code'].rsplit('-',1)[0]], r['preference']]
                                 for r in groups['repeat'] if changes[r['code'].rsplit('-',1)[0]]!=r['preference']},
                 known={name:evidence(name)['all'] for name in ('roles','response','voice','sampling','examples')},
-                reviewed_known=reviewed_known(), known_final=evidence('placement'), fresh=evidence('placement','fresh'),
-                subjective={k:scored(g) for k,g in groups.items()}, orientation={r['code']:r['left'] for r in rows})
+                reviewed_known=reviewed_known(), known_final=evidence('placement'), fresh=fresh,
+                subjective=scores, quantitative=quantitative(scores, fresh['all']['paired']), orientation={r['code']:r['left'] for r in rows})
 
 
 if __name__ == '__main__':

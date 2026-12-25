@@ -1290,6 +1290,8 @@ async function sendMessage(message, draft) {
   }
 
   const requestId = traceId || window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+  window.akaneVoice?.stop();
+  window.akaneVoice?.unlock();
   const turn = { message, draft, requestId, generationId: "", cancelOnStart: false };
   activeTurn = turn;
   ++stateRequestSequence;
@@ -1457,6 +1459,11 @@ function handleStreamEvent(event, turn) {
   } else if (generationId !== turn.generationId || (!generationId && event.type !== "error")) {
     return;
   }
+  if (event.type === "audio") {
+    if (!turn.mouthMuted) window.akaneVoice?.play(event.pcm, event.rate);
+    return;
+  }
+  if (event.type === "error" || event.type === "cancelled") window.akaneVoice?.stop();
   try {
     if (event.type === "delta" && !turn.mouthMuted) window.akaneMouth?.push(event.content);
     presentStreamEvent(event, turn.message);
@@ -1678,6 +1685,7 @@ elements.composer?.addEventListener(
 async function cancelReply(turn) {
   if (!turn || turn !== activeTurn) return;
   turn.mouthMuted = true;
+  window.akaneVoice?.stop();
   window.akaneMouth?.stop();
   if (!turn.generationId) {
     turn.cancelOnStart = true;

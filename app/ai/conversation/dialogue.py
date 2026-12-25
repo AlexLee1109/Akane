@@ -104,7 +104,8 @@ class RecentDialogue:
         entries = history + (user, reply)
         retained = set(list(dict.fromkeys(entry.turn_id for entry in entries))[-self.max_turns:])
         self.conversation_id = conversation_id
-        self.entries = tuple(entry for entry in entries if entry.turn_id in retained)
+        self.entries = tuple(entry for entry in entries if entry.turn_id in retained
+                             and (entry.role == "user" or entry.outcome == "completed"))
 
 
 class InteractionModel:

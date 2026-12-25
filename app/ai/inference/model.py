@@ -232,6 +232,10 @@ def gguf_architecture(path: Path) -> str:
 _THINKING = False
 _TEMPERATURE = 0.8
 _SAMPLING = {'top_k': 40, 'top_p': 0.95, 'min_p': 0.05, 'repeat_penalty': 1.05}
+# Production L1 spoken sampling, independent of reasoning sampling.
+_L1_SPOKEN_SAMPLING = {'temp': 0.8, 'top_k': 40, 'top_p': 0.95,
+                       'min_p': 0.05, 'repeat_penalty': 1.10}
+
 _QWEN_THINKING_SAMPLING = {'temp': 1.0, 'top_k': 20, 'top_p': .95, 'min_p': 0.0,
                            'repeat_penalty': 1.0, 'presence_penalty': 1.5}
 def _checked_grammar(grammar, vocab, api):
@@ -602,6 +606,7 @@ class NativeModel:
                 'renderer': implementation_identity(formatter.func if isinstance(formatter, partial) else formatter),
                 'renderer_policy_sha256': renderer_policy_sha256() if gemma else None,
                 'thinking': _THINKING,
+                'l1_spoken_sampling': dict(_L1_SPOKEN_SAMPLING) if getattr(self, 'architecture', None) == 'gemma4' else None,
                 'sampling': {'temperature': _TEMPERATURE, **_SAMPLING, 'seed': getattr(self, 'seed', None)}}
 
     def _observe_native_input(self, cancellation, prompt, tokens, metrics, *, seed, entrypoint):
@@ -890,7 +895,7 @@ class NativeModel:
         reply, separator, delegate = self._spoken_ids
         tokens = list(prompt.tokens)
         self._observe_native_input(cancellation, prompt, tokens, metrics, seed=seed, entrypoint='generate')
-        with closing(binding.generate(tokens, temp=_TEMPERATURE, **_SAMPLING, grammar=grammar,
+        with closing(binding.generate(tokens, **_L1_SPOKEN_SAMPLING, grammar=grammar,
                                       stopping_criteria=self._stopping_criteria([stop_on_cancel]))) as output:
             choice = next(output, None)
             cancellation.raise_if_cancelled()

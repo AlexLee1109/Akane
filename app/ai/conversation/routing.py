@@ -91,10 +91,10 @@ TOKEN_DECISION_GUIDANCE = (
 
 
 class SpokenReplyBody:
-    """Consume one echoed route label at the start of decoded spoken text.
+    """Strip only reserved opening protocol/speaker markers before publication.
 
-    The native/JSON decision is already authoritative. A body label cannot
-    authorize a task. Buffer only the ambiguous opening and preserve later text.
+    A body marker never grants delegation authority. Ordinary text after the
+    opening is untouched, including names and labels inside requested examples.
     """
 
     def __init__(self):
@@ -108,37 +108,46 @@ class SpokenReplyBody:
         self.received = True
         if self.state == 'body':
             return chunk
-        if self.state == 'separator':
-            text = chunk.lstrip(' \t\r\n')
-            if text:
-                self.state = 'body'
-            return text
         self.pending += chunk
-        candidate = self.pending.lstrip(' \t\r\n')
-        if not candidate or candidate in ('R', 'D', 'R.', 'D.', 'R:', 'D:'):
-            return ''
-        marker = (candidate[0] in ('R', 'D') and (
-            candidate[1] in '\r\n' or
-            (candidate[1] in '.:' and len(candidate) > 2 and candidate[2] in ' \t\r\n')
-        ))
-        if marker:
-            offset = 1 if candidate[1] in '\r\n' else 2
-            text = candidate[offset:].lstrip(' \t\r\n')
-            self.state = 'body' if text else 'separator'
-        else:
-            text = self.pending
+        while True:
+            candidate = self.pending.lstrip(' \t\r\n')
+            if not candidate:
+                self.pending = ''
+                return ''
+            # Explicit delimiters only: preserve "Akane is...", "R language".
+            markers = ('Akane:', 'Akane\n', 'Akane\r', 'R:', 'D:',
+                       'R.', 'D.', 'R\n', 'D\n', 'R\r', 'D\r',
+                       'Decision: R\n', 'Decision: R\r',
+                       'Decision: D\n', 'Decision: D\r')
+            folded = candidate.casefold()
+            matched = False
+            for marker in markers:
+                if not folded.startswith(marker.casefold()):
+                    continue
+                rest = candidate[len(marker):]
+                if marker in ('R:', 'D:', 'R.', 'D.'):
+                    if not rest:
+                        return ''
+                    if rest[0] not in ' \t\r\n':
+                        continue
+                self.pending = rest
+                matched = True
+                break
+            if matched:
+                continue
+            if any(marker.casefold().startswith(folded) for marker in markers):
+                return ''
+            text, self.pending = candidate, ''
             self.state = 'body'
-        self.pending = ''
-        return text
+            return text
 
     def finish(self):
-        # A label without a reply is not public dialogue. An ordinary single
-        # letter (e.g. the R language) remains legitimate text.
         if self.state != 'prefix':
             return ''
         text, self.pending = self.pending, ''
         self.state = 'body'
-        if text.strip() in ('R.', 'D.', 'R:', 'D:'):
+        if text.strip().casefold() in ('akane:', 'r.', 'd.', 'r:', 'd:',
+                                      'decision: r', 'decision: d'):
             return ''
         return text
 

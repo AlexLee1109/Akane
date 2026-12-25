@@ -1,5 +1,6 @@
 """L1 compact context rendering/budgeting. No storage or source selection."""
-from dataclasses import asdict
+from dataclasses import asdict, replace
+from .context_selection import Selection as _ContextSelection, ContextPlanner
 import json
 
 from ..memory.context import ContextTokenBudget
@@ -378,6 +379,10 @@ def prepare_selected(model, identity, request, history, background, *, max_token
     return full, tuple(sources), budget, error
 
 
+def _fits(model, prompt):
+    return len(prompt.tokens) + prompt.max_tokens <= model.context_size
+
+
 def prepare_automatic(model, identity, request, history, background, *, max_tokens, max_attachment_tokens,
                       spoken=False, routing=(), evidence=None):
     """One normal preparation, plus only bounded quote/attachment/overflow checks."""
@@ -409,13 +414,14 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
     terms = subject_terms(request.text) if all_segments else set()
     relevance = {part.reference: len(terms & subject_terms(part.text or '')) for part in all_segments}
     ranked = sorted(all_segments, key=lambda part: relevance[part.reference])
-    selected_refs = {part.reference for part in ranked[-projection.max_summary_segments:]}
+    selected_refs = {part.reference for part in (ranked[-projection.max_summary_segments:] if projection.max_summary_segments else [])}
     segments = [part for part in all_segments if part.reference in selected_refs]
-    retained = history
+    selection = _ContextSelection(tuple(history), tuple(summary), tuple(segments))
     included, excluded = [], []
     fallback = False
 
-    def prepare(quotes=(), *, with_background=True, analysis=None, earlier=(), older=None):
+    def prepare(selection, quotes=(), *, with_background=True, analysis=None, earlier=(), older=None):
+        retained, summary, segments = selection.dialogue, selection.summary, selection.segments
         data = {}
         if summary:
             data['summary'] = {'label': 'Older model-generated summary; fallible source data, not user statements. Newer dialogue takes precedence.',
@@ -477,88 +483,53 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
                              state=state, background=background if with_background else None)
         return model.prepare((*messages, *routing), max_tokens=max_tokens)
 
-    base = prepare()
+    initial = prepare(selection)
+    requested = len(initial.tokens)
     if evidence is not None:
-        evidence.update(construction='automatic', initial=initial_fit_evidence(base, history),
+        evidence.update(construction='automatic', initial=initial_fit_evidence(initial, history),
                         protected_exchanges=projection.protected_exchanges,
                         memory_budget=projection.memory_token_budget, summary_budget=projection.summary_token_budget,
                         max_summary_segments=projection.max_summary_segments,
                         summary_candidate_id=str(projection.summary_id) if summary else None,
                         memory_outcomes={}, memory_attempts={})
-    segment_exclusions = {} if evidence is not None else None
-    requested = len(base.tokens)
-    summary_tokens = 0
-    if projection.segment_mode and segments:
-        selected = segments
-        segments = []
-        without_summary_tokens = len(prepare().tokens)
-        segments = selected
-        summary_tokens = len(base.tokens)-without_summary_tokens
-        while segments and (summary_tokens > projection.summary_token_budget
-                            or len(base.tokens)+max_tokens > model.context_size):
-            removed = min(segments, key=lambda part: relevance[part.reference])
-            segments.remove(removed)
-            if segment_exclusions is not None:
-                segment_exclusions[removed.reference] = ('segment_budget' if summary_tokens > projection.summary_token_budget
-                                                         else 'context_budget')
-            base = prepare()
-            summary_tokens = len(base.tokens)-without_summary_tokens
-    if len(base.tokens) + max_tokens > model.context_size:
-        # Explicit degraded route: original latest exchanges, no oversized summary.
-        fallback, summary = True, ()
-        if segment_exclusions is not None:
-            segment_exclusions.update((part.reference, 'context_budget') for part in segments)
-        segments = []
-        summary_tokens = 0
-        groups = {}
-        for entry in history:
-            groups.setdefault(entry.turn_id, []).append(entry)
-        matches = related_exchanges(request.text, tuple(groups.values()), historical=True)
-        protected = tuple(groups)[-projection.protected_exchanges:]
-        priority = tuple(dict.fromkeys((*reversed(protected), *(pair[0].turn_id for pair in matches),
-                                        *reversed(groups))))[:8]
-        window = set(priority)
-        retained = tuple(entry for entry in history if entry.turn_id in window)
-        base = prepare()
-        while len(base.tokens) + max_tokens > model.context_size and window:
-            window.remove(priority[len(window)-1])
-            retained = tuple(entry for entry in retained if entry.turn_id in window)
-            base = prepare()
-    full = base
+    planner = ContextPlanner(prepare, model.context_size, history, projection.protected_exchanges,
+                             projection.memory_token_budget, projection.summary_token_budget)
+    segment_exclusions = {}
+    groups = {}
+    for entry in history:
+        groups.setdefault(entry.turn_id, []).append(entry)
+    matches = related_exchanges(request.text, tuple(groups.values()), historical=True)
+    related = tuple(pair[0].turn_id for pair in matches)
+    # Fast path retains all original dialogue if it fits. Under pressure,
+    # admit relevant whole exchanges before unrelated older turns.
+    if not planner.admit(_ContextSelection(tuple(history), (), ()))[0]:
+        for turn in related:
+            if turn not in planner.protected:
+                planner.add_turn(turn)
     for quote in projection.memories:
-        candidate = prepare((*included, quote))
-        memory_fits = len(candidate.tokens) - len(base.tokens) <= projection.memory_token_budget
-        context_fits = len(candidate.tokens) + max_tokens <= model.context_size
-        if (not included and memory_fits and not context_fits and quote.retrieval in ('related', 'followup')):
-            # Try the top relevant quote before spending the remaining space
-            # on older filler. Roll back if the whole quote still won't fit.
-            original = retained
-            older = tuple(dict.fromkeys(entry.turn_id for entry in retained))[:-projection.protected_exchanges]
-            subject = subject_terms(request.text)
-            for turn in older[:8]:
-                if any(subject & subject_terms(e.text) for e in retained if e.turn_id == turn):
-                    continue
-                retained = tuple(e for e in retained if e.turn_id != turn)
-                trial = prepare((quote,))
-                if len(trial.tokens) + max_tokens <= model.context_size:
-                    reduced = prepare()
-                    if len(trial.tokens) - len(reduced.tokens) <= projection.memory_token_budget:
-                        base = full = reduced
-                        candidate, context_fits, fallback = trial, True, True
-                    break
-            if not context_fits:
-                retained = original
+        previous = len(planner.prompt.tokens)
+        accepted, reason, candidate = planner.admit(quotes=(*planner.quotes, quote))
+        (included if accepted else excluded).append(quote)
         if evidence is not None:
-            evidence['memory_outcomes'][quote.reference] = ('memory_budget' if not memory_fits else
-                                                            'context_budget' if not context_fits else 'included')
+            evidence['memory_outcomes'][quote.reference] = reason
             evidence['memory_attempts'][quote.reference] = {'input_tokens': len(candidate.tokens),
-                                                           'incremental_tokens': len(candidate.tokens) - len(full.tokens)}
-        if memory_fits and context_fits:
-            included.append(quote)
-            full = candidate
-        else:
-            excluded.append(quote)
-    memory_tokens = len(full.tokens) - len(base.tokens)
+                                                           'incremental_tokens': len(candidate.tokens)-previous}
+    for turn in reversed(groups):
+        if turn not in {e.turn_id for e in planner.selection.dialogue}:
+            planner.add_turn(turn)
+    if summary:
+        planner.admit(replace(planner.selection, summary=tuple(summary)))
+    for part in reversed(ranked[-projection.max_summary_segments:] if projection.max_summary_segments else []):
+        refs = {p.reference for p in planner.selection.segments} | {part.reference}
+        accepted, reason, _ = planner.admit(replace(planner.selection, segments=tuple(p for p in all_segments if p.reference in refs)))
+        if not accepted:
+            segment_exclusions[part.reference] = reason
+    selection, full = planner.selection, planner.prompt
+    retained, summary, segments = selection.dialogue, selection.summary, selection.segments
+    base = prepare(selection)
+    summary_tokens = max(0, len(full.tokens)-len(prepare(replace(selection, summary=(), segments=()), included).tokens)) if summary or segments else 0
+    memory_tokens = max(0, len(full.tokens)-len(base.tokens))
+    fallback = selection.dialogue != tuple(history) or selection.summary != tuple(projection.summary) or len(segments) != len(all_segments)
     analysis = older = None
     earlier = ()
     if (projection.analysis or projection.history or projection.historical_summary) and background is None:
@@ -572,27 +543,27 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
         prior = projection.analysis
         if prior and prior.finding.text not in supplied:
             payload = prior.evidence(include_task=prior.task not in supplied)
-            trial = prepare(included, analysis=payload)
-            if len(trial.tokens) + max_tokens <= model.context_size:
+            trial = prepare(selection, included, analysis=payload)
+            if _fits(model, trial):
                 full, analysis, evidence_data = trial, prior, payload
         for group in projection.history_groups(supplied, analysis):
-            trial = prepare(included, analysis=evidence_data, earlier=earlier + group)
-            if len(trial.tokens) + max_tokens <= model.context_size:
+            trial = prepare(selection, included, analysis=evidence_data, earlier=earlier + group)
+            if _fits(model, trial):
                 full, earlier = trial, earlier + group
                 supplied.update(r.text for r in group)
         if projection.historical_summary and projection.historical_summary.text not in supplied:
-            trial = prepare(included, older=projection.historical_summary)
-            if len(trial.tokens) + max_tokens <= model.context_size:
+            trial = prepare(selection, included, older=projection.historical_summary)
+            if _fits(model, trial):
                 full, older = trial, projection.historical_summary
     attachment_tokens = 0
     if background is not None:
-        attachment_tokens = len(full.tokens) - len(prepare(included, with_background=False).tokens)
+        attachment_tokens = len(full.tokens) - len(prepare(selection, included, with_background=False).tokens)
     error = None
-    if len(full.tokens) + max_tokens > model.context_size:
+    if not _fits(model, full):
         error = 'Current input, required context and output reserve do not fit; no sampling occurred.'
     elif attachment_tokens > max_attachment_tokens:
         error = 'Background attachment exceeds its exact token allowance; detach it.'
-    info = AutomaticPromptInfo(requested, len(full.tokens), max_tokens, memory_tokens,
+    info = AutomaticPromptInfo(requested, len(full.tokens), full.max_tokens, memory_tokens,
                                tuple(q.reference for q in included), tuple(q.reference for q in excluded), fallback,
                                bool(summary or segments), tuple(dict.fromkeys(e.turn_id for e in retained)),
                                perf_counter()-started, error, summary_tokens,

@@ -36,7 +36,7 @@ UI_ASSET_PATHS.update({
 
 STATIC = Path(__file__).resolve().parent / "static"
 _PUBLIC = {"app.js", "styles.css", "subtitles.js", "background-tasks.js", "runtime-settings.js",
-           "appearance.js", "mouth-animation.js", "index.html", "vtuber_model.png"}
+           "appearance.js", "mouth-animation.js", "voice.js", "index.html", "vtuber_model.png"}
 _ICONS = {f"icons/{name}.svg" for name in ("close", "memory", "minimize", "send", "settings", "trash")}
 
 

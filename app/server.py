@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 import uvicorn
 
+from app.ai.speech import tts
 from app.config import SETTINGS, coerce_bool
 from app.ui.assets import resolve_ui_asset
 from .session import ActiveTurn, ApplicationBusy, ForegroundParked, Application
@@ -81,10 +82,23 @@ async def stream_events(companion, payload):
         start = {'messages': [*active.previous, {'role': 'user', 'content': payload['message']}]} if include else {}
         emit('start', **start)
 
+    speech = None
+    if tts.enabled():
+        speech = tts.SpeechStream(lambda **audio: emit('audio', **audio),
+                                  lambda text: emit('delta', content=text))
+
+    def on_delta(text):
+        if speech:
+            speech.push(text)
+        else:
+            emit('delta', content=text)
+
     def work():
         try:
-            result = _run_chat(companion, payload, started, lambda text: emit('delta', content=text))
+            result = _run_chat(companion, payload, started, on_delta)
             if result['outcome'] == 'completed':
+                if speech:
+                    speech.finish()
                 emit('flush')
                 emit('done', **result)
             elif result['outcome'] == 'cancelled':
@@ -109,6 +123,8 @@ async def stream_events(companion, payload):
                 break
     finally:
         disconnected.set()
+        if speech:
+            speech.stop()
         events = None  # Drop queued payloads before the generation thread finishes unwinding.
         if isinstance(active, ActiveTurn):
             companion.cancel(session, generation_id=str(active.turn_id))
@@ -259,6 +275,9 @@ def create_app(companion=None):
             response = await asyncio.to_thread(companion.runtime_preferences)
         else:
             data = await payload(request)
+            if set(data) == {'tts_enabled'}:
+                enabled = await asyncio.to_thread(tts.set_enabled, data['tts_enabled'])
+                return JSONResponse({'tts_enabled': enabled}, headers={'Cache-Control': 'no-store'})
             if set(data) == {'forget_all'} and data['forget_all'] is True:
                 response = await asyncio.to_thread(companion.forget_all_memory)
             elif data == {'reset': True} and data['reset'] is True:
@@ -267,6 +286,7 @@ def create_app(companion=None):
                 response = await asyncio.to_thread(companion.runtime_preferences, data['changes'])
             else:
                 raise ValueError('Specify runtime preference changes or reset.')
+        response = dict(response, tts_enabled=await asyncio.to_thread(tts.enabled))
         return JSONResponse(response, headers={'Cache-Control': 'no-store'})
 
     @app.get('/api/state')

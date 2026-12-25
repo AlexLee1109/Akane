@@ -98,6 +98,8 @@
       <div class="ak-settings-model"><span>L1 conversation</span><span class="ak-settings-model-value"><strong id="settingsL1Model">Checking…</strong><small id="settingsL1State"></small></span></div>
       <div class="ak-settings-model"><span>L2 reasoning</span><span class="ak-settings-model-value"><strong id="settingsL2Model">Checking…</strong><small id="settingsL2State"></small></span></div>
       <form id="runtimeSettingsForm" hidden>
+        <label class="runtime-check"><input id="settingsTtsEnabled" type="checkbox" disabled> Voice output</label>
+        <small id="settingsTtsStatus" role="status" aria-live="polite">Applies to the next reply.</small>
         <label class="runtime-check"><input name="NEXT_AUTO_DELEGATION" type="checkbox"> Automatic delegation</label>
         <label class="runtime-check"><input name="NEXT_L2_CONCURRENT" type="checkbox" aria-describedby="gpuConcurrencyHelp"> Concurrent GPU Inference</label>
         <small id="gpuConcurrencyHelp" title="Allow Gemma and Qwen to generate simultaneously on the GPU when memory resources permit. Save and restart the companion to apply.">Experimental · Requires restart</small>
@@ -164,6 +166,7 @@
   <script src="appearance.js" defer></script>
   <script src="runtime-settings.js" defer></script>
   <script src="mouth-animation.js" defer></script>
+  <script src="voice.js" defer></script>
   <script src="app.js" defer></script>
 </body>
 </html>

@@ -154,6 +154,12 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
   const confirmBox = get("settingsForgetConfirm"), feedback = get("settingsForgetStatus");
   const fields = [...form.querySelectorAll("[name]")];
   let view, busy = false, resetting = false, terminal = false;
+  const ttsToggle = get("settingsTtsEnabled"), ttsStatus = get("settingsTtsStatus");
+  let ttsSaving = false;
+  const renderTts = () => {
+    ttsToggle.checked = view?.tts_enabled === true;
+    ttsToggle.disabled = busy || resetting || terminal || ttsSaving || typeof view?.tts_enabled !== "boolean";
+  };
   const selectTab = name => {
     runtime.hidden = name !== "general";
     if (appearance) appearance.hidden = name !== "appearance";
@@ -192,6 +198,7 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
   const populate = result => {
     if (result.error) throw new Error(result.error);
     view = result;
+    renderTts();
     for (const field of fields) {
       const value = view.values[field.name];
       if (field.type === "checkbox") field.checked = value === true;
@@ -254,9 +261,10 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
     }
   });
   const update = async data => {
-    if (busy || resetting || terminal) return;
+    if (busy || resetting || terminal || ttsSaving) return;
     const focused = document.activeElement;
     busy = true;
+    renderTts();
     for (const button of form.querySelectorAll("button")) button.disabled = true;
     get("settingsForgetCommit").disabled = true;
     try {
@@ -266,6 +274,7 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
     finally {
       if (!panel.hidden) await refresh();
       busy = false;
+      renderTts();
       for (const button of form.querySelectorAll("button")) button.disabled = false;
       get("settingsForgetCommit").disabled = false;
       if (!panel.hidden && document.activeElement === document.body && form.contains(focused)) {
@@ -280,8 +289,9 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
   get("settingsForgetAll").addEventListener("click", () => { if (!resetting && !terminal) { confirmBox.hidden = false; get("settingsForgetCancel").focus(); changed(); } });
   get("settingsForgetCancel").addEventListener("click", () => { confirmBox.hidden = true; get("settingsForgetAll").focus(); changed(); });
   get("settingsForgetCommit").addEventListener("click", async () => {
-    if (busy || resetting || terminal || confirmBox.hidden) return;
+    if (busy || resetting || terminal || ttsSaving || confirmBox.hidden) return;
     resetting = true;
+    renderTts();
     for (const control of panel.querySelectorAll("button")) control.disabled = true;
     feedback.textContent = "Stopping active work and deleting local memory…";
     changed();
@@ -301,7 +311,7 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
     } catch (error) {
       terminal = true;
       feedback.textContent = (error.message || "Reset failed or unconfirmed.") + " Quit Akane and inspect app/memory before restarting. Do not retry automatically.";
-    } finally { resetting = false; close.disabled = false; changed(); }
+    } finally { resetting = false; renderTts(); close.disabled = false; changed(); }
   });
   open.setAttribute("aria-controls", panel.id);
   open.setAttribute("aria-expanded", "false");
@@ -317,6 +327,25 @@ function mountRuntimeSettings({ request, health, changed, showDetails, afterForg
   });
   close.addEventListener("click", hide);
   panel.addEventListener("keydown", event => { if (event.key === "Escape") { event.stopPropagation(); hide(); } });
+  ttsToggle.addEventListener("change", async () => {
+    if (busy || resetting || terminal || ttsSaving || !view) { renderTts(); return; }
+    const desired = ttsToggle.checked;
+    ttsSaving = true;
+    ttsToggle.disabled = true;
+    ttsStatus.textContent = "Saving…";
+    try {
+      const result = await request({ tts_enabled: desired });
+      if (result?.error || result?.tts_enabled !== desired) throw new Error(result?.error || "Voice setting not confirmed.");
+      view.tts_enabled = desired;
+      ttsStatus.textContent = "Saved · Applies to the next reply.";
+    } catch (error) {
+      ttsStatus.textContent = error.message || "Could not save voice output.";
+    } finally {
+      ttsSaving = false;
+      renderTts();
+      changed();
+    }
+  });
   form.addEventListener("input", updateFields);
   form.addEventListener("submit", event => {
     event.preventDefault();

@@ -1,0 +1,23 @@
+# 7S7C-B · IN PROGRESS
+
+Resume only this phase. [Full original instructions](step7s7cb/REQUEST.md). Recover the regression baseline, isolate evidence selection from interpretation, test state-dependent instruction composition and single-pass public generation for genuine conversational and multi-turn gains. One session, no delegation to agents, push, training, extra passes, classifiers, scripts for personality, new models or persistent state. Keep L1 Gemma, L2 Qwen, L3 approved memory, Kokoro, profiles and guards intact. Keep trials in disposable exports. Defer later phases.
+
+Started on main at 3e7f8d6a7df01f44739d7d5d962b53c06cdd2a35, app fba08f6181ce1fb5903813c8c6f31d978397c931, identical to 3d9c0c9. Current checkpoint is the commit containing this file plus any later work shown below. Run from the Akane root.
+
+```sh
+git log --oneline 3e7f8d6..HEAD
+git rev-parse HEAD HEAD:app
+git status --short -uno
+git ls-files --others --exclude-standard | wc -l
+cat docs/step7s7cb/{PROGRESS,IMPLEMENTATION_PLAN,ARCHITECTURE_AND_FAILURE_ANALYSIS,VERIFICATION}.md
+```
+
+Protect all 52 preexisting unstaged paths (.gitignore, pyproject.toml, scripts/build_local_popup.py, website deletions and two deleted 7S7C-A drafts) and 6,296 unrelated untracked files including local tests and scripts (6,303 including the seven existing CB drafts). No staging outside explicit phase paths. For rollback revert only phase commits newest first in a separate clean checkout. Never clean/reset this tree. No live session or data migration.
+
+Read STEP7S7CA_ADAPTIVE_CONVERSATION_HANDOFF.md and STEP7S7CA_RESTART.md with step7s7ca/{results.json,regression.txt,VERIFICATION.md}. 7S7C Grounded and A placement are rejected, unmatched and known. A reported seven tracked and nineteen maintained pytest failures, including transport, projection, instructions, fitting and imports. Historical counts are not new results. No experimental settings or production changes at intake. All new mechanisms, regression fixes and qualification pending. No blocker observed.
+
+Next action at intake is to run the export procedure in docs/step7s7c/VERIFICATION.md with 3e7f8d6, omitting the trial, followed by the independent commands in docs/step7s7ca/VERIFICATION.md. Use new scratch paths.
+
+## Reconciliation checkpoint
+
+Seven pre-existing CB drafts include the byte-identical full request. No local Akane skills or AGENTS file found. Ignored runtime and avatar assets stay outside exports. Unstaged binary diff SHA256 e8949ef1be60e925fd1e40eb1e354e47985f18ecdcba026704b70aa8e60fd00b. Intake lists /private/tmp/cb-start.{status,files}. Compare with git diff --binary | shasum -a 256. Current app unchanged. Next read /private/tmp/cb-repro/{tracked,maintained}.{verify,pytest,node}.log and match failures to A. Recreate only if missing with bash docs/step7s7cb/regression.sh 3e7f8d6 /private/tmp/cb-repro-new from the original checkout with loopback. The first export cb-initial stopped before running tests due to extra ignored local assets. The corrected driver compares tracked sources.

@@ -1,5 +1,9 @@
 """Guarded sequential application trials. Run only from an isolated live/ export."""
 import argparse
+from dataclasses import asdict
+from time import perf_counter
+from uuid import UUID, uuid4, uuid5
+import variants
 import hashlib
 import json
 import os
@@ -41,6 +45,62 @@ def validate_export():
     assert hashlib.sha256(Path('app/ai/conversation/conversation.md').read_bytes()).hexdigest() == BASE
 
 
+def turn(app, key, category, seed, index, text, approved):
+    from app import session
+    from app.ai.inference import resources as r
+    from app.ai.inference.cancellation import TurnCancellationOwner
+
+    model = app._l1.model
+    model.seed = seed
+    frames = []
+    stream = model._stream
+
+    def observe(prompt, **kw):
+        assert prompt.text.count("## Conversation") == 1
+        system = prompt.messages[0].content
+        guide = system[system.index("## Conversation"):].split("\n\nYour current activity")[0]
+        assert guide and prompt.text.count(guide) == 1
+        try:
+            yield from stream(prompt, **kw)
+        finally:
+            m = model.last_metrics
+            frames.append(dict(input=len(prompt.tokens), reserve=prompt.max_tokens, output=m.sampled_tokens,
+                               reused=m.reused_prompt_tokens, stop=m.finish_reason, sha=run.digest(prompt.text),
+                               neutral=run.digest(prompt.text.replace(guide, '{guide}')), spoken=kw['exact_spoken'],
+                               schema=bool(prompt.json_schema), approved=bool(approved and approved in prompt.text)))
+
+    session_key = 'reopened' if approved else key
+    identifier = uuid5(app._session_uuid(session_key), f'{seed}/{index}/{text}')
+    times, pieces = [], []
+    def delta(value):
+        if value:
+            times.append(perf_counter())
+            pieces.append(value)
+
+    memory = r.mac_memory()
+    with app._l2.scheduler.pause_background(cancellation=TurnCancellationOwner().begin(uuid4())):
+        with patch.object(model, '_stream', observe):
+            start = perf_counter()
+            with patch.object(session, 'uuid4', return_value=identifier):
+                active = app.reserve(session_key, str(identifier), include_messages=False, text=text)
+            result = app.run_turn(active, text, skip_memory=False, on_delta=delta)
+            elapsed = perf_counter() - start
+        task = result.get('task')
+        if task:
+            job = UUID(task['task_id'])
+            run.verify_job(app, session_key, active, job, text)
+            app.task(session_key, job, cancel=True)
+        reply = result['reply']
+        assert reply == ''.join(pieces)
+        if result['outcome'] == 'completed':
+            assert reply and reply == app.messages(session_key)[-1]['content']
+    run.emit('turn', key=key, category=category, seed=seed, index=index, answer=reply, outcome=result['outcome'],
+         route='D' if task else 'R', frames=frames, deltas=len(pieces),
+         first=round(times[0]-start, 5) if times else None, seconds=round(elapsed, 5), memory=asdict(memory))
+    assert frames and frames[0]['spoken'] and not app.runtime_status()['l2']['loaded']
+    return identifier, result['outcome']
+
+
 def evaluate(data, cases):
     from app import session
     from app.ai.inference.model import NativeModel
@@ -79,7 +139,7 @@ def evaluate(data, cases):
             for key, tags, seed, texts in sorted(cases, key=lambda row: row[0] == 'recipe'):
                 assert not app.messages(key)
                 for index, text in enumerate(texts):
-                    source, status = run.turn(app, key, tags, seed, index, text, None)
+                    source, status = turn(app, key, tags, seed, index, text, None)
                     if status != 'completed':
                         emit('unasked', key=key, seed=seed, count=len(texts)-index-1)
                         break
@@ -96,7 +156,7 @@ def evaluate(data, cases):
                 assert [v.content for v in session.JSONMemoryStore(app._store).list_active().records] == [texts[0]]
                 assert not app.messages('reopened')
                 for i, text in enumerate(texts[1:], 1):
-                    _, status = run.turn(app, 'recipe', tags, seed, i, text, texts[0])
+                    _, status = turn(app, 'recipe', tags, seed, i, text, texts[0])
                     if status != 'completed':
                         emit('unasked', key='recipe', seed=seed, count=len(texts)-i-1)
                         break
@@ -123,8 +183,9 @@ def main():
         run.emit('plan', variant=args.variant, split=args.split, app=APP,
                  driver=run.digest(Path(__file__).read_text()), cases=run.digest(json.dumps(cases)),
                  count=len(cases))
-        assert args.variant == 'baseline'
-        evaluate(data, cases)
+        run.emit('variant', source=run.digest((HERE/'variants.py').read_text()))
+        with variants.trial(args.variant):
+            evaluate(data, cases)
         run.emit('complete')
 
 

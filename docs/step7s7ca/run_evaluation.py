@@ -1,111 +1,132 @@
-"""Sequential native L1 evaluation in a disposable application export.
-
-The driver reuses the established 7S7C Application.reserve/run_turn capture,
-authorization checks, cancellation behavior, and sanitized telemetry. It never
-opens the personal profile and refuses to replace an evidence ledger.
-"""
+"""Guarded sequential application trials. Run only from an isolated live/ export."""
 import argparse
-from contextlib import closing
-from hashlib import sha256
-import importlib.util
+import hashlib
 import json
 import os
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
-OLD_DRIVER = HERE.parent / "step7s7c" / "run.py"
-SPEC = importlib.util.spec_from_file_location("step7s7c_native_driver", OLD_DRIVER)
-if SPEC is None or SPEC.loader is None:
-    raise RuntimeError("The established 7S7C native driver is unavailable.")
-DRIVER = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(DRIVER)
+sys.path.insert(0, str(HERE.parent / 'step7s7c'))
+import run
+
+BASE = '3228f76a6d380e993b2df21ac2d3945bb6e2fd7cc9f74f33b4763df37b96cc88'
+APP = 'fba08f6181ce1fb5903813c8c6f31d978397c931'
 
 
-def digest(data: bytes) -> str:
-    return sha256(data).hexdigest()
+def plan(split):
+    if split == 'fresh':
+        for key, tags, *texts in json.loads((HERE/'fresh.json').read_text()):
+            yield key, tags, 320, texts
+            if key in {'bell', 'cake', 'jar', 'badge2', 'tails', 'menu', 'duo', 'visit'}:
+                yield key, tags, 947, texts
+    else:
+        for source in ('dev', 'held'):
+            for row in run.cases(source):
+                if row[0] != 'moon':
+                    yield row
 
 
-def scenarios(suite):
-    if suite == "development":
-        # 7S7C development cases are historical known regression inputs, not
-        # fresh holdout. Use only the primary seed for this screen.
-        for key, category, seed, texts in DRIVER.cases("dev"):
-            if seed == 320:
-                yield key, category, seed, texts, "historical-development"
-        return
+def validate_export():
+    import app
+    root = Path.cwd()
+    assert __debug__ and root.name == 'live' and root != HERE.parents[1]
+    assert (root/'models').is_symlink() and not (root/'.git').exists()
+    assert Path(app.__file__).resolve() == root/'app/__init__.py'
+    manifest = json.loads((HERE/'app.json').read_text())
+    for path, digest in manifest.items():
+        assert hashlib.sha256(Path(path).read_bytes()).hexdigest() == digest, path
+    assert hashlib.sha256(Path('app/ai/conversation/conversation.md').read_bytes()).hexdigest() == BASE
 
-    source = json.loads((HERE / "fresh-heldout.json").read_text(encoding="utf-8"))
-    repeat = set(source["repeat_keys"])
-    for row in source["single_turn"]:
-        yield row["key"], row["category"], source["primary_seed"], (row["text"],), "fresh-heldout"
-    for row in source["multi_turn"]:
-        yield row["key"], row["category"], source["primary_seed"], tuple(row["turns"]), "fresh-heldout"
-    for row in source["single_turn"]:
-        if row["key"] in repeat:
-            yield row["key"], row["category"], source["repeat_seed"], (row["text"],), "fresh-repeat"
-    for row in source["multi_turn"]:
-        if row["key"] in repeat:
-            yield row["key"], row["category"], source["repeat_seed"], tuple(row["turns"]), "fresh-repeat"
+
+def evaluate(data, cases):
+    from app import session
+    from app.ai.inference.model import NativeModel
+    native, emit = NativeModel._stream, run.emit
+    extra = []
+    entry = None
+
+    def observe(self, prompt, **kwargs):
+        try:
+            yield from native(self, prompt, **kwargs)
+        finally:
+            m = self.last_metrics
+            extra.append(dict(draw=m.first_token_seconds, text=m.first_text_seconds,
+                              tps=m.decode_tokens_per_second, native=m.total_seconds,
+                              roles=[x.role for x in prompt.messages],
+                              chars=len(prompt.text)))
+
+    def record(event, **row):
+        nonlocal entry
+        if event == 'entry':
+            entry = row['memory']
+        if event == 'turn':
+            for frame, more in zip(row['frames'], extra, strict=True):
+                frame.update(more)
+            extra.clear()
+        emit(event, **row)
+        if 'memory' in row:
+            mem = row['memory']
+            if (mem['pressure'] != 1 or mem['swap_mib'] > entry['swap_mib']
+                    or mem['pageout_mib'] - entry['pageout_mib'] > 8):
+                raise RuntimeError('Stop on adverse host counters')
+
+    with patch.object(run, 'emit', record), patch.object(NativeModel, '_stream', observe):
+        recall = None
+        with run.opened(data) as app:
+            for key, tags, seed, texts in sorted(cases, key=lambda row: row[0] == 'recipe'):
+                assert not app.messages(key)
+                for index, text in enumerate(texts):
+                    source, status = run.turn(app, key, tags, seed, index, text, None)
+                    if status != 'completed':
+                        emit('unasked', key=key, seed=seed, count=len(texts)-index-1)
+                        break
+                    if key == 'recipe':
+                        app.edit_memory(proposal=dict(session_id=key, source_turn_id=str(source),
+                                                     text=text, confirmed=True))
+                        recall = tags, seed, texts
+                        break
+                if not recall:
+                    app.reset(key)
+        if recall:
+            tags, seed, texts = recall
+            with run.opened(data) as app:
+                assert [v.content for v in session.JSONMemoryStore(app._store).list_active().records] == [texts[0]]
+                assert not app.messages('reopened')
+                for i, text in enumerate(texts[1:], 1):
+                    _, status = run.turn(app, 'recipe', tags, seed, i, text, texts[0])
+                    if status != 'completed':
+                        emit('unasked', key='recipe', seed=seed, count=len(texts)-i-1)
+                        break
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("variant", choices=("baseline", "candidate"))
-    parser.add_argument("suite", choices=("development", "heldout"))
-    parser.add_argument("output", type=Path)
-    parser.add_argument("--start-after", help="Resume at the scenario after a completed key-seed.")
-    parser.add_argument("--omit", action="append", default=[], help="Exclude an attempted key-seed without replay.")
+    parser.add_argument('variant')
+    parser.add_argument('split', choices=['known', 'fresh'])
+    parser.add_argument('output', type=Path)
+    parser.add_argument('--keys', nargs='+', help='Known screen only, key-seed pairs')
     args = parser.parse_args()
-
-    root = Path.cwd()
-    assert __debug__ and root.name == "live" and not (root / ".git").exists()
-    assert (root / "models").is_symlink() and root != HERE.parents[1]
-    guide_path = root / "app/ai/conversation/conversation.md"
-    if args.variant == "baseline":
-        # This hash is the actual committed phase-start guide at ffca01d.
-        current = guide_path.read_bytes()
-        assert digest(current) == "3228f76a6d380e993b2df21ac2d3945bb6e2fd7cc9f74f33b4763df37b96cc88"
-    else:
-        candidate_path = HERE / "candidate-conversation.md"
-        current = guide_path.read_bytes()
-        assert current == candidate_path.read_bytes(), "Candidate guide differs from its frozen source."
-
     os.umask(0o077)
-    plan = list(scenarios(args.suite))
-    all_keys = [f"{key}-{seed}" for key, _, seed, _, _ in plan]
-    if args.start_after:
-        if args.start_after not in all_keys:
-            raise ValueError("The requested restart key is not in this frozen suite.")
-        plan = plan[all_keys.index(args.start_after) + 1:]
-    if set(args.omit) - set(all_keys):
-        raise ValueError("An omitted key is not in this frozen suite.")
-    plan = [row for row in plan if f"{row[0]}-{row[2]}" not in set(args.omit)]
-    assert plan and len({(key, seed) for key, _, seed, _, _ in plan}) == len(plan)
-    data_hash = digest(json.dumps([(k, c, s, t, split) for k, c, s, t, split in plan],
-                                  ensure_ascii=False, separators=(",", ":")).encode())
-    with TemporaryDirectory() as temp, args.output.open("x", encoding="utf-8") as output:
-        DRIVER.out = output
-        data = Path(temp).resolve() / "synthetic-profile"
-        os.environ.update(AKANE_NEXT_DATA_DIR=str(data), AKANE_DATA_DIR=str(data.parent / "legacy"))
-        DRIVER.emit("plan", variant=args.variant, suite=args.suite,
-                    runner_sha256=digest(Path(__file__).read_bytes()),
-                    candidate_sha256=digest(current), scenarios_sha256=data_hash,
-                    start_after=args.start_after, omitted=sorted(set(args.omit)),
-                    scenario_count=len(plan), seed_counts={str(seed): sum(s == seed for _, _, s, _, _ in plan)
-                                                           for seed in sorted({s for _, _, s, _, _ in plan})})
-        with DRIVER.opened(data) as app:
-            for key, category, seed, texts, cohort in plan:
-                if app.messages(key):
-                    app.reset(key)
-                for index, text in enumerate(texts):
-                    _, outcome = DRIVER.turn(app, key, f"{cohort}:{category}", seed, index, text, None)
-                    if outcome != "completed":
-                        DRIVER.emit("unasked", key=key, seed=seed,
-                                    indices=list(range(index + 1, len(texts))))
-                        break
-        DRIVER.emit("complete", scenarios=len(plan))
+    validate_export()
+    cases = list(plan(args.split))
+    if args.keys:
+        assert args.split == 'known'
+        cases = [c for c in cases if f'{c[0]}-{c[2]}' in args.keys]
+        assert len(cases) == len(args.keys)
+    assert cases and len({(k, s) for k, _, s, _ in cases}) == len(cases)
+    with TemporaryDirectory() as tmp, args.output.open('x') as run.out:
+        data = Path(tmp).resolve()/'synthetic'
+        os.environ.update(AKANE_NEXT_DATA_DIR=str(data), AKANE_DATA_DIR=str(data.parent/'legacy'))
+        run.emit('plan', variant=args.variant, split=args.split, app=APP,
+                 driver=run.digest(Path(__file__).read_text()), cases=run.digest(json.dumps(cases)),
+                 count=len(cases))
+        assert args.variant == 'baseline'
+        evaluate(data, cases)
+        run.emit('complete')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

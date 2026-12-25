@@ -13,7 +13,7 @@ This protocol is frozen before any 7S7C-A prompt variant or new held-out respons
 
 ## Candidate order and bounded design
 
-1. Capture the actual production sampler and output/token configuration, then run the original baseline. Keep the character resource, routing, context, memory, seed, native build, guards and UI fixed.
+1. Capture the actual production sampler and output/token configuration, then run the original `ffca01d` production baseline on historical development cases. Keep the current character resource, routing, context, memory, seed, native build, guards and UI fixed. Historical 7S7C outputs are separate old-tree controls.
 2. Screen one **static, compact, composable guidance supplement** in a disposable conversation resource. It should guide contextual length, grounded initiative, serious-tone restraint, humor only when earned, direct technical completeness and natural endings; it must not announce a mode, encode case answers, change identity/contracts, or invoke a classifier. Compare baseline vs guidance-only on frozen development/regression cases before opening the fresh set.
 3. Only if guidance-only survives development, run the fixed fresh holdout against baseline. Do not edit the candidate or rerun selected held cases after seeing replies. If it fails a gate, reject it and do not promote another variant tuned on that held set.
 4. Sampling changes are independently ruled out for the production route in the architecture audit: private routing and direct speech share a sampler/generation. No sampler sweep is authorized absent a demonstrated separate existing path that does not affect route validity. Qwen sampling is never changed.

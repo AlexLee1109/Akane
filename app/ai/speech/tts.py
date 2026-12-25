@@ -9,7 +9,6 @@ import threading
 import time
 from pathlib import Path
 
-import numpy as np
 
 MODELS = Path(__file__).resolve().parents[3] / 'models'
 _PREFERENCE = MODELS.parent / '.akane-tts.json'
@@ -67,6 +66,7 @@ def engine():
 def voice_style():
     global _voice
     if _voice is None:
+        import numpy as np
         model = engine()
         _voice = sum(model.get_voice_style(name) * weight
                      for name, weight in VOICE.items()).astype(np.float32)
@@ -164,6 +164,7 @@ class SpeechStream:
             duration = 0
             try:
                 if any(c.isalnum() for c in text):
+                    import numpy as np
                     samples, rate = synthesize(text)
                     pcm = (np.clip(samples, -1, 1) * 32767).astype('<i2').tobytes()
                     if not self._stopped.is_set():

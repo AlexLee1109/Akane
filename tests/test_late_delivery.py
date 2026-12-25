@@ -405,7 +405,7 @@ class DeliveryTests(unittest.TestCase):
 
 
 def test_loopback_lists_then_integrates_a_ready_task_with_popup_bridge(monkeypatch):
-    from companion_http import listener, read
+    from companion_http import listener, read, assert_voiced_reply, voiced_transport
     from app.ui import popup
 
     import pytest
@@ -416,7 +416,7 @@ def test_loopback_lists_then_integrates_a_ready_task_with_popup_bridge(monkeypat
     case.create()
     entered, release = case.block_worker()
     try:
-        with listener(case.companion) as url:
+        with voiced_transport(), listener(case.companion) as url:
             try:
                 original = read(url, '/api/chat', {'message': fixtures.SOURCE, 'request_id': 'original'})
                 assert entered.wait(2)
@@ -451,7 +451,7 @@ def test_loopback_lists_then_integrates_a_ready_task_with_popup_bridge(monkeypat
                 bridge.backend_url = url
                 events = [json.loads(line) for line in bridge._remote_stream_lines(
                     FOLLOWUP, 'popup', 'delivery', use_task=binding(ready))]
-                assert [event['type'] for event in events] == ['start', 'delta', 'flush', 'done']
+                assert_voiced_reply(events, ANSWER)
                 done = events[-1]
                 assert done['reply'] == ANSWER and done['revision'] == 3 and done['task']['status'] == 'consumed'
                 assert read(url, path)['status'] == 'consumed'

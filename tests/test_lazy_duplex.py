@@ -1163,19 +1163,19 @@ class LoadCheckpointTests(unittest.TestCase):
 
 
 def test_http_ack_and_health_are_available_while_lazy_qwen_is_loading(monkeypatch):
-    from companion_http import http, listener, read
+    from companion_http import http, listener, read, assert_voiced_reply, voiced_transport
 
     monkeypatch.setattr(server, 'SETTINGS', replace(server.SETTINGS, server_api_token='isolated-test-credential'))
     case = LazyDuplexTests()
     case.create()
     entered, resume = case.held_load()
     try:
-        with listener(case.companion) as url:
+        with voiced_transport(), listener(case.companion) as url:
             initial = read(url, '/health')
             assert initial['status'] == 'ok' and not initial['inference']['l2']['loaded']
             with http(url, '/api/chat/stream', {'message': SOURCE, 'request_id': 'cold'}) as response:
                 events = [json.loads(line) for line in response]
-            assert [row['type'] for row in events] == ['start', 'delta', 'flush', 'done']
+            assert_voiced_reply(events, ACK)
             assert events[-1]['reply'] == ACK and entered.wait(2)
             assert not resume.is_set()
             task = events[-1]['task']['task_id']

@@ -5,3 +5,9 @@
 3. Test bounded context selection separately from representation. Prove exact source, ownership, correction retention and fit before judging generated text.
 4. Use trusted state to compose instructions and measure real prompt differences. Investigate single-pass generation and routing separately. Preserve execution authority.
 5. Screen independently on known cases. Freeze only supported mechanisms, evaluate whole held threads and repeats. Check speech, worker, memory, performance and regression gates, then decide adoption and write the handoff.
+
+## Causal map
+
+A. Replace verbose recall metadata only where provenance survives, using the exact quote with explicit historical user ownership. Compare native budget and both pressure cases without evicting whole turns. Test separate ownership representation for dialogue. Reject on source loss or new error.
+B. Compose only applicable trusted instructions from fitted evidence and receipts. Move invariant boundaries ahead of changing material and measure first differing position. No semantic classification. The host cannot know Gemma's future judgment on this pass.
+C. Isolate public conditioning at the route boundary, keeping grammar, authorization and sampler. Compare ordinary rhythm, task format and dual ownership. Avoid generic prompt or sampling sweeps. Only screen a combination with independent support.

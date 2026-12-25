@@ -43,3 +43,26 @@ def listener(companion):
     finally:
         backend.shutdown()
     assert not errors
+
+
+@contextmanager
+def voiced_transport():
+    """Keep the real voice queue and word presenter. Supply deterministic CPU samples."""
+    from unittest.mock import patch
+    import numpy as np
+    with patch.object(server.tts, 'enabled', return_value=True), patch.object(
+        server.tts, 'synthesize', return_value=(np.ones(240), 24000)
+    ):
+        yield
+
+
+def assert_voiced_reply(events, reply):
+    """One sentence, one PCM packet, then exact paced words before the receipt."""
+    import re
+    words = re.findall(r'\s*\S+|\s+$', reply)
+    assert [event['type'] for event in events] == [
+        'start', 'audio', *['delta'] * len(words), 'flush', 'done']
+    assert [event['content'] for event in events[2:-2]] == words
+    assert ''.join(words) == events[-1]['reply'] == reply
+    assert events[1]['pcm'] and events[1]['rate'] == 24000
+    assert len({(event['generation_id'], event['request_id']) for event in events}) == 1

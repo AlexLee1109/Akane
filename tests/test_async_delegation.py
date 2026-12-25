@@ -18,6 +18,8 @@ from weakref import ref
 
 import pytest
 
+from companion_http import assert_voiced_reply, voiced_transport
+
 from app.ai.memory.context import AutomaticContextPolicy
 from app.ai.reasoning.tasks import TaskState
 from app.ai.reasoning.findings import AUTOMATIC_FINDING_SCHEMA
@@ -554,6 +556,7 @@ class AsyncTests(unittest.TestCase):
 
     def test_transport_disconnect_before_and_after_acceptance_and_lost_receipt(self):
         self.create()
+        self.enterContext(voiced_transport())
         ack_started, release_ack = Event(), Event()
         entered, release_worker = self.block_worker()
 
@@ -587,14 +590,15 @@ class AsyncTests(unittest.TestCase):
 
             stream = await open_stream('after')
             try:
+                self.assertEqual(json.loads(await anext(stream))['type'], 'audio')
                 self.assertEqual(json.loads(await anext(stream))['type'], 'delta')
             finally:
                 await stream.aclose()
             self.assertTrue(await asyncio.to_thread(idle))
             self.assertTrue(await asyncio.to_thread(entered.wait, 2))
-            stream = await open_stream('after')
+            stream = server.stream_events(self.companion, {'message': SOURCE, 'request_id': 'after'})
             replay = [json.loads(event) async for event in stream]
-            self.assertEqual([event['type'] for event in replay], ['delta', 'flush', 'done'])
+            assert_voiced_reply(replay, ACK)
             self.assertEqual(replay[-1]['reply'], ACK)
             self.assertEqual(replay[-1]['revision'], 2)
             self.assertEqual(replay[-1]['task']['status'], 'running')
@@ -712,7 +716,9 @@ class AsyncTests(unittest.TestCase):
                     self.background.get_result(session_runtime._PROFILE_ID, task)
                 self.assertIsNone(tracked[0]())
 
-    def test_disconnect_releases_unsent_deltas_before_worker_returns(self):
+    @patch.object(server.tts, "enabled", return_value=False)
+    def test_disconnect_releases_unsent_deltas_before_worker_returns(self, _enabled):
+        # Only direct text queues the original string objects by reference.
         class TrackedText(str):
             pass
 
@@ -848,11 +854,11 @@ def test_actual_loopback_releases_first_http_turn_and_completes_second_during_l2
     entered, release = case.block_worker()
     data = {'message': SOURCE, 'request_id': 'http-first'}
     try:
-        with listener(case.companion) as url:
+        with voiced_transport(), listener(case.companion) as url:
             try:
                 with http(url, '/api/chat/stream', data) as response:
                     events = [json.loads(line) for line in response]
-                assert [event['type'] for event in events] == ['start', 'delta', 'flush', 'done']
+                assert_voiced_reply(events, ACK)
                 first = events[-1]
                 assert first['reply'] == ACK and first['revision'] == 1
                 assert entered.wait(2) and not release.is_set()

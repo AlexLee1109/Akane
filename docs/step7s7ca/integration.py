@@ -2,7 +2,7 @@
 import argparse
 import asyncio
 import base64
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 import json
 import os
 from pathlib import Path
@@ -98,6 +98,25 @@ async def speech(app):
                  lag=words[0][0]-pcm[0][0], seconds=perf_counter()-start, voice=tts.VOICE, speed=tts.SPEED)
 
 
+@contextmanager
+def guarded(data):
+    emit = run.emit
+    entry = None
+
+    def checked(event, **row):
+        nonlocal entry
+        emit(event, **row)
+        if event == 'entry':
+            entry = row['memory']
+        if event == 'released':
+            end = row['memory']
+            assert end['pressure'] == 1 and end['swap_mib'] <= entry['swap_mib']
+            assert 0 <= end['pageout_mib'] - entry['pageout_mib'] <= 8
+
+    with patch.object(run, 'emit', checked), run.opened(data) as app:
+        yield app
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('mode', choices=('controlled', 'protected', 'failure', 'speech', 'fit'))
@@ -127,9 +146,11 @@ def main():
         worker.emit = emit
         worker.stream = NativeModel._stream
         emit('plan', mode=args.mode, variant=args.variant, seed=320, driver=run.digest(Path(__file__).read_text()))
-        with variants.trial(args.variant), patch.object(NativeModel, '_stream', worker.observe), run.opened(data) as app:
+        with variants.trial(args.variant), patch.object(NativeModel, '_stream', worker.observe), guarded(data) as app:
             if args.mode == 'speech':
-                asyncio.run(speech(app))
+                from app.ai.inference.cancellation import TurnCancellationOwner
+                with app._l2.scheduler.pause_background(cancellation=TurnCancellationOwner().begin(uuid4())):
+                    asyncio.run(speech(app))
             elif args.mode == 'fit':
                 import fit
                 assert args.variant in ("baseline", "placement")

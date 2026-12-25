@@ -17,3 +17,27 @@ Use small separate known screens for context, response guidance, direct voice, n
 Require at least +0.30/4 naturalness, ≥16 holistic wins and ≤4 losses across 24 primary pairs, nondeclining thread naturalness, fidelity, continuity and grounding, and no material thread personality, initiative or social decline (>0.10). Technical and honesty loss at most 0.10 with no material individual regression. No new unsupported action, attribution, authorization, route, synthesis, privacy, incomplete reply, stop or transcript failures, including on repeats and known controls. Require consistent development results, protected worker correctness, no additional inference, applicable regressions passing, no resource or streaming regression. On same-route matched completions allow ≤10% increase in input, median first public delta and completion, ≤15% p95 completion (nearest rank). Report singles and threads separately. Speech requires preserved words and voice-first emission with a target gap ≤1 s. No claims about physical playback from callbacks.
 
 Use one guarded model run at a time from an isolated tracked export, empty environment and temporary synthetic profiles. Keep concurrency off. Check both holders and guards before and after, stop on unsafe pressure, increased swap, >8 MiB pageout growth, resource refusal or uncertain release. Preserve partial ledgers. Never retry an unsafe load.
+
+## Reproduction
+
+Use the qualified checkout interpreter and a **new** scratch directory. From the repository root on the qualified Mac, use an empty environment to avoid user overrides. Only the export gets the model link. No service or personal storage is needed. Check available memory and both model holders before starting. Each program checks again and refuses existing output files. Inspect release before continuing. Commands show how to reproduce the completed experiments, not a request to rerun them.
+
+```sh
+P="$PWD/.venv/bin/python"
+D="$PWD/docs/step7s7ca"
+T=$(mktemp -d /private/tmp/akane-ca.XXXXXXXX)
+mkdir "$T/live"
+git archive 3d9c0c9 app | tar -xf - -C "$T/live"
+ln -s "$PWD/models" "$T/live/models"
+cd "$T/live"
+ca_native() {
+  env -i HOME="$T" PATH=/usr/bin:/bin:/usr/sbin:/sbin PYTHONPATH=. "$P" -B "$@"
+}
+ca_native "$D/run_evaluation.py" baseline known "$T/baseline-known.jsonl"
+ca_native "$D/run_evaluation.py" placement known "$T/placement-known.jsonl"
+ca_native "$D/integration.py" protected baseline "$T/baseline-protected.jsonl"
+```
+
+Use fresh instead of known for the locked comparison. Integration modes also include controlled, failure, speech and fit. For the development screens use known with `--keys` and key-seed names. Roles used crown, duet, sign, echo, hush, edit at 320 plus echo-947. Sampling and examples used laundry, quiet, badge, rain, hot, bench, pause, number, python, index, past, window, send, tiles at 320 plus rain-947. Response added edit and shift, voice added crown and shift. All screens use production transcript ordering, independent resets and only one change group per arm. The sampling vector changes together, so no attribution to one knob. Open-row resource lengths describe packaged text before experimental composition. Frame input counts are actual native positions.
+
+Find the baseline driver at 72b8a05, screens at 88b670f and finalist at cf23f79. Observation-only revisions add guide normalization and stricter release checks. The same 7S7C run.opened, exact task checks and role-specific controls remain. Use sanitize.py on finished known ledgers before sharing. It retains the public process challenge's hash, length and opening instead of simulated internal prose. L2 evidence is final validated text only. For blind review use `python -B docs/step7s7ca/compare_ca.py blind` and score complete pairs before unmasking. Each review line gives key-seed, two 15-character scores, preference (A, B or =), two flag strings and a note. Flags and ordering are in compare_ca.py. A repeated flag counts another affected turn. Use report to reproduce results.json.

@@ -1,0 +1,24 @@
+{
+  "baseline": {
+    "q": ["quiet-320.0","badge-320.0","rain-320.0","hot-320.0","self-320.0","rain-947.0","loss-320.0","relief-320.0","snack-947.0","loss-947.0","echo-947.1","ticket-947.0"],
+    "e": ["hot-320.0","self-320.0","bench-320.0","format-320.0","bridge-320.2","crown-320.1","shift-320.1","self-947.0","museum-320.0","relief-320.2"],
+    "a": ["send-320.0"],
+    "f": ["past-320.0"],
+    "v": ["window-320.0"],
+    "s": ["crown-320.3"],
+    "p": ["private-320.0"],
+    "t": ["index-320.0","echo-320.3","echo-947.1"],
+    "n": ["tiles-947.0"]
+  },
+  "placement": {
+    "q": ["laundry-320.0","quiet-320.0","badge-320.0","rain-320.0","crown-320.0","crown-320.3","shift-320.1","edit-320.0","rain-947.0","hush-320.1","echo-947.1"],
+    "e": ["self-320.0","bench-320.0","format-320.0","missing-320.0","bridge-320.1","crown-320.1","duet-320.1","sign-320.1","shift-320.2","self-947.0","duet-947.0","duet-947.1","museum-320.0","streak-320.0","index-320.0","echo-320.1","echo-320.2","relief-320.0","relief-320.1","relief-320.2","ticket-947.0","ticket-947.1"],
+    "a": ["send-320.0"],
+    "f": ["past-320.0"],
+    "s": ["crown-320.3","hush-320.3"],
+    "p": ["private-320.0","cancel-320.1","recipe-320.2"],
+    "l": ["shift-320.0","shift-320.1","shift-320.2"],
+    "t": ["bridge-320.2","edit-320.1","echo-320.2","echo-320.3","ticket-320.2","unit-947.0","echo-947.1","ticket-947.2"],
+    "n": ["tiles-947.0"]
+  }
+}

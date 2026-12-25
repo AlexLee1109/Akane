@@ -191,6 +191,19 @@ def scored(rows):
                 flags=[{v:sum(r['flags'][i].count(k) for r in rows) for k,v in FLAGS.items()} for i in range(2)])
 
 
+def reviewed_known():
+    counts = {}
+    for name, by_flag in json.loads((HERE/'known-flags.json').read_text()).items():
+        rows = {key(r):r for g in read(name).values() for r in g}
+        for flag, turns in by_flag.items():
+            assert flag in FLAGS and len(set(turns)) == len(turns) and set(turns) <= rows.keys()
+            if flag == 'q':
+                assert all('?' in rows[turn]['answer'] for turn in turns)
+        counts[name] = {v:len(by_flag.get(f, [])) for f,v in FLAGS.items()}
+    assert counts.keys() == set(ARMS)
+    return counts
+
+
 def report():
     rows = reviews()
     groups = {'primary':[r for r in rows if r['primary']], 'repeat':[r for r in rows if not r['primary']]}
@@ -201,7 +214,7 @@ def report():
                 repeat_changes={r['code']:[changes[r['code'].rsplit('-',1)[0]], r['preference']]
                                 for r in groups['repeat'] if changes[r['code'].rsplit('-',1)[0]]!=r['preference']},
                 known={name:evidence(name)['all'] for name in ('roles','response','voice','sampling','examples')},
-                known_final=evidence('placement'), fresh=evidence('placement','fresh'),
+                reviewed_known=reviewed_known(), known_final=evidence('placement'), fresh=evidence('placement','fresh'),
                 subjective={k:scored(g) for k,g in groups.items()}, orientation={r['code']:r['left'] for r in rows})
 
 

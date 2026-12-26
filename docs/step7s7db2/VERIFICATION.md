@@ -34,3 +34,32 @@ bash "$D/series.sh" transcript-guard transcript-mail transcript-talk transcript-
 ```
 
 The native observer now records the pre-sampling L1 frame digest, positions, roles, seed and a memory sample. Exact synthetic text is limited to trace and printer batches. Effective seed assertions are separate and run inside the original fit path. The inherited plan row's 320 describes initialization, not every sample. Audit every frame against effective and turn, ignoring invalid historical repeats. Exact text from the tool response contains the attributed final finding only. Verify the real GGUF template signature in open. Synthetic check.sh includes fake binding failure tests for branch/clean and a real template rendering test for scene/side. No application settings or user sessions are read by the native path.
+
+```sh
+bash "$D/series.sh" scene-trace side-trace scene-guard side-guard scene-mail side-mail scene-talk side-talk base-liftr base-hushr base-grudger base-kitchenr
+bash "$D/check.sh" ballot
+bash "$D/check.sh" combined
+```
+
+Review a pair with `.venv/bin/python -B docs/step7s7db2/recover.py ARM TAG`. Screen uses mail and talk, new uses the 719 held set, newrepeat uses the 1237 subset. Order shuffled once per script. Rating rows contain the key and two four-digit ratings in displayed order, flow, character, social and continuity. The screen was unmasked with baseline ratings taken from cue_results.json. Whole-conversation scores average dimensions within session, then average sessions, independent of number of responses. Ratings are one developer's judgments. Hard failures take precedence over ratings. Uncompleted native trajectories count as failures and are excluded from comparisons of completed sessions. Never pool marks with prior single-turn scores. groups() computes warm first only after the opening, decode from per-turn medians, totals over all frames. Guarded memory is system availability sampled around inference, not process RSS or an allocation measurement.
+
+```sh
+bash "$D/series.sh" ballot-trace combined-trace ballot-guard combined-guard combined-mail combined-talk ballot-mail ballot-talk
+bash "$D/check.sh" split
+bash "$D/series.sh" split-trace split-guard split-mail split-talk
+```
+
+```sh
+bash "$D/series.sh" split-follow split-limits split-roles split-check947
+for arm in literal replay thread; do bash "$D/check.sh" "$arm" || exit 1; done
+bash "$D/series.sh" thread-guard thread-mail thread-talk split-edges replay-edges split-edgesr replay-edgesr thread-roles thread-limits
+```
+
+Edges and edgesr also capture exact synthetic Gemma frames. Preserve the spaces and line endings in these JSON fixtures. Each contains actual prior public turns from split-follow, combined-trace and side-guard replayed at each of two seeds. Before treating any comparison as causal verify the same prompt after substituting only the quoted historical frame. The isolated literal patch is the rendering component for the base tree, replay is that component on split. Check.sh uses the pinned local Gemma template for scope, marker escaping, old whitespace and exact current-user role. Checks on mocked suffix failure paths include cancellation and reserved public IDs. These do not establish production safety on other binding versions.
+
+```sh
+bash "$D/series.sh" thread-lift thread-stage thread-hush thread-bard thread-grudge thread-raincoat thread-kitchen thread-thaw thread-liftr thread-hushr thread-grudger thread-kitchenr
+bash "$D/series.sh" base-edges literal-edges base-edgesr literal-edgesr split-alarmedge replay-alarmedge split-alarmedger replay-alarmedger
+```
+
+Run `edge_review.py` with the project interpreter. The matched flag requires byte equality of the entire rendered prompt after replacing just the historical JSON representation with its original text. Recheck any unmatched fixture in fresh storage alone. The alarm case retrieved earlier conversation snippets in split vs replay, so omit both affected pairs. For the format panels evaluate the full rendered prompt and actual answers including authorization and privacy. The 320/947 URL manifests replay actual first two exchanges from base-roles and thread-roles. They isolate generation history from route conditioning. Cache hits and effective seed vary independently.

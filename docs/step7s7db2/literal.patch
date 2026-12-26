@@ -1,0 +1,32 @@
+--- a/app/ai/inference/templates.py
++++ b/app/ai/inference/templates.py
+@@ -267,9 +267,17 @@
+             label += _MEMORY_LABEL
+         dialogue[-1] = {'role': 'user', 'content': label + '{' + ','.join(fields) + '}'}
+     frames = []
++    literal = {}
+     for message in dialogue[:-1]:
+         content = message['content']
+-        if message['role'] != 'system' and _needs_quote(content):
++        if (routing and message['role'] == 'assistant' and 'tool_responses' not in message
++                and content != content.strip() and content.strip() and not _needs_quote(content.strip())):
++            # No markup or reserved prefix is passed through. Only substitute
++            # a unique placeholder in the actual historical model frame.
++            marker = 'edge_' + text_fingerprint(str(len(frames)) + content)
++            literal[marker] = content
++            message = {**message, 'content': marker}
++        elif message['role'] != 'system' and _needs_quote(content):
+             message = {**message, 'content': '{"text":' + _quote(content) + '}'}
+         # Gemma trims each row and continues consecutive model turns without
+         # a delimiter. Keep the break inside the escaped public text frame.
+@@ -281,6 +289,10 @@
+             frames.append(message)
+     frames.append(dialogue[-1])
+     rendered = formatter(messages=frames, enable_thinking=enable_thinking)
++    for marker, content in literal.items():
++        if rendered.prompt.count(marker) != 1:
++            raise ValueError('Ambiguous historical boundary.')
++        rendered = replace(rendered, prompt=rendered.prompt.replace(marker, content, 1))
+     for name, value in ((_REFERENCE_NAME, reference), *current_sidecars.items()):
+         if value is not None:
+             data_frame = f'<|tool_response>response:{name}{{value:<|"|>{value}<|"|>}}<tool_response|>'

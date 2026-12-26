@@ -19,9 +19,12 @@ fi
 if [[ $1 == ongoing ]]; then
   "$P" -B -m pytest -q --tb=short -p no:cacheprovider "$D/ongoing_check.py"
 fi
-if [[ $1 == branch || $1 == clean ]]; then
+if [[ $1 == branch || $1 == clean || $1 == ballot || $1 == split || $1 == replay || $1 == thread || $1 == combined ]]; then
   "$P" -B -m pytest -q --tb=short -p no:cacheprovider "$D/boundary_check.py"
 fi
-if [[ $1 == scene || $1 == side ]]; then
+if [[ $1 == scene || $1 == side || $1 == combined ]]; then
   ARM=$1 "$P" -B -m pytest -q --tb=short -p no:cacheprovider "$D/scene_check.py"
+fi
+if [[ $1 == thread || $1 == literal || $1 == replay ]]; then
+  "$P" -B -m pytest -q --tb=short -p no:cacheprovider "$D/history_check.py"
 fi

@@ -123,7 +123,7 @@ def capture(model, cancellation, prompt, tokens, metrics, **kwargs):
     if model.architecture == 'gemma4':
         data = dict(sha=ca.run.digest(prompt.text), positions=len(tokens), seed=kwargs['seed'],
                     roles=[m.role for m in prompt.messages])
-        if batch in ('trace', 'controlled', 'protected'):
+        if batch in ('trace', 'edges', 'edgesr','alarmedge','alarmedger', 'format719', 'format1237', 'controlled', 'protected'):
             data['rendered'] = prompt.text
         guarded_event('frame', **data, memory=asdict(mac_memory()))
     return native_input(model, cancellation, prompt, tokens, metrics, **kwargs)

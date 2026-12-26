@@ -2,10 +2,9 @@
 import hashlib
 import json
 from pathlib import Path
-from statistics import median
 import sys
 
-from held import groups, session_scores, repeats
+from held import session_scores, repeats
 from audit import audit
 from review import scores, read
 from live_review import random
@@ -36,15 +35,32 @@ def verify(name):
     turns=read(arm,batch)
     if not turns:
         assert batch in ('controlled','protected','speech','failure')
+        def extract(event):
+            return [x for x in events if x['event']==event]
+        if batch in ('controlled','protected'):
+            out['printer'] = {tag:extract(tag) for tag in ('authorized','validated','delivery')}
+            out['pending'] = events[-1]['pending']
+            out['reopened'] = events[-1]['reopened']
+        if batch == 'speech':
+            out['word_events'] = [x['word_events'] for x in extract('speech')]
+            out['pcm_before_words'] = [x['lag']>0 for x in extract('speech')]
         return out
     expected=[(k+str(seed),i,seed) for k,_,_,_,qs,seeds in json.loads((D/(batch+'.json')).read_text())
               for seed in seeds for i in range(len(qs))]
     actual=[(t['key'],t['index'],t['seed']) for t in turns]
-    assert actual==expected or any(t['outcome']!='completed' for t in turns)
+    failed = {t['key']:t['index'] for t in turns if t['outcome']!='completed'}
+    assert actual==[(k,i,s) for k,i,s in expected if k not in failed or i<=failed[k]]
+    assert [(e['key'],e['index'],e['seed']) for e in events if e['event']=='effective']==[
+        (t['key'],t['index'],t['seed']) for t in turns for f in t['frames']]
     assert [(s['sha'],s['positions'],s['seed']) for s in samples]==[
         (f['sha'],f['input'],t['seed']) for t in turns for f in t['frames']]
     assert all(f['reserve']+f['input']<=4096 for t in turns for f in t['frames'])
-    out.update(audit(arm,batch))
+    if len(turns)==1:
+        # No warm observation in a one-turn isolated profile.
+        out.update(turns=1,first=turns[0]['first'],effective_seeds=[turns[0]['seed']],
+                   outcome=turns[0]['outcome'],route=turns[0]['route'])
+    else:
+        out.update(audit(arm,batch))
     return out
 
 def display(arm,tag):
@@ -67,6 +83,11 @@ def report():
         if f.stem.startswith('partial') or not any(x['event']=='frame' for x in rows(f.stem)):
             continue
         output['runs'][f.stem]=verify(f.stem)
+    # Two inherited development scripts predate the extra frame observer.
+    # Validate via the original effective seed and turn-frame records.
+    for name in panels['screen']:
+        assert audit('base',name)['effective_seeds']==[581]
+        output['runs']['base-'+name]=dict(audit('base',name),inherited=True)
     for tag,names in panels.items():
         for marks in sorted(D.glob('*-'+tag+'.txt')):
             arm=marks.stem.split('-')[0]

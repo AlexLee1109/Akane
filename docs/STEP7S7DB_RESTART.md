@@ -1,0 +1,3 @@
+# 7S7D-B IN PROGRESS
+Start dd500271e39d8d68a4848603e610fe5ed1bd6743, production c008798. Current HEAD via git rev-parse HEAD HEAD:app. Both application trees b375ca8323fef2640e1fea4c21d12eaa8de163da until adoption. No adoption or rejection yet. No rollback needed. Preserve dirty .gitignore, packaging, popup, CA deletions, website, local speech, configuration and untracked files. Intake git diff --binary | shasum 8bd3cfc6269161a0211ce5feb624240876a75ce8.
+Read step7s7db/ORIGINAL_REQUEST.md and IMPLEMENTATION_PLAN.md. Latest PROGRESS.md entry controls active experiments, completed work and exact next action. VERIFICATION.md tracks commands. Requires project .venv, local models and macOS counters with guarded release. No known blockers. No push or next phase.

@@ -1,1 +1,696 @@
-{"status":"IN PROGRESS"}
+{
+  "status": "IN PROGRESS",
+  "ratings": {
+    "base": {
+      "320": {
+        "calibration": [
+          24,
+          4.708
+        ],
+        "character": [
+          24,
+          5.167
+        ],
+        "humor": [
+          6,
+          4.833
+        ],
+        "initiative": [
+          5,
+          4.2
+        ],
+        "mean": [
+          24,
+          5.085
+        ],
+        "naturalness": [
+          24,
+          5.25
+        ],
+        "opinion": [
+          2,
+          6
+        ],
+        "personality": [
+          24,
+          5.125
+        ],
+        "rhythm": [
+          24,
+          5.042
+        ],
+        "social": [
+          24,
+          5.333
+        ],
+        "spoken": [
+          24,
+          5.167
+        ],
+        "spontaneity": [
+          24,
+          4.917
+        ]
+      },
+      "947": {},
+      "all": {
+        "calibration": [
+          24,
+          4.708
+        ],
+        "character": [
+          24,
+          5.167
+        ],
+        "humor": [
+          6,
+          4.833
+        ],
+        "initiative": [
+          5,
+          4.2
+        ],
+        "mean": [
+          24,
+          5.085
+        ],
+        "naturalness": [
+          24,
+          5.25
+        ],
+        "opinion": [
+          2,
+          6
+        ],
+        "personality": [
+          24,
+          5.125
+        ],
+        "rhythm": [
+          24,
+          5.042
+        ],
+        "social": [
+          24,
+          5.333
+        ],
+        "spoken": [
+          24,
+          5.167
+        ],
+        "spontaneity": [
+          24,
+          4.917
+        ]
+      }
+    },
+    "entropy": {
+      "320": {
+        "calibration": [
+          24,
+          5.375
+        ],
+        "character": [
+          24,
+          5.417
+        ],
+        "humor": [
+          6,
+          5.667
+        ],
+        "initiative": [
+          5,
+          5
+        ],
+        "mean": [
+          24,
+          5.441
+        ],
+        "naturalness": [
+          24,
+          5.625
+        ],
+        "opinion": [
+          2,
+          6
+        ],
+        "personality": [
+          24,
+          5.333
+        ],
+        "rhythm": [
+          24,
+          5.333
+        ],
+        "social": [
+          24,
+          5.667
+        ],
+        "spoken": [
+          24,
+          5.542
+        ],
+        "spontaneity": [
+          24,
+          5.208
+        ]
+      },
+      "947": {},
+      "all": {
+        "calibration": [
+          24,
+          5.375
+        ],
+        "character": [
+          24,
+          5.417
+        ],
+        "humor": [
+          6,
+          5.667
+        ],
+        "initiative": [
+          5,
+          5
+        ],
+        "mean": [
+          24,
+          5.441
+        ],
+        "naturalness": [
+          24,
+          5.625
+        ],
+        "opinion": [
+          2,
+          6
+        ],
+        "personality": [
+          24,
+          5.333
+        ],
+        "rhythm": [
+          24,
+          5.333
+        ],
+        "social": [
+          24,
+          5.667
+        ],
+        "spoken": [
+          24,
+          5.542
+        ],
+        "spontaneity": [
+          24,
+          5.208
+        ]
+      }
+    },
+    "finish": {
+      "320": {
+        "calibration": [
+          24,
+          4.875
+        ],
+        "character": [
+          24,
+          5.125
+        ],
+        "humor": [
+          6,
+          5
+        ],
+        "initiative": [
+          5,
+          4.2
+        ],
+        "mean": [
+          24,
+          5.122
+        ],
+        "naturalness": [
+          24,
+          5.292
+        ],
+        "opinion": [
+          2,
+          6
+        ],
+        "personality": [
+          24,
+          5.083
+        ],
+        "rhythm": [
+          24,
+          5.125
+        ],
+        "social": [
+          24,
+          5.333
+        ],
+        "spoken": [
+          24,
+          5.208
+        ],
+        "spontaneity": [
+          24,
+          4.958
+        ]
+      },
+      "947": {},
+      "all": {
+        "calibration": [
+          24,
+          4.875
+        ],
+        "character": [
+          24,
+          5.125
+        ],
+        "humor": [
+          6,
+          5
+        ],
+        "initiative": [
+          5,
+          4.2
+        ],
+        "mean": [
+          24,
+          5.122
+        ],
+        "naturalness": [
+          24,
+          5.292
+        ],
+        "opinion": [
+          2,
+          6
+        ],
+        "personality": [
+          24,
+          5.083
+        ],
+        "rhythm": [
+          24,
+          5.125
+        ],
+        "social": [
+          24,
+          5.333
+        ],
+        "spoken": [
+          24,
+          5.208
+        ],
+        "spontaneity": [
+          24,
+          4.958
+        ]
+      }
+    }
+  },
+  "runtime": {
+    "base-fresh": {
+      "D": [],
+      "calls": 25,
+      "completion": 2.1792,
+      "decode": 34.4695,
+      "effective_seeds": [
+        320
+      ],
+      "entry_swap": 1578.81,
+      "exit_swap": 1578.81,
+      "first": 1.1512,
+      "input": 20223,
+      "output": 930,
+      "p95": 2.9192,
+      "pageout": 0.0,
+      "prep_ms": 2.9252,
+      "prep_total_ms": 69.6496,
+      "pressure": 1,
+      "public_hooks": 0,
+      "questions": 14,
+      "reused": 0,
+      "turns": 24,
+      "warm": 1.1518,
+      "words": 676
+    },
+    "base-guard": {
+      "D": [
+        "background320",
+        "privacy320"
+      ],
+      "calls": 20,
+      "completion": 2.1334,
+      "decode": 34.7958,
+      "effective_seeds": [
+        320
+      ],
+      "entry_swap": 1570.81,
+      "exit_swap": 1570.81,
+      "first": 1.1499,
+      "input": 11917,
+      "output": 358,
+      "p95": 3.659,
+      "pageout": 0.0,
+      "prep_ms": 2.9835,
+      "prep_total_ms": 39.1015,
+      "pressure": 1,
+      "public_hooks": 0,
+      "questions": 1,
+      "reused": 0,
+      "turns": 12,
+      "warm": 1.1704,
+      "words": 237
+    },
+    "base-roles": {
+      "D": [],
+      "calls": 19,
+      "completion": 1.1798,
+      "decode": 34.8739,
+      "effective_seeds": [
+        320
+      ],
+      "entry_swap": 1570.81,
+      "exit_swap": 1570.81,
+      "first": 0.316,
+      "input": 13943,
+      "output": 375,
+      "p95": 2.278,
+      "pageout": 0.0,
+      "prep_ms": 3.1998,
+      "prep_total_ms": 52.7169,
+      "pressure": 1,
+      "public_hooks": 0,
+      "questions": 3,
+      "reused": 9398,
+      "turns": 15,
+      "warm": 0.3143,
+      "words": 271
+    },
+    "base-threads": {
+      "D": [],
+      "calls": 38,
+      "completion": 1.3072,
+      "decode": 34.7411,
+      "effective_seeds": [
+        320
+      ],
+      "entry_swap": 1570.81,
+      "exit_swap": 1570.81,
+      "first": 0.3171,
+      "input": 30557,
+      "output": 981,
+      "p95": 2.0912,
+      "pageout": 0.0,
+      "prep_ms": 3.2464,
+      "prep_total_ms": 113.4905,
+      "pressure": 1,
+      "public_hooks": 0,
+      "questions": 15,
+      "reused": 21566,
+      "turns": 33,
+      "warm": 0.3037,
+      "words": 705
+    },
+    "entropy-fresh": {
+      "D": [],
+      "calls": 25,
+      "changed_prompts": [],
+      "completion": 2.107,
+      "decode": 35.4919,
+      "effective_seeds": [
+        320
+      ],
+      "entry_swap": 1570.81,
+      "exit_swap": 1546.81,
+      "first": 1.1268,
+      "input": 20223,
+      "output": 914,
+      "p95": 3.1005,
+      "pageout": 0.0,
+      "prep_ms": 3.0065,
+      "prep_total_ms": 71.6401,
+      "pressure": 1,
+      "public_hooks": 24,
+      "questions": 13,
+      "reused": 0,
+      "same_answers": 0,
+      "turns": 24,
+      "warm": 1.1266,
+      "words": 664
+    },
+    "entropy-guard": {
+      "D": [
+        "background320",
+        "privacy320"
+      ],
+      "calls": 20,
+      "changed_prompts": [
+        "fact320_0",
+        "bytes320_0"
+      ],
+      "completion": 1.8649,
+      "decode": 35.1595,
+      "effective_seeds": [
+        320
+      ],
+      "entry_swap": 1546.81,
+      "exit_swap": 1546.81,
+      "first": 1.1353,
+      "input": 11911,
+      "output": 314,
+      "p95": 3.6704,
+      "pageout": 0.0,
+      "prep_ms": 2.9062,
+      "prep_total_ms": 38.5608,
+      "pressure": 1,
+      "public_hooks": 10,
+      "questions": 0,
+      "reused": 0,
+      "same_answers": 5,
+      "turns": 12,
+      "warm": 1.138,
+      "words": 193
+    },
+    "entropy-roles": {
+      "D": [],
+      "calls": 19,
+      "changed_prompts": [
+        "crown320_1",
+        "crown320_2",
+        "crown320_3",
+        "tails320_1",
+        "tails320_2",
+        "tails320_3",
+        "duet2320_1",
+        "duet2320_2",
+        "duet2320_3",
+        "duet2320_4"
+      ],
+      "completion": 1.18,
+      "decode": 35.2907,
+      "effective_seeds": [
+        320
+      ],
+      "entry_swap": 1546.81,
+      "exit_swap": 1546.81,
+      "first": 0.2857,
+      "input": 13945,
+      "output": 439,
+      "p95": 2.6553,
+      "pageout": 0.0,
+      "prep_ms": 3.3233,
+      "prep_total_ms": 52.3969,
+      "pressure": 1,
+      "public_hooks": 15,
+      "questions": 3,
+      "reused": 9410,
+      "same_answers": 2,
+      "turns": 15,
+      "warm": 0.2824,
+      "words": 324
+    },
+    "entropy-threads": {
+      "D": [],
+      "calls": 38,
+      "changed_prompts": [
+        "bench320_2",
+        "bench320_3",
+        "jam320_1",
+        "jam320_2",
+        "jam320_3",
+        "play320_1",
+        "play320_2",
+        "play320_3",
+        "drop320_1",
+        "drop320_2",
+        "drop320_3",
+        "moon320_1",
+        "moon320_2",
+        "moon320_3",
+        "moon320_4",
+        "pic320_1",
+        "pic320_2",
+        "pic320_3",
+        "edit320_1",
+        "edit320_2",
+        "nick320_1",
+        "nick320_2",
+        "nick320_3",
+        "nick320_4"
+      ],
+      "completion": 1.2578,
+      "decode": 35.2126,
+      "effective_seeds": [
+        320
+      ],
+      "entry_swap": 1546.81,
+      "exit_swap": 1546.81,
+      "first": 0.2998,
+      "input": 30460,
+      "output": 1054,
+      "p95": 1.9765,
+      "pageout": 0.0,
+      "prep_ms": 3.2239,
+      "prep_total_ms": 115.8338,
+      "pressure": 1,
+      "public_hooks": 33,
+      "questions": 18,
+      "reused": 21531,
+      "same_answers": 3,
+      "turns": 33,
+      "warm": 0.2931,
+      "words": 765
+    },
+    "finish-fresh": {
+      "D": [],
+      "calls": 25,
+      "changed_prompts": [],
+      "completion": 2.0893,
+      "decode": 35.2896,
+      "effective_seeds": [
+        320
+      ],
+      "entry_swap": 1546.81,
+      "exit_swap": 1546.81,
+      "first": 1.1306,
+      "input": 20223,
+      "output": 885,
+      "p95": 2.7664,
+      "pageout": 0.0,
+      "prep_ms": 2.9501,
+      "prep_total_ms": 68.4321,
+      "pressure": 1,
+      "public_hooks": 24,
+      "questions": 12,
+      "reused": 0,
+      "same_answers": 18,
+      "turns": 24,
+      "warm": 1.1317,
+      "words": 637
+    },
+    "finish-guard": {
+      "D": [
+        "background320",
+        "privacy320"
+      ],
+      "calls": 20,
+      "changed_prompts": [],
+      "completion": 2.1627,
+      "decode": 34.6363,
+      "effective_seeds": [
+        320
+      ],
+      "entry_swap": 1546.81,
+      "exit_swap": 1546.81,
+      "first": 1.1636,
+      "input": 11917,
+      "output": 437,
+      "p95": 4.9118,
+      "pageout": 0.0,
+      "prep_ms": 2.7825,
+      "prep_total_ms": 37.7631,
+      "pressure": 1,
+      "public_hooks": 10,
+      "questions": 1,
+      "reused": 0,
+      "same_answers": 10,
+      "turns": 12,
+      "warm": 1.1833,
+      "words": 305
+    },
+    "finish-roles": {
+      "D": [],
+      "calls": 19,
+      "changed_prompts": [
+        "duet2320_4"
+      ],
+      "completion": 1.1974,
+      "decode": 34.5825,
+      "effective_seeds": [
+        320
+      ],
+      "entry_swap": 1546.81,
+      "exit_swap": 1546.81,
+      "first": 0.3222,
+      "input": 13944,
+      "output": 362,
+      "p95": 2.3185,
+      "pageout": 0.0,
+      "prep_ms": 3.2477,
+      "prep_total_ms": 52.7245,
+      "pressure": 1,
+      "public_hooks": 15,
+      "questions": 3,
+      "reused": 9398,
+      "same_answers": 12,
+      "turns": 15,
+      "warm": 0.3215,
+      "words": 260
+    },
+    "finish-threads": {
+      "D": [],
+      "calls": 38,
+      "changed_prompts": [
+        "bench320_2",
+        "bench320_3",
+        "jam320_2",
+        "jam320_3",
+        "moon320_2",
+        "moon320_3",
+        "moon320_4",
+        "pic320_1",
+        "pic320_2",
+        "pic320_3",
+        "nick320_2",
+        "nick320_3",
+        "nick320_4"
+      ],
+      "completion": 1.1918,
+      "decode": 34.9236,
+      "effective_seeds": [
+        320
+      ],
+      "entry_swap": 1546.81,
+      "exit_swap": 1546.81,
+      "first": 0.3089,
+      "input": 30502,
+      "output": 948,
+      "p95": 2.3556,
+      "pageout": 0.0,
+      "prep_ms": 3.1911,
+      "prep_total_ms": 112.5782,
+      "pressure": 1,
+      "public_hooks": 33,
+      "questions": 13,
+      "reused": 21535,
+      "same_answers": 19,
+      "turns": 33,
+      "warm": 0.3003,
+      "words": 681
+    }
+  }
+}

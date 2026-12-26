@@ -1,0 +1,77 @@
+--- a/app/ai/inference/model.py
++++ b/app/ai/inference/model.py
+@@ -58,6 +58,7 @@
+     reasoning_tokens: int = 0
+     reasoning_seconds: float = 0.0
+     bounded_reasoning: bool = False
++    unanchored_reply: bool = False
+ 
+ 
+ class ContextBudgetExceeded(ValueError):
+@@ -606,6 +607,7 @@
+                 'renderer': implementation_identity(formatter.func if isinstance(formatter, partial) else formatter),
+                 'renderer_policy_sha256': renderer_policy_sha256() if gemma else None,
+                 'thinking': _THINKING,
++                'opening_temperature': (0.8, 0.2, 1.0) if self.architecture == 'gemma4' else None,
+                 'l1_spoken_sampling': dict(_L1_SPOKEN_SAMPLING) if getattr(self, 'architecture', None) == 'gemma4' else None,
+                 'sampling': {'temperature': _TEMPERATURE, **_SAMPLING, 'seed': getattr(self, 'seed', None)}}
+ 
+@@ -914,6 +916,8 @@
+             if line != separator or not self._release_spoken_constraint():
+                 raise ValueError('Native reply decision could not open the public stream.')
+ 
++            if prompt.unanchored_reply:
++                _condition_public_temperature(self._grammar_chain_api, binding._sampler.sampler)
+             # Both decision positions count against the spoken reserve.
+             yield from self._public_tokens(output, metrics, cancellation, prompt.max_tokens - 2,
+                                            self._spoken_stops, self._spoken_private_token, finding=False)
+@@ -988,3 +992,31 @@
+             self._llm.close()
+         finally:
+             self._slot.release()
++
++
++def _condition_public_temperature(api, chain):
++    # Only change a recognized native tail while generate is suspended.
++    n = api.llama_sampler_chain_n(chain)
++    if n < 2 or not all(callable(getattr(api, f, None)) for f in (
++            'llama_sampler_init_temp_ext', 'llama_sampler_chain_add')):
++        return False
++    names = [api.llama_sampler_name(api.llama_sampler_chain_get(chain, i)) for i in (n - 2, n - 1)]
++    if names != [b'temp', b'dist']:
++        return False
++    replacement = api.llama_sampler_init_temp_ext(0.8, 0.2, 1.0)
++    if not replacement:
++        return False
++    rng = api.llama_sampler_chain_remove(chain, n - 1)
++    if not rng:
++        api.llama_sampler_free(replacement)
++        return False
++    try:
++        old = api.llama_sampler_chain_remove(chain, n - 2)
++        if not old:
++            api.llama_sampler_free(replacement)
++            return False
++        api.llama_sampler_free(old)
++        api.llama_sampler_chain_add(chain, replacement)
++    finally:
++        api.llama_sampler_chain_add(chain, rng)
++    return True
+--- a/app/ai/conversation/dialogue.py
++++ b/app/ai/conversation/dialogue.py
+@@ -213,7 +213,14 @@
+                     if capture is not None:
+                         capture.preparing = False
+                 if spoken:
+-                    prompt = replace(prompt, raw_grammar=self._spoken_token_grammar or SPOKEN_DECISION_GRAMMAR)
++                    # Let native uncertainty shape a standalone reply. Once dialogue
++                    # or evidence is present, retain the fixed continuity sampler.
++                    standalone = (native_spoken and not history and not request.context.task_statuses
++                                  and request.context.memory_operation is None
++                                  and not request.context.attached_results
++                                  and tuple(m.role for m in prompt.messages) == ('system', 'user', 'tool', 'routing'))
++                    prompt = replace(prompt, raw_grammar=self._spoken_token_grammar or SPOKEN_DECISION_GRAMMAR,
++                                     unanchored_reply=standalone)
+                 elif decoder is not None:
+                     _, schema = json_protocol(self._decision_protocol, final=request.control_mode == 'final')
+                     prompt = replace(prompt, json_schema=schema)

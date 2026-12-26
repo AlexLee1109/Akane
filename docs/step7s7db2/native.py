@@ -24,7 +24,7 @@ ca.HERE = Path.cwd()
 Path('app.json').write_text(json.dumps(manifest | changes))
 ca.variants.trial = lambda _: nullcontext()
 ca.variants.neutral = lambda text, system: text.replace(system, '{system}', 1)
-if arm == 'entropy':
+if arm in ('entropy','opening'):
     import app.ai.inference.model as native
     original_temperature = native._condition_public_temperature
     def checked(api,chain):

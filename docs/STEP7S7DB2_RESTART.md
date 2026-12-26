@@ -4,3 +4,4 @@ See step7s7db2/ORIGINAL_REQUEST.md and IMPLEMENTATION_PLAN.md. Latest PROGRESS.m
 Baseline complete at ddf21c3, two decoding experiments and one order test in step7s7db2/*.patch, applied only to disposable bb78369 app. See FLEXIBILITY.md for revised requirements. No production adoption. Next action per ledger.
 Corrected B2 native.py after discovering prior observer forced 320. See PROGRESS.md. Use again and pair for independent 947, never pool -repeat.
 Unrestricted entropy rejected due to new public decision narration at crown. Finish underway. Next see PROGRESS.md.
+Finish rejected (secret label and lost moon authorship). Opening in disposable exports. No production changes yet.

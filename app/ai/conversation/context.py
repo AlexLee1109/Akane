@@ -532,9 +532,8 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
             segment_exclusions[part.reference] = reason
     selection, full = planner.selection, planner.prompt
     retained, summary, segments = selection.dialogue, selection.summary, selection.segments
-    base = prepare(selection) if included else full
     summary_tokens = max(0, len(full.tokens)-len(prepare(replace(selection, summary=(), segments=()), included).tokens)) if summary or segments else 0
-    memory_tokens = max(0, len(full.tokens)-len(base.tokens))
+    memory_tokens = max(0, len(full.tokens)-planner.bare_tokens)
     fallback = selection.dialogue != tuple(history) or selection.summary != tuple(projection.summary) or len(segments) != len(all_segments)
     analysis = older = None
     earlier = ()

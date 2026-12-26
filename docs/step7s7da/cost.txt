@@ -1,0 +1,18 @@
+........................................F...........                     [100%]
+=================================== FAILURES ===================================
+_ AutomaticContextTests.test_recent_context_yields_to_required_foreground_input _
+
+self = <test_automatic_context.AutomaticContextTests testMethod=test_recent_context_yields_to_required_foreground_input>
+
+    def test_recent_context_yields_to_required_foreground_input(self):
+        self.model.context_size = 900
+        current = 'CURRENT INPUT EXACT'
+>       self.assertEqual(self.turn(current)[-1].kind, 'reply_completed')
+E       AssertionError: 'reply_failed' != 'reply_completed'
+E       - reply_failed
+E       + reply_completed
+
+tests/test_automatic_context.py:276: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_automatic_context.py::AutomaticContextTests::test_recent_context_yields_to_required_foreground_input
+1 failed, 51 passed, 2 deselected in 0.45s

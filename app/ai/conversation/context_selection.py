@@ -27,6 +27,10 @@ class ContextPlanner:
             self.selection = Selection(self.history)
             self.prompt = fitted_history
 
+        # The unquoted cost belongs to this exact selection. Quote-only
+        # proposals share it, even after an intervening rejection.
+        self.bare_tokens = len(self.prompt.tokens)
+
     def fits(self, prompt):
         return len(prompt.tokens) + prompt.max_tokens <= self.capacity
 
@@ -36,15 +40,17 @@ class ContextPlanner:
         candidate = self.render(selection, quotes)
         if not self.fits(candidate):
             return False, 'context_budget', candidate
+        bare_tokens = len(candidate.tokens)
         if quotes:
-            bare = self.render(selection)
-            if len(candidate.tokens)-len(bare.tokens) > self.memory_budget:
+            bare_tokens = self.bare_tokens if selection is self.selection else len(self.render(selection).tokens)
+            if len(candidate.tokens) - bare_tokens > self.memory_budget:
                 return False, 'memory_budget', candidate
         if selection.summary or selection.segments:
             bare = self.render(replace(selection, summary=(), segments=()), quotes)
             if len(candidate.tokens)-len(bare.tokens) > self.summary_budget:
                 return False, 'segment_budget', candidate
         self.selection, self.quotes, self.prompt = selection, quotes, candidate
+        self.bare_tokens = bare_tokens
         return True, 'included', candidate
 
     def add_turn(self, turn):

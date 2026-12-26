@@ -44,6 +44,7 @@ if __name__ == '__main__':
 
     cb.ca.run.emit = record
     cb.ca.variants.trial = earlier
+    cb.ca.variants.neutral = lambda text, system: text.replace(system, "{system}", 1)
     exercise = cb.fit.exercise
     cb.fit.exercise = lambda app, alternate: exercise(app, alternate=False)
     sys.argv = [__file__, mode, 'baseline', output]

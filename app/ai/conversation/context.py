@@ -387,6 +387,25 @@ def _fits(model, prompt):
     return len(prompt.tokens) + prompt.max_tokens <= model.context_size
 
 
+def _reply_reference(query, groups):
+    """Find a completed reply sharing multiple topic terms with the follow-up.
+
+    Only reconsider recency when the newer exchanges have no overlapping
+    subject at all. Never reach across sessions or infer who owns a claim.
+    """
+    terms = subject_terms(query)
+    if len(terms) < 2:
+        return None
+    for turn, entries in reversed(groups.items()):
+        for entry in reversed(entries):
+            hits = terms & subject_terms(entry.text)
+            if hits:
+                if entry.role == 'assistant' and entry.outcome == 'completed' and len(hits) >= 2:
+                    return turn
+                return None
+    return None
+
+
 def prepare_automatic(model, identity, request, history, background, *, max_tokens, max_attachment_tokens,
                       spoken=False, routing=(), evidence=None):
     """One normal preparation, plus only bounded quote/attachment/overflow checks."""
@@ -506,12 +525,17 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
     groups = {}
     for entry in history:
         groups.setdefault(entry.turn_id, []).append(entry)
+    reply_turn = None
     if not ready and not planner.admit(_ContextSelection(tuple(history), (), ()))[0]:
         matches = related_exchanges(request.text, tuple(groups.values()), historical=True)
         for pair in matches:
             turn = pair[0].turn_id
             if turn not in planner.protected:
                 planner.add_turn(turn)
+        # Existing relevance ranking requires two hits in user text. A
+        # name introduced only by Akane can otherwise lose to a detour.
+        if conversation and not matches:
+            reply_turn = _reply_reference(request.text, groups)
     for quote in projection.memories:
         previous = len(planner.prompt.tokens)
         accepted, reason, candidate = planner.admit(quotes=(*planner.quotes, quote))
@@ -520,6 +544,8 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
             evidence['memory_outcomes'][quote.reference] = reason
             evidence['memory_attempts'][quote.reference] = {'input_tokens': len(candidate.tokens),
                                                            'incremental_tokens': len(candidate.tokens)-previous}
+    if reply_turn is not None and reply_turn not in planner.protected:
+        planner.add_turn(reply_turn)
     for turn in reversed(groups):
         if turn not in {e.turn_id for e in planner.selection.dialogue}:
             planner.add_turn(turn)

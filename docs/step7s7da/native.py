@@ -47,13 +47,23 @@ def exercise(app, **kw):
     if batch == 'screen':
         original(app, alternate=False)
     for key, quote, change, pairs, questions, seeds in json.loads((D/(batch+'.json')).read_text()):
-        if quote:
+        if quote and not batch.endswith('lineage'):
             prior = save(key+'src', quote)
             if change:
                 save(key+'src', change, prior)
         for seed in seeds:
             session = key+str(seed)
             history = list(pairs)
+            if batch.endswith('lineage'):
+                prior = None
+                for statement, extra in [(quote, ' I keep my spare pencils in the attic.'),
+                                         (change, ' I keep my paper in the garage.')]:
+                    text = 'Layout test:' + ' dot'*1510 + ' ' + statement + extra
+                    token = append(session, text, 'Understood.')
+                    rows = app.edit_memory(prior, proposal=dict(session_id=session, source_turn_id=str(token),
+                                                               text=statement, confirmed=True))
+                    prior = next(r['id'] for r in rows if r['text']==statement)
+                history = [('That is settled.', 'Right.'), ('Lunch break.', 'Enjoy.')]
             if batch in ("pressure", "holdpressure"):
                 u, a = history[0]
                 history[0] = (u + " Sample:" + " dot" * 1510, a)
@@ -71,7 +81,7 @@ def exercise(app, **kw):
                             tps=model.last_metrics.decode_tokens_per_second, prep=info.prepare_seconds,
                             kept=[a in p.text for u,a in history], retained=len(info.retained_turn_ids), cost=info.memory_tokens,
                             recall=[m.content for m in p.messages if m.role=='recall'],
-                            stale=bool(change and quote in p.text), error=info.error)
+                            active=bool(change and change in p.text), stale=bool(change and quote in p.text), error=info.error)
                 if status != 'completed':
                     break
 

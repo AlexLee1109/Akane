@@ -23,3 +23,22 @@ def test_quote_cost_reuses_only_committed_selection():
     assert len(planner.prompt.tokens) - planner.bare_tokens == 5
     assert planner.admit(quotes=('x' * 12,))[1] == 'context_budget'
     assert planner.quotes == ('abc', 'de')
+
+
+def test_reply_reference_requires_completed_specific_evidence():
+    from uuid import uuid4
+    from app.ai.contracts import HistoryEntry
+    from app.ai.conversation.context import _reply_reference
+
+    first, second = uuid4(), uuid4()
+    query = 'Who picked Velvet Harbor?'
+    groups = {first: [HistoryEntry(first, 'user', 'Choose a title.'),
+                      HistoryEntry(first, 'assistant', 'Velvet Harbor.')],
+              second: [HistoryEntry(second, 'user', 'Rain again.')]}
+    assert _reply_reference(query, groups) == first
+    assert _reply_reference('Velvet?', groups) is None
+    assert _reply_reference('Velvet curtains?', groups) is None
+    groups[second] = [HistoryEntry(second, 'user', 'Drop Harbor.')]
+    assert _reply_reference(query, groups) is None
+    groups[second] = [HistoryEntry(second, 'assistant', 'Velvet Harbor.', 'failed')]
+    assert _reply_reference(query, groups) is None

@@ -9,3 +9,4 @@ badge320 True True
 tea320 True True
 tent320 True True
 C efficiency only. 10 focused passes (test_adaptive_context, CB test_recovery, test_l1_context_reliability). Raw wider run cost.txt includes known stale 900 protected assumption patched only in maintained export. 7/7 matched frames and answers. Native driver uses CB manifest with explicit conversation files hashed, synthetic fixed storage clock after screens. Screen seeds share profile, including prior sibling exchanges. Guard failure counters-blocked before model, reran with macOS access.
+D held Lark 2, Atlas and mint now explicit and correct. Vault four unchanged twice. Cafe 84 now exact, prior verbal. Cactus wrong twice despite delivery improvement. First median 2.798→2.765, completion 3.290→3.110, p95 3.907→3.618. 44 prepares each, pressure 1 and released. Compare logs via compare.read and stats.

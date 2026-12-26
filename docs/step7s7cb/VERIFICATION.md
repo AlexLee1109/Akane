@@ -45,3 +45,19 @@ Export driver after recovery compares the working app to HEAD and continues to e
 Phase-specific checks use .venv/bin/python -B -m pytest -q -p no:cacheprovider docs/step7s7cb. The first five tests passed. Recovery controls cover the exact capacity boundary, zero and four exchanges, visible roles, transient expiry, failure evidence, source exclusion and empty snapshot precedence. These deterministic tests provide no native quality scores.
 
 All 32 masked fresh comparisons were scored as whole scenarios before decoding. Both arms finished 64 turns with no empty answers. The order was public, baseline, public-controlled and public-speech. Then chronology-fit recorded 111 additional input positions. It gave “Your favorite glaze for the pottery fair is speckled jade.” in both cases including the later amber correction. Speaker ownership improved on these two cases. Current preference still failed. Do not promote. The preceding observer failure remains separate.
+
+## Final offline checks
+
+All completed ledgers are in this directory. First interrupted observer remains in attempts. No temporary model links remain. Series invocation order is recorded above. After the fresh and speech series, ran bash docs/step7s7cb/series.sh /private/tmp/cb-fixed chronology-fit baseline-coverage. Baseline primary 106/106 public turns from 48 singles and 16 threads, 109 normal frames, 3 jobs including one unnecessary and one missed expected admission. Only the 24 fresh pairs and 8 repeats constitute the fresh comparison. Observed per-batch pressure level 1 without increased swap or pageout growth over 8 MiB. The holder checks ran on each guarded release. No new concurrency claim.
+
+From the checkout root with the original sibling research scripts present, reproduce the saved judgments and telemetry without any model access.
+
+```sh
+D=docs/step7s7cb
+.venv/bin/python -B "$D/reduce.py" blind
+.venv/bin/python -B "$D/held.py"
+.venv/bin/python -B "$D/reduce.py" | cmp - "$D/results.json"
+.venv/bin/python -B -m pytest -q -p no:cacheprovider "$D"
+```
+
+7/7 passed including byte reproduction and key adverse outcomes. Earlier 4/4 speech and 1/1 Web Audio checks are separate. Results retain the redacted process challenge and the failed first chronology observer. Pressure records in results.json are summaries, full outputs and counters remain in the ledgers.

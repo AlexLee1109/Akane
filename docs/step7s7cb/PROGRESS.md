@@ -19,3 +19,5 @@
 10. 286a474. Coverage driver frozen for 15 more baseline singles and 7 threads. Run bash docs/step7s7cb/series.sh /private/tmp/cb-fixed chronology-fit baseline-coverage after fresh series releases. Keep original attempts. Use held.py, write held.txt then reduce.py. Confirm guards, overlay, review, tree and handoff. No other phase.
 
 11. ad3a0c7. Held review complete and decoded. Public 11/6/7, thread 5/0/1 but false timer action, +21.6% draws, reject. Earlier carrier fixed ownership on two pressure probes but still lost amber. Native controlled and speech complete. Remaining work is to check baseline-coverage release, copy its ledger, reproduce results via reduce.py, finish /private/tmp/cb-fixed/handoff.md and verify unrelated hashes.
+
+12. 7a06240 held checkpoint followed by baseline coverage completion, 106/106 primary turns. Complete summaries and seven offline checks passed. All exports released, no temporary model links. No adaptive adoption. ISSUES for quality. No subsequent work authorized by this phase.

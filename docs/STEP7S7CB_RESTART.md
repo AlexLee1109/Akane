@@ -1,4 +1,4 @@
-# 7S7C-B · IN PROGRESS
+# 7S7C-B · ISSUES · closed
 
 Resume only this phase. [Full original instructions](step7s7cb/REQUEST.md). Recover the regression baseline, isolate evidence selection from interpretation, test state-dependent instruction composition and single-pass public generation for genuine conversational and multi-turn gains. One session, no delegation to agents, push, training, extra passes, classifiers, scripts for personality, new models or persistent state. Keep L1 Gemma, L2 Qwen, L3 approved memory, Kokoro, profiles and guards intact. Keep trials in disposable exports. Defer later phases.
 
@@ -41,3 +41,9 @@ Reproduction complete (before.txt). Freeze and audit in step7s7cb. Focused speec
 10. 286a474. Coverage driver frozen for 15 more baseline singles and 7 threads. Run bash docs/step7s7cb/series.sh /private/tmp/cb-fixed chronology-fit baseline-coverage after fresh series releases. Keep original attempts. Use held.py, write held.txt then reduce.py. Confirm guards, overlay, review, tree and handoff. No other phase.
 
 11. ad3a0c7. Held review complete and decoded. Public 11/6/7, thread 5/0/1 but false timer action, +21.6% draws, reject. Earlier carrier fixed ownership on two pressure probes but still lost amber. Native controlled and speech complete. Remaining work is to check baseline-coverage release, copy its ledger, reproduce results via reduce.py, finish /private/tmp/cb-fixed/handoff.md and verify unrelated hashes.
+
+## Final state supersedes all intermediate next actions
+
+**ISSUES. Evaluation finished.** Last production commit a167bc5, app 6acdaae683ef6655d979ac4e81c9b47f15029629. Closing commit is the addition of docs/STEP7S7CB_ADAPTIVE_ARCHITECTURE_HANDOFF.md. Run git log -1 --diff-filter=A --format=%H -- docs/STEP7S7CB_ADAPTIVE_ARCHITECTURE_HANDOFF.md. No pending CB edits or model links. Original 52 tracked changes and 6,296 untracked paths preserved. Local speech preference remains false. Evidence and procedures in step7s7cb are sufficient without scratch for offline checks, except that the maintained suite uses local files. Full logs remain at /private/tmp/cb-fixed. No push.
+
+Completed recovery, architecture, separate adaptive context and instruction trials, public conditioning, protected, speech, masked fresh qualification and baseline coverage. 106/106 baseline turns. Seven phase tests passed. Public improved six-thread mean 4.167 → 5.417 but 11/6/7 overall, false timer claim, excess draws. Scope and both evidence alternatives rejected independently. No viable combination. No safe split sampler, additional inference or new persistent state. Physical playback and simultaneous inference untested. Only regression fixes adopted. No remaining implementation in this phase. Do not rerun closed or rejected trials. Next verification only if needed is the final offline block of step7s7cb/VERIFICATION.md. Do not start another phase. Revert a167bc5 then b61b36c in a separate clean checkout for production-only rollback.

@@ -13,3 +13,5 @@ B. Compose only applicable trusted instructions from fitted evidence and receipt
 C. Isolate public conditioning at the route boundary, keeping grammar, authorization and sampler. Compare ordinary rhythm, task format and dual ownership. Avoid generic prompt or sampling sweeps. Only screen a combination with independent support.
 
 Frozen held readout uses held.py before authoring held.txt. Each row is scenario-seed, holistic A/B/= and two 15-character ratings with flags in masked order. Score technical and opinion and humor on tagged cases, continuity on whole threads, all others throughout. No retuning on review. Keep same-route performance separate from unmatched and include repeat subset. Retain any failed reply and unasked count.
+
+Closed at ISSUES. All stages evaluated or ruled out by the registered controls. No eligible combination. Production contains only recovery. No future phase started.

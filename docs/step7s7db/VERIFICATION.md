@@ -1,1 +1,2 @@
 Use DA native.py and CA integration guards in new exports. Final gates per docs/step7s7da/VERIFICATION.md with tested revision and fresh temporary paths.
+bash docs/step7s7db/native.sh ARM BATCH from root, new output only. ARM base or patch stem. BATCH single live memory pressure lineage controlled protected speech failure. Wait for complete and release between jobs. Reproduce in fresh checkout with evidence moved aside. CA integration uses synthetic storage and no live user preferences.

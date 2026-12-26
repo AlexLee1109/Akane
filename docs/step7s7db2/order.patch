@@ -1,0 +1,11 @@
+--- a/app/ai/conversation/dialogue.py
++++ b/app/ai/conversation/dialogue.py
+@@ -453,7 +453,7 @@
+                                  else _RUNTIME_FACT)
+         if spoken:
+             guide = TOKEN_DECISION_GUIDANCE if self._spoken_token_grammar is not None else SPOKEN_DECISION_GUIDANCE
+-            identity += '\n\n' + _RUNTIME_FACT + '\n\n' + guide
++            identity = guide + '\n\n' + identity + '\n\n' + _RUNTIME_FACT
+         elif request.control_mode != 'plain':
+             instruction, _ = json_protocol(self._decision_protocol, final=request.control_mode == 'final')
+             if request.acknowledge_work:

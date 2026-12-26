@@ -1,0 +1,43 @@
+--- a/app/ai/inference/model.py
++++ b/app/ai/inference/model.py
+@@ -914,6 +914,9 @@
+             if line != separator or not self._release_spoken_constraint():
+                 raise ValueError('Native reply decision could not open the public stream.')
+ 
++            sampler = getattr(self._llm, '_sampler', None)
++            if sampler is not None:
++                _condition_public_temperature(self._grammar_chain_api, sampler.sampler)
+             # Both decision positions count against the spoken reserve.
+             yield from self._public_tokens(output, metrics, cancellation, prompt.max_tokens - 2,
+                                            self._spoken_stops, self._spoken_private_token, finding=False)
+@@ -988,3 +991,30 @@
+             self._llm.close()
+         finally:
+             self._slot.release()
++
++
++def _condition_public_temperature(api, chain):
++    # Only change a recognized native tail while generate is suspended.
++    n = api.llama_sampler_chain_n(chain)
++    if n < 2 or not hasattr(api, 'llama_sampler_init_temp_ext'):
++        return False
++    names = [api.llama_sampler_name(api.llama_sampler_chain_get(chain, i)) for i in (n - 2, n - 1)]
++    if names != [b'temp', b'dist']:
++        return False
++    replacement = api.llama_sampler_init_temp_ext(0.8, 0.2, 1.0)
++    if not replacement:
++        return False
++    rng = api.llama_sampler_chain_remove(chain, n - 1)
++    if not rng:
++        api.llama_sampler_free(replacement)
++        return False
++    try:
++        old = api.llama_sampler_chain_remove(chain, n - 2)
++        if not old:
++            api.llama_sampler_free(replacement)
++            return False
++        api.llama_sampler_free(old)
++        api.llama_sampler_chain_add(chain, replacement)
++    finally:
++        api.llama_sampler_chain_add(chain, rng)
++    return True

@@ -1,1 +1,3 @@
 Intake. Verified dd baseline successor bb78369 equals 07270e5 under app. B score.py reproduces results. Native and regression pending. Next freeze panels and begin fresh baseline.
+User relaxed secondary tradeoffs, updated plan. Frozen inputs and serial harness ready. Next base fresh repeat threads guard roles, then matched candidates.
+Fresh and repeat baseline complete. Threads, guard and roles next. Order 42 tests. Entropy real chain test saw tied logits reorder after native softmax, same sampled rank. Check rank sequence and pointer identity, not token ID under ties. Guard real native hook. Next run entropy fresh repeat guard then evaluate.

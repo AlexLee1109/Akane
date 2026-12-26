@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+D=$PWD/docs/step7s7db2
+P=$PWD/.venv/bin/python
+T=$(mktemp -d)
+git archive bb78369 app tests | tar xf - -C "$T"
+cp tests/test_native.py "$T/tests/"
+patch -s -F0 -p1 -d "$T" < "$D/$1.patch"
+cd "$T"
+export PYTHONPATH=.:tests
+if [[ $1 == entropy ]]; then "$P" -B "$D/chain.py"; fi
+"$P" -B -m pytest -q --tb=short -p no:cacheprovider tests/test_native.py tests/test_routing_marker_leakage.py tests/test_adaptive_context.py tests/test_adaptive_generation.py

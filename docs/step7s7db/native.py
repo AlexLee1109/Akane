@@ -20,6 +20,8 @@ for path, digest in manifest.items():
         assert path in ('app/ai/conversation/context.py','app/ai/conversation/context_selection.py','app/ai/conversation/character.md','app/ai/conversation/conversation.md','app/ai/conversation/dialogue.py','app/ai/conversation/routing.py')
         changes[path] = actual
 assert Path.cwd().name == 'live' and Path('models').is_symlink()
+if arm == 'presence':
+    ca.BASE = 'ebfcdcbeb16f712d06cea225e06b4de9b7f8d5891a5d098aa9d199c3309ac878'
 ca.HERE = Path.cwd()
 Path('app.json').write_text(json.dumps(manifest | changes))
 ca.variants.trial = lambda _: nullcontext()

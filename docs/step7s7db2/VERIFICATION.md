@@ -96,3 +96,22 @@ P=.venv/bin/python
 "$P" -B "$D/recover.py" | diff - "$D/results.json"
 "$P" -B "$D/audit.py" > /dev/null
 ```
+
+## Final serial verification
+
+Use a new path for T. Regression revision ccf6e34 and the final evidence checkpoint 698cbc0 both have the production app tree of 07270e5. The maintained overlay is applied only to the maintained export. Local developer fixtures and maintained test additions are included there. See step7s7cb/regression.sh for exact inputs. The eight shared vocabulary skips and one maintained digest deselection are covered separately by the guarded nine checks. Neither CLI verifier exercises native inference. No raw working-directory full-suite pass is implied.
+
+```sh
+T=/private/tmp/b2-gates-ccf6e34
+bash docs/step7s7cb/regression.sh ccf6e34 "$T"
+bash docs/step7s7cb/native.sh "$T" vocabulary
+bash docs/step7s7cb/summarize.sh "$T"
+.venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_adaptive_generation.py tests/test_adaptive_context.py tests/test_step7s8g.py tests/test_l1_context_reliability.py docs/step7s7cb/test_recovery.py tests/test_gemma_native.py tests/test_advanced_memory.py
+.venv/bin/python -B -m pytest -q -p no:cacheprovider docs/step7s7ca/test_evidence.py -k 'speech or public_only_transport'
+for arm in compact branch clean participate transcript scene side ballot combined split replay literal thread continuity scope; do
+  echo "$arm"
+  bash docs/step7s7db2/check.sh "$arm" || exit 1
+done
+```
+
+The architecture tests exercise all patches with their own dependency-free or local-template fixtures. These checks cannot by themselves distinguish a good conversational response from a false public assertion. Read the ledgers alongside results.json. The pressure-controlled deferred results are saved in V1.jsonl. The terminal event is complete and both model holder checks clear.

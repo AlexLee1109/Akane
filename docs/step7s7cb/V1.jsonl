@@ -1,0 +1,35 @@
+{"t": 4.345801426097751e-05, "event": "plan", "case": "V1", "tests": ["test_automatic_finding_delivery.py::test_continuation_fits_real_template_under_history_pressure", "test_step7s5c.py::test_finding_grammar_masks_control_tokens_inside_json_string", "test_step7s5g3.py::test_recovered_synthesis_includes_fitted_inputs", "test_step7s5g3.py::test_retry_evidence_is_separate_from_execution_authority", "test_step7s5g5.py::test_editor_outcome_is_scoped_and_cannot_be_supplied_by_chat", "test_step7s6c.py::test_adjacent_assistant_rendering_and_reopened_delivery", "test_llama_memory_benchmark.py::LlamaMemoryBenchmarkTests::test_resume_guard_never_retries_a_native_failure"], "policy": {"gemma_allocation_bytes": 5905580032, "qwen_allocation_bytes": 8053063680, "running_reserve_bytes": 1610612736, "cold_load_allowance_bytes": 536870912, "entry_available_percent": 10, "running_available_percent": 10, "swap_limit_mib": 0, "pageout_limit_mib": 8, "foreground_swap_limit_mib": 32, "foreground_pageout_limit_mib": 32}}
+{"t": 0.07992166600888595, "event": "clear", "role": "L1"}
+{"t": 0.14273070800118148, "event": "clear", "role": "L2"}
+{"t": 0.1501332499901764, "event": "sample", "memory": {"available": 77, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.234375, "available_vm_bytes": 14431092736}}
+{"t": 0.15606345800915733, "event": "sample", "memory": {"available": 77, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.234375, "available_vm_bytes": 14431092736}}
+{"t": 0.5695095830014907, "event": "sample", "memory": {"available": 72, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.234375, "available_vm_bytes": 13471268864}}
+{"t": 1.0093445830279961, "event": "sample", "memory": {"available": 73, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.234375, "available_vm_bytes": 13605093376}}
+{"t": 1.122104833018966, "event": "test", "node": "tests/test_automatic_finding_delivery.py::test_continuation_fits_real_template_under_history_pressure[True]", "outcome": "passed"}
+{"t": 1.4263329160166904, "event": "sample", "memory": {"available": 72, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.234375, "available_vm_bytes": 13474021376}}
+{"t": 1.7605063330265693, "event": "test", "node": "tests/test_automatic_finding_delivery.py::test_continuation_fits_real_template_under_history_pressure[False]", "outcome": "passed"}
+{"t": 1.8392787080374546, "event": "sample", "memory": {"available": 76, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.234375, "available_vm_bytes": 14240350208}}
+{"t": 2.0208030830253847, "event": "test", "node": "tests/test_step7s5c.py::test_finding_grammar_masks_control_tokens_inside_json_string", "outcome": "passed"}
+{"t": 2.2555405410239473, "event": "sample", "memory": {"available": 78, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.234375, "available_vm_bytes": 14488895488}}
+{"t": 2.6714397500036284, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.234375, "available_vm_bytes": 14661255168}}
+{"t": 2.7333708750084043, "event": "test", "node": "tests/test_step7s5g3.py::test_recovered_synthesis_includes_fitted_inputs[True]", "outcome": "passed"}
+{"t": 3.0898566659889184, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.234375, "available_vm_bytes": 14673182720}}
+{"t": 3.436637290986255, "event": "test", "node": "tests/test_step7s5g3.py::test_recovered_synthesis_includes_fitted_inputs[False]", "outcome": "passed"}
+{"t": 3.5076069160131738, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.234375, "available_vm_bytes": 14677704704}}
+{"t": 3.8143888330087066, "event": "test", "node": "tests/test_step7s5g3.py::test_retry_evidence_is_separate_from_execution_authority", "outcome": "passed"}
+{"t": 3.921297791006509, "event": "sample", "memory": {"available": 79, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.234375, "available_vm_bytes": 14677196800}}
+{"t": 4.129051583004184, "event": "test", "node": "tests/test_step7s5g5.py::test_editor_outcome_is_scoped_and_cannot_be_supplied_by_chat", "outcome": "passed"}
+{"t": 4.340778000012506, "event": "sample", "memory": {"available": 72, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.234375, "available_vm_bytes": 13491224576}}
+{"t": 4.445900499995332, "event": "test", "node": "tests/test_step7s6c.py::test_adjacent_assistant_rendering_and_reopened_delivery", "outcome": "passed"}
+{"t": 4.757400958042126, "event": "sample", "memory": {"available": 72, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.234375, "available_vm_bytes": 13521354752}}
+{"t": 5.177424499997869, "event": "sample", "memory": {"available": 71, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.484375, "available_vm_bytes": 13359120384}}
+{"t": 5.5945282080210745, "event": "sample", "memory": {"available": 74, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.484375, "available_vm_bytes": 13772636160}}
+{"t": 6.00987787503982, "event": "sample", "memory": {"available": 73, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 897.5, "available_vm_bytes": 13651099648}}
+{"t": 6.425025708042085, "event": "sample", "memory": {"available": 74, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 898.203125, "available_vm_bytes": 13744865280}}
+{"t": 6.844057916023303, "event": "sample", "memory": {"available": 69, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 898.203125, "available_vm_bytes": 12954632192}}
+{"t": 7.01742774999002, "event": "test", "node": "tests/test_llama_memory_benchmark.py::LlamaMemoryBenchmarkTests::test_resume_guard_never_retries_a_native_failure", "outcome": "passed"}
+{"t": 7.035716250014957, "event": "exit", "code": 0}
+{"t": 7.046850499988068, "event": "sample", "memory": {"available": 70, "pressure": 1, "swap_mib": 1858.81, "pageout_mib": 898.203125, "available_vm_bytes": 13071613952}}
+{"t": 7.107980125001632, "event": "clear", "role": "L1"}
+{"t": 7.170207165996544, "event": "clear", "role": "L2"}
+{"t": 7.170303500024602, "event": "complete", "case": "V1"}

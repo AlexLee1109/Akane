@@ -1,0 +1,30 @@
+2ac0430b3664bd8e61641cd4e3f111db5c69d53ee688cdaa563a92fa8a1d3630  tracked.verify.log
+Ran 147 tests in 8.951s
+[verify] PASS: no-model validation complete; native Metal/GGUF not exercised
+8f8a3be76f9c0f7c20725a0c58d6fba92a9236db02ef3a771a058aeab691dbb5  tracked.pytest.log
+SKIPPED [2] tests/test_automatic_finding_delivery.py:393: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s5c.py:25: requires local Qwen vocabulary
+SKIPPED [2] tests/test_step7s5g3.py:60: requires both local vocabularies
+SKIPPED [1] tests/test_step7s5g3.py:218: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s5g5.py:17: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s6c.py:23: requires local Gemma vocabulary
+404 passed, 8 skipped, 215 subtests passed in 19.94s
+0c256b2b1cc0cad5f2bd612f1371207f37a07b204d6328357f3670add6f8cabe  tracked.node.log
+# pass 20
+# fail 0
+# skipped 0
+dfece201db9ac3f94ef9d1eab9b1a938f284090cb7593cc5750bdf6714a78011  maintained.verify.log
+Ran 801 tests in 29.147s
+[verify] PASS: no-model validation complete; native Metal/GGUF not exercised
+3f00090deb4ad2fc46be12a5414de31a40f3376c576ace144535720a47e63a1b  maintained.pytest.log
+SKIPPED [2] tests/test_automatic_finding_delivery.py:393: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s5c.py:25: requires local Qwen vocabulary
+SKIPPED [2] tests/test_step7s5g3.py:60: requires both local vocabularies
+SKIPPED [1] tests/test_step7s5g3.py:218: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s5g5.py:17: requires local Gemma vocabulary
+SKIPPED [1] tests/test_step7s6c.py:23: requires local Gemma vocabulary
+1150 passed, 8 skipped, 1 deselected, 611 subtests passed in 51.42s
+7b35dc2ecaaae8915c4a725909a72f6f47d453d15fc45baf55745afc0fa4946a  maintained.node.log
+# pass 20
+# fail 0
+# skipped 0

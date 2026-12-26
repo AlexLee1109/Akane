@@ -12,20 +12,20 @@
          old_entry = HistoryEntry(uuid4(), "user", "Earlier user input")
 --- a/tests/test_automatic_context.py
 +++ b/tests/test_automatic_context.py
-@@ -272,12 +272,17 @@
+@@ -272,12 +272,19 @@
  
      def test_recent_context_yields_to_required_foreground_input(self):
          self.model.context_size = 900
 -        current = 'CURRENT INPUT EXACT'
 -        self.assertEqual(self.turn(current)[-1].kind, 'reply_completed')
--        info = self.engine.last_automatic_info
--        self.assertLess(len(info.retained_turn_ids), 2)
--        self.assertLessEqual(info.prompt_tokens + info.output_tokens, self.model.context_size)
 +        self.host._automatic_policy = replace(self.policy, protected_exchanges=1)
 +        self.append("Short user", "Short reply")
 +        current = "CURRENT INPUT EXACT"
 +        self.assertEqual(self.turn(current)[-1].kind, "reply_completed")
 +        self.assertEqual(self.engine.last_automatic_info.retained_turn_ids, (self.turns[-1],))
+         info = self.engine.last_automatic_info
+-        self.assertLess(len(info.retained_turn_ids), 2)
+         self.assertLessEqual(info.prompt_tokens + info.output_tokens, self.model.context_size)
          self.assertIn(current, self.engine.last_prompt.text)
 +
 +    def test_required_history_overflow_fails_before_sampling(self):

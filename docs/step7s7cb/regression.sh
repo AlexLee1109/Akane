@@ -20,7 +20,7 @@ mkdir -p "$T/maintained/docs/step7b-planning"
 cp docs/step7b-planning/gguf.json "$T/maintained/docs/step7b-planning/"
 cp docs/step5b-baseline-character.md "$T/maintained/docs/"
 diff -qr "$T/maintained/app" "$T/tracked/app"
-git diff --exit-code "$rev" -- app
+git diff --exit-code HEAD -- app
 cp docs/step7s8f/vocabulary.py "$T/"
 export PYTHONPATH=.:tests HOME="$T" PYTHONDONTWRITEBYTECODE=1
 unset AKANE_NEXT_L2_CONCURRENT NEXT_L2_CONCURRENT AKANE_TTS

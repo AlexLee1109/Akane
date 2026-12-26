@@ -16,3 +16,18 @@ The starting app is the 7S7C-A application. Recheck the implementation before at
 ## Disposable variants
 
 variants.py patches context._dialogue inside the automatic render, after evidence selection for each candidate proposal and before exact token checking. Routing guidance is a trusted system constant. The hook never examines user prose. source changes only the untrusted recall label when actual approved quotes fit, preserving every JSON field of every quote. This tests whether lowering the marginal admission cost can avoid any trade of a newer turn for a quote. scope keeps current role, identity and capability boundaries. It specializes status and retry instructions when neither inline nor sidecar receipts exist and adds ownership instructions only for fitted model turns and approved evidence. Changes in membership can invalidate the latter prefix. public is an independent static generation conditioning control. It puts the existing voice after the routing choice, replacing only the blanket layout paragraph and separating conversational closure from exact formatting. No new decoder algorithm or pass. State-dependent variation belongs to scope and source only. All changes disappear when the context manager exits.
+
+## Inspection of rendered differences and native reuse
+
+Verified with synthetic role inputs in test_candidates.py and the real lengths in screen ledgers. These are excerpts of trusted instructions or field names, never substituted user text.
+
+| Situation | Baseline | Trial |
+| --- | --- | --- |
+| No receipt, first laundry turn | “Failed or cancelled work is over. Choose D for a requested retry.” plus ongoing-work clause, 841 positions | scope emits “Use D for requested retries.” and “Use R for status questions or to ask for missing essentials. No current work receipt is supplied.” 830 positions |
+| Receipt present | Full routing instructions | scope retains the full guide, including retry and ongoing handling |
+| First crown follow-up | History in native roles, 837 reused | scope additionally supplies “Model turns are your contributions. Keep your choices distinct from the user’s.” 738 reused |
+| Approved recipe after reopen | Earlier evidence in approved_recall | scope appends a trusted quote ownership reminder only when quotes actually fit |
+| Pottery | 118-position marginal quote rejected | source changes only the recall label to 94 marginal positions, within the available 112 or 113 |
+| Public control | Identity → guide → capabilities → routing | Identity → capabilities → routing → guide with layout scoped to ordinary conversation |
+
+The formatter still adds application capabilities after the composed system text when the scope marker is present. Source retains the exact sibling record and untrusted carrier. Scope's reminder changes the system prefix on membership changes. This is a measurable cache cost despite fewer initial positions. The receipt test confirms host adaptation independently from semantics. The generated crown process preamble is a public language failure, with no evidence of a private runtime channel leak. Qwen settings, routing prefill, sampler chain, grammar and one-pass decision stay fixed. These results cannot assign formal wording or excessive length to the sampler alone.

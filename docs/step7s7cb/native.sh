@@ -15,6 +15,7 @@ else
   fi
   driver=variants.py
   if [[ "$1" = chronology ]]; then driver=chronology.py; fi
+  if [[ "$2" = coverage ]]; then driver=coverage.py; fi
   args=("$D/$driver" "$1" "$2" "$T/$1-$2.jsonl")
 fi
 [[ ! -e "$root/models" && ! -L "$root/models" ]]

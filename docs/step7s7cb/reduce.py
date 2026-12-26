@@ -78,8 +78,26 @@ def main():
             flags.update(notes.strip('-'))
         out['screen'][a]=dict(metrics=measured(rows),scores={k:[round(mean(v),3),len(v)] for k,v in scores.items()},
                               errors=dict(flags),threads=measured([r for r in rows if r['key'] in ('shift','crown')]))
+    import held
+    out['fresh']=held.report()
+    primary = []
+    unique = set()
+    for batch in ('screen','coverage','fresh','recall'):
+        rows=[r for r in load('baseline-'+batch) if r['event']=='turn' and r['seed']==320]
+        keys = {r['key'] for r in rows}
+        assert not unique.intersection(keys)
+        unique.update(keys)
+        primary.extend(rows)
+    assert len(unique)==64
+    out['baseline_primary']=measured(primary)
+    out['baseline_primary']['threads']=len({r['key'] for r in primary if r['index']>0})
+    out['status']='IN PROGRESS'
+    out['adopted']=['speech dependency isolation', 'bounded transient outcomes', 'fitted prompt reuse']
+    out['integration']['recall']={}
+    for a in ['baseline','scope']:
+        out['integration']['recall'][a]=measured([r for r in load(a+'-recall') if r['event']=='turn'])
     for file in sorted(D.glob('*-*.jsonl')):
-        if file.stem.endswith('-screen'):
+        if file.stem.endswith(('-screen','-fresh','-coverage','-recall')):
             continue
         rows=load(file.stem)
         out['integration'][file.stem]=[r for r in rows if r['event'] in

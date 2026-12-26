@@ -7,3 +7,4 @@ Unrestricted entropy rejected due to new public decision narration at crown. Fin
 Finish rejected (secret label and lost moon authorship). Opening in disposable exports. No production changes yet.
 Order and opening rejected, see ledger. Majority experiment added in step7s7db2/majority.patch with deterministic binding test. Native qualification in progress.
 User redirected to natural conversation, see NATURAL_PRIORITY.md. Stopping work discontinued. 8 new held profiles completed, inspect PROGRESS for channel, voice and dialogue trials. Still IN PROGRESS.
+1bc80e2. Live and chat rejected, cue and bubble active, full natural priority saved. No app edits. Read latest PROGRESS.md for queue. Results placeholder until final audited aggregate. Handoff draft in progress. Exclude partial-cue_again.jsonl.

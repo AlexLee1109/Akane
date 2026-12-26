@@ -12,7 +12,8 @@ def read(a,b):
 def panel(arm):
     rng=random.Random('B2:'+arm)
     rows=[]
-    for b in ('fresh','repeat'):
+    for b in ('fresh','again','pair'):
+        if b!='fresh' and not (D/f'{arm}-pair.jsonl').exists():continue
         for x,y in zip(read('base',b),read(arm,b),strict=True):
             assert x['key']==y['key']
             if arm in ('entropy','finish'):

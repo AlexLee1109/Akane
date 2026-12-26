@@ -40,6 +40,12 @@ if arm == 'finish':
         ca.run.emit('shortlist', applied=True)
         return True
     native._prefer_native_end = checked_end
+# Worker.observe is a printer observer that forces seed 320. Fit panels must
+# leave the model seed selected by ca.turn untouched, including on repeats.
+if batch not in ('protected','controlled','speech','failure'):
+    def observe(self, prompt, **kw):
+        yield from integration.worker.stream(self, prompt, **kw)
+    integration.worker.observe = observe
 original = fit.exercise
 
 def exercise(app, **kw):
@@ -71,7 +77,14 @@ def exercise(app, **kw):
                 append(session, user, reply)
             for i, question in enumerate(questions):
                 model = app._l1.model
-                with patch.object(model,'prepare',wraps=model.prepare) as prep:
+                def audit(*args, **kw):
+                    actual = kw['seed']
+                    assert actual == seed and model._llm._seed == actual
+                    ca.run.emit('effective', seed=actual, key=session, index=i)
+                    return observer(*args, **kw)
+                observer = model._observe_native_input
+                with patch.object(model,'prepare',wraps=model.prepare) as prep, \
+                        patch.object(model,'_observe_native_input',side_effect=audit):
                     _, status = ca.turn(app, session, key, seed, i, question, None)
                 interaction = app._host.interaction
                 info = interaction.last_automatic_info

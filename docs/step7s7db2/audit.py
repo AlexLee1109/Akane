@@ -7,6 +7,11 @@ def audit(arm,b):
             'exit_swap':m[-1]['swap_mib'],'pageout':m[-1]['pageout_mib']-m[0]['pageout_mib']}
     t=read(arm,b)
     if not t: return report
+    if (arm,b)==('live','talk'):
+        assert len(t)==2 and t[-1]['outcome']=='failed' and not t[-1]['answer']
+        assert [r['seed'] for r in rows if r['event']=='effective']==[581,581]
+        report.update(disqualified=True,failed_turn=2,attempted=len(t),expected=5)
+        return report
     report.update(summary(arm,b))
     assert all(r['outcome']=='completed' for r in t)
     actual=[r['seed'] for r in rows if r['event']=='effective']

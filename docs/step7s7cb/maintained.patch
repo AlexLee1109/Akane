@@ -1,0 +1,110 @@
+--- a/tests/test_interaction.py
++++ b/tests/test_interaction.py
+@@ -73,7 +73,8 @@
+         stream.assert_called_once()
+         self.assertEqual([event.kind for event in events], ['reply_started', 'reply_failed'])
+         self.assertIn('without reply text', events[-1].message)
+-        self.assertEqual(engine.recent.context(self.request.conversation_id, None)[-1].outcome, 'failed')
++        self.assertEqual(engine.recent.entries[-1].outcome, 'failed')
++        self.assertEqual(engine.recent.context(self.request.conversation_id, None), engine.recent.entries[:-1])
+ 
+     def test_l2_data_and_l3_context_are_attributed_and_only_l1_emits_text(self) -> None:
+         old_entry = HistoryEntry(uuid4(), "user", "Earlier user input")
+--- a/tests/test_automatic_context.py
++++ b/tests/test_automatic_context.py
+@@ -272,12 +272,17 @@
+ 
+     def test_recent_context_yields_to_required_foreground_input(self):
+         self.model.context_size = 900
+-        current = 'CURRENT INPUT EXACT'
+-        self.assertEqual(self.turn(current)[-1].kind, 'reply_completed')
+-        info = self.engine.last_automatic_info
+-        self.assertLess(len(info.retained_turn_ids), 2)
+-        self.assertLessEqual(info.prompt_tokens + info.output_tokens, self.model.context_size)
++        self.host._automatic_policy = replace(self.policy, protected_exchanges=1)
++        self.append("Short user", "Short reply")
++        current = "CURRENT INPUT EXACT"
++        self.assertEqual(self.turn(current)[-1].kind, "reply_completed")
++        self.assertEqual(self.engine.last_automatic_info.retained_turn_ids, (self.turns[-1],))
+         self.assertIn(current, self.engine.last_prompt.text)
++
++    def test_required_history_overflow_fails_before_sampling(self):
++        self.model.context_size = 900
++        self.assertEqual(self.turn('protected')[-1].kind, 'reply_failed')
++        self.assertEqual(self.model.prompts, [])
+ 
+     def test_auto_memory_recency_pins_exclusions_and_exact_quotes(self):
+         _, first = self.approve('First exact quote',uuid4())
+--- a/tests/test_character.py
++++ b/tests/test_character.py
+@@ -45,14 +45,14 @@
+         self.assertNotIn('## Conversation\n', identity)
+         self.assertNotIn('## Virtual design', conversation)
+         self.assertLess(combined.index('## Virtual design'), combined.index('## Conversation\n'))
+-        for concept in ('shared jokes', 'genuine curiosity', 'own speaking voice'):
++        for concept in ('meaning and subtext', 'genuine interest', 'personality, opinions, humor and curiosity'):
+             self.assertIn(concept, conversation.lower())
+         identity_paragraphs = set(identity.split('\n\n'))
+         self.assertFalse(identity_paragraphs.intersection(conversation.split('\n\n')))
+ 
+     def test_virtual_design_preserves_avatar_identity_and_bounds_experience(self):
+         design = load_character().split('## Virtual design\n', 1)[1].split('\n## ', 1)[0]
+-        for detail in ('162 cm', 'royal-blue hair', 'gold orbital ornament', 'avatar', 'lived experiences'):
++        for detail in ('162 cm', 'royal-blue hair', 'gold orbital ornament', 'avatar', 'not a physical body or evidence of physical experiences'):
+             self.assertIn(detail, design)
+ 
+     def test_missing_empty_and_unreadable_conversation_fail_clearly(self):
+--- a/tests/test_incremental_compaction.py
++++ b/tests/test_incremental_compaction.py
+@@ -355,7 +355,9 @@
+         host=self.host();host.automatic.set_enabled(False);self.talk(host,'Exact current input')
+         info=host.interaction.last_automatic_info
+         self.assertTrue(info.fallback)
+-        self.assertEqual(info.included_segments,())
++        self.assertEqual(info.included_segments,('s2',))
++        self.assertEqual(info.omitted_segments,('s1',))
++        self.assertEqual(len(info.retained_turn_ids),2)
+         self.assertIn('Exact current input',host.interaction.last_prompt.text)
+         self.assertLessEqual(info.prompt_tokens+info.output_tokens,self.model.context_size)
+ 
+--- a/tests/test_prompt_diagnostics.py
++++ b/tests/test_prompt_diagnostics.py
+@@ -306,7 +306,15 @@
+         model.context_size = len(baseline.tokens) + baseline.max_tokens
+         rows = sampled(engine, request, turn, session)
+         fit = rows['prompt_assembly']['fit']
+-        assert fit['memory_outcomes'] == {'m1': 'context_budget'}
++        assert fit['memory_outcomes'] == {'m1': 'included'}
++        assert [s['status'] for s in fit['segments']] == ['context_budget', 'context_budget']
++        # Separate global capacity from the per-segment allowance.
++        model.context_size = fit['memory_attempts']['m1']['input_tokens'] + baseline.max_tokens - 1
++        limited = sampled(engine, request, turn, session)
++        assert limited['prompt_assembly']['fit']['memory_outcomes'] == {'m1': 'context_budget'}
++        model.context_size = 8192
++        rows = sampled(engine, request, turn, session)
++        fit = rows['prompt_assembly']['fit']
+         assert [(row['id'], row['status']) for row in fit['segments']] == [
+             ('segment:one', 'segment_budget'), ('segment:two', 'included'),
+         ]
+--- a/tests/test_model_configuration_evaluation.py
++++ b/tests/test_model_configuration_evaluation.py
+@@ -340,6 +340,9 @@
+ 
+ @pytest.mark.parametrize('policy', [None, 'sequential', 'concurrent'])
+ def test_paired_fixture_proves_runner_checks_finding_scope_and_cancellation(tmp_path, monkeypatch, loopback_models, policy):
++    # Measure native overlap, independent of word presentation delays.
++    from app.ai.speech import tts
++    monkeypatch.setattr(tts, 'enabled', lambda: False)
+     # This historical runner explicitly selects the archived receipt to test that API.
+     monkeypatch.setattr(trials.session_runtime.Application, '_deliver_ready', lambda _companion: None)
+     host_memory = MemoryReading(60, 1, 0, 8, available_vm_bytes=14 * 2**30)
+--- a/tests/test_budget_and_recent.py
++++ b/tests/test_budget_and_recent.py
+@@ -100,6 +100,7 @@
+         self.assertEqual(self.engine.recent.entries[-1].text, "model piece 1")
+         self.assertEqual(self.engine.recent.entries[-1].outcome, "cancelled")
+         self.turn("Continue")
++        self.assertNotIn('model piece 1', self.engine.last_prompt.text)
+         self.assertIn('"outcome": "cancelled"', self.engine.last_prompt.messages[0].content)
+         self.conversation = uuid4()
+         self.turn("New conversation")

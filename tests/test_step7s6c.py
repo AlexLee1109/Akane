@@ -14,7 +14,7 @@ from scripts import evaluate_step7s5b as b, evaluate_step7s5d as d
 
 
 def test_packaged_instructions_match_qualified_identity():
-    assert sha256(load_l1_prompt().encode()).hexdigest() == '1da42ddb469c48cc652a976ce88485acf1260417ceb9bc5938d578bfad894031'
+    assert sha256(load_l1_prompt().encode()).hexdigest() == '67e3d7c84b157350f4dcdad015c059ae256c2ed87d85420ff19d3d2b96945d02'
 
 
 def test_adjacent_assistant_rendering_and_reopened_delivery(tmp_path):

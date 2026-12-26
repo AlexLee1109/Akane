@@ -214,7 +214,7 @@ def _dialogue(system, history, current, application, *, reference=None, recall=N
 
 
 def prepare_snapshot(model, identity, request, history, tool, *, max_tokens, max_attachment_tokens,
-                     routing=(), evidence=None):
+                     routing=(), evidence=None, incomplete_turns=()):
     """Fit dialogue without an L3 projection, protecting the continuation and its evidence."""
     snapshot = request.context.snapshot
     attached = request.context.attached_results
@@ -259,6 +259,10 @@ def prepare_snapshot(model, identity, request, history, tool, *, max_tokens, max
             {"turn_id": str(entry.turn_id), "outcome": entry.outcome}
             for entry in retained if entry.role == "assistant" and entry.outcome != "completed"
         ]
+        if incomplete_turns:
+            visible = {entry.turn_id for entry in retained}
+            incomplete.extend({"turn_id": str(turn), "outcome": outcome}
+                              for turn, outcome in incomplete_turns if turn in visible)
         context = dict(data) if with_context else {}
         # Continuations already carry the exact task and source aliases.
         # Keep per-message UUIDs on the host instead of repeating them in Gemma.
@@ -492,18 +496,20 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
                         max_summary_segments=projection.max_summary_segments,
                         summary_candidate_id=str(projection.summary_id) if summary else None,
                         memory_outcomes={}, memory_attempts={})
+    # Reuse the diagnostic rendering when all dialogue fits without summaries.
+    # Never promote an unbudgeted summary or an overflowing selection.
+    ready = not summary and not segments and _fits(model, initial)
     planner = ContextPlanner(prepare, model.context_size, history, projection.protected_exchanges,
-                             projection.memory_token_budget, projection.summary_token_budget)
+                             projection.memory_token_budget, projection.summary_token_budget,
+                             fitted_history=initial if ready else None)
     segment_exclusions = {}
     groups = {}
     for entry in history:
         groups.setdefault(entry.turn_id, []).append(entry)
-    matches = related_exchanges(request.text, tuple(groups.values()), historical=True)
-    related = tuple(pair[0].turn_id for pair in matches)
-    # Fast path retains all original dialogue if it fits. Under pressure,
-    # admit relevant whole exchanges before unrelated older turns.
-    if not planner.admit(_ContextSelection(tuple(history), (), ()))[0]:
-        for turn in related:
+    if not ready and not planner.admit(_ContextSelection(tuple(history), (), ()))[0]:
+        matches = related_exchanges(request.text, tuple(groups.values()), historical=True)
+        for pair in matches:
+            turn = pair[0].turn_id
             if turn not in planner.protected:
                 planner.add_turn(turn)
     for quote in projection.memories:
@@ -526,7 +532,7 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
             segment_exclusions[part.reference] = reason
     selection, full = planner.selection, planner.prompt
     retained, summary, segments = selection.dialogue, selection.summary, selection.segments
-    base = prepare(selection)
+    base = prepare(selection) if included else full
     summary_tokens = max(0, len(full.tokens)-len(prepare(replace(selection, summary=(), segments=()), included).tokens)) if summary or segments else 0
     memory_tokens = max(0, len(full.tokens)-len(base.tokens))
     fallback = selection.dialogue != tuple(history) or selection.summary != tuple(projection.summary) or len(segments) != len(all_segments)

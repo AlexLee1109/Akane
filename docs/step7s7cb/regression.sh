@@ -11,6 +11,9 @@ for tree in tracked maintained; do
 done
 cp scripts/verify.py "$T/tracked/scripts/"
 cp tests/*.py tests/*.cjs "$T/maintained/tests/"
+if [[ "$rev" != "$(git rev-parse 3e7f8d6)" ]]; then
+  patch -s -F0 -p1 -d "$T/maintained" < docs/step7s7cb/maintained.patch
+fi
 cp -R tests/fixtures "$T/maintained/tests/"
 cp scripts/*.py scripts/*.json "$T/maintained/scripts/"
 mkdir -p "$T/maintained/docs/step7b-planning"

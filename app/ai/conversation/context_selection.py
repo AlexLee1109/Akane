@@ -8,7 +8,8 @@ class Selection:
     segments: tuple = ()
 
 class ContextPlanner:
-    def __init__(self, render, capacity, history, protected, memory_budget, summary_budget):
+    def __init__(self, render, capacity, history, protected, memory_budget, summary_budget, *,
+                 fitted_history=None):
         self.render = render
         self.capacity = capacity
         self.history = tuple(history)
@@ -18,7 +19,13 @@ class ContextPlanner:
         self.protected = frozenset(turns[-protected:] if protected else ())
         self.selection = Selection(tuple(e for e in history if e.turn_id in self.protected))
         self.quotes = ()
-        self.prompt = render(self.selection)
+        if fitted_history is None:
+            self.prompt = render(self.selection)
+        else:
+            if not self.fits(fitted_history):
+                raise ValueError("Initial history exceeds context capacity.")
+            self.selection = Selection(self.history)
+            self.prompt = fitted_history
 
     def fits(self, prompt):
         return len(prompt.tokens) + prompt.max_tokens <= self.capacity

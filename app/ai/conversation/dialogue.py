@@ -95,7 +95,10 @@ class RecentDialogue:
         # Even an empty persisted snapshot overrides transient state.
         if snapshot is not None:
             return snapshot.recent
-        return self.entries if self.conversation_id == conversation_id else ()
+        if self.conversation_id != conversation_id:
+            return ()
+        # Keep the audit outcome, but never replay partial speech as dialogue.
+        return tuple(e for e in self.entries if e.role == "user" or e.outcome == "completed")
 
     def record(
         self, conversation_id: UUID, history: tuple[HistoryEntry, ...],
@@ -104,8 +107,7 @@ class RecentDialogue:
         entries = history + (user, reply)
         retained = set(list(dict.fromkeys(entry.turn_id for entry in entries))[-self.max_turns:])
         self.conversation_id = conversation_id
-        self.entries = tuple(entry for entry in entries if entry.turn_id in retained
-                             and (entry.role == "user" or entry.outcome == "completed"))
+        self.entries = tuple(entry for entry in entries if entry.turn_id in retained)
 
 
 class InteractionModel:
@@ -318,7 +320,9 @@ class InteractionModel:
                 # already emitted; it never promotes a partial reply to complete.
                 if not delegated and not request.continuation:
                     self.recent.record(
-                        request.conversation_id, history,
+                        request.conversation_id,
+                        self.recent.entries if snapshot is None and self.recent.conversation_id == request.conversation_id
+                        else history,
                         HistoryEntry(request.turn_id, "user", request.text),
                         HistoryEntry(request.turn_id, "assistant", "".join(pieces), outcome),
                     )
@@ -532,9 +536,14 @@ class InteractionModel:
         )
         if projection is None:
             self.last_attachment_tokens = 0
+            incomplete = ()
+            if snapshot is None and self.recent.conversation_id == request.conversation_id:
+                incomplete = tuple((e.turn_id, e.outcome) for e in self.recent.entries
+                                   if e.role == 'assistant' and e.outcome != 'completed')
             prompt, sources, self.last_attachment_tokens, error = prepare_snapshot(
                 self._model, identity, request, history, tool, max_tokens=max_tokens,
-                max_attachment_tokens=self._attachment_tokens, routing=routing, evidence=evidence)
+                max_attachment_tokens=self._attachment_tokens, routing=routing, evidence=evidence,
+                incomplete_turns=incomplete)
         elif projection.automatic or projection.segment_mode:
             prompt, sources, info, self.last_attachment_tokens = prepare_automatic(
                 self._model, identity, request, history, tool, max_tokens=max_tokens,

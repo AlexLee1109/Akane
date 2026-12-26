@@ -13,3 +13,6 @@ if [[ $1 == finish ]]; then "$P" -B "$D/stop.py"; fi
 if [[ $1 == majority ]]; then "$P" -B "$D/majority_check.py"; fi
 if [[ $1 == relative ]]; then "$P" -B "$D/relative_check.py"; fi
 "$P" -B -m pytest -q --tb=short -p no:cacheprovider tests/test_native.py tests/test_routing_marker_leakage.py tests/test_adaptive_context.py tests/test_adaptive_generation.py
+if [[ -f "$D/cue_check.py" && $1 == cue ]]; then
+  "$P" -B -m pytest -q --tb=short -p no:cacheprovider "$D/cue_check.py"
+fi

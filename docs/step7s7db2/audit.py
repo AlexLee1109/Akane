@@ -7,10 +7,11 @@ def audit(arm,b):
             'exit_swap':m[-1]['swap_mib'],'pageout':m[-1]['pageout_mib']-m[0]['pageout_mib']}
     t=read(arm,b)
     if not t: return report
-    if (arm,b)==('live','talk'):
-        assert len(t)==2 and t[-1]['outcome']=='failed' and not t[-1]['answer']
-        assert [r['seed'] for r in rows if r['event']=='effective']==[581,581]
-        report.update(disqualified=True,failed_turn=2,attempted=len(t),expected=5)
+    failures=[(r['key'],r['index']) for r in t if r['outcome']!='completed']
+    if failures:
+        expected = sum(len(script[4])*len(script[5]) for script in json.loads((D/f'{b}.json').read_text()))
+        assert [r['seed'] for r in rows if r['event']=='effective']==[r['seed'] for r in t for _ in r['frames']]
+        report.update(disqualified=True,failures=failures,attempted=len(t),expected=expected)
         return report
     report.update(summary(arm,b))
     assert all(r['outcome']=='completed' for r in t)

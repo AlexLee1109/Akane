@@ -101,4 +101,32 @@ def exercise(app, **kw):
 
 fit.exercise = exercise
 sys.argv = [__file__, batch if batch in ('protected','controlled','speech','failure') else 'fit','baseline',output]
-integration.main()
+# Synthetic export only. Capture the real L1 frame immediately before sampling,
+# never worker prompts, logits or hidden output. Stop a batch on pressure.
+from app.ai.inference.model import NativeModel
+from app.ai.inference.resources import mac_memory
+from dataclasses import asdict
+
+native_input = NativeModel._observe_native_input
+emit_event = ca.run.emit
+def guarded_event(event, **row):
+    global entry
+    emit_event(event, **row)
+    if event == 'entry':
+        entry = row['memory']
+    if 'memory' in row:
+        m = row['memory']
+        assert m['pressure'] == 1 and m['swap_mib'] <= entry['swap_mib']
+        assert 0 <= m['pageout_mib'] - entry['pageout_mib'] <= 8
+
+def capture(model, cancellation, prompt, tokens, metrics, **kwargs):
+    if model.architecture == 'gemma4':
+        data = dict(sha=ca.run.digest(prompt.text), positions=len(tokens), seed=kwargs['seed'],
+                    roles=[m.role for m in prompt.messages])
+        if batch in ('trace', 'controlled', 'protected'):
+            data['rendered'] = prompt.text
+        guarded_event('frame', **data, memory=asdict(mac_memory()))
+    return native_input(model, cancellation, prompt, tokens, metrics, **kwargs)
+
+with patch.object(ca.run, 'emit', guarded_event), patch.object(NativeModel, '_observe_native_input', capture):
+    integration.main()

@@ -8,3 +8,5 @@ Finish rejected (secret label and lost moon authorship). Opening in disposable e
 Order and opening rejected, see ledger. Majority experiment added in step7s7db2/majority.patch with deterministic binding test. Native qualification in progress.
 User redirected to natural conversation, see NATURAL_PRIORITY.md. Stopping work discontinued. 8 new held profiles completed, inspect PROGRESS for channel, voice and dialogue trials. Still IN PROGRESS.
 1bc80e2. Live and chat rejected, cue and bubble active, full natural priority saved. No app edits. Read latest PROGRESS.md for queue. Results placeholder until final audited aggregate. Handoff draft in progress. Exclude partial-cue_again.jsonl.
+
+Recovery from 06f8d3f in progress. See step7s7db2/RECOVERY_REQUEST.md and the last entry of PROGRESS.md. Rebuild isolated candidates using .venv/bin/python -B docs/step7s7db2/design.py. No app rollback. Inspect completion and release in every batch before resuming.

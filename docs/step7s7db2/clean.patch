@@ -1,0 +1,44 @@
+--- a/app/ai/inference/model.py
++++ b/app/ai/inference/model.py
+@@ -22,7 +22,7 @@
+ from ..contracts import DelegateDecision
+ from .cancellation import CancellationToken
+ from .templates import (
+-    END_TURN, QWEN_THINKING_PREFIX, SPOKEN_DECISION_GRAMMAR, SPOKEN_DELEGATE, SPOKEN_REPLY_SEPARATOR,
++    NATIVE_DECISION_PREFILL, END_TURN, QWEN_THINKING_PREFIX, SPOKEN_DECISION_GRAMMAR, SPOKEN_DELEGATE, SPOKEN_REPLY_SEPARATOR,
+     SPOKEN_REPLY_TOKEN, diagnostic_fingerprint, emit_prompt_diagnostic, format_gemma, get_prompt_capture,
+     implementation_identity, preparing_prompt_capture, qwen_protocol, renderer_policy_sha256, reserved_token, text_fingerprint,
+ )
+@@ -914,6 +914,32 @@
+             if line != separator or not self._release_spoken_constraint():
+                 raise ValueError('Native reply decision could not open the public stream.')
+
++            if prompt.text.endswith(NATIVE_DECISION_PREFILL):
++                # At yield, R has been evaluated and the accepted separator has
++                # not. Reuse that separator as the real model-frame newline.
++                tail = binding.tokenize(NATIVE_DECISION_PREFILL.encode(), add_bos=False, special=True)
++                cut = len(tokens) - len(tail) - 1
++                positions = self._prefix_positions
++                if (cut <= 0 or tokens[cut:] != [separator, *tail] or not positions
++                        or binding.n_tokens != len(tokens) + 1
++                        or positions() != (0, binding.n_tokens - 1)
++                        or not binding._ctx.kv_cache_seq_rm(0, cut, -1)
++                        or positions() != (0, cut - 1)):
++                    raise ValueError('Unverified decision suffix.')
++                binding.n_tokens = cut
++                def public():
++                    token = separator
++                    while True:
++                        cancellation.raise_if_cancelled()
++                        binding.eval([token])
++                        token = binding.sample()
++                        if stop_on_cancel(None, None):
++                            return
++                        yield token
++                yield from self._public_tokens(public(), metrics, cancellation, prompt.max_tokens - 2,
++                                               self._spoken_stops, self._spoken_private_token, finding=False)
++                return
++
+             # Both decision positions count against the spoken reserve.
+             yield from self._public_tokens(output, metrics, cancellation, prompt.max_tokens - 2,
+                                            self._spoken_stops, self._spoken_private_token, finding=False)

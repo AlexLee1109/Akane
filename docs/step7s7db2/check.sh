@@ -16,3 +16,12 @@ if [[ $1 == relative ]]; then "$P" -B "$D/relative_check.py"; fi
 if [[ -f "$D/cue_check.py" && $1 == cue ]]; then
   "$P" -B -m pytest -q --tb=short -p no:cacheprovider "$D/cue_check.py"
 fi
+if [[ $1 == ongoing ]]; then
+  "$P" -B -m pytest -q --tb=short -p no:cacheprovider "$D/ongoing_check.py"
+fi
+if [[ $1 == branch || $1 == clean ]]; then
+  "$P" -B -m pytest -q --tb=short -p no:cacheprovider "$D/boundary_check.py"
+fi
+if [[ $1 == scene || $1 == side ]]; then
+  ARM=$1 "$P" -B -m pytest -q --tb=short -p no:cacheprovider "$D/scene_check.py"
+fi

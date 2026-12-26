@@ -16,3 +16,21 @@ The held.py scorer expects live-held.txt with one line per case, followed by two
 Live talk incomplete so live is disqualified from complete panel scoring. Retain failed row separately. Chat passed 42 focused tests and 186 subtests in disposable app. Reproduce with bash docs/step7s7db2/check.sh chat.
 Run series.sh chat-guard chat-cafe chat-duel chat-talk chat-mail base-follow chat-follow, then series.sh cue-guard cue-cafe cue-duel cue-mail cue-talk cue-follow. check.sh cue ran 42 adapter and context tests plus a focused test of valid cue, wrong or missing cue token, delegation, stream cleanup, grammar release and no token injection. No production build settings changed.
 Cue fresh 24/24 identical initial hashes checked at scoring. The first cue-again completed and released with pressure 2 on two rows, pageout +3.3125 MiB, swap unchanged. series.sh correctly stopped. Preserve as partial-cue_again.jsonl and exclude entirely. sysctl pressure 1 and 58% system-wide free on recovery, unchanged swap. Retry same isolated profile inputs without relaxing guards. Follow-up chat also failed on the background opener, see audit disqualification. Bubble 42 focused checks passed.
+
+## Recovery at 06f8d3f
+
+Run from repository root on the qualified Mac with local models, Metal, counters and project interpreter. All exports use bb78369 whose app equals 07270e5 and 06f8d3f. For native reproduction use a disposable copy of the evidence directory with the specific outputs absent. Never overwrite a completed log. Each series item checks holders and admission, owns a fresh synthetic store, then closes and verifies release. Do not overlap model runs. Stop on pressure, preserve an invalid attempt separately and repeat with new storage after recovery.
+
+```sh
+D=docs/step7s7db2
+P=.venv/bin/python
+"$P" -B "$D/design.py"
+for arm in compact branch clean participate transcript scene side; do bash "$D/check.sh" "$arm" || exit 1; done
+bash "$D/series.sh" base-trace base-controlled base-mail2 base-cafe2 base-duel2 base-seat2
+bash "$D/series.sh" compact-guard compact-mail compact-talk compact-follow compact-trace
+bash "$D/series.sh" branch-trace branch-guard branch-mail branch-talk base-check320 compact-check320 base-check947 compact-check947
+bash "$D/series.sh" clean-trace clean-guard clean-mail clean-talk participate-guard participate-mail participate-talk
+bash "$D/series.sh" transcript-guard transcript-mail transcript-talk transcript-follow base-limits base-lift base-stage base-hush base-bard base-grudge base-raincoat base-kitchen base-thaw
+```
+
+The native observer now records the pre-sampling L1 frame digest, positions, roles, seed and a memory sample. Exact synthetic text is limited to trace and printer batches. Effective seed assertions are separate and run inside the original fit path. The inherited plan row's 320 describes initialization, not every sample. Audit every frame against effective and turn, ignoring invalid historical repeats. Exact text from the tool response contains the attributed final finding only. Verify the real GGUF template signature in open. Synthetic check.sh includes fake binding failure tests for branch/clean and a real template rendering test for scene/side. No application settings or user sessions are read by the native path.

@@ -4,8 +4,8 @@ index a458a07..3d82244 100644
 +++ b/app/ai/conversation/context.py
 @@ -387,6 +387,18 @@ def _fits(model, prompt):
      return len(prompt.tokens) + prompt.max_tokens <= model.context_size
- 
- 
+
+
 +def _replaced_match(query, user, spans):
 +    """Use only shared search terms, never project a superseded record."""
 +    for turn, start, end, alias in spans:
@@ -20,11 +20,11 @@ index a458a07..3d82244 100644
 +
  def _reply_reference(query, groups):
      """Find a completed reply sharing multiple topic terms with the follow-up.
- 
+
 @@ -443,6 +455,8 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
      included, excluded = [], []
      fallback = False
- 
+
 +    correction_matches = {}
 +
      def prepare(selection, quotes=(), *, with_background=True, analysis=None, earlier=(), older=None):
@@ -67,7 +67,7 @@ index 547f543..2adeb19 100644
      historical_summary: ContextRecord | None = None
 +    # Direct, validated corrections only. No prior text crosses this boundary.
 +    corrected_spans: tuple[tuple[UUID, int, int, str], ...] = ()
- 
+
      def history_groups(self, supplied, analysis):
          # Whole exchanges followed by the selected analysis's public continuation, if any.
 @@ -551,6 +553,14 @@ class ContextAssembler:

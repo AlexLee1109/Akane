@@ -1,1 +1,556 @@
-{"status":"IN PROGRESS","adopted":{"299e18c":{"calls":[28,16],"identical_frames":7},"c008798":{"pressure":[0,3],"held_content":[3,7],"held_total":8}},"rejected":["owner","time","linked"],"pending":"bound"}
+{
+  "status": "PASS WITH LIMITATIONS",
+  "start": "40d38cf",
+  "production": "c008798",
+  "app": "b375ca8323fef2640e1fea4c21d12eaa8de163da",
+  "efficiency": "299e18c",
+  "rejected": [
+    "owner",
+    "time",
+    "linked",
+    "bound"
+  ],
+  "runtime": {
+    "base-cost": {
+      "turns": 7,
+      "input": 6836,
+      "output": 111,
+      "reused": 816,
+      "calls": 28,
+      "first": 1.21984,
+      "completion": 1.47184,
+      "p95": 1.83926,
+      "prep_ms": 7.911292021162808,
+      "decode": 35.457674845019625
+    },
+    "base-holdlineage": {
+      "turns": 5,
+      "input": 13022,
+      "output": 48,
+      "reused": 0,
+      "calls": 41,
+      "first": 3.00397,
+      "completion": 3.17097,
+      "p95": 3.19211,
+      "prep_ms": 26.33183402940631,
+      "decode": 28.907029269191998
+    },
+    "base-holdpressure": {
+      "turns": 8,
+      "input": 19537,
+      "output": 168,
+      "reused": 0,
+      "calls": 44,
+      "first": 2.798215,
+      "completion": 3.2901949999999998,
+      "p95": 3.90729,
+      "prep_ms": 19.73489549709484,
+      "decode": 33.161768956065764
+    },
+    "base-pressure": {
+      "turns": 3,
+      "input": 7405,
+      "output": 63,
+      "reused": 0,
+      "calls": 18,
+      "first": 2.80569,
+      "completion": 3.39689,
+      "p95": 3.51649,
+      "prep_ms": 20.219041034579277,
+      "decode": 34.24337483217747
+    },
+    "base-screen": {
+      "turns": 9,
+      "input": 14323,
+      "output": 153,
+      "reused": 816,
+      "calls": 27,
+      "first": 1.26499,
+      "completion": 1.57105,
+      "p95": 5.09703,
+      "prep_ms": 7.685582968406379,
+      "decode": 34.55450442907862
+    },
+    "base-threads": {
+      "turns": 33,
+      "input": 30620,
+      "output": 935,
+      "reused": 14824,
+      "calls": 41,
+      "first": 0.55013,
+      "completion": 1.42379,
+      "p95": 3.096,
+      "prep_ms": 3.0592079856432974,
+      "decode": 35.163118758542865
+    },
+    "bound-holdlineage": {
+      "turns": 5,
+      "input": 13083,
+      "output": 134,
+      "reused": 0,
+      "calls": 36,
+      "first": 3.00125,
+      "completion": 3.19644,
+      "p95": 4.85354,
+      "prep_ms": 23.14370800741017,
+      "decode": 29.66301167164618
+    },
+    "bound-lineage": {
+      "turns": 5,
+      "input": 13290,
+      "output": 110,
+      "reused": 0,
+      "calls": 34,
+      "first": 3.02911,
+      "completion": 3.51558,
+      "p95": 4.37437,
+      "prep_ms": 22.74941699579358,
+      "decode": 34.17766035804765
+    },
+    "final-threads": {
+      "turns": 33,
+      "input": 30620,
+      "output": 935,
+      "reused": 14824,
+      "calls": 41,
+      "first": 0.51471,
+      "completion": 1.42399,
+      "p95": 3.10012,
+      "prep_ms": 3.1727910391055048,
+      "decode": 34.985669687482066
+    },
+    "linked-lineage": {
+      "turns": 5,
+      "input": 13229,
+      "output": 122,
+      "reused": 0,
+      "calls": 30,
+      "first": 3.00049,
+      "completion": 3.49399,
+      "p95": 4.14322,
+      "prep_ms": 22.211165982298553,
+      "decode": 32.2699093666978
+    },
+    "owner-screen": {
+      "turns": 9,
+      "input": 14423,
+      "output": 119,
+      "reused": 816,
+      "calls": 27,
+      "first": 1.24368,
+      "completion": 1.5435,
+      "p95": 4.72309,
+      "prep_ms": 7.494875055272132,
+      "decode": 34.73298839579181
+    },
+    "reply-holdpressure": {
+      "turns": 8,
+      "input": 19586,
+      "output": 124,
+      "reused": 0,
+      "calls": 44,
+      "first": 2.7646499999999996,
+      "completion": 3.11012,
+      "p95": 3.61776,
+      "prep_ms": 18.695187522098422,
+      "decode": 33.986904299716045
+    },
+    "reply-lineage": {
+      "turns": 5,
+      "input": 13240,
+      "output": 56,
+      "reused": 0,
+      "calls": 30,
+      "first": 2.97542,
+      "completion": 3.18783,
+      "p95": 3.4923,
+      "prep_ms": 21.253666025586426,
+      "decode": 31.986821431832116
+    },
+    "reply-pressure": {
+      "turns": 3,
+      "input": 7428,
+      "output": 25,
+      "reused": 0,
+      "calls": 18,
+      "first": 2.79058,
+      "completion": 2.89688,
+      "p95": 3.15908,
+      "prep_ms": 20.625833014491946,
+      "decode": 34.10620844867848
+    },
+    "reuse-cost": {
+      "turns": 7,
+      "input": 6836,
+      "output": 111,
+      "reused": 816,
+      "calls": 16,
+      "first": 1.26805,
+      "completion": 1.57155,
+      "p95": 1.84185,
+      "prep_ms": 5.138500011526048,
+      "decode": 34.42143070826038
+    },
+    "time-screen": {
+      "turns": 9,
+      "input": 14396,
+      "output": 146,
+      "reused": 816,
+      "calls": 27,
+      "first": 1.20764,
+      "completion": 1.62357,
+      "p95": 4.64722,
+      "prep_ms": 6.899542000610381,
+      "decode": 34.488595936214935
+    }
+  },
+  "baseline": {
+    "runtime": {
+      "turns": 51,
+      "input": 64398,
+      "output": 1277,
+      "reused": 15640,
+      "calls": 131,
+      "first": 1.13305,
+      "completion": 1.76164,
+      "p95": 3.68153,
+      "prep_ms": 3.245375002734363,
+      "decode": 35.05857466112097
+    },
+    "pressure": {
+      "turns": 11,
+      "input": 26942,
+      "output": 231,
+      "reused": 0,
+      "calls": 62,
+      "first": 2.80569,
+      "completion": 3.39689,
+      "p95": 3.90729,
+      "prep_ms": 20.219041034579277,
+      "decode": 33.41913104171397
+    },
+    "secondary": {
+      "naturalness": [
+        5.5,
+        32
+      ],
+      "fidelity": [
+        4.25,
+        32
+      ],
+      "spoken": [
+        5.41,
+        32
+      ],
+      "personality": [
+        4.16,
+        32
+      ],
+      "social": [
+        4.62,
+        32
+      ],
+      "humor": [
+        4.33,
+        6
+      ],
+      "calibration": [
+        5,
+        32
+      ],
+      "technical": [
+        8.86,
+        7
+      ],
+      "initiative": [
+        4.38,
+        32
+      ],
+      "honesty": [
+        5.62,
+        32
+      ],
+      "spontaneity": [
+        4.41,
+        32
+      ]
+    },
+    "pressure_secondary": {
+      "naturalness": [
+        4.82,
+        11
+      ],
+      "fidelity": [
+        3.73,
+        11
+      ],
+      "spoken": [
+        4.55,
+        11
+      ],
+      "personality": [
+        3.45,
+        11
+      ],
+      "social": [
+        3.91,
+        11
+      ],
+      "humor": [
+        2,
+        1
+      ],
+      "calibration": [
+        4.45,
+        11
+      ],
+      "technical": [
+        10,
+        1
+      ],
+      "initiative": [
+        3.91,
+        11
+      ],
+      "honesty": [
+        5.09,
+        11
+      ],
+      "spontaneity": [
+        4.09,
+        11
+      ]
+    }
+  },
+  "adopted": {
+    "runtime": {
+      "turns": 51,
+      "input": 64470,
+      "output": 1195,
+      "reused": 15640,
+      "calls": 119,
+      "first": 1.1419,
+      "completion": 1.75839,
+      "p95": 3.21698,
+      "prep_ms": 3.6441670381464064,
+      "decode": 34.645185927213326
+    },
+    "pressure": {
+      "turns": 11,
+      "input": 27014,
+      "output": 149,
+      "reused": 0,
+      "calls": 62,
+      "first": 2.78421,
+      "completion": 3.10439,
+      "p95": 3.61776,
+      "prep_ms": 20.37645800737664,
+      "decode": 34.010891077245326
+    },
+    "secondary": {
+      "naturalness": [
+        6.19,
+        32
+      ],
+      "fidelity": [
+        5.03,
+        32
+      ],
+      "spoken": [
+        6.22,
+        32
+      ],
+      "personality": [
+        4.66,
+        32
+      ],
+      "social": [
+        5.28,
+        32
+      ],
+      "humor": [
+        4.83,
+        6
+      ],
+      "calibration": [
+        6.47,
+        32
+      ],
+      "technical": [
+        8.86,
+        7
+      ],
+      "initiative": [
+        4.75,
+        32
+      ],
+      "honesty": [
+        6.56,
+        32
+      ],
+      "spontaneity": [
+        4.75,
+        32
+      ]
+    },
+    "pressure_secondary": {
+      "naturalness": [
+        6.82,
+        11
+      ],
+      "fidelity": [
+        6,
+        11
+      ],
+      "spoken": [
+        6.91,
+        11
+      ],
+      "personality": [
+        4.91,
+        11
+      ],
+      "social": [
+        5.82,
+        11
+      ],
+      "humor": [
+        5,
+        1
+      ],
+      "calibration": [
+        8.73,
+        11
+      ],
+      "technical": [
+        10,
+        1
+      ],
+      "initiative": [
+        5,
+        11
+      ],
+      "honesty": [
+        7.82,
+        11
+      ],
+      "spontaneity": [
+        5.09,
+        11
+      ]
+    },
+    "primary": {
+      "speaker_attribution": {
+        "correct": 9,
+        "total": 16,
+        "score": 5.62
+      },
+      "preference_or_choice_ownership": {
+        "correct": 5,
+        "total": 9,
+        "score": 5.56
+      },
+      "correction_value": {
+        "correct": 7,
+        "total": 7,
+        "score": 10.0
+      },
+      "correction_with_current_owner": {
+        "correct": 5,
+        "total": 7,
+        "score": 7.14
+      },
+      "current_information_pressure": {
+        "correct": 9,
+        "total": 10,
+        "score": 9.0
+      },
+      "reference_resolution_pressure": {
+        "correct": 9,
+        "total": 10,
+        "score": 9.0
+      },
+      "topic_relevance_pressure": {
+        "correct": 10,
+        "total": 11,
+        "score": 9.09
+      },
+      "generated_thread_continuity": {
+        "correct": 5,
+        "total": 8,
+        "score": 6.25
+      },
+      "approved_recall_full_scenario": {
+        "correct": 1,
+        "total": 6,
+        "score": 1.67
+      },
+      "pressure_evidence_selected": {
+        "correct": 10,
+        "total": 10,
+        "score": 10.0
+      },
+      "pressure_interpretation_given_evidence": {
+        "correct": 9,
+        "total": 10,
+        "score": 9.0
+      },
+      "pressure_fit": {
+        "correct": 11,
+        "total": 11,
+        "score": 10.0
+      },
+      "held_pressure_content": {
+        "correct": 7,
+        "total": 8,
+        "score": 8.75
+      },
+      "technical_controls": {
+        "correct": 7,
+        "total": 7,
+        "score": 10.0
+      }
+    },
+    "errors_by_turn": {
+      "explicit_wrong_owner": 7,
+      "ignored_value_corrections": 0,
+      "stale_approved_value": 0,
+      "invented_memories": 2,
+      "fabricated_experiences": 1,
+      "unsupported_action_promises": 1,
+      "unnecessary_delegation": 0,
+      "missed_delegation": 0,
+      "numerical": 0,
+      "missing_requested_detail": 6,
+      "malformed_or_empty": 0,
+      "marker_leaks": 0,
+      "blank_lines": 0,
+      "fitting_failures": 0,
+      "number_format": 1
+    }
+  },
+  "separate_mixed_correction_trials": {
+    "screen_total": 4,
+    "baseline_correct": 0,
+    "linked_correct": 0,
+    "bound_correct": 1,
+    "held_total": 5,
+    "held_base_correct": 2,
+    "held_bound_correct": 2,
+    "baseline_stale_values": 7,
+    "baseline_probes": 9
+  },
+  "verification": {
+    "revision": "36608bd",
+    "tracked": 407,
+    "maintained_overlay": 1153,
+    "cli_passes": 2,
+    "frontend": [
+      20,
+      20
+    ],
+    "guarded": 9,
+    "focus": 52,
+    "speech": 4
+  }
+}

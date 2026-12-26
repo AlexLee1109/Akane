@@ -4,8 +4,8 @@ index a458a07..3019782 100644
 +++ b/app/ai/conversation/context.py
 @@ -387,6 +387,18 @@ def _fits(model, prompt):
      return len(prompt.tokens) + prompt.max_tokens <= model.context_size
- 
- 
+
+
 +def _correction_turn(query, user, corrections, groups):
 +    """Redirect a match confined to a replaced span to its active exchange."""
 +    for old, start, end, active in corrections:
@@ -20,7 +20,7 @@ index a458a07..3019782 100644
 +
  def _reply_reference(query, groups):
      """Find a completed reply sharing multiple topic terms with the follow-up.
- 
+
 @@ -529,7 +541,8 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
      if not ready and not planner.admit(_ContextSelection(tuple(history), (), ()))[0]:
          matches = related_exchanges(request.text, tuple(groups.values()), historical=True)
@@ -41,7 +41,7 @@ index 547f543..df85dd1 100644
      historical_summary: ContextRecord | None = None
 +    # Host-only source coordinates. No ancestor text enters recall.
 +    corrections: tuple[tuple[UUID, int, int, UUID], ...] = ()
- 
+
      def history_groups(self, supplied, analysis):
          # Whole exchanges followed by the selected analysis's public continuation, if any.
 @@ -551,6 +553,14 @@ class ContextAssembler:

@@ -1,13 +1,32 @@
-# 7S7D-A IN PROGRESS
-Objectives and constraints in step7s7da/REQUEST.md. Start and current 40d38cfc4b3c5f97e1f12a97be347883443d67d5 app 6acdaae683ef6655d979ac4e81c9b47f15029629.
-Preserve all prior changes including website deletions, packaging, prior evidence and untracked settings/tests/scripts. No implementation, adoption, rejection or rollback yet. Next inspect production recall. Run git diff -- app and cat docs/step7s7cb/VERIFICATION.md. Pending tasks and gates in step7s7da.
-Reconciled recovery tree and source/chronology failures. Next A automatic per-item attribution.
-df212f7 app unchanged. A rejected after owner.patch (context.py), owner.txt 12 passed and guarded base/owner screen released. 101 marginal positions but both pottery answers incorrect self claims including stale jade. Next B encode actual temporal relation and first-person attribution inside historical data. Reproduce bash docs/step7s7da/native.sh owner screen in disposable checkout with patch and fresh output path.
-B rejected. time.patch actual relative dates and explicit replacement, time.txt 24 passed. Both pottery replies still self jade, no inference of natural correction. Next C reuse bare token count (4 calls for roll). Both rejected patches removed.
-C qualified efficiency only, context_selection.py ContextPlanner.admit and context.py prepare_automatic. Reproduce bash docs/step7s7da/native.sh base cost then reuse cost with fresh paths and .venv/bin/python docs/step7s7da/compare.py. Next D test assistant-only references under overflow. Preserve same role and paired user text. User steering requires independent efficiency adoption and structural intelligence beyond labels.
-299e18c app a4e4238e35f16fc0c24ced8f02b813156df6988d. Revert 299e18c in clean checkout for C. D uncommitted context.py. Base pressure retained detour, missed all 3. Next bash docs/step7s7da/native.sh reply pressure. Require more correct references with no new errors.
-D qualified context.py _reply_reference on overflow. 24 focused. Pressure 0→3 of 3. Held complete content 3→7 of 8 counting cafe arithmetic independent of format. Cactus retained but wrong both. Next inspect reply-lineage.jsonl and implement E. Reproduce bash docs/step7s7da/native.sh base holdpressure and reply holdpressure in disposable export without prior logs.
-D c008798 app b375ca8323fef2640e1fea4c21d12eaa8de163da. E baseline 4 stale of 4 despite active quote. Trial app/ai/memory/context.py projects trusted source coordinates for L1 context.py only. Next bash docs/step7s7da/native.sh linked lineage.
-E linked.patch rejected 0/4 correct despite stale removal, replacement often lacks subject. F independent defer only a replaced-only lexical hit to backfill, bind matched query terms to its approved direct successor in untrusted evidence. Require more correct answers including held and no new ownership errors. Next bash docs/step7s7da/native.sh bound lineage.
-F bound.patch screen 1/4 unequivocal, one partial, p95 borderline. Frozen holdlineage follow-up and threads.json. Next bash docs/step7s7da/native.sh bound holdlineage once base released. Production still c008798.
-F rejected and removed. Held Cedar process narration exposed search terms, rack confused paper location with rack. No correction adoption. App c008798, no experiments active. Whole native role integration test passed. Frozen threads baseline started. Next bash docs/step7s7da/native.sh final threads after release then bash docs/step7s7cb/regression.sh HEAD /private/tmp/da-gates and guarded vocabulary. Rollback production in clean checkout git revert --no-edit c008798 299e18c.
+# 7S7D-A · PASS WITH LIMITATIONS
+
+[Full request](step7s7da/REQUEST.md) · [progress](step7s7da/PROGRESS.md) · [handoff](STEP7S7DA_ADAPTIVE_CONTEXT_HANDOFF.md) · [commands and evidence](step7s7da/VERIFICATION.md)
+
+Improve L1 attribution, corrections, continuity and fit through verified production changes. No training, extra model pass, semantic rules, changes to sampling, settings, memory authority, routing or speech. No subagents, push or next phase. Follow-up emphasized independent qualification of efficiency, genuine role-preserving context selection, explicit supersession, and multiple scenarios beyond pottery. Efficiency does not count as adaptive intelligence.
+
+Start 40d38cfc4b3c5f97e1f12a97be347883443d67d5 at app 6acdaae683ef6655d979ac4e81c9b47f15029629. Current production c008798e7ccabac1622cfe5324c570bb7a4631b9 at app b375ca8323fef2640e1fea4c21d12eaa8de163da. Verified revision 36608bd. The closing evidence commit is the latest commit touching this document. Resolve it with git log -1 --format=%H -- docs/STEP7S7DA_RESTART.md. Prior change set remains unrelated, including website removals, .gitignore, pyproject.toml, scripts/build_local_popup.py, CA evidence removals, local tests, tools and .akane-tts.json. Preserve all.
+
+* 299e18c app/ai/conversation/context_selection.py and app/ai/conversation/context.py reuse committed unquoted costs. 28 → 16 preparations on seven native turns with identical frames.
+* c008798 app/ai/conversation/context.py ranks an actual earlier assistant contribution when the existing user search misses during overflow. Whole native role pairs preserved. Held 3 → 7 correct of eight. 36608bd adds end-to-end regression coverage.
+* No active experiment. Owner and time lost ownership and recency. Linked lost the subject of short corrections. Bound exposed matching terms and confused unrelated details. Rejected patches in step7s7da only. No production memory change.
+* All planned release gates complete. Tracked 407, patched maintained 1,153, both CLI, both Node 20, deferred vocabulary and digest 9, focused 52 and speech 4. Raw stale local expectation preserved. Matched ordinary threads 33 turns identical. Outstanding limitations are approved-quote ownership, mixed-turn supersession, ungrounded role assignments, joke resolution and unsupported public claims. No additional phase authorized.
+
+Next action for a verification resume only, from the project root
+
+```sh
+git rev-parse HEAD HEAD:app
+git diff --exit-code c008798 -- app
+.venv/bin/python -B docs/step7s7da/score.py | cmp - docs/step7s7da/results.json
+.venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_adaptive_context.py
+```
+
+Full isolated native, regression and continuation commands are in VERIFICATION.md. No remaining required run. To roll back both changes and their new tests while retaining the research packet, in a separate clean checkout at the closing revision run
+
+```sh
+git diff 40d38cf 36608bd -- app tests/test_adaptive_context.py | git apply --reverse --index
+git diff --cached --stat
+git commit -m 'Roll back 7S7D-A context changes and their tests'
+git rev-parse HEAD:app
+```
+
+Expect the starting app tree. For selector-only rollback use the same sequence with 299e18c as the lower bound. These instructions supersede intermediate ledger rollback notes.

@@ -5,3 +5,4 @@ Baseline complete at ddf21c3, two decoding experiments and one order test in ste
 Corrected B2 native.py after discovering prior observer forced 320. See PROGRESS.md. Use again and pair for independent 947, never pool -repeat.
 Unrestricted entropy rejected due to new public decision narration at crown. Finish underway. Next see PROGRESS.md.
 Finish rejected (secret label and lost moon authorship). Opening in disposable exports. No production changes yet.
+Order and opening rejected, see ledger. Majority experiment added in step7s7db2/majority.patch with deterministic binding test. Native qualification in progress.

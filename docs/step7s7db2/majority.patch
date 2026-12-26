@@ -1,0 +1,60 @@
+--- a/app/ai/inference/model.py
++++ b/app/ai/inference/model.py
+@@ -542,6 +542,7 @@
+                             pass
+                         else:
+                             self.spoken_token_grammar = grammar
++                        self._spoken_end_turn = end_turn[0]
+                         self._spoken_stops = frozenset((*end_turn, self._llm.token_eos()))
+                         self._spoken_private_token = reserved_token(llama_cpp, vocab)
+             self._formatter = formatter
+@@ -606,6 +607,7 @@
+                 'renderer': implementation_identity(formatter.func if isinstance(formatter, partial) else formatter),
+                 'renderer_policy_sha256': renderer_policy_sha256() if gemma else None,
+                 'thinking': _THINKING,
++                'spoken_stop_policy': 'prefer_top_end_turn' if gemma else None,
+                 'l1_spoken_sampling': dict(_L1_SPOKEN_SAMPLING) if getattr(self, 'architecture', None) == 'gemma4' else None,
+                 'sampling': {'temperature': _TEMPERATURE, **_SAMPLING, 'seed': getattr(self, 'seed', None)}}
+ 
+@@ -914,6 +916,9 @@
+             if line != separator or not self._release_spoken_constraint():
+                 raise ValueError('Native reply decision could not open the public stream.')
+ 
++            end_turn = getattr(self, '_spoken_end_turn', None)
++            if end_turn is not None:
++                _prefer_likely_end(binding._sampler, end_turn)
+             # Both decision positions count against the spoken reserve.
+             yield from self._public_tokens(output, metrics, cancellation, prompt.max_tokens - 2,
+                                            self._spoken_stops, self._spoken_private_token, finding=False)
+@@ -988,3 +993,31 @@
+             self._llm.close()
+         finally:
+             self._slot.release()
++
++
++def _prefer_likely_end(sampler, end_turn):
++    """Respect Gemma's strongest stop prediction without resampling other words."""
++    if not callable(getattr(sampler, 'add_custom', None)):
++        return
++    started = False
++
++    def select(candidates):
++        nonlocal started
++        if not started:
++            started = True
++            return
++        choices = candidates.contents
++        if not 0 <= choices.selected < choices.size or choices.size < 2:
++            return
++        best = 0.0
++        stop = None
++        for i in range(choices.size):
++            item = choices.data[i]
++            if item.id == end_turn:
++                stop = i
++            else:
++                best = max(best, item.p)
++        if stop is not None and choices.data[stop].p > best:
++            choices.selected = stop
++
++    sampler.add_custom(select)

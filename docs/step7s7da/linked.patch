@@ -1,0 +1,84 @@
+diff --git a/app/ai/conversation/context.py b/app/ai/conversation/context.py
+index a458a07..3019782 100644
+--- a/app/ai/conversation/context.py
++++ b/app/ai/conversation/context.py
+@@ -387,6 +387,18 @@ def _fits(model, prompt):
+     return len(prompt.tokens) + prompt.max_tokens <= model.context_size
+ 
+ 
++def _correction_turn(query, user, corrections, groups):
++    """Redirect a match confined to a replaced span to its active exchange."""
++    for old, start, end, active in corrections:
++        if old != user.turn_id or active not in groups or user.role != 'user':
++            continue
++        terms = subject_terms(query)
++        if (len(terms & subject_terms(user.text[start:end])) >= 2
++                and not terms & subject_terms(user.text[:start] + ' ' + user.text[end:])):
++            return active
++    return user.turn_id
++
++
+ def _reply_reference(query, groups):
+     """Find a completed reply sharing multiple topic terms with the follow-up.
+ 
+@@ -529,7 +541,8 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
+     if not ready and not planner.admit(_ContextSelection(tuple(history), (), ()))[0]:
+         matches = related_exchanges(request.text, tuple(groups.values()), historical=True)
+         for pair in matches:
+-            turn = pair[0].turn_id
++            turn = (_correction_turn(request.text, pair[0], projection.corrections, groups)
++                    if conversation else pair[0].turn_id)
+             if turn not in planner.protected:
+                 planner.add_turn(turn)
+         # Existing relevance ranking requires two hits in user text. A
+diff --git a/app/ai/memory/context.py b/app/ai/memory/context.py
+index 547f543..df85dd1 100644
+--- a/app/ai/memory/context.py
++++ b/app/ai/memory/context.py
+@@ -143,6 +143,8 @@ class L3Projection:
+     analysis: HistoricalAnalysis | None = None
+     history: tuple[ContextRecord, ...] = ()
+     historical_summary: ContextRecord | None = None
++    # Host-only source coordinates. No ancestor text enters recall.
++    corrections: tuple[tuple[UUID, int, int, UUID], ...] = ()
+ 
+     def history_groups(self, supplied, analysis):
+         # Whole exchanges followed by the selected analysis's public continuation, if any.
+@@ -551,6 +553,14 @@ class ContextAssembler:
+                                                if entry.role == "assistant" and entry.outcome != "completed"),
+                     segment_mode, tuple(projected_segments), max_summary_segments, summary_token_budget, memory_date, analysis,
+                     history, historical_summary,
++                    corrections=tuple(
++                        (old.source.turn_id, old.source.start, old.source.end, chain[-1].source.turn_id)
++                        for chain, quote in zip(lineages, projected_memories, strict=True)
++                        if automatic and quote.correction and chain[-1].source.session_id == current.conversation_id
++                        for old in chain[:-1]
++                        if old.source.session_id == current.conversation_id
++                        and old.memory_id not in (automatic_memory_exclusions or ())
++                    ),
+                 )
+             cancellation.raise_if_cancelled()
+             assembly = ContextAssembly(ConversationContext(snapshot, l3_projection=projection), state,
+diff --git a/tests/test_adaptive_context.py b/tests/test_adaptive_context.py
+index 888fc63..e8eb782 100644
+--- a/tests/test_adaptive_context.py
++++ b/tests/test_adaptive_context.py
+@@ -42,3 +42,18 @@ def test_reply_reference_requires_completed_specific_evidence():
+     assert _reply_reference(query, groups) is None
+     groups[second] = [HistoryEntry(second, 'assistant', 'Velvet Harbor.', 'failed')]
+     assert _reply_reference(query, groups) is None
++
++
++def test_only_replaced_match_redirects_to_available_source():
++    from app.ai.conversation.context import _correction_turn
++    from app.ai.contracts import HistoryEntry
++    from uuid import uuid4
++
++    old, new = uuid4(), uuid4()
++    text = 'My boat name is Sky.'
++    user = HistoryEntry(old, 'user', text + ' My cat likes cheese.')
++    links = ((old, 0, len(text), new),)
++    assert _correction_turn('Boat name?', user, links, {new}) == new
++    assert _correction_turn('Cat and boat name?', user, links, {new}) == old
++    assert _correction_turn('Boat name?', user, links, set()) == old
++    assert _correction_turn('Boat name?', user, (), {new}) == old

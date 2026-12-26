@@ -42,3 +42,42 @@ def test_reply_reference_requires_completed_specific_evidence():
     assert _reply_reference(query, groups) is None
     groups[second] = [HistoryEntry(second, 'assistant', 'Velvet Harbor.', 'failed')]
     assert _reply_reference(query, groups) is None
+
+
+def test_overflow_keeps_native_reply_with_its_user_and_both_protected_turns():
+    from datetime import datetime, timezone
+    from uuid import uuid4
+    from app.ai.contracts import ContextSnapshot, ConversationContext, HistoryEntry, InteractionRequest
+    from app.ai.conversation.dialogue import InteractionModel
+    from app.ai.memory.context import L3Projection
+    from app.ai.inference.model import PreparedPrompt
+
+    class Model:
+        architecture = 'gemma4'
+        context_size = 8192
+
+        def prepare(self, messages, *, max_tokens):
+            text = '\n'.join(m.content for m in messages)
+            return PreparedPrompt(messages, text, tuple(range(len(text))), max_tokens)
+
+    profile, session = uuid4(), uuid4()
+    turns = [uuid4() for _ in range(4)]
+    history = tuple(entry for turn, (user, reply) in zip(turns, [
+        ('Title?' + ' x' * 200, 'Velvet Harbor.'),
+        ('Sample' + ' y' * 200, 'Understood.'),
+        ('Tea?', 'Sure.'), ('Done.', 'Okay.'),
+    ], strict=True) for entry in (HistoryEntry(turn, 'user', user), HistoryEntry(turn, 'assistant', reply)))
+    snap = ContextSnapshot(session, 4, recent=history, profile_id=profile)
+    projection = L3Projection(profile, session, datetime.now(timezone.utc), 4, None, (), (), (), (), (),
+                              automatic=True, segment_mode=True)
+    req = InteractionRequest(session, uuid4(), 'Who picked Velvet Harbor?',
+                             ConversationContext(snap, l3_projection=projection))
+    model = Model()
+    engine = InteractionModel(model, identity='Fixture')
+    full, _ = engine._assemble(req, history)
+    model.context_size = len(full.tokens) + full.max_tokens - 1
+    prompt, _ = engine._assemble(req, history)
+    assert engine.last_automatic_info.retained_turn_ids == (turns[0], *turns[2:])
+    assert [(m.role, m.content) for m in prompt.messages if m.role in ('user', 'assistant')] == [
+        *((e.role, e.text) for e in history[:2] + history[4:]), ('user', req.text)]
+    assert len(prompt.tokens) + prompt.max_tokens <= model.context_size

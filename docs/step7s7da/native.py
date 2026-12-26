@@ -17,7 +17,7 @@ changes = {}
 for path, digest in manifest.items():
     actual = hashlib.sha256(Path(path).read_bytes()).hexdigest()
     if actual != digest:
-        assert arm != 'base' and path in ('app/ai/conversation/context.py','app/ai/conversation/context_selection.py')
+        assert arm != 'base' and path in ('app/ai/conversation/context.py','app/ai/conversation/context_selection.py','app/ai/memory/context.py')
         changes[path] = actual
 assert Path.cwd().name == 'live' and Path('models').is_symlink()
 ca.HERE = Path.cwd()

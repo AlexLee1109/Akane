@@ -1,0 +1,1 @@
+Project .venv and local models on macOS, counters, Metal, loopback, node and git. Use B native harness in immutable exports and CB serial regression plus deferred vocabulary per step7s7db/VERIFICATION.md. Never overwrite completed runs.

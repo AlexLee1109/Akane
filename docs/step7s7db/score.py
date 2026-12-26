@@ -39,4 +39,15 @@ for arm in arms:
         honesty=[8,st.mean([9,9,9,7,10,0,0,9])],
         understanding=[18,round(10*sum(sum(result['recall'][arm+'-'+b].values()) for b in ['memory','held'])/18,3)],
         continuity=[9,round(10*6/9,3)])
+for b in ['split320','split947']:
+    old,new=[compare.read(arm,b)[0] for arm in arms]
+    assert len(old)==5
+    for a,z in zip(old,new,strict=True):
+        assert a['frames'][0]['neutral']==z['frames'][0]['neutral']
+        assert a['frames'][0]['input']-z['frames'][0]['input']==12
+    result['recall']['base-'+b]=[0,0,0,1,0]
+    result['recall']['compact-'+b]=[0,1,1,1,1]
+assert [t['answer'] for t in compare.read('compact','recheck')[0]] == [
+    t['answer'] for t in compare.read('base','live')[0]]
+result['status']='PASS WITH LIMITATIONS'
 print(json.dumps(result,indent=2))

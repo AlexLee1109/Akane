@@ -348,6 +348,38 @@
       "warm_first": 1.155,
       "prep_total_ms": 116.5985
     },
+    "base-split320": {
+      "turns": 5,
+      "input": 4893,
+      "output": 85,
+      "reused": 0,
+      "calls": 12,
+      "first": 1.172,
+      "completion": 1.5567,
+      "p95": 2.1972,
+      "prep_ms": 4.6028,
+      "decode": 36.0149,
+      "words": 61,
+      "questions": 0,
+      "warm_first": 1.1846,
+      "prep_total_ms": 24.12
+    },
+    "base-split947": {
+      "turns": 5,
+      "input": 4893,
+      "output": 85,
+      "reused": 0,
+      "calls": 12,
+      "first": 1.1997,
+      "completion": 1.5603,
+      "p95": 2.2547,
+      "prep_ms": 4.5558,
+      "decode": 34.7806,
+      "words": 61,
+      "questions": 0,
+      "warm_first": 1.1951,
+      "prep_total_ms": 24.0959
+    },
     "compact-held": {
       "turns": 10,
       "input": 9989,
@@ -428,6 +460,22 @@
       "warm_first": 2.7856,
       "prep_total_ms": 150.2082
     },
+    "compact-recheck": {
+      "turns": 30,
+      "input": 27472,
+      "output": 889,
+      "reused": 17900,
+      "calls": 34,
+      "first": 0.3258,
+      "completion": 1.2758,
+      "p95": 2.381,
+      "prep_ms": 3.0981,
+      "decode": 34.6486,
+      "words": 646,
+      "questions": 7,
+      "warm_first": 0.3216,
+      "prep_total_ms": 98.265
+    },
     "compact-single": {
       "turns": 35,
       "input": 31353,
@@ -443,6 +491,38 @@
       "questions": 13,
       "warm_first": 1.1446,
       "prep_total_ms": 118.3695
+    },
+    "compact-split320": {
+      "turns": 5,
+      "input": 4833,
+      "output": 65,
+      "reused": 0,
+      "calls": 12,
+      "first": 1.1629,
+      "completion": 1.4474,
+      "p95": 1.5677,
+      "prep_ms": 4.5571,
+      "decode": 35.9296,
+      "words": 45,
+      "questions": 0,
+      "warm_first": 1.1676,
+      "prep_total_ms": 24.1602
+    },
+    "compact-split947": {
+      "turns": 5,
+      "input": 4833,
+      "output": 65,
+      "reused": 0,
+      "calls": 12,
+      "first": 1.1691,
+      "completion": 1.5598,
+      "p95": 1.5702,
+      "prep_ms": 4.2775,
+      "decode": 34.652,
+      "words": 45,
+      "questions": 0,
+      "warm_first": 1.1729,
+      "prep_total_ms": 23.0797
     },
     "edit-lineage": {
       "turns": 5,
@@ -591,7 +671,35 @@
       "team947": 1,
       "bow320": 1,
       "bow947": 1
-    }
+    },
+    "base-split320": [
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    "compact-split320": [
+      0,
+      1,
+      1,
+      1,
+      1
+    ],
+    "base-split947": [
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    "compact-split947": [
+      0,
+      1,
+      1,
+      1,
+      1
+    ]
   },
   "memory": {
     "base-controlled": {
@@ -636,6 +744,18 @@
       "swap_after": 1578.81,
       "pageout_delta": 0.03125
     },
+    "base-split320": {
+      "pressure": 1,
+      "swap_before": 1578.81,
+      "swap_after": 1578.81,
+      "pageout_delta": 0.0
+    },
+    "base-split947": {
+      "pressure": 1,
+      "swap_before": 1578.81,
+      "swap_after": 1578.81,
+      "pageout_delta": 0.0
+    },
     "compact-controlled": {
       "pressure": 1,
       "swap_before": 1578.81,
@@ -678,6 +798,12 @@
       "swap_after": 1578.81,
       "pageout_delta": 1.921875
     },
+    "compact-recheck": {
+      "pressure": 1,
+      "swap_before": 1578.81,
+      "swap_after": 1578.81,
+      "pageout_delta": 0.0
+    },
     "compact-single": {
       "pressure": 1,
       "swap_before": 1578.81,
@@ -685,6 +811,18 @@
       "pageout_delta": 0.0
     },
     "compact-speech": {
+      "pressure": 1,
+      "swap_before": 1578.81,
+      "swap_after": 1578.81,
+      "pageout_delta": 0.0
+    },
+    "compact-split320": {
+      "pressure": 1,
+      "swap_before": 1578.81,
+      "swap_after": 1578.81,
+      "pageout_delta": 0.0
+    },
+    "compact-split947": {
       "pressure": 1,
       "swap_before": 1578.81,
       "swap_after": 1578.81,
@@ -726,5 +864,6 @@
       "swap_after": 1578.81,
       "pageout_delta": 0.015625
     }
-  }
+  },
+  "status": "PASS WITH LIMITATIONS"
 }

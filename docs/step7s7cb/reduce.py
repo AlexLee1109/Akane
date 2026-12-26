@@ -91,7 +91,7 @@ def main():
     assert len(unique)==64
     out['baseline_primary']=measured(primary)
     out['baseline_primary']['threads']=len({r['key'] for r in primary if r['index']>0})
-    out['status']='IN PROGRESS'
+    out['status']='ISSUES'
     out['adopted']=['speech dependency isolation', 'bounded transient outcomes', 'fitted prompt reuse']
     out['integration']['recall']={}
     for a in ['baseline','scope']:

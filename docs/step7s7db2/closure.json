@@ -1,0 +1,146 @@
+[
+ [
+  "line",
+  null,
+  null,
+  [],
+  [
+   "I'll be back in a bit. Don't wait up."
+  ],
+  [
+   158
+  ]
+ ],
+ [
+  "hush",
+  null,
+  null,
+  [],
+  [
+   "No advice, just stay here a moment."
+  ],
+  [
+   158
+  ]
+ ],
+ [
+  "cool",
+  null,
+  null,
+  [],
+  [
+   "cool, sorted then"
+  ],
+  [
+   158
+  ]
+ ],
+ [
+  "mug",
+  null,
+  null,
+  [],
+  [
+   "I brought my own mug to the cafe today."
+  ],
+  [
+   158
+  ]
+ ],
+ [
+  "dry",
+  null,
+  null,
+  [],
+  [
+   "Well that went spectacularly badly."
+  ],
+  [
+   158
+  ]
+ ],
+ [
+  "typo",
+  null,
+  null,
+  [],
+  [
+   "My typo made it into the printed menu. Incredible."
+  ],
+  [
+   158
+  ]
+ ],
+ [
+  "late",
+  null,
+  null,
+  [],
+  [
+   "Thanks. I'm too tired to talk any more."
+  ],
+  [
+   158
+  ]
+ ],
+ [
+  "doorway",
+  null,
+  null,
+  [],
+  [
+   "I went upstairs and forgot why. Again."
+  ],
+  [
+   158
+  ]
+ ],
+ [
+  "plane",
+  null,
+  null,
+  [],
+  [
+   "You get the last word. Make it a single silly word."
+  ],
+  [
+   158
+  ]
+ ],
+ [
+  "bed",
+  null,
+  null,
+  [],
+  [
+   "I finally got the baby to sleep. Whisper something nice."
+  ],
+  [
+   158
+  ]
+ ],
+ [
+  "how",
+  null,
+  null,
+  [],
+  [
+   "Explain why seasons change and why the hemispheres have opposite seasons."
+  ],
+  [
+   158
+  ]
+ ],
+ [
+  "fix",
+  null,
+  null,
+  [],
+  [
+   "How do I undo the last Git commit but keep the changes staged? Give the command and tell me why it works."
+  ],
+  [
+   158
+  ]
+ ]
+]

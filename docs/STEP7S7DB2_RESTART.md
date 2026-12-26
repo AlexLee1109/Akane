@@ -6,3 +6,4 @@ Corrected B2 native.py after discovering prior observer forced 320. See PROGRESS
 Unrestricted entropy rejected due to new public decision narration at crown. Finish underway. Next see PROGRESS.md.
 Finish rejected (secret label and lost moon authorship). Opening in disposable exports. No production changes yet.
 Order and opening rejected, see ledger. Majority experiment added in step7s7db2/majority.patch with deterministic binding test. Native qualification in progress.
+User redirected to natural conversation, see NATURAL_PRIORITY.md. Stopping work discontinued. 8 new held profiles completed, inspect PROGRESS for channel, voice and dialogue trials. Still IN PROGRESS.

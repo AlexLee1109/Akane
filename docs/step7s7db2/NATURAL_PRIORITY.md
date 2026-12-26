@@ -1,0 +1,2 @@
+# Revised natural conversation priority
+User steering supersedes further sampler work. Make Akane meaningfully better to talk to through substantial architectural changes to hierarchy, context salience, model-driven response, and character, with no host interpretation, extra inference, training or extra models. Preserve hard protections. Target at least +0.5 reproducible overall, 7–7.3 aspirational. Natural social flow, humor, implied meaning, continuity, disagreement, variety, emotional responsiveness and initiative count. No infrastructure-only success.

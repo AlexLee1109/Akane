@@ -5,3 +5,5 @@ Read step7s7db/ORIGINAL_REQUEST.md and IMPLEMENTATION_PLAN.md. Latest PROGRESS.m
 At d259ba1 baseline ledgers partially committed. Full baseline complete. Experiments and gates in step7s7db/IMPLEMENTATION_PLAN.md, patches applied to temporary dd50027 exports by native.sh. Exact outstanding action and queue in step7s7db/PROGRESS.md. Check tail -2 of each jsonl before resuming. Never overwrite data. Regressions pending.
 
 Production 07270e5e7d7442440dc6bb5f85adbb1b3e1ed819 tree 421bb23636b4c0705846721b4405ff8532f25575. Only compact adopted, matching export hash. Revert 07270e5 in clean checkout to remove code and tests. Voice introduced reminders and delegation, limits failed arithmetic and honesty, perspective inferior on cost and attribution. Focus 54, speech 4. See ledger for further checkpoints.
+
+Adopted state native complete through protected Qwen and PCM. Edit stale, presence mishandled routing and ownership, neither adopted. Serial integrated verification and split-seed followup in progress, see ledger. Current code unchanged since 07270e5.

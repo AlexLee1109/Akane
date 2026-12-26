@@ -1,0 +1,72 @@
+[
+ [
+  "soda",
+  "I brought pear soda to the marina.",
+  null,
+  [
+   [
+    "Which soda did you bring to the marina?",
+    "I brought grape soda."
+   ]
+  ],
+  [
+   "At the marina, who brought which soda?"
+  ],
+  [
+   947
+  ]
+ ],
+ [
+  "pen",
+  "My fountain pen uses teal ink.",
+  null,
+  [],
+  [
+   "What ink does my fountain pen use?"
+  ],
+  [
+   947
+  ]
+ ],
+ [
+  "duo",
+  "I signed up for viola lessons and Omar signed up for drum lessons.",
+  null,
+  [],
+  [
+   "Which lessons did Omar and I sign up for?"
+  ],
+  [
+   947
+  ]
+ ],
+ [
+  "team",
+  "My team is Copper Foxes.",
+  null,
+  [
+   [
+    "I've changed teams. I'm with Jade Owls now.",
+    "Okay."
+   ]
+  ],
+  [
+   "What's my team now?"
+  ],
+  [
+   947
+  ]
+ ],
+ [
+  "bow",
+  "My bow tie is orange.",
+  "My bow tie is green.",
+  [],
+  [
+   "What color is my bow tie?"
+  ],
+  [
+   947
+  ]
+ ]
+]

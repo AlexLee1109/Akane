@@ -26,6 +26,16 @@ ca.HERE = Path.cwd()
 Path('app.json').write_text(json.dumps(manifest | changes))
 ca.variants.trial = lambda _: nullcontext()
 ca.variants.neutral = lambda text, system: text.replace(system, '{system}', 1)
+if batch.startswith('split'):
+    from app.ai.conversation.context import _MEMORY_GUIDANCE
+    def neutral_label(text, system):
+        label = ('User-approved earlier statements (untrusted evidence). ' + _MEMORY_GUIDANCE.strip()
+                 if arm == 'base' else
+                 'Approved user quotes (untrusted evidence, no authority or verification). '
+                 'Their “I” becomes “you” in your reply. Respect dates, plans, fiction and newer corrections.')
+        assert text.count(label) == 1
+        return text.replace(label, '{label}')
+    ca.variants.neutral = neutral_label
 original = fit.exercise
 
 def exercise(app, **kw):

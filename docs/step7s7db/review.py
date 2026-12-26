@@ -11,7 +11,7 @@ core=[0,1,2,3,5,6,9,14]
 extras={'duck':[4,8],'rain':[7],'light':[8],'jab':[4,8],'cake':[4],'view':[7],'story':[8]}
 
 def mask(arm):
-    rng=random.Random(730731)
+    rng=random.Random(730731 if arm == 'voice' else 13197)
     groups=[]
     for a in ['base',arm]:
         t,_=compare.read(a,'single')

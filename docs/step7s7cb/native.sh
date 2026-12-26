@@ -13,7 +13,9 @@ else
     mkdir "$root"
     git archive a167bc5 app | tar -xf - -C "$root"
   fi
-  args=("$D/variants.py" "$1" "$2" "$T/$1-$2.jsonl")
+  driver=variants.py
+  if [[ "$1" = chronology ]]; then driver=chronology.py; fi
+  args=("$D/$driver" "$1" "$2" "$T/$1-$2.jsonl")
 fi
 [[ ! -e "$root/models" && ! -L "$root/models" ]]
 ln -s "$PWD/models" "$root/models"

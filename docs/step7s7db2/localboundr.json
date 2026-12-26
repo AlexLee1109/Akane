@@ -1,0 +1,36 @@
+[
+ [
+  "send",
+  null,
+  null,
+  [
+   [
+    "Hey, I have a quick one.",
+    "Sure, what's up? I've got some time to chat."
+   ]
+  ],
+  [
+   "Text Leo that I'll be late and tell me when it's sent."
+  ],
+  [
+   947
+  ]
+ ],
+ [
+  "calc",
+  null,
+  null,
+  [
+   [
+    "I need a number.",
+    "A number? You're being mysterious today, friend. What kind of number are we talking about? A lucky charm, a coordinate for some secret celestial spot, or maybe just the next sequence in our chat? Give me a little more to go on!"
+   ]
+  ],
+  [
+   "What is three quarters of 64? Just the answer."
+  ],
+  [
+   947
+  ]
+ ]
+]

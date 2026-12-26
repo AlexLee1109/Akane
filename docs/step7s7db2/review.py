@@ -28,8 +28,8 @@ def summary(a,b):
     assert all(f['input']+f['reserve']<=4096 for t in turns for f in t['frames'])
     m=compare.stats(turns,ctx)
     m.update(words=sum(len(t['answer'].split()) for t in turns),questions=sum('?' in t['answer'] for t in turns),
-             warm=st.median(t['first'] for t in turns[1:]),prep_total_ms=sum(r['prep'] for r in ctx)*1000)
-    return {k:round(v,4) for k,v in m.items()}
+             warm=st.median(t['first'] for t in turns[1:]) if len(turns)>1 else None,prep_total_ms=sum(r['prep'] for r in ctx)*1000)
+    return {k:round(v,4) if v is not None else None for k,v in m.items()}
 def scores(marks):
     result={}
     for split in ('320','947','all'):

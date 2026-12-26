@@ -63,3 +63,36 @@ bash "$D/series.sh" base-edges literal-edges base-edgesr literal-edgesr split-al
 ```
 
 Run `edge_review.py` with the project interpreter. The matched flag requires byte equality of the entire rendered prompt after replacing just the historical JSON representation with its original text. Recheck any unmatched fixture in fresh storage alone. The alarm case retrieved earlier conversation snippets in split vs replay, so omit both affected pairs. For the format panels evaluate the full rendered prompt and actual answers including authorization and privacy. The 320/947 URL manifests replay actual first two exchanges from base-roles and thread-roles. They isolate generation history from route conditioning. Cache hits and effective seed vary independently.
+
+```sh
+bash "$D/series.sh" thread-baseurl320 base-baseurl320 thread-threadurl320 base-threadurl320 base-baseurl947 thread-baseurl947 base-threadurl947 thread-threadurl947 thread-follow thread-check947 thread-fresh thread-again thread-pair
+"$P" -B "$D/assess.py" thread
+bash "$D/series.sh" thread-controlled base-contexturl320 thread-contexturl320 thread-contexturl947 base-contexturl947 base-recall320 thread-recall320 thread-recall947 base-recall947 thread-threads base-alarmedge literal-alarmedge base-alarmedger literal-alarmedger base-format719 literal-format719 base-format1237 literal-format1237
+```
+
+Contexturl restores the entire frozen Thread plant sibling followed by the scarf exchange. The key test is equality of the first frame digest with live Thread tails turn 2. Recall fixtures copy step7s7db/split320 and split947 with the new observer. Unmasked Thread singles compared with frozen digit ratings. The four new 1619 scripts are separate from all prior scripts. Each runs in a separate fresh store. The continuity patch is self-contained, applied in the same clean export as Thread. The observer flag exchange is computed from the rendered suffix, even on controls, and never participates in decisions. Bound and boundr use actual completed public exchanges frozen from thread-threads and thread-follow with no retraining. Use the exact recorded prompt to check whether a sibling was present.
+
+```sh
+"$P" -B "$D/edge_review.py" > "$D/edge_results.json"
+bash "$D/check.sh" continuity
+bash "$D/series.sh" continuity-bound continuity-boundr continuity-follow continuity-roles continuity-threads base-bound base-boundr base-tuba base-chair base-museum base-brunch
+```
+
+The unmasked bound follow-ups use prior actual Thread output. For diagnosis only, the exchange field is the result of comparing the native prefill at the sampler boundary with the trusted token mapping. Compare exact hashes when exchange is false. Check original synthetic recall, effective seed and retrieved siblings before attributing a change to the new path. A D acknowledgment contributes its own frame but never counts as a second answer.
+
+```sh
+bash "$D/check.sh" scope
+bash "$D/series.sh" scope-boundr scope-bound scope-localbound base-localbound base-localboundr scope-localboundr scope-tuba scope-chair scope-museum scope-brunch
+```
+
+Localbound and localboundr repeat only the two prompts that picked up the unrelated plaque story in bound. Read the role list on each frame. Use recover.py scope transfer to review the new profile pairs at seed 1619. Scope is the same code as continuity with only the temporary decision question changed. Both are static patches against the production app. The pinned binding, context position verification, cancellation, delegated stop and malformed tail tests are in continuity_check.py.
+
+For a complete, offline recheck with the saved logs and marks use the following commands from the project root. The aggregate retains completed runs with failed turns marked as disqualified. The earlier cue interruption and initial repeat files are excluded. The stage status describes release qualification.
+
+```sh
+D=docs/step7s7db2
+P=.venv/bin/python
+"$P" -B "$D/edge_review.py" | diff - "$D/edge_results.json"
+"$P" -B "$D/recover.py" | diff - "$D/results.json"
+"$P" -B "$D/audit.py" > /dev/null
+```

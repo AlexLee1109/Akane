@@ -28,3 +28,6 @@ fi
 if [[ $1 == thread || $1 == literal || $1 == replay ]]; then
   "$P" -B -m pytest -q --tb=short -p no:cacheprovider "$D/history_check.py"
 fi
+if [[ $1 == continuity || $1 == scope ]]; then
+  "$P" -B -m pytest -q --tb=short -p no:cacheprovider "$D/continuity_check.py"
+fi

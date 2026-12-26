@@ -1,0 +1,49 @@
+--- a/app/ai/inference/model.py
++++ b/app/ai/inference/model.py
+@@ -542,6 +542,7 @@
+                             pass
+                         else:
+                             self.spoken_token_grammar = grammar
++                        self._spoken_end_turn = end_turn[0]
+                         self._spoken_stops = frozenset((*end_turn, self._llm.token_eos()))
+                         self._spoken_private_token = reserved_token(llama_cpp, vocab)
+             self._formatter = formatter
+@@ -914,6 +915,9 @@
+             if line != separator or not self._release_spoken_constraint():
+                 raise ValueError('Native reply decision could not open the public stream.')
+ 
++            end_turn = getattr(self, '_spoken_end_turn', None)
++            if end_turn is not None:
++                _prefer_native_end(self._grammar_chain_api, binding._sampler.sampler, binding.n_vocab(), end_turn)
+             # Both decision positions count against the spoken reserve.
+             yield from self._public_tokens(output, metrics, cancellation, prompt.max_tokens - 2,
+                                            self._spoken_stops, self._spoken_private_token, finding=False)
+@@ -988,3 +992,28 @@
+             self._llm.close()
+         finally:
+             self._slot.release()
++
++
++def _prefer_native_end(api, chain, vocab_size, end_turn):
++    # At the suspended separator only. Keep the actual distribution sampler
++    # (including its RNG state) and every earlier filter and penalty.
++    if not all(hasattr(api, name) for name in ('llama_logit_bias', 'llama_sampler_init_logit_bias',
++                                               'llama_sampler_chain_add')):
++        return False
++    n = api.llama_sampler_chain_n(chain)
++    if n < 2 or [api.llama_sampler_name(api.llama_sampler_chain_get(chain, i))
++                 for i in (n - 2, n - 1)] != [b'temp', b'dist']:
++        return False
++    weights = (api.llama_logit_bias * 1)(api.llama_logit_bias(end_turn, 1.6))
++    bias = api.llama_sampler_init_logit_bias(vocab_size, 1, weights)
++    if not bias:
++        return False
++    rng = api.llama_sampler_chain_remove(chain, n - 1)
++    if not rng:
++        api.llama_sampler_free(bias)
++        return False
++    try:
++        api.llama_sampler_chain_add(chain, bias)
++    finally:
++        api.llama_sampler_chain_add(chain, rng)
++    return True

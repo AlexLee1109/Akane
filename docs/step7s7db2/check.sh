@@ -9,4 +9,5 @@ patch -s -F0 -p1 -d "$T" < "$D/$1.patch"
 cd "$T"
 export PYTHONPATH=.:tests
 if [[ $1 == entropy ]]; then "$P" -B "$D/chain.py"; fi
+if [[ $1 == finish ]]; then "$P" -B "$D/stop.py"; fi
 "$P" -B -m pytest -q --tb=short -p no:cacheprovider tests/test_native.py tests/test_routing_marker_leakage.py tests/test_adaptive_context.py tests/test_adaptive_generation.py

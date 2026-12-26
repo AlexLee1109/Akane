@@ -32,6 +32,14 @@ if arm == 'entropy':
         ca.run.emit('temperature', applied=True)
         return True
     native._condition_public_temperature = checked
+if arm == 'finish':
+    import app.ai.inference.model as native
+    original_end = native._prefer_native_end
+    def checked_end(*args):
+        assert original_end(*args)
+        ca.run.emit('shortlist', applied=True)
+        return True
+    native._prefer_native_end = checked_end
 original = fit.exercise
 
 def exercise(app, **kw):

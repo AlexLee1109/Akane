@@ -40,3 +40,7 @@ if __name__=='__main__':
             token=TurnCancellationOwner().begin(uuid4())
             p=prepare(store,target,new,token).context.l3_projection
             print(label,sorted(subject_terms(old)&subject_terms(new)),bool(p.analysis),len(p.history),'expected',want)
+
+def write_cases(path,seeds):
+    rows=[[k+str(s),None,None,[],[q],[s]] for s in seeds for k,old,q,expected,route in cases()]
+    Path(path).write_text(json.dumps(rows,indent=1)+'\n')

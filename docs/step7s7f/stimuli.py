@@ -70,3 +70,5 @@ panel('singles',{str(i)+'s':[s] for i,s in enumerate([
  'Did you see me shake when I read the letter to them?',
  'That’s my stop. Talk later!'
  ])},[8923])
+from tasks import write_cases
+write_cases(D/'collision.json',[3023,5821])

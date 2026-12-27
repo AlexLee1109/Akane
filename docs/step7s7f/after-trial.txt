@@ -1,0 +1,9 @@
+room ('Please work this out in the background. A room opens at 14:1', False) []
+ferry ('Please analyze this in the background. For 23 people, compar', False) []
+code None []
+time None []
+other ('Please analyze this in the background. For 23 people, compar', True) ['Remind me of the ferry charter prices?', 'The charter option fits the $180 budget at a total cost', 'The charter option fits the $180 budget at a total cost']
+named ('Please work this out in the background. A room opens at 14:1', True) ['When is the earliest room finish?', 'The earliest finish is 15:25, which results in a 5-minu', 'The earliest finish is 15:25, which results in a 5-minu']
+........................................................................ [ 98%]
+.                                                                        [100%]
+73 passed in 1.19s

@@ -65,20 +65,62 @@
       },
       "reopened": 0
     },
-    "P1": {
+    "M4": {
       "last": "guard",
-      "elapsed": 293.66822,
-      "turns": 12,
-      "samplers": 21,
-      "delegated": 2,
+      "elapsed": 904.115,
+      "turns": 28,
+      "samplers": 51,
+      "delegated": 3,
+      "min_vm": 4955455488,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 2.171875,
+      "guards": 629,
+      "denied": 0,
+      "peak_rss": 8642232320,
+      "peak_footprint": 1008751368,
+      "overlap": [
+        24,
+        43,
+        34,
+        17
+      ],
+      "jobs": {
+        "boat": [
+          "COMPLETED",
+          null,
+          62.15227,
+          3.7616
+        ],
+        "room": [
+          "COMPLETED",
+          null,
+          64.05191,
+          2.6881
+        ],
+        "cancel": [
+          "CANCELLED",
+          "user_cancelled",
+          3.17172,
+          null
+        ]
+      },
+      "reopened": 0
+    },
+    "P1": {
+      "last": "abort",
+      "elapsed": 463.28142,
+      "turns": 13,
+      "samplers": 26,
+      "delegated": 3,
       "min_vm": 6694797312,
       "pressure": 1,
       "peak_swap_delta": 0.0,
-      "pageouts": 7.171875,
-      "guards": 276,
-      "denied": 0,
-      "peak_rss": 5381554176,
-      "peak_footprint": 549572760,
+      "pageouts": 10.0625,
+      "guards": 452,
+      "denied": 1,
+      "peak_rss": 5665669120,
+      "peak_footprint": 556306560,
       "overlap": [],
       "jobs": {
         "boat": [
@@ -92,6 +134,12 @@
           "user_cancelled",
           3.39874,
           null
+        ],
+        "python": [
+          "COMPLETED",
+          null,
+          56.19104,
+          5.2141
         ]
       },
       "reopened": 0

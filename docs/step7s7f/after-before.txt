@@ -1,0 +1,6 @@
+room ('Please work this out in the background. A room opens at 14:1', False) ['Back to the task. What was the bottom line again? No ne', 'The bottom line is that the charter option, costing $17']
+ferry ('Please analyze this in the background. For 23 people, compar', False) ['Can you summarize that again?', 'The earliest finish is 15:25, which results in a 5-minu']
+code None ['Remind me of the conclusion?', 'The charter option fits the $180 budget at a total cost']
+time None ['Bottom line?', 'push(4) returns 1 and push(9) returns 2 because the def']
+other ('Please analyze this in the background. For 23 people, compar', True) ['Remind me of the ferry charter prices?', 'The charter option fits the $180 budget at a total cost', 'The charter option fits the $180 budget at a total cost']
+named ('Please work this out in the background. A room opens at 14:1', True) ['When is the earliest room finish?', 'The earliest finish is 15:25, which results in a 5-minu', 'The earliest finish is 15:25, which results in a 5-minu']

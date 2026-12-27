@@ -36,3 +36,32 @@ Use .venv/bin/python -B docs/step7s7e/ratings.py portrait mask singles sessions 
     twin-past twin-live safe-recall safe-owners format-replaybase proof-qlogs_1291 proof-qcode_617 proof-qboxes_617
 
 Format-replaybase uses replay.py and real saved baseline answers, with the executor replaced only for controlled L1 evaluation. Match all findings and task IDs through the normal application machinery. These are not additional reasoning successes. Proof uses actual Qwen. Local time jumped again during native trials. A temporary idle sleep inhibitor was requested for a maximum of 1200 seconds. No power settings changed.
+
+    first-voice linked-past linked-live base-live2 linked-live2 base-details safe-details
+
+Run .venv/bin/python -B docs/step7s7e/later.py to produce supplemental cases and bash docs/step7s7e/twin.sh twin for the isolated two-pair fallback tests. 29 passed, two deferred vocabulary tests. Twin and Linked differ only by the extra grounding sentence on the paired prompt. Worker assessment uses worker_report.py. Team is the same reasoning change as Check, plus the Precise template.
+
+The first controlled replay set seed once at the start of each job. The protected lease unloaded the model, so the actual sampler after return had a different seed. The first mismatch was 872737089 instead of 617. Discard the entire run as excluded-replay.jsonl. All real worker series used a per-stream seed and asserted sampler binding from inception. Corrected replay sets the requested seed on each new owner before generation and asserts equality at every sampler creation. Identity and host behavior unchanged.
+
+To re-evaluate the stored comparison after all four score files are present, run from docs/step7s7e
+
+    ../../.venv/bin/python -B ratings.py portrait reveal | diff -u summary.txt -
+    ../../.venv/bin/python -B report_workers.py
+    ../../.venv/bin/python -B verify_pairs.py
+
+Make fresh copies before re-running any native series. The duplicate-ID and stale-seed exclusions are archived observations of corrected harness flaws, not reproducible evaluation targets. Tests that require historical stage-specific files can be repeated at the corresponding commit. The D-C and E stimuli are synthetic. No private worker traces were needed.
+
+    first-voice linked-past linked-live base-live2 linked-live2 base-details safe-details
+    format-replaybase whole-qcode_617 whole-qlogs_1291 whole-qboxes_617
+
+The repeated first-voice line above identifies the existing series. Do not run it twice. The corrected Format output occupies format-replaybase.jsonl. .venv/bin/python -B docs/step7s7e/code_check.py compares delivered code syntax to an independently reviewed AST before exercising it. Application 4080bee is exactly safe.patch, tested with .venv/bin/python -B -m pytest -q -p no:cacheprovider tests/test_{opening_perspective,adaptive_generation,adaptive_context,local_exchange}.py in memory-tests.txt.
+
+    anchored-live anchored-live2 layout-replaybase base-live3 anchored-live3 base-qlogs_617
+    fidelity-replaybase joint-qlogs_617 joint-qfare_617 joint-qshift_1291 joint-qlogic_1291 joint-qtie_617
+    base-pairedwork continuity-pairedwork continuity-past
+
+Use live3.json and pairedwork.json as stored. The new session in live3 follows two real generations, as in live and live2. Pairedwork uses a frozen two-exchange fixture in native.py. The historical poster contains a quoted request. Require two current requests for work to reach D, four other questions to stay local. Audit controlled replay with check_replay in audit.py. Escape angle brackets as in the actual delivery template before comparing the exact finding. The 07:27–07:58 local clock discontinuity also affects this series. The idle inhibitor ended normally.
+
+From root, PYTHONPATH=. .venv/bin/python -B docs/step7s7e/identity.py verifies full and compact projections against git. Before the guides commit a direct check of tests/test_local_exchange.py tests/test_prompt_diagnostics.py tests/test_instruction_consolidation.py exposed a loader interception regression. Fixed by keeping the ordinary full-guide loader outside the qualified exchange. Repeating with tests/test_voice_projection.py gave 18 passed and the existing checkout-only segment-priority mismatch at test_prompt_diagnostics.py line 309. This case has the pre-existing CB correction at maintained.patch lines 70–88. No test edits or new overlay. The maintained export retests both priorities. The initial attempt to compose guides and continuity on overlapping function context failed in scratch. Regenerate extend.patch on top of 617d2d7 with design.py. bash docs/step7s7e/twin.sh guides safe extend joint passed 30 tests with two vocabulary deferrals. The original twin_tests.py before adding excerpt coverage is retained by the earlier trial record.
+
+Fidelity replay delivered the key answers for all seven, with loose logic phrasing, but the follow-up on the room claimed an 80-minute duration for 9:00 to 10:25. Capture that follow-up failure independently. Four further transfer cases in workers.py were set after replay and before assessing Joint. Use 2081 for stalls and alias and 3181 for stage and votes. Score all eleven tasks including the three with presentation development. Transfer is 4/11, excluding any same-task repeats. Require the $10 fee and whole tables, time infeasibility and exact shortage, independent rows, and both tight endpoints with reasoning. Do not count replays as new tasks.

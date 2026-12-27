@@ -72,3 +72,23 @@ if __name__=='__main__':
             continue
         r=audit(path.stem)
         print(path.stem,r.get('completed'),r.get('delegates'),r.get('status'),round(r['seconds'],2))
+
+def check_replay(name):
+    rows=events(name)
+    active=None
+    results=[]
+    for r in rows:
+        if r['event']=='replay':
+            active=r['seed']
+            expected=next(x['answer'] for x in events(r['source']) if x['event']=='finding')
+            results.append({'source':r['source']})
+        if r['event']=='sampler':
+            assert r['seed']==active
+        if r['event']=='frame' and 'latest_user_quote' in r['rendered']:
+            assert json.dumps(expected,ensure_ascii=False)[1:-1] in r['rendered'].replace('\\u003e','>').replace('\\u003c','<')
+            results[-1]['included']=True
+        if r['event']=='delivery':
+            assert r['status']=='consumed' and results[-1]['included']
+            results[-1]['answer']=r['answer']
+    assert len(results)==7 and all('answer' in r for r in results)
+    return results

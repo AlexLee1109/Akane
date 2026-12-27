@@ -17,6 +17,14 @@ tasks = {
               'both unknown, some does not identify Eli, permission is not entry'),
     'tie': ('Choose a courier. North costs $15 and takes 2 days. South costs $9 and takes 4 days. I gave no priority or deadline. Is one unconditionally best? Give the tradeoff and what is missing.',
             'no, cheaper South vs faster North, preference or constraint needed'),
+    'stalls': ('An event needs 42 seats. Either hire 6-seat tables at $13 each plus $10 total delivery or 8-seat tables at $16 each with free delivery. No mixing. Which is cheaper? Give both counts, costs and savings.',
+               '7 at $101, 6 at $96, larger tables save $5'),
+    'stage': ('Two acts A and B each need 30 minutes on one stage, including changeovers. Both must fit between 13:10 and 14:00. No overlap. Is there any ordering that works? How much time is missing?',
+              'no, 60 needed vs 50 available, 10 minutes missing'),
+    'alias': ('In Python, rows = [[0]] * 3 followed by rows[1][0] = 7 gives what value for rows? Explain and replace the initialization so only the middle row changes.',
+              '[[7], [7], [7]], one inner list repeated, independent fresh lists'),
+    'votes': ('A poll reports that 60% of 100 people like pears and 50% like apples. Same people, multiple answers allowed. How many like both? If not unique give tight bounds and explain.',
+              'not unique, 10 to 50 inclusive, union at most 100 and intersection at most 50'),
 }
 def configure(worker, batch, run):
     key, n = batch[1:].split('_')

@@ -1,0 +1,13 @@
+--- a/app/ai/conversation/dialogue.py
++++ b/app/ai/conversation/dialogue.py
+@@ -524,6 +524,10 @@
+         if request.continuation:
+             identity += ('\n\nThe application is ready to deliver your answer to the original user task. '
+                          'Apply relevant updates without answering a new request.')
++            if self._gemma and request.control_mode == 'plain':
++                identity += (' Preserve exact quantities, units, conditions and uncertainty. '
++                             'Technical formatting takes precedence over one paragraph. '
++                             'Keep code line breaks and indentation intact.')
+         if evidence is not None:
+             evidence['runtime_instruction'] = identity[len(base):]
+         snapshot = request.context.snapshot

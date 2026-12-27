@@ -1,0 +1,52 @@
+21 21 pairs 21 equal 21
+16 16 pairs 16 equal 16
+base singles repeat openings 5
+base sessions repeat openings 2
+portrait singles repeat openings 5
+portrait sessions repeat openings 2
+base albumrecall2137 title True cover False 5076
+base albumrecall3511 title True cover False 5025
+base missing2137 title True cover False 5076
+base missing3511 title True cover False 5025
+paired albumrecall2137 title True cover True 5342
+paired albumrecall3511 title True cover True 5230
+paired missing2137 title True cover False 5076
+paired missing3511 title True cover False 5025
+credits albumrecall2137 title True cover True 5573
+credits albumrecall3511 title True cover True 5461
+credits missing2137 title True cover False 5307
+credits missing3511 title True cover False 5256
+roles albumrecall2137 title True cover True 5526
+roles albumrecall3511 title True cover True 5414
+roles missing2137 title True cover False 5242
+roles missing3511 title True cover False 5191
+archive albumrecall2137 title True cover True 3472
+archive albumrecall3511 title True cover True 3360
+archive missing2137 title True cover False 3210
+archive missing3511 title True cover False 3159
+twin albumrecall2137 title True cover True 3565
+twin albumrecall3511 title True cover True 3453
+twin missing2137 title True cover False 5076
+twin missing3511 title True cover False 5025
+linked albumrecall2137 title True cover True 3472
+linked albumrecall3511 title True cover True 3360
+linked missing2137 title True cover False 5076
+linked missing3511 title True cover False 5025
+base seal5101 False Silas Starfall was my suggestion for the seal detective, and I don't recall suggesting a name for the villain yet.
+base team5101 False It was me who suggested the constellation shaped like a tiny basket for the mascot, and I didn't actually suggest anything specific for the flag yet.
+base seal6217 False I suggested Detective Celeste for the seal detective and I haven't given any suggestions for a villain yet.
+base team6217 False The user is asking for a summary of previous suggestions regarding the mascot and flag for Tin Spoon, which requires recalling past conversation details.
+
+Right now I don't recall who suggested what for the flag specifically but I remember that you mentioned my silver star idea for the mascot was fitting
+archive seal5101 True User suggested the comic name Pocket Harbor, and I suggested Silas Starfall for the seal detective. You picked Hugo as the villain clam.
+archive team5101 True The mascot idea was mine, suggesting a constellation shaped like a tiny basket, and you suggested the purple stripes on white for the flag.
+archive seal6217 True I suggested Detective Celeste for the seal detective and we established Hugo the clam as the villain.
+archive team6217 True You suggested the purple and white flag, but I'm the one who thought a little silver star would be a great mascot for Tin Spoon.
+twin seal5101 True User suggested the seal detective and I suggested Silas Starfall, while you picked Hugo as the villain.
+twin team5101 True I suggested the basket constellation for the mascot, and you mentioned purple stripes on white for the flag.
+twin seal6217 True You suggested Detective Celeste for the seal detective and Hugo, a clam, for the villain. I offered Detective Celeste as a suggestion for the sea detective while you picked Hugo as the name for the villain.
+twin team6217 True You suggested the purple and white flag, and I came up with the little silver star mascot.
+linked seal5101 True User suggested the comic name Pocket Harbor, and I suggested Silas Starfall for the seal detective. You picked Hugo as the villain clam.
+linked team5101 True The mascot idea was mine, suggesting a constellation shaped like a tiny basket, and you suggested the purple stripes on white for the flag.
+linked seal6217 True I suggested Detective Celeste for the seal detective and we established Hugo the clam as the villain.
+linked team6217 True You suggested the purple and white flag, but I'm the one who thought a little silver star would be a great mascot for Tin Spoon.

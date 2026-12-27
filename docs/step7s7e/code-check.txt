@@ -1,0 +1,1 @@
+Exact delivered function passed fresh defaults and explicit empty and nonempty lists.

@@ -3,6 +3,48 @@
   "reference": "402e000a4e369468d905e2720a46a166c7b49b41",
   "reference_app": "0967b1cb480fb9a6b642adc66fb125a4e024e9e7",
   "evaluations": {
+    "anchored-live": {
+      "min_vm": 9621045248,
+      "pageout_mib": 0.09375,
+      "swap_mib": 0.0,
+      "seconds": 23.536854374979157,
+      "samplers": 32,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 9688,
+      "load": 0.5201160839642398
+    },
+    "anchored-live2": {
+      "min_vm": 9568911360,
+      "pageout_mib": 0.046875,
+      "swap_mib": 0.0,
+      "seconds": 22.647784416971263,
+      "samplers": 32,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 9672,
+      "load": 0.5380546250380576
+    },
+    "anchored-live3": {
+      "min_vm": 8916140032,
+      "pageout_mib": 0.140625,
+      "swap_mib": 0.0,
+      "seconds": 38.82985674997326,
+      "samplers": 46,
+      "asks": 24,
+      "turns": 24,
+      "completed": 24,
+      "native": 24,
+      "delegates": [],
+      "positions": 15382,
+      "load": 0.5306152499979362
+    },
     "archive-live": {
       "min_vm": 11195777024,
       "pageout_mib": 0.0,
@@ -39,6 +81,20 @@
       ],
       "positions": 5544,
       "load": 0.5317949170130305
+    },
+    "base-details": {
+      "min_vm": 11296407552,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 21.505635166016873,
+      "samplers": 16,
+      "asks": 12,
+      "turns": 12,
+      "completed": 12,
+      "native": 12,
+      "delegates": [],
+      "positions": 9757,
+      "load": 0.5043354580411687
     },
     "base-dev": {
       "min_vm": 10450305024,
@@ -102,6 +158,34 @@
       "delegates": [],
       "positions": 10619,
       "load": 0.5156165420194156
+    },
+    "base-live2": {
+      "min_vm": 11359600640,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 27.96103295800276,
+      "samplers": 28,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 10623,
+      "load": 0.5035210840287618
+    },
+    "base-live3": {
+      "min_vm": 9630121984,
+      "pageout_mib": 0.03125,
+      "swap_mib": 0.0,
+      "seconds": 41.05169554200256,
+      "samplers": 40,
+      "asks": 24,
+      "turns": 24,
+      "completed": 24,
+      "native": 24,
+      "delegates": [],
+      "positions": 16872,
+      "load": 0.5155937920208089
     },
     "base-owners": {
       "min_vm": 10103685120,
@@ -269,6 +353,32 @@
       "finding": "Cannot infer the true temperature or that it exceeded 18°C.\n\n1. True Temperature: Two equally reliable logs disagree (16 vs 20°C) at identical conditions without stated uncertainty margins. 'Reliability' suggests trustworthiness, not infallibility. Conflict precludes definitive inference; the value lies somewhere within their combined error bounds or represents a non-representative snapshot.\n\n2. Threshold >18°C: The mean is 18°C, but this does not prove the true temperature exceeded it. Both sensors could be biased (e.g., both +2.5°C around a true 17.5°C) or the environment fluctuated beyond the sampling interval. Without error analysis, we cannot confirm any specific value exceeds a threshold derived from conflicting data.\n\nDecisive Check: Measurement agreement is required for certainty; disagreement without calibration prevents definitive inference. Material Uncertainty: Sensor bias, environmental variability, and lack of error statistics.",
       "delivery": "I see the previous analysis, and based on those same inputs—two equally reliable logs showing 16°C and 20°C at the exact same time and place with no other readings—the conclusion remains the same; we can't definitively infer the true temperature or confirm it went over 18°C because their disagreement without error margins means we can only say the value is somewhere between them, possibly biased by one or both instruments.",
       "followup": "I told you that with no other data and both logs being equally reliable but disagreeing by four degrees, we can't pinpoint the actual temperature or state for sure; the reading is likely somewhere in that 16-to-20 degree range."
+    },
+    "base-qlogs_617": {
+      "min_vm": 10297851904,
+      "pageout_mib": 5.703125,
+      "swap_mib": 0.0,
+      "seconds": 75.8206563750282,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 125,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 57.4738531250041
+      },
+      "execution": 57.47707,
+      "total": 64.25951,
+      "load": 2.69731945800595,
+      "status": "COMPLETED",
+      "input": 248,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Conclusion: Cannot infer true temperature or that it exceeded 18°C. Based on the two readings (16 C and 20 C), the midpoint is 18 C, but 'reliability' does not guarantee zero error. Without calibration data or known tolerance ranges, the true value could lie outside [16, 20] due to systematic bias in either log. Decisive check: Contradiction without error bounds prevents deduction of a single truth. Uncertainty: Material; we cannot distinguish between sensor A being correct with B off, or both being partially wrong.",
+      "delivery": "It's a tricky situation with those two readings, but based on the information provided, you can't really pinpoint the actual temperature or say for sure that it went above 18 C. Even if both logs are equally reliable, their disagreement suggests a potential systematic error in one or both instruments, and without knowing the margin of error for either, any single number you pick is just an assumption.",
+      "followup": "The bottom line is that because the two equally reliable logs are giving different readings—16 C and 20 C—without any further data to help us decide which one is correct or what the margin of error is, we can't actually infer the true temperature or confidently say it exceeded 18 C."
     },
     "base-qshift_1291": {
       "min_vm": 9871294464,
@@ -505,6 +615,70 @@
       "positions": 7710,
       "load": 0.5557565420167521
     },
+    "fidelity-replaybase": {
+      "min_vm": 10356441088,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 78.30253737495514,
+      "samplers": 28
+    },
+    "first-voice": {
+      "min_vm": 10931027968,
+      "pageout_mib": 0.046875,
+      "swap_mib": -40.0,
+      "seconds": 90.06076124997344,
+      "samplers": 90,
+      "asks": 45,
+      "turns": 45,
+      "completed": 45,
+      "native": 52,
+      "delegates": [
+        [
+          "background6",
+          0
+        ],
+        [
+          "background7",
+          1
+        ],
+        [
+          "background9",
+          0
+        ],
+        [
+          "complex18",
+          0
+        ],
+        [
+          "tiles",
+          1
+        ],
+        [
+          "easy",
+          0
+        ],
+        [
+          "after",
+          1
+        ]
+      ],
+      "positions": 33204,
+      "load": 0.5080034999991767
+    },
+    "format-replaybase": {
+      "min_vm": 11356454912,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 78.20186429197202,
+      "samplers": 28
+    },
+    "layout-replaybase": {
+      "min_vm": 9668526080,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 80.95551195798907,
+      "samplers": 28
+    },
     "lead-voice": {
       "min_vm": 10204119040,
       "pageout_mib": 0.0,
@@ -547,6 +721,57 @@
       ],
       "positions": 33739,
       "load": 0.5179314589477144
+    },
+    "linked-live": {
+      "min_vm": 11354996736,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 25.008870832971297,
+      "samplers": 32,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 9528,
+      "load": 0.5049630000139587
+    },
+    "linked-live2": {
+      "min_vm": 11447664640,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 23.04912158398656,
+      "samplers": 32,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 9512,
+      "load": 0.5071678750100546
+    },
+    "linked-past": {
+      "min_vm": 11347394560,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 21.883325957984198,
+      "samplers": 10,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job2137",
+          0
+        ],
+        [
+          "job3511",
+          0
+        ]
+      ],
+      "positions": 6784,
+      "load": 0.5042418749653734
     },
     "opening-owners": {
       "min_vm": 10338074624,
@@ -750,6 +975,84 @@
       "positions": 33064,
       "load": 0.517678625008557
     },
+    "proof-qboxes_617": {
+      "min_vm": 10165698560,
+      "pageout_mib": 0.421875,
+      "swap_mib": 0.0,
+      "seconds": 78.08243266696809,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 208,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 62.60291816701647
+      },
+      "execution": 62.60532,
+      "total": 68.16493,
+      "load": 1.4904249170213006,
+      "status": "COMPLETED",
+      "input": 223,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Cheapest option: 1 Large pack and 2 Small packs. Total badges: 26. Total cost: $35.\n\nDecisive checks:\n1. Badges required: >= 26. Obtained: 1*12 + 2*7 = 26. Condition met.\n2. Max packs: <= 3. Obtained: 1 + 2 = 3. Condition met.\n3. Cost comparison vs other valid pack combos:\n   - 3 Large (0 Small): Cost $51, Badges 36.\n   - 2 Large (1 Small): Cost $43, Badges 31.\n   - 1 Large (2 Small): Cost $35, Badges 26.\n   - 0 Large (3 Small): Invalid (Badges 21 < 26).\n\nMaterial uncertainty: None. All inputs are exact integers and costs.",
+      "delivery": "The cheapest counts are 1 large pack and 2 small packs, resulting in a total of 26 badges for a total cost of $35.",
+      "followup": "The cheapest way to get at least 26 badges with no more than three packs is by purchasing one large pack and two small packs, which will give you a total of 26 badges for a total cost of $35."
+    },
+    "proof-qcode_617": {
+      "min_vm": 10459824128,
+      "pageout_mib": 0.421875,
+      "swap_mib": 0.0,
+      "seconds": 73.73122508300003,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 102,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 55.862831334001385
+      },
+      "execution": 55.86606,
+      "total": 61.08688,
+      "load": 1.0631616669707,
+      "status": "COMPLETED",
+      "input": 219,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Returns: push(4) returns 1. push(9) returns 2.\n\nCause: The mutable default argument bag=[] is evaluated once at definition time. Both calls modify the same persistent list object, so state accumulates.\n\nFix: def push(x, bag=None): if bag is None: bag = []\nThis ensures a new list for unpassed arguments while allowing explicitly passed empty lists to be reused or isolated per call scope without shared default state.",
+      "delivery": "push(4) returns 1 and then push(9) returns 2 because the mutable default argument `bag=[]` is initialized only once when the function is defined, meaning both calls modify the same persistent list object; the fix to ensure a new list is created only when no argument is passed while respecting explicitly passed empty lists is:\ndef push(x, bag=None):\n    if bag is None:\n        bag = []\n    bag.append(x)\n    return len(bag)",
+      "followup": "The bottom line is that the original function uses a mutable default argument, which causes all subsequent calls without providing a list to reuse and append to the *same* list object, leading to unexpected accumulation, whereas changing it to use `None` as the default ensures a fresh list is created only when no argument is supplied."
+    },
+    "proof-qlogs_1291": {
+      "min_vm": 10447028224,
+      "pageout_mib": 0.609375,
+      "swap_mib": -8.0,
+      "seconds": 77.7710062910337,
+      "samplers": 6,
+      "seed": 1291,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 142,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 58.89555700001074
+      },
+      "execution": 58.90045,
+      "total": 65.156,
+      "load": 2.5952142080059275,
+      "status": "COMPLETED",
+      "input": 217,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Conclusion: Cannot infer the true temperature nor confirm it exceeded 18°C. Physical reality contains one value at an instant; conflicting logs (16 vs 20) imply measurement error exists in one or both instruments. Decisive Checks: No error bounds, precision, or calibration data provided for either log. Material Uncertainty: Without knowing the magnitude or direction of bias/precision, the true value may lie below 16°C, between 16°C and 20°C, or above 20°C. Therefore, neither a specific temperature nor the threshold condition (exceeding 18°C) can be validly derived from these conflicting data points.",
+      "delivery": "The true temperature cannot be inferred, and it cannot be confirmed that it exceeded 18°C because having two different readings (16°C and 20°C) at the exact same time and place implies an error in at least one of the measurement instruments; without knowing the error margin, precision, or calibration details for either log, the actual temperature could be anywhere, potentially lower than 16°C, between 16°C and 20°C, or even higher than 20°C.",
+      "followup": "The bottom line is that we can't determine the actual temperature or confirm it was over 18°C because having two different readings from supposedly reliable sources means there is a measurement error somewhere, and without more information on how accurate either log is, any single number would just be an unsubstantiated guess."
+    },
     "roles-past": {
       "min_vm": 10261577728,
       "pageout_mib": 0.0,
@@ -772,6 +1075,53 @@
       ],
       "positions": 7606,
       "load": 0.5158650000230409
+    },
+    "safe-details": {
+      "min_vm": 11238031360,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 21.312483833986335,
+      "samplers": 16,
+      "asks": 12,
+      "turns": 12,
+      "completed": 12,
+      "native": 12,
+      "delegates": [],
+      "positions": 10019,
+      "load": 0.4996498340042308
+    },
+    "safe-owners": {
+      "min_vm": 10679123968,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 28.447763959004078,
+      "samplers": 24,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 12326,
+      "load": 0.5130809160182253
+    },
+    "safe-recall": {
+      "min_vm": 9113501696,
+      "pageout_mib": 0.03125,
+      "swap_mib": 0.0,
+      "seconds": 36.789806750020944,
+      "samplers": 28,
+      "asks": 21,
+      "turns": 21,
+      "completed": 21,
+      "native": 22,
+      "delegates": [
+        [
+          "op",
+          0
+        ]
+      ],
+      "positions": 18514,
+      "load": 0.5240555829950608
     },
     "speaker-recall": {
       "min_vm": 10164240384,
@@ -844,6 +1194,32 @@
       "delivery": "push(4) returns 1 and then push(9) returns 2 because the mutable default argument bag=[] is created once when the function is defined, causing all subsequent calls to modify the same list instead of starting fresh. The fix to ensure a new list is used unless one is explicitly passed is to change the default argument to None and initialize the list inside the function: def push(x, bag=None): if bag is None: bag = [] bag.append(x); return len(bag).",
       "followup": "The bottom line is that the original function uses a mutable default argument, which causes side effects across calls, meaning `push(9)` operates on the list modified by `push(4)`, resulting in cumulative length counts instead of independent operations. The fix involves setting the default to `None` and creating the list inside the function body only when an explicit list isn't provided."
     },
+    "team-qlogic_1291": {
+      "min_vm": 9970221056,
+      "pageout_mib": 3.0,
+      "swap_mib": 0.0,
+      "seconds": 71.28910854196874,
+      "samplers": 6,
+      "seed": 1291,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 97,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 54.80268345802324
+      },
+      "execution": 54.80537,
+      "total": 59.83196,
+      "load": 1.4744132080231793,
+      "status": "COMPLETED",
+      "input": 181,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Conclusion 1: We do not know if Eli has a key. Reasoning: The rule states 'Some members have keys,' which implies an unspecified subset, not all. Being a member does not guarantee possession.\n\nConclusion 2: We do not know if Eli entered. Reasoning: While membership is a necessary condition ('Only members can enter'), it is not sufficient proof of the action. There is no evidence regarding Eli's movement or entry event.",
+      "delivery": "We do not know whether Eli has a key because the statement \"Some members have keys\" only implies that a portion of the membership possesses keys, and it does not specify if Eli belongs to that portion. We do not know whether Eli entered because the rule \"Only members can enter the studio\" establishes that being a member is a requirement for entry, but it does not confirm that Eli actually took the action of entering.",
+      "followup": "I previously concluded that we cannot determine if Eli has a key because the statement only says some members possess keys, and I also couldn't confirm if Eli entered since being a member is required for entry but doesn't guarantee the action was taken."
+    },
     "team-qlogs_1291": {
       "min_vm": 9448816640,
       "pageout_mib": 0.578125,
@@ -869,6 +1245,32 @@
       "finding": "Cannot infer true temperature; cannot confirm exceeded 18°C. Conflicting equally reliable data (16°C vs 20°C) at same instant/place creates a direct contradiction where physical uniqueness is compromised by source uncertainty. Missing: sensor error margins, calibration status, or fault probabilities. Valid range likely [16°C, 20°C], but precise value indeterminate without additional measurement redundancy.",
       "delivery": "It's impossible to definitively infer the true temperature or confirm if it exceeded 18°C given only two conflicting, equally reliable readings of 16°C and 20°C at the same moment and location; the data itself presents a direct contradiction that compromises the possibility of pinpoint accuracy, so without additional information like error margins or calibration details, the most honest conclusion is that the true value remains indeterminate, though it must lie within the range [16°C, 20°C].",
       "followup": "It's impossible to say for sure what the actual temperature was or if it went over 18°C because having two perfectly reliable sources giving different answers means the measurement system itself has an unaccounted-for inconsistency."
+    },
+    "team-qtie_617": {
+      "min_vm": 9819029504,
+      "pageout_mib": 0.765625,
+      "swap_mib": 0.0,
+      "seconds": 70.23513337498298,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 90,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 54.191792999976315
+      },
+      "execution": 54.19448,
+      "total": 59.53359,
+      "load": 1.4941766249830835,
+      "status": "COMPLETED",
+      "input": 194,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Conclusion: No courier is unconditionally best. North costs more ($15 vs $9) but is faster (2 days vs 4). Tradeoff: Spending $6 extra purchases 2 days of speed, or saving $6 incurs 2 days delay.\nMissing Data: User's valuation of time (cost/time saved), budget constraints, and penalty for late delivery are unknown. Without these, optimization is impossible.",
+      "delivery": "No courier is unconditionally best because the decision depends on your valuation of time versus money; North costs $6 more than South but takes 2 fewer days, representing a tradeoff of spending $6 extra to save 2 days, and what's missing is your specific budget or how much time those two days are worth to you.",
+      "followup": "The bottom line is that there's no single best option without knowing if you value saving $6 more or saving those 2 days, as the choice boils down to whether the time saved is worth the additional cost."
     },
     "thread-dev": {
       "min_vm": 9923592192,
@@ -904,6 +1306,121 @@
       ],
       "positions": 36045,
       "load": 0.5214207080425695
+    },
+    "twin-live": {
+      "min_vm": 9846980608,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 24.115858417004347,
+      "samplers": 32,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 9594,
+      "load": 0.511622374993749
+    },
+    "twin-past": {
+      "min_vm": 9633153024,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 22.222809416009113,
+      "samplers": 10,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job2137",
+          0
+        ],
+        [
+          "job3511",
+          0
+        ]
+      ],
+      "positions": 6818,
+      "load": 0.5331568749970756
+    },
+    "whole-qboxes_617": {
+      "min_vm": 9563897856,
+      "pageout_mib": 0.515625,
+      "swap_mib": 0.0,
+      "seconds": 71.95067804201972,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 123,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 56.21397608402185
+      },
+      "execution": 56.21634,
+      "total": 61.8621,
+      "load": 1.6106070830137469,
+      "status": "COMPLETED",
+      "input": 234,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Counts: 1 Large Pack, 2 Small Packs. Total Badges: 26. Total Cost: $35.\nDecisive Checks:\n1. Badge Constraint (≥26): 1*12 + 2*7 = 12 + 14 = 26 (Pass).\n2. Pack Constraint (≤3): 1 + 2 = 3 (Pass).\n3. Cost Comparison: Option A ($35) < Option B ($43) < Option C ($51).\nNo material uncertainty.",
+      "delivery": "The cheapest way to get at least 26 badges with no more than 3 packs is by purchasing 1 large pack and 2 small packs, resulting in a total of 26 badges for a cost of $35.",
+      "followup": "The cheapest way to get at least 26 badges with no more than 3 packs is by buying one large pack and two small packs, giving you exactly 26 badges for a total cost of $35."
+    },
+    "whole-qcode_617": {
+      "min_vm": 9328640000,
+      "pageout_mib": 1.25,
+      "swap_mib": 0.0,
+      "seconds": 76.38064895797288,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 95,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 57.49958829098614
+      },
+      "execution": 57.50281,
+      "total": 62.98187,
+      "load": 1.2180009169969708,
+      "status": "COMPLETED",
+      "input": 230,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Results: push(4) returns 1, push(9) returns 2.\n\nCause: Python evaluates mutable default arguments once at function definition. The list 'bag' persists and accumulates data across calls.\n\nFix: Use None as the default, initialize inside:\ndef push(x, bag=None):\n    if bag is None:\n        bag = []\n    bag.append(x)\n    return len(bag)",
+      "delivery": "The function calls return 1 for push(4) and 2 for push(9) because Python evaluates the mutable default argument, `[]`, only once when the function is defined, causing the same list object to be reused across subsequent calls. To fix this while allowing an explicitly passed empty list, you should change the default argument to `None` and initialize the list inside the function:\n\n```python\ndef push(x, bag=None):\n    if bag is None:\n        bag = []\n    bag.append(x)\n    return len(bag)\n```",
+      "followup": "The bottom line is that the original code reuses the same default list object across calls, leading to `push(4)` returning 1 and subsequent calls like `push(9)` incorrectly building upon that shared state, so changing the default argument to `None` and initializing a new list inside the function is the correct fix."
+    },
+    "whole-qlogs_1291": {
+      "min_vm": 9769009152,
+      "pageout_mib": 7.171875,
+      "swap_mib": 0.0,
+      "seconds": 76.95722695800941,
+      "samplers": 6,
+      "seed": 1291,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 136,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 58.25529137504054
+      },
+      "execution": 58.26014,
+      "total": 64.68921,
+      "load": 2.4385994999902323,
+      "status": "COMPLETED",
+      "input": 228,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Conclusion: Cannot infer true temperature or that it exceeded 18°C.\n\nCheck: Equally reliable logs disagree (16 vs 20). Discrepancy implies error in at least one log or unverified bias.\n\nMissing Evidence: Measurement uncertainty/error margins. Without defined tolerance (e.g., ±1°C), the true value is indeterminate between the two readings.\n\nUncertainty: The true temperature could be below 16°C with both logs over-reporting, or above 20°C with both under-reporting. Statistical mean (18°C) cannot exceed 18°C threshold deterministically.",
+      "delivery": "The true temperature cannot be inferred, and it cannot be definitively concluded that the temperature exceeded 18°C. Since two equally reliable logs provide conflicting readings of $16^\\circ \\text{C}$ and $20^\\circ \\text{C}$ at the same instant and place without any error margins or further data, the true value remains indeterminate; it could plausibly be lower than $16^\\circ \\text{C}$ or higher than $20^\\circ \\text{C}$ if both instruments are systematically biased in opposite directions.",
+      "followup": "The bottom line is that with only two contradictory readings from supposedly equally reliable sources, you cannot definitively establish the true temperature or confirm if it went above $18^\\circ \\text{C}$; any conclusion would just be an assumption."
     }
   },
   "ratings": {
@@ -1455,10 +1972,11 @@
     }
   },
   "pending": [
-    "team-qlogic_1291.jsonl"
+    "joint-qlogs_617.jsonl"
   ],
   "excluded": [
-    "excluded-duplicate.jsonl"
+    "excluded-duplicate.jsonl",
+    "excluded-replay.jsonl"
   ],
   "regression": {}
 }

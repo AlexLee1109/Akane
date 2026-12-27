@@ -30,3 +30,5 @@ panel('details',[[key+str(seed),text,None,[],[question,follow],[seed]] for seed 
  ('desk','My writing desk is made of walnut.','What wood is my writing desk made of?', 'Who owns it?'),
  ('cake','I prefer carrot cake on birthdays.','What cake do I prefer on birthdays?', 'Which one of us has that preference?'),
  ('ink','My notebook has amber pages.','What color are my notebook pages?', 'Is that notebook yours or mine?')]])
+from held import live
+panel('live2',cases(live,7331,True)+cases(live,8597,True))

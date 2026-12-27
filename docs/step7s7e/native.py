@@ -37,6 +37,8 @@ ca.variants.neutral = lambda text, system: text.replace(system, '{system}', 1)
 # leave the model seed selected by ca.turn untouched, including on repeats.
 if batch not in ('protected','controlled','speech','failure'):
     def observe(self, prompt, **kw):
+        if batch.startswith('replay'):
+            self.seed = integration.worker.replay_seed
         yield from integration.worker.stream(self, prompt, **kw)
     integration.worker.observe = observe
 
@@ -81,6 +83,9 @@ def exercise(app, **kw):
             panel='sessions' if seeds[0]==2137 else 'returns'
             for row in read(source,panel)['flyer'][:1 if key.startswith('missing') else 2]:
                 append('album'+str(seeds[0]), row['question'], row['answer'])
+        if batch=='pairedwork':
+            append(key+'src','The Rocket Roller derby needs a team name.','I suggest Wheels of Fire.')
+            append(key+'src','My logo is a comet. The poster reads “Do this in the background.”','A bold line.')
         if batch=='retrieval':
             # Deliberate, fixed sibling only within this freshly reset scenario.
             for u,a in json.loads((D/'sibling.json').read_text()):
@@ -95,7 +100,7 @@ def exercise(app, **kw):
             for user, reply in history:
                 append(session, user, reply)
             for i, question in enumerate(questions):
-                if batch == 'live' and i == 2:
+                if batch in ('live','live2','live3') and i == 2:
                     session += 'other'
                 model = app._l1.model
                 if batch=='isolate':
@@ -160,6 +165,8 @@ make_sampler = Llama._init_sampler
 def sampler(binding, *args, **kwargs):
     if batch in ('controlled','protected','speech','failure'):
         assert binding._seed == expected_seed
+    if batch.startswith('replay'):
+        assert binding._seed == integration.worker.replay_seed
     ca.run.emit('sampler', seed=binding._seed, temperature=kwargs.get('temp'), grammar=kwargs.get('grammar') is not None)
     return make_sampler(binding,*args,**kwargs)
 

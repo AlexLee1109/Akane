@@ -324,3 +324,81 @@ self_voice=part(base(voice),'_EXCHANGE =','_EXCHANGE_POLICY =',r'''_EXCHANGE = (
 )
 ''')
 make('first',{voice:self_voice})
+linked=twin()
+linked[context]=original_roles(safe_opening(base(context)))
+make('linked',linked)
+# The concise worker emitted an unusable function fragment although L1 repaired it.
+# Apply completeness to every requested artifact rather than prescribing a solution.
+whole=bounded.replace('Include all requested values. No dialogue.',
+                      'Include all requested values. Give complete, usable fixes with exact syntax and indentation. No dialogue.')
+make('whole',{work:whole,voice:delivery_voice(base(voice)),template:delivery})
+# One volatile key only, under the InteractionModel generation lock.
+anchored=linked.copy()
+anchored[voice]=linked[voice].replace("        self._generation = Lock()", """        self._generation = Lock()
+        self._excerpt_reply = None""").replace('                outcome = "completed"', '''                if (not delegated and projection and projection.dialogue_supplement
+                        and all(r.sources[0] in sources for r in projection.dialogue_supplement)):
+                    self._excerpt_reply = (projection.profile_id, request.conversation_id, request.turn_id)
+                else:
+                    self._excerpt_reply = None
+                outcome = "completed"''').replace('        elif spoken:\n            guide =',r'''            if (len(history) == 2 and history[-1].role == 'assistant' and history[-1].outcome == 'completed'
+                    and self._excerpt_reply == (projection.profile_id, request.conversation_id, history[-1].turn_id)):
+                identity += ("\n\nYour last reply used excerpts of an earlier conversation. "
+                             "Only the details stated here are available. If the conversation "
+                             "doesn't say, admit you don't know. Never invent a shared decision.")
+        elif spoken:
+            guide =''')
+make('anchored',anchored)
+def layout(source):
+    return source.replace("                         'Apply relevant updates without answering a new request.')", """                         'Apply relevant updates without answering a new request.')
+            if self._gemma and request.control_mode == 'plain':
+                identity += (' Preserve exact quantities, units, conditions and uncertainty. '
+                             'Technical formatting takes precedence over one paragraph. '
+                             'Keep code line breaks and indentation intact.')""")
+make('layout',{voice:layout(base(voice))})
+# Exact finding remains in the tool data. Change what has priority when
+# the conversational register conflicts with fidelity of the supplied answer.
+def fidelity(s):
+    a=s.index('        if request.continuation:\n            identity +=')
+    b=s.index('        if evidence is not None:',a)
+    return s[:a]+r'''        if request.continuation and self._gemma and request.control_mode == 'plain':
+            identity += ('\n\nThe application is ready to deliver your answer to the original user task. '
+                         'Apply relevant updates. Give the result directly. Preserve the finding’s '
+                         'quantities, totals, conditions and uncertainty unless contradicted by the evidence. '
+                         'For this answer accuracy overrides the one-paragraph style. '
+                         'Preserve code line breaks and indentation. Never flatten code onto one line.')
+        elif request.continuation:
+'''+s[s.index('            identity +=',a):]
+make('fidelity',{voice:fidelity(base(voice)),template:delivery})
+make('joint',{work:whole,voice:fidelity(base(voice)),template:delivery})
+# Bounded refit without either optional extension if any required input is displaced.
+continuity=anchored.copy()
+v=anchored[voice].replace('    """Only ordinary automatic dialogue can use the local speaker frame.', '    """Allow ordinary automatic dialogue and fitted complementary original exchanges.').replace('    Evidence, receipts and incomplete turns keep their qualified instructions.', '    Approved quotes, receipts and incomplete turns keep their qualified instructions.')
+v=v.replace('history: tuple[HistoryEntry, ...], *, evidence=None,','history: tuple[HistoryEntry, ...], *, evidence=None, allow_supplement=True,')
+v=v.replace('paired = (spoken and','paired = (allow_supplement and spoken and')
+v=v.replace("        if exchange:\n            identity +=", "        excerpt = False\n        if exchange:\n            identity +=")
+v=v.replace("            if (len(history) == 2 and history[-1].role == 'assistant' and history[-1].outcome == 'completed'\n                    and self._excerpt_reply == (projection.profile_id, request.conversation_id, history[-1].turn_id)):", """            excerpt = (allow_supplement and len(history) == 2 and history[-1].role == 'assistant'
+                       and history[-1].outcome == 'completed' and self._excerpt_reply ==
+                       (projection.profile_id, request.conversation_id, history[-1].turn_id))
+            if excerpt:""")
+v=v.replace('            if paired:\n                original = request','            original = request\n            if paired:')
+v=part(v,'            if paired and (info.error','            self.last_automatic_info = info','''            if ((paired and (info.error or not all(r.sources[0] in sources for r in combined)))
+                    or (excerpt and (info.error or history[-1].turn_id not in info.retained_turn_ids))):
+                # Never trade away required dialogue or split a pair for optional context.
+                return self._assemble(original, history, evidence=evidence, allow_supplement=False)
+''')
+continuity[voice]=v
+continuity[projection]=anchored[projection].replace('    historical_summary: ContextRecord | None = None\n\n','    historical_summary: ContextRecord | None = None\n').replace('if not analysis and not memories and not recent:', 'if not current.revision and not analysis and not memories and not recent:')
+make('continuity',continuity)
+def with_guides(dialogue):
+    original=check_output(['git','show','617d2d7:app/ai/'+voice]).decode()
+    for a,b in (('def load_conversation','_EXCHANGE_POLICY ='),('            character = load_character()\n            self._identity','        self.prompt_revision ='),('        if exchange:\n            active_base','        configuration ='),("                              'conversation': {'source':","                                               'state': 'disabled'")):
+        start='def _conversation_guides' if a.startswith('def load_') else a.partition('\n')[0]
+        dialogue=part(dialogue,a,b,original[original.index(start):original.index(b,original.index(start))])
+    return dialogue.replace('def _local_exchange(',original[original.index('def _compact_identity'):original.index('def _local_exchange')]+'def _local_exchange(')
+def delta(changes):
+    with (D/'extend.patch').open('w') as out:
+        for name,source in changes.items():
+            path='app/ai/'+name
+            start=check_output(['git','show','617d2d7:'+path]).decode()
+            out.writelines(unified_diff(start.splitlines(True),source.splitlines(True),'a/'+path,'b/'+path))
+delta(continuity|{voice:with_guides(continuity[voice])})

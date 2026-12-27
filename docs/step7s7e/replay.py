@@ -20,7 +20,7 @@ def exercise(app,worker,run,source):
         if i: assert app.forget_all_memory()['memory_reset']
         worker.TASK=work['data']['task']
         worker.RETURN='What was the bottom line again? Just remind me here.'
-        app._l1.model.seed=work['seed']
+        worker.replay_seed=work['seed']
         run.emit('replay',source=name,seed=work['seed'])
         def fixed(executor, request, *, cancellation):
             cancellation.raise_if_cancelled()

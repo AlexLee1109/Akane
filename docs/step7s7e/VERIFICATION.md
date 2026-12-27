@@ -10,3 +10,15 @@ Run from root on the recorded hardware and project venv. Regenerate .json develo
     speaker-recall base-past paired-past check-qfare_617 check-qshift_1291
 
 The historical case loader uses frozen Current RC pairs from D-C sessions and returns, and only the first turn for missing. The live panel starts an actual second session after turn two. The D-C review utility resolves earlier evidence relative to its own directory. The first export-only test trial omitted scripts from the archive and the new fixture lacked turn_id. That caused two import errors and two fixture failures. With both restored, bash docs/step7s7e/screen.sh paired speaker thread check passed 27, two vocabulary deferrals. See screen.txt. No existing tests changed.
+
+    perspective-recall lead-voice base-qboxes_617 base-qlogs_1291 base-qcode_617 base-qlogic_1291 base-qtie_617
+
+Audit in docs/step7s7e with ../../.venv/bin/python -B audit.py. Pending logs are not counted. Actual seed is controlled at the model and checked at sampler creation, including each independent speech chain. Fit compares saved transcript against deltas in ca.turn and cancels authorized jobs while paused. For live workers the inherited dispatch pauses until source validation then unpauses to run actual Qwen. Reopen and recover in local_integration.py.
+
+    credits-past opening-recall portrait-voice base-owners opening-owners base-live base-direct
+
+The opening guard uses trusted revision and admission. Two synthetic perspective tests and two archive tests plus protected selections passed in screen2.txt via bash docs/step7s7e/screen.sh paired opening lead worker. For the earlier screen use the screen.sh at 911d16a, before adding opening_tests.py.
+
+Local wall clock jumped forward during the baseline Qwen series (notably boxes/logs/code). Compare application monotonic elapsed time and counts. Do not infer real unattended wall time from those totals. No pressure guard relaxation. The Python test compares a literal mutable default, entered as a single-line function with both statements in its suite. Require no false evaluation order or loss of an explicitly passed list.
+
+    roles-past team-qcode_617 team-qlogs_1291 team-qboxes_617 team-qlogic_1291 team-qtie_617

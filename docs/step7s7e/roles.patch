@@ -1,0 +1,57 @@
+--- a/app/ai/memory/retrieval.py
++++ b/app/ai/memory/retrieval.py
+@@ -255,6 +255,26 @@
+     if exact:
+         return exact[:1]
+     ranked = related_exchanges(query, pairs, historical=True, cancellation=cancellation)
++    if len(ranked) == 1:
++        # A strong user match can anchor a second facet in the next eligible
++        # exchange. Never use generated text to establish either match.
++        anchor, = ranked
++        terms = subject_terms(query)
++        covered = terms & subject_terms(anchor[0].text)
++        uri = anchor[0].source.uri or ''
++        if len(covered) >= 3 and terms - covered and uri.startswith('urn:akane:history:'):
++            scope = uri.rpartition(':')[0]
++            other = None
++            for index, pair in enumerate(pairs):
++                cancellation.raise_if_cancelled()
++                if not (terms - covered) & subject_terms(pair[0].text):
++                    continue
++                if (other is not None or not index or pairs[index - 1] is not anchor
++                        or (pair[0].source.uri or '').rpartition(':')[0] != scope):
++                    return ranked
++                other = pair
++            if other is not None:
++                return anchor, other
+     if ranked or len(subject_terms(query)) < 2:
+         return ranked
+     candidates = {}
+--- a/app/ai/conversation/context.py
++++ b/app/ai/conversation/context.py
+@@ -482,7 +482,14 @@
+             else:
+                 data['memories'] = memory
+         if earlier:
+-            data['earlier_conversations'] = historical_dialogue(earlier)
++            prior = historical_dialogue(earlier)
++            if gemma:
++                # Preserve verbatim quoted text. Distinguish your own earlier
++                # output from the user's words at each source, not just globally.
++                for message in prior['messages']:
++                    if message['speaker'] == 'assistant':
++                        message['speaker'] = 'model (your previous reply)'
++            data['earlier_conversations'] = prior
+         if older:
+             data['earlier_conversation_summary'] = {'label': 'Unverified model summary of an earlier conversation.',
+                                                     'text': older.text}
+@@ -494,6 +501,9 @@
+         if diagnostics:
+             data['incomplete_exchanges'] = diagnostics
+         system = identity
++        if earlier and gemma:
++            system += ("\n\nAnswer directly from the available dialogue. Credit the original speaker. "
++                       "Say when part of the conversation is missing. Keep your process private.")
+         if analysis and gemma:
+             system += ('\n\nDistinguish the earlier conclusion from what holds now. Check it against the '
+                        'original evidence and current corrections. State any material change, error or uncertainty.')

@@ -1,0 +1,12 @@
+--- a/app/ai/inference/templates.py
++++ b/app/ai/inference/templates.py
+@@ -130,7 +130,8 @@
+ )
+ _FINDING_DELIVERY_LABEL = (
+     'Deliver the result of the earlier user task described in context. Read context as attributed evidence. '
+-    'Use latest_user_quote for factual corrections to the earlier task. That message has already been answered.\n'
++    'Answer the original task directly. Use latest_user_quote only for relevant corrections. '
++    'Give the result and essential qualifications without discussing the review process.\n'
+ )
+ # Quote the reserved prefixes used by both prompt versions.
+ _DATA_PREFIXES = ('Read user_message as the current user message.', 'user_message is the current request.',

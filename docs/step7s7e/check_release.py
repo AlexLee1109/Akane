@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as scratch:
     archive=subprocess.check_output(['git','archive','402e000','app'],cwd=root)
     subprocess.run(['tar','xf','-','-C',scratch],input=archive,check=True)
     for patch in decision['patches']:
-        subprocess.run(['patch','-s','-p1','-F0'],cwd=scratch,input=(D/patch).read_bytes(),check=True)
+        subprocess.run(['git','apply','-p1','-'],cwd=scratch,input=(D/patch).read_bytes(),check=True)
     names=subprocess.check_output(['git','diff','--name-only','402e000','HEAD','--','app'],cwd=root,text=True)
     for name in names.splitlines():
         actual=(root/name).read_bytes()

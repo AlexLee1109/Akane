@@ -18,7 +18,13 @@ for panel in panels:
 for name in ['base','portrait']:
     results['runtime'][name]=performance(name)
 if not interim:
+    from characterize import summarize
+    from release_suite import verify
+    results['release_social']=summarize()
+    results['integration']=verify()
     results.update(json.loads((D/'decision.json').read_text()))
+    assert (D/'tested.txt').read_text().splitlines()==[results['production'],results['app']]
+    results['sources']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(D.glob('*.jsonl'))}
     reg=(D/'regression.txt').read_text()
     for path in sorted((D/'regression-logs').glob('*.txt')):
         digest=hashlib.sha256(path.read_bytes()).hexdigest()

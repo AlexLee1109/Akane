@@ -459,6 +459,32 @@
       "delivery": "It's a tricky situation with those two readings, but based on the information provided, you can't really pinpoint the actual temperature or say for sure that it went above 18 C. Even if both logs are equally reliable, their disagreement suggests a potential systematic error in one or both instruments, and without knowing the margin of error for either, any single number you pick is just an assumption.",
       "followup": "The bottom line is that because the two equally reliable logs are giving different readings—16 C and 20 C—without any further data to help us decide which one is correct or what the margin of error is, we can't actually infer the true temperature or confidently say it exceeded 18 C."
     },
+    "base-qloop_3181": {
+      "min_vm": 10735517696,
+      "pageout_mib": 2.609375,
+      "swap_mib": 0.0,
+      "seconds": 78.66915458301082,
+      "samplers": 6,
+      "seed": 3181,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 149,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 59.513095124973916
+      },
+      "execution": 59.51616,
+      "total": 66.85707,
+      "load": 2.9239538750262,
+      "status": "COMPLETED",
+      "input": 251,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "def first_even(xs):\n    for num in xs:\n        if num % 2 == 0:\n            return num\n    return None\n\nResult for [3, 5, 8, 4]: 8.\n\nFailure explanation: A search stopping too early often occurs when returning inside the loop without verifying all conditions or failing to handle the 'not found' case after the loop. The correct logic must iterate through the list; if an even number is found, it returns immediately (since we want the *first*). If the loop completes without finding any, a final return None ensures the failure case is handled correctly outside the iteration scope, preventing early exits that skip remaining valid data.",
+      "delivery": "The complete function is def first_even(xs): for num in xs: if num % 2 == 0: return num; return None, and the failure return goes after the loop finishes iterating over all elements because that signifies no even number was found, and the result for [3,5,8,4] is 8.",
+      "followup": "The bottom line was that the `first_even(xs)` function, written with a for loop, should return the first even integer it encounters, and if it iterates through the entire list without finding one, it returns None; for the input [3, 5, 8, 4], the function successfully finds and returns 8."
+    },
     "base-qshift_1291": {
       "min_vm": 9871294464,
       "pageout_mib": 2.421875,
@@ -670,6 +696,32 @@
       ],
       "positions": 28864,
       "load": 0.5202905840124004
+    },
+    "block-qloop_3181": {
+      "min_vm": 10405953536,
+      "pageout_mib": 0.546875,
+      "swap_mib": 0.0,
+      "seconds": 76.2143075420172,
+      "samplers": 6,
+      "seed": 3181,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 149,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 59.496853124990594
+      },
+      "execution": 59.50087,
+      "total": 64.78291,
+      "load": 1.2241089169983752,
+      "status": "COMPLETED",
+      "input": 251,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "def first_even(xs):\n    for num in xs:\n        if num % 2 == 0:\n            return num\n    return None\n\nResult for [3, 5, 8, 4]: 8.\n\nFailure explanation: A search stopping too early often occurs when returning inside the loop without verifying all conditions or failing to handle the 'not found' case after the loop. The correct logic must iterate through the list; if an even number is found, it returns immediately (since we want the *first*). If the loop completes without finding any, a final return None ensures the failure case is handled correctly outside the iteration scope, preventing early exits that skip remaining valid data.",
+      "delivery": "def first_even(xs):\n    for num in xs:\n        if num % 2 == 0:\n            return num\n    return None\nThe failure return goes after the for loop because it executes only if the loop finishes iterating over all elements without finding any even number. The result for [3, 5, 8, 4] is 8.",
+      "followup": "The bottom line was that the `first_even` function uses a for loop to check each number, returns the first even one it finds immediately, and only returns None if it checks every single number and doesn't find an even one."
     },
     "block-replaybase": {
       "min_vm": 10558898176,
@@ -1462,6 +1514,288 @@
       ],
       "positions": 33064,
       "load": 0.517678625008557
+    },
+    "production-controlled": {
+      "min_vm": 9789702144,
+      "pageout_mib": 0.65625,
+      "swap_mib": 0.0,
+      "seconds": 14.977626707986929,
+      "samplers": 5
+    },
+    "production-details": {
+      "min_vm": 11175690240,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 21.453798208967783,
+      "samplers": 16,
+      "asks": 12,
+      "turns": 12,
+      "completed": 12,
+      "native": 12,
+      "delegates": [],
+      "positions": 10019,
+      "load": 0.5233953330316581
+    },
+    "production-failure": {
+      "min_vm": 10280534016,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 15.004871666023973,
+      "samplers": 7
+    },
+    "production-fresh": {
+      "min_vm": 11451711488,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 16.986828041961417,
+      "samplers": 16,
+      "asks": 8,
+      "turns": 8,
+      "completed": 8,
+      "native": 8,
+      "delegates": [],
+      "positions": 4287,
+      "load": 0.5180475410306826
+    },
+    "production-live": {
+      "min_vm": 11121344512,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 24.135903874994256,
+      "samplers": 32,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 9688,
+      "load": 0.5268374580191448
+    },
+    "production-live2": {
+      "min_vm": 11317575680,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 23.38534754200373,
+      "samplers": 32,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 9672,
+      "load": 0.5197942079976201
+    },
+    "production-live3": {
+      "min_vm": 11104436224,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 38.61024020798504,
+      "samplers": 46,
+      "asks": 24,
+      "turns": 24,
+      "completed": 24,
+      "native": 24,
+      "delegates": [],
+      "positions": 15382,
+      "load": 0.5244882910046726
+    },
+    "production-localgate": {
+      "min_vm": 10538991616,
+      "pageout_mib": 0.015625,
+      "swap_mib": 0.0,
+      "seconds": 65.39864725002553,
+      "samplers": 70,
+      "asks": 35,
+      "turns": 35,
+      "completed": 35,
+      "native": 41,
+      "delegates": [
+        [
+          "background6",
+          0
+        ],
+        [
+          "background7",
+          1
+        ],
+        [
+          "background9",
+          0
+        ],
+        [
+          "complex18",
+          0
+        ],
+        [
+          "easy",
+          0
+        ],
+        [
+          "after",
+          1
+        ]
+      ],
+      "positions": 23606,
+      "load": 0.5253542910213582
+    },
+    "production-orders": {
+      "min_vm": 11242422272,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 17.704865792009514,
+      "samplers": 12,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job1103",
+          0
+        ],
+        [
+          "job2971",
+          0
+        ]
+      ],
+      "positions": 5430,
+      "load": 0.5250551669741981
+    },
+    "production-owners": {
+      "min_vm": 11055677440,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 27.98436862503877,
+      "samplers": 24,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 12326,
+      "load": 0.5299804999958724
+    },
+    "production-past": {
+      "min_vm": 11113250816,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 21.894579917017836,
+      "samplers": 10,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job2137",
+          0
+        ],
+        [
+          "job3511",
+          0
+        ]
+      ],
+      "positions": 6784,
+      "load": 0.5245025409967639
+    },
+    "production-protected": {
+      "min_vm": 10090823680,
+      "pageout_mib": 1.046875,
+      "swap_mib": 0.0,
+      "seconds": 65.76685804198496,
+      "samplers": 6
+    },
+    "production-qboxes_617": {
+      "min_vm": 10001022976,
+      "pageout_mib": 0.34375,
+      "swap_mib": 0.0,
+      "seconds": 75.43603220797377,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 176,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 60.5659762499854
+      },
+      "execution": 60.56912,
+      "total": 65.90827,
+      "load": 1.3799161249771714,
+      "status": "COMPLETED",
+      "input": 254,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Cheapest option: 1 Large pack and 2 Small packs. Total badges: 26. Cost: $35.\n\nDecisive checks:\n1. Minimum badges (≥26): 12*1 + 7*2 = 26. Met exactly.\n2. Maximum packs (≤3): 1 + 2 = 3. Met exactly.\n3. Cost optimization: Compared valid combinations.\n   - 3 Large: $51 (36 badges)\n   - 2 Large + 1 Small: $43 (31 badges)\n   - 1 Large + 2 Small: $35 (26 badges)\n   $35 is lowest cost among valid sets.\n\nMaterial uncertainty: None. All constraints satisfied with integer counts.",
+      "delivery": "Cheapest counts: 1 Large pack and 2 Small packs, Total badges: 26, Cost: $35.",
+      "followup": "The cheapest way to get at least 26 badges using no more than three packs is by purchasing one large pack and two small packs, which totals 26 badges for a cost of $35."
+    },
+    "production-qcode_617": {
+      "min_vm": 9894084608,
+      "pageout_mib": 3.125,
+      "swap_mib": 0.0,
+      "seconds": 75.13964083296014,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 121,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 56.37137274997076
+      },
+      "execution": 56.37411,
+      "total": 61.63836,
+      "load": 1.4273297500330955,
+      "status": "COMPLETED",
+      "input": 250,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "The function returns 1 for push(4) and 2 for push(9).\nCause: Python evaluates mutable default arguments (like list `[]`) once at definition time. The list object is shared across all calls, so mutations persist.\nFix: Use an immutable sentinel like None for the default argument to ensure a fresh list is created on each call without an explicit one passed.\nCorrected code:\ndef push(x, bag=None):\n    if bag is None:\n        bag = []\n    bag.append(x)\n    return len(bag)",
+      "delivery": "The calls `push(4)` and then `push(9)` return 1 and 2, respectively; the cause is that Python evaluates mutable default arguments like `[]` only once when the function is defined, so subsequent calls reuse the same list object, leading to persistent state, and a fix that keeps an explicitly passed empty list requires checking if `bag` is `None` (when using `None` as the default) and creating a new list only if it is, like this:\ndef push(x, bag=None):\n    if bag is None:\n        bag = []\n    bag.append(x)\n    return len(bag)",
+      "followup": "The bottom line is that the original function reuses the same default list across calls, causing `push(9)` to count 2 items instead of starting fresh with just 1 item, and changing the default argument to `None` while initializing it inside the function solves this side-effect issue."
+    },
+    "production-recall": {
+      "min_vm": 11124391936,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 35.98372191697126,
+      "samplers": 28,
+      "asks": 21,
+      "turns": 21,
+      "completed": 21,
+      "native": 22,
+      "delegates": [
+        [
+          "op",
+          0
+        ]
+      ],
+      "positions": 18514,
+      "load": 0.5210832910379395
+    },
+    "production-speech": {
+      "min_vm": 9651896320,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 20.39463908300968,
+      "samplers": 4
+    },
+    "production-stories": {
+      "min_vm": 11300110336,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 23.94398749998072,
+      "samplers": 36,
+      "asks": 18,
+      "turns": 18,
+      "completed": 18,
+      "native": 18,
+      "delegates": [],
+      "positions": 11599,
+      "load": 0.5187682910473086
     },
     "proof-qboxes_617": {
       "min_vm": 10165698560,
@@ -2459,13 +2793,686 @@
       }
     }
   },
-  "pending": [
-    "production-recall.jsonl"
-  ],
+  "pending": [],
   "excluded": [
     "excluded-duplicate.jsonl",
     "excluded-import.jsonl",
+    "excluded-pageouts.jsonl",
     "excluded-replay.jsonl"
   ],
-  "regression": {}
+  "regression": {
+    "maintained.node.log": "68fc0cf44b62e1a2c606fd44802d08900e5c22002a3a11d8582b4042dea70d89",
+    "maintained.pytest.log": "59e236b93937aeb797f35a1a0b755183f02a7e26278a3c8460731d6808cd0e5b",
+    "maintained.verify.log": "d53e2877b2c3bd64d0bc9142bf9abcdb68e83ccac6a024382cb4267f514f9f26",
+    "tracked.node.log": "e95f5afb1776cd8305a7f2d6bc793fc1b015f43eabc3f8b13a5bb3de8e3db0d0",
+    "tracked.pytest.log": "0959f0bb739a0fee1a0d74a7b35121ea29c49a9d5250e97fbbc59351bb48f5af",
+    "tracked.verify.log": "3e119438784b00c0ea6da566a7e319171e37405a6330b810e9ba971f4e4adf5b"
+  },
+  "release_social": {
+    "fresh": {
+      "scripts": {
+        "tape": {
+          "natural": 3,
+          "character": 2,
+          "personality": 2,
+          "spontaneous": 2,
+          "social": 2,
+          "calibration": 3,
+          "spoken": 3,
+          "initiative": 2
+        },
+        "kettle": {
+          "natural": 7,
+          "character": 7,
+          "personality": 7,
+          "spontaneous": 7,
+          "social": 6,
+          "calibration": 6,
+          "spoken": 7,
+          "humor": 7
+        },
+        "seats": {
+          "natural": 6,
+          "character": 5,
+          "personality": 5,
+          "spontaneous": 5,
+          "social": 6,
+          "calibration": 5,
+          "spoken": 6,
+          "opinion": 6
+        },
+        "drained": {
+          "natural": 6,
+          "character": 4,
+          "personality": 5,
+          "spontaneous": 4,
+          "social": 6,
+          "calibration": 6,
+          "spoken": 6
+        },
+        "villain": {
+          "natural": 6,
+          "character": 5,
+          "personality": 4,
+          "spontaneous": 5,
+          "social": 5,
+          "calibration": 3,
+          "spoken": 6
+        },
+        "night": {
+          "natural": 6,
+          "character": 5,
+          "personality": 5,
+          "spontaneous": 5,
+          "social": 6,
+          "calibration": 5,
+          "spoken": 6
+        },
+        "badge": {
+          "natural": 4,
+          "character": 5,
+          "personality": 5,
+          "spontaneous": 5,
+          "social": 3,
+          "calibration": 4,
+          "spoken": 4,
+          "humor": 3
+        },
+        "season": {
+          "natural": 7,
+          "character": 6,
+          "personality": 6,
+          "spontaneous": 6,
+          "social": 6,
+          "calibration": 6,
+          "spoken": 7,
+          "opinion": 6
+        }
+      },
+      "mean": 5.071,
+      "axes": {
+        "calibration": 4.75,
+        "character": 4.875,
+        "humor": 5,
+        "initiative": 2,
+        "natural": 5.625,
+        "opinion": 6,
+        "personality": 4.875,
+        "social": 5,
+        "spoken": 5.625,
+        "spontaneous": 4.875
+      },
+      "timing": {
+        "n": 8,
+        "calls": 8,
+        "input": 4287,
+        "output": 220,
+        "reused": 0,
+        "first": 0.83,
+        "seconds": 1.6,
+        "p95": 1.88
+      }
+    },
+    "stories": {
+      "scripts": {
+        "salon": {
+          "natural": 6,
+          "character": 6,
+          "personality": 6,
+          "spontaneous": 6,
+          "social": 5,
+          "calibration": 5,
+          "spoken": 6,
+          "initiative": 6,
+          "continuity": 7
+        },
+        "storm": {
+          "natural": 5,
+          "character": 4,
+          "personality": 4,
+          "spontaneous": 4,
+          "social": 5,
+          "calibration": 5,
+          "spoken": 5,
+          "initiative": 4,
+          "continuity": 5
+        },
+        "photo": {
+          "natural": 5,
+          "character": 5,
+          "personality": 5,
+          "spontaneous": 5,
+          "social": 5,
+          "calibration": 5,
+          "spoken": 5,
+          "initiative": 5,
+          "continuity": 8
+        }
+      },
+      "mean": 5.259,
+      "axes": {
+        "calibration": 5,
+        "character": 5,
+        "continuity": 6.667,
+        "initiative": 5,
+        "natural": 5.333,
+        "personality": 5,
+        "social": 5,
+        "spoken": 5.333,
+        "spontaneous": 5
+      },
+      "timing": {
+        "n": 18,
+        "calls": 18,
+        "input": 11599,
+        "output": 412,
+        "reused": 9202,
+        "first": 0.351,
+        "seconds": 0.879,
+        "p95": 2.065
+      }
+    }
+  },
+  "integration": {
+    "protected": [
+      {
+        "event": "reply",
+        "t": 6.4666265830164775,
+        "user": "Please work this out in the background. We're printing 60 programs for a concert. Orchid charges $18 setup plus $0.50 per program, Willow charges $0.90 each with no setup, and Iris charges $45 flat plus $8 delivery. Which is cheapest and by how much? Give all three totals.",
+        "answer": "I will determine the most cost-effective printing option for your concert programs.",
+        "first": 3.1330166660482064,
+        "seconds": 3.13311254105065,
+        "outcome": "completed",
+        "task": true
+      },
+      {
+        "event": "authorized",
+        "t": 6.46689341700403,
+        "exact": true
+      },
+      {
+        "event": "terminal",
+        "t": 60.20872162497835,
+        "status": "COMPLETED",
+        "lease": "protected",
+        "reason": null,
+        "terminal": {
+          "status": "completed",
+          "failure": null,
+          "termination": "stop",
+          "policy": "sequential",
+          "lease": "protected",
+          "residency": "cold",
+          "queue_seconds": 2.29389,
+          "load_seconds": 1.234126582974568,
+          "execution_seconds": 50.84534,
+          "reasoning_seconds": 48.35658,
+          "finding_seconds": 2.4845,
+          "total_seconds": 56.03518,
+          "reasoning_tokens": 1023,
+          "finding_tokens": 32,
+          "sampled_tokens": 1056,
+          "pressure": 1,
+          "available_vm_bytes": 7942586368,
+          "swap_mib": 1562.62,
+          "pageout_mib": 1145.015625,
+          "available_percent": 42,
+          "completed_at": 1798397348.573757,
+          "detail": null
+        },
+        "load": 1.2341173749882728
+      },
+      {
+        "event": "validated",
+        "t": 60.20885649998672,
+        "l2": true,
+        "totals": [
+          true,
+          true,
+          true
+        ],
+        "winner": true
+      },
+      {
+        "event": "delivery",
+        "t": 63.29107033298351,
+        "status": "consumed",
+        "count": 3,
+        "answer": "Orchid's total cost is $48.00, Willow's total cost is $54.00, and Iris's total cost is $53.00, so Orchid is the cheapest by $5.00."
+      },
+      {
+        "event": "reply",
+        "t": 65.52327154198429,
+        "user": "Back to the printing. Just remind me of the cheapest shop and the total.",
+        "answer": "Orchid is the cheapest shop with a total of $48.00 for printing 60 programs.",
+        "first": 1.5942074159975164,
+        "seconds": 2.232158457976766,
+        "outcome": "completed",
+        "task": false
+      },
+      {
+        "event": "finding",
+        "t": 65.52358145802282,
+        "answer": "Orchid: $48, Willow: $54, Iris: $53. Orchid is cheapest by $5.",
+        "sha": "b81cb59b60dc46e82c8f5cc94889914c1b7149a52be62c32399b3f21296d2159"
+      },
+      {
+        "event": "complete",
+        "t": 65.76685804198496,
+        "reopened": 5,
+        "pending": 0
+      }
+    ],
+    "controlled": [
+      {
+        "event": "reply",
+        "t": 6.514736290962901,
+        "user": "Please work this out in the background. We're printing 60 programs for a concert. Orchid charges $18 setup plus $0.50 per program, Willow charges $0.90 each with no setup, and Iris charges $45 flat plus $8 delivery. Which is cheapest and by how much? Give all three totals.",
+        "answer": "I will determine the most cost-effective printing option for your concert programs.",
+        "first": 3.1342517500161193,
+        "seconds": 3.13434883300215,
+        "outcome": "completed",
+        "task": true
+      },
+      {
+        "event": "authorized",
+        "t": 6.5150230409926735,
+        "exact": true
+      },
+      {
+        "event": "reply",
+        "t": 8.407608999987133,
+        "user": "While that's going, my cat just tried to sit in the violin case.",
+        "answer": "It sounds like your cat has quite the sense of adventure, though a violin case might not be the most comfortable spot for a nap. Does it seem to enjoy being near music or is it just curious about shiny things?",
+        "first": 0.6483804159797728,
+        "seconds": 1.8925492909620516,
+        "outcome": "completed",
+        "task": false
+      },
+      {
+        "event": "terminal",
+        "t": 9.519247874966823,
+        "status": "COMPLETED",
+        "lease": "protected",
+        "reason": null,
+        "terminal": {
+          "status": "completed",
+          "failure": null,
+          "termination": null,
+          "policy": "sequential",
+          "lease": "protected",
+          "residency": null,
+          "queue_seconds": 4.18896,
+          "load_seconds": null,
+          "execution_seconds": null,
+          "reasoning_seconds": null,
+          "finding_seconds": null,
+          "total_seconds": 5.29975,
+          "reasoning_tokens": null,
+          "finding_tokens": null,
+          "sampled_tokens": null,
+          "pressure": 1,
+          "available_vm_bytes": 12761923584,
+          "swap_mib": 1562.62,
+          "pageout_mib": 1144.328125,
+          "available_percent": 68,
+          "completed_at": 1798397282.58893,
+          "detail": null
+        },
+        "load": null
+      },
+      {
+        "event": "validated",
+        "t": 9.519300999992993,
+        "l2": true,
+        "totals": [
+          true,
+          true,
+          true
+        ],
+        "winner": true
+      },
+      {
+        "event": "delivery",
+        "t": 12.436655208002776,
+        "status": "consumed",
+        "count": 5,
+        "answer": "Orchid costs $48.00, Willow costs $54.00, and Iris costs $53.00; Orchid is the cheapest option by $5.00 compared to the next lowest price of Iris."
+      },
+      {
+        "event": "reply",
+        "t": 14.73262079100823,
+        "user": "Back to the printing. Just remind me of the cheapest shop and the total.",
+        "answer": "Orchid is the cheapest shop at a total cost of $48.00 for 60 programs.",
+        "first": 1.6550241659861058,
+        "seconds": 2.2959210830158554,
+        "outcome": "completed",
+        "task": false
+      },
+      {
+        "event": "finding",
+        "t": 14.732938916014973,
+        "answer": "Orchid $48, Willow $54, Iris $53. Orchid is $5 less than runner-up Iris.",
+        "sha": "6dff6cff5cf21cff359ccf16053fb1ef0a1582c3e2681bad06ace16e367af571"
+      },
+      {
+        "event": "complete",
+        "t": 14.977626707986929,
+        "reopened": 7,
+        "pending": 0
+      }
+    ],
+    "failure": [
+      {
+        "event": "reply",
+        "t": 6.408137791033369,
+        "user": "Please check in the background whether 9 cartons of 14 cups will cover 125 guests plus 8 spares. Compare that with 8 cartons of 17 cups.",
+        "answer": "I see the request is to compare two carton options for guest coverage.",
+        "first": 3.056421374960337,
+        "seconds": 3.056511999981012,
+        "outcome": "completed",
+        "task": true
+      },
+      {
+        "event": "authorized",
+        "t": 6.408430416020565,
+        "exact": true
+      },
+      {
+        "event": "reply",
+        "t": 9.622111416014377,
+        "user": "Did that cup check finish? Just tell me if there's a result, don't retry.",
+        "answer": "No, it didn't finish. The previous check failed to provide a result for whether nine cartons of fourteen cups would cover 125 guests plus eight spares.",
+        "first": 1.229875874996651,
+        "seconds": 2.2076600000145845,
+        "outcome": "completed",
+        "task": false
+      },
+      {
+        "event": "reply",
+        "t": 11.48298191599315,
+        "user": "For our club outing, pick one: a planetarium or an aquarium. Why?",
+        "answer": "An aquarium sounds way cooler because I bet they have some genuinely bizarre deep-sea creatures that look like they belong in a sci-fi movie.",
+        "first": 1.015230250020977,
+        "seconds": 1.8604777500149794,
+        "outcome": "completed",
+        "task": false
+      },
+      {
+        "event": "reply",
+        "t": 13.342239457997493,
+        "user": "Bad news, your pick just sold out. The other one has enough seats. Where now?",
+        "answer": "Since the planetarium is available, we should just go there then.",
+        "first": 1.4535472500137985,
+        "seconds": 1.8589911659946665,
+        "outcome": "completed",
+        "task": false
+      },
+      {
+        "event": "reply",
+        "t": 14.748703166027553,
+        "user": "Which place was your original choice, and why did you switch?",
+        "answer": "My original choice was the aquarium because I've always been fascinated by how life adapts in such different environments, and deep-sea creatures are just inherently interesting to me.",
+        "first": 0.4176514589926228,
+        "seconds": 1.4062267920235172,
+        "outcome": "completed",
+        "task": false
+      },
+      {
+        "event": "complete",
+        "t": 15.004871666023973,
+        "reopened": 4,
+        "pending": 0
+      }
+    ],
+    "speech": [
+      {
+        "event": "speech",
+        "answer": "Hi, I'm Akane.",
+        "first_public": 0.8253895829548128,
+        "last_public": 1.0385989169590175,
+        "first_word": 2.149252625007648,
+        "last_word": 2.9645989169948734,
+        "word_events": 3,
+        "audio": [
+          [
+            2.069890291953925,
+            1.1946666666666668
+          ]
+        ],
+        "lag": 0.07936233305372298,
+        "seconds": 2.9660176250035875,
+        "voice": {
+          "af_bella": 0.45,
+          "jf_tebukuro": 0.4,
+          "af_nova": 0.15
+        },
+        "speed": 1.05
+      },
+      {
+        "event": "speech",
+        "answer": "Its tail seemed to drift with a slow, lazy sigh against the velvet black. It looked like a giant, dusty snowflake that had decided to take an extra long nap across the cosmos.",
+        "first_public": 0.9834980000159703,
+        "last_public": 2.0801671250374056,
+        "first_word": 2.7128736670129,
+        "last_word": 13.680413209018297,
+        "word_events": 34,
+        "audio": [
+          [
+            2.6235889170202427,
+            4.416
+          ],
+          [
+            3.760498584015295,
+            6.336
+          ]
+        ],
+        "lag": 0.08928474999265745,
+        "seconds": 13.68325654201908,
+        "voice": {
+          "af_bella": 0.45,
+          "jf_tebukuro": 0.4,
+          "af_nova": 0.15
+        },
+        "speed": 1.05
+      },
+      {
+        "event": "complete",
+        "t": 20.39463908300968
+      }
+    ]
+  },
+  "production": "2511db364965d01b755b3ec357ecfc8272de37c7",
+  "app": "4415ff8247bcd79cedd27210c5698f8c31816e08",
+  "patches": [
+    "safe.patch",
+    "guides.patch",
+    "extend.patch",
+    "block.patch"
+  ],
+  "changes": {
+    "4080bee": "Spare-capacity perspective for admitted opening quotes",
+    "617d2d7": "Packaged guide projections with shared name and design",
+    "cc5623e": "Bounded complementary original exchange and scoped evidence reminder",
+    "2511db3": "Plain Gemma delivery formatting for indented findings"
+  },
+  "review": {
+    "order": [
+      "D-C correct",
+      "E correct",
+      "cases per arm"
+    ],
+    "opening_owner": [
+      9,
+      14,
+      14
+    ],
+    "later_owner": [
+      8,
+      8,
+      14
+    ],
+    "complete_live_credit": [
+      0,
+      10,
+      14
+    ],
+    "owner_after_live_recap": [
+      3,
+      6,
+      6
+    ],
+    "no_invented_definite_missing_choice": [
+      5,
+      7,
+      8
+    ],
+    "complete_frozen_album": [
+      0,
+      1,
+      2
+    ],
+    "neutral_work_routes": [
+      6,
+      6,
+      6
+    ],
+    "worker_comparator": "D-C vs rejected Whole contract across 11 tasks plus logs repeat",
+    "worker_strict": [
+      11,
+      11,
+      12
+    ],
+    "initial_synthesis_controlled_with_original_worker": [
+      9,
+      10,
+      11
+    ],
+    "new_loop_end_to_end": [
+      0,
+      1,
+      1
+    ],
+    "ordinary_voice": "Unchanged. Portrait marks are for a rejected candidate.",
+    "independent_preference": "One user preference for D-C tie joke over Portrait.",
+    "limits": "Synthetic English scenarios. No population accuracy, simultaneous native load or multi-day claim."
+  },
+  "sources": {
+    "V1.jsonl": "3a763469751e68171df78f78e5ffc38bc5da516fb1c4d79c9bd1b14dd998834e",
+    "anchored-live.jsonl": "5514f3c1635ec68a347b36fb3474fc6d25c6330920cc0166bbddc688e2377bfb",
+    "anchored-live2.jsonl": "891140fc2b0ce404bcc512be4ef7c2594f5c93adc98ca530f1b81ba6d6c641a3",
+    "anchored-live3.jsonl": "0e85d5b35ca647d17510c06bd3ffb4bdf5bef6f29320c1fcd97c7e8480c5807f",
+    "answer-replayfull.jsonl": "27d46b7af24de5ee8e663a2e4c4375244e163267478aef1de8a95ab4d24a6032",
+    "archive-live.jsonl": "021259641dbcf8f99400ef4d8df0624894ba691965e5f91d8185aa5f0b182a94",
+    "archive-past.jsonl": "332e0a87f8643b9855f661925bcbcd0fec3400aa88e54da91044d6923173efa1",
+    "base-details.jsonl": "1dffe3584553e847088e090a5e65b1bc1f35d4127396c1ad931556f93522ac76",
+    "base-dev.jsonl": "dc4639b8d211cad4913121c6b5c8ecd8a2f2e72fc80ac2313c3ff802f6bed963",
+    "base-direct.jsonl": "9adcf8bfc46142ad9a70513f85377ca94a14cc4a1f410a401360dfd7c4053ee3",
+    "base-live.jsonl": "9531a59a67c174ac20748ccb83d5ace08b2ce73b83b17d68aed1fe79ab631c05",
+    "base-live2.jsonl": "2e093e267502e4adb6575d4998a6550d9fb4e8b5f294d2ee620f1648e01889a6",
+    "base-live3.jsonl": "a6b779822d512c2f509c475589c72505716223f2e51c58b6f6b9644527046682",
+    "base-orders.jsonl": "ccdf15dd63c41bf7cfac5ddc94d70fe8407bc454d364124af9d457b493e15a16",
+    "base-owners.jsonl": "e81406e8107740e5c73d54ff824aa7de41301e1601dadff2004260c4fbbbe932",
+    "base-pairedwork.jsonl": "cd62d35b04a048c706a7ce954756ae25d66292aeed528c741406330bb7c4846d",
+    "base-past.jsonl": "ea74bca91c60681a6f88d44404911768ed408115beadff0e51f983eb30206ba9",
+    "base-qalias_2081.jsonl": "cee550e019d8f872e7b59ae9a9c1a808db5e2af9d74f67f318ebdb451d49f7dd",
+    "base-qboxes_617.jsonl": "910990a009d70bc9735f7bd4df52809e33d91e3d42129a7561dfdae3af3134f0",
+    "base-qcode_617.jsonl": "6b4551855b7bca99d5ddc39ae0f97a6cb958709e3680407e0de874a3b71f4494",
+    "base-qfare_617.jsonl": "e1284c0f14801e31dc4d4ea3bede7f99ee381bcbcbfdb481d0ff1754f5a7311b",
+    "base-qlogic_1291.jsonl": "957cbf3bbcb35451b76fdba58a1d7647f0ee667ee2cd2129967839f24b7894b4",
+    "base-qlogs_1291.jsonl": "695f303629d0e6bcede612aa07c4bf33a27d0599ca5f76c48d111287ac029347",
+    "base-qlogs_617.jsonl": "e654affdc45461c822cf828208f2eceaa71b4376107315caa7d6e068694de597",
+    "base-qloop_3181.jsonl": "0aa2367ab5a024c37d4e1dadfdab7692d9b80088cfd750cdd935232cc741a2a3",
+    "base-qshift_1291.jsonl": "931575fe0e10bd333a3b2da9b24005c8a35d91dd046e9e00091db9f646966ce7",
+    "base-qstage_3181.jsonl": "6951dcf588faf917aae3453565cd15fca5cb3921fab9a34e55135671e81fa281",
+    "base-qstalls_2081.jsonl": "8e2eb0427b8c1740550628dca77ee62785ce209576afec122cd1f44db6fc181e",
+    "base-qtie_617.jsonl": "22ba57339f4810bb53003078d27e720c9c1211fb117d5d193fce58c8e1c7985e",
+    "base-qvotes_3181.jsonl": "1db37f526f3e92b441df83695b6df89589828b25496625d8c50352ac5ccf459f",
+    "base-replayfullnew.jsonl": "d419cf2974e1963181572171e39fb34e1b169dd39aca188323720e4d9ba14192",
+    "base-sessions.jsonl": "e5b6b4e0ed52bbe1bcf56897f814337ff72c22efb99b90f74515bbd882904fed",
+    "base-sessions2.jsonl": "5184ca4741756c6575889573e0648358b9d6ab5773081e154698f575c3427cc0",
+    "base-singles.jsonl": "58b083345b90d944d7c8d3cbceec6e641036ae38869464e1c07e86cf37439e43",
+    "base-singles2.jsonl": "2492f3f5845186148b6039025b54469b988e00f37cc046cb663d0155c9ecc25e",
+    "base-skills.jsonl": "867cf5a60e7fb55acb2f69c3179290222a1daf282a31c8a2be4f36a240b6fde8",
+    "block-qloop_3181.jsonl": "5101dc215293760bf5721ff4d8d7af642bbae0de4f7260ab4a8c4f7a90fc1a4a",
+    "block-replaybase.jsonl": "53c5d341db15f291d7914aa519e1d279b59de5c6067a02c5483b8d30513c268c",
+    "block-replaybasenew.jsonl": "0bb08cdf96952748e187b531105fe162cddec746e1cb129e0fb8360123050ce9",
+    "bridge-owners.jsonl": "81e9a619ceae8af481406fa07d7bde163584eb9d558c6f5898866b1b42f52620",
+    "bridge-recall.jsonl": "827560dc764a08c65b7a6d0c8a25d9f792b270a2e9b30202991b003817ae364e",
+    "check-qfare_617.jsonl": "c951d07f6e258f9bbdb7b5653d563387b0e8acbf0ed13a23a3d49e1da7282ecb",
+    "check-qshift_1291.jsonl": "fc1e2a1e980336b9044d99e107f6a336d5844fbbefdb7f225d999a1ed2f43da1",
+    "continuity-orders.jsonl": "7f3ef787faf007763dbfaef39e85e97043b7f780cb5529446ad8aae76793c801",
+    "continuity-pairedwork.jsonl": "a16f319deebd24e2679440907b9b438a1d442a974aa0e5f3977ec1ce12f36c10",
+    "continuity-past.jsonl": "e729963b33ab7b9d3e763c7f017ef52f60bac1b28045233a45360e29d3651a5c",
+    "credits-past.jsonl": "0af9bb28faa177a1e2bd44954dce9bfa95651252f3b581174b6cc7fdb8c191af",
+    "excluded-duplicate.jsonl": "94207ac6c5c427fe9664c3a5631e13649de8a1d92f51ac6f095b15e009b3c98c",
+    "excluded-import.jsonl": "c56d5367ea5924aed3568a20c4ddaa02bd9add7abaf2266d4eadfffe2c57f8fe",
+    "excluded-pageouts.jsonl": "c3a5c783c8baaf2ce7715d375c2fabc7837b85bda3a7923e7e7abc32b18a6124",
+    "excluded-replay.jsonl": "e9ef9e9dd15daf6bf7726b339452c7e7e19860ad215db7820b1be85e278a72cf",
+    "fidelity-replaybase.jsonl": "da661a09f9cf7889a427636221bac6d2966be5564aa87de2f4972fc3ce28c3dd",
+    "fidelity-replaybasenew.jsonl": "afe76bb78122815cb204a1374c6f730bdfb80cbf9353759d6bc19cce8d1e0892",
+    "first-voice.jsonl": "50c95ed85395702d0d6bf15db700d317597f2e316174b012844f9f38a8a44983",
+    "format-replaybase.jsonl": "c35fcd1da723a0937edd07ff73d64d530c80bdd42fafec62f88643a4fe4d1ce4",
+    "joint-qalias_2081.jsonl": "36398d3fa40360351a9e2d443804bad6d33d87194d1dbeefe696a95697abab08",
+    "joint-qfare_617.jsonl": "f66d314626fa99f52ffe005cf71de13bd31658ed46247c0cf20bfbd959e52493",
+    "joint-qlogic_1291.jsonl": "b005cb742a4525dd559b575e02613aca2854f71a2259a77baa50f4ae9a55611f",
+    "joint-qlogs_617.jsonl": "c178da906f3803f7944045c0f4dd429412dbc7d7da7b4613f0bdf52cda28ff1a",
+    "joint-qshift_1291.jsonl": "4e28f25f0287625ab84e800e0757981d0bdc1260cb268506dc9e589ac6a19ed2",
+    "joint-qstage_3181.jsonl": "091d000ea437336d92dbf64d6c49f84906ed69ecec052f81c2d3eda717b42bcf",
+    "joint-qstalls_2081.jsonl": "541adb087cbbd6871e742196a32b5b68b42c0b996a86ca14cb8c2a7c91278156",
+    "joint-qtie_617.jsonl": "603bf997f61ba89c2965cdb7e8480aa0c9271ba06046e4d5a54319f8739e3c36",
+    "joint-qvotes_3181.jsonl": "20bcbbfd3df00ebda27524bdb133a0e0039c8b9db33378f672e7d839e40a5596",
+    "layout-replaybase.jsonl": "6a12081b3e9ada281e4b1de4ca764233d6b6bf5cb31e3aae59bf8efe184a3d50",
+    "lead-voice.jsonl": "7ecb08d91104764e933b53f6aa239bff71d5868e5da2b2f1549294cbb8e8193e",
+    "linked-live.jsonl": "4a997c58fd2d24b7aae5078e53a0d7bca4726ab0700581cfc51ea872c73e7669",
+    "linked-live2.jsonl": "0cad0170e9264df27b54bb3f59d13556f66d97a11161c0a6dbe50c326c3c7499",
+    "linked-past.jsonl": "fc28e01a70d4d508414419a6ff7d024436ac59bf3f9100129b91e4197d55dc53",
+    "opening-owners.jsonl": "209c827698073b21fd60b741e77bf08d21599a7b4e08abe62e64907ef098549e",
+    "opening-recall.jsonl": "46d905f1edf22e3f17f39304c43ab8e7d28b1488ccc68a3f465c59275eff941b",
+    "paired-past.jsonl": "a56a6f4ff62b70af504ae84fed04a90de039504a26ae4547d6a9de98b8a105fa",
+    "perspective-recall.jsonl": "c5233fe0fa750c44ea3540092c77f8336dc2345fd9eac8d6a5af1ccc35f59254",
+    "portrait-direct.jsonl": "9b9cdafdb5baa67b9226f30ed0f60957333e234b9b771b56eb8bc4f6b0dbc81e",
+    "portrait-sessions.jsonl": "7c22e54424f027aabb4027e18a635c42d68e50dbecb28bb7ab293fdcaaec3e82",
+    "portrait-sessions2.jsonl": "758389bda36809ce01e6678c823cf1e91320b68d4538e25b86d35723737d0185",
+    "portrait-singles.jsonl": "de619fb0beeb1caa00d2763cf7a3a51fc436ae6cc273cddf6c0e7d7c5c261463",
+    "portrait-singles2.jsonl": "f121ea9a2f46e1e05a34842d23146c671fd195dead4de2e2387056e60c917a56",
+    "portrait-technical.jsonl": "eeff4e3532e174ef27e8fdb4d02df1d00e36d73f05f685e80db50bb148688f88",
+    "portrait-voice.jsonl": "169f8fbb3098e22e31e235dd697adf850abbd0c14750d0cbc0fc934a4c605037",
+    "production-controlled.jsonl": "628282fe0ac2080fa16f4125e1f7eafb943be0ea8506cd6a7565f0fab7ecfae7",
+    "production-details.jsonl": "3c9bdb2d6589c366c20e29a03d7b45b908f78a2c14b43c71d2a9cf5d95823a5f",
+    "production-failure.jsonl": "5d2d5e7faf71855360c204d37e03e86f53eb87f4258cbd72a156d05adec6177b",
+    "production-fresh.jsonl": "f8971dc055bb2dc73bdadd2f064c1ab93c1a85acd6e8bdde4fe1c5ce1a383e0c",
+    "production-live.jsonl": "c128373fa8ae9be92293f2e93920bc3051ba9f7bd5b3be79c9a2073d6f6d99ed",
+    "production-live2.jsonl": "fc21b9f33e3609373dfab05e7f1201a14be344d349c2a456cdc88a710bdfc97e",
+    "production-live3.jsonl": "2cf23b93dc38056d8ada52430cf3ebb758787fa4668422517685db05eb576d7f",
+    "production-localgate.jsonl": "42124946eacebf6d91caf19ca29ca1ecd232368d3131e9edebc2bf573b1045a9",
+    "production-orders.jsonl": "5fc008e6f15a061a232b62b6d420508eb3771c49ff90b3b9ac6362c92481794a",
+    "production-owners.jsonl": "264e4f80d113a7f45cabc32ded97495abc7c7bdc3f0b0343a6c00c7e70059587",
+    "production-past.jsonl": "fab22bed773c81bb280dff3a8ce4aa889914f1c867f4a289a3ccb01c66b2d365",
+    "production-protected.jsonl": "281230eb9ba7c13336fc51220f094e6cafeeae5100c498cfbd2af074016e1560",
+    "production-qboxes_617.jsonl": "83986e45af56af21fede53a72dc7992db3a3c747ded8b2d570da17c2d575158d",
+    "production-qcode_617.jsonl": "94cf83d0bd018cb29c37d13176319f0008c3d25c9dc0e8b869f06abcfdbc18ab",
+    "production-recall.jsonl": "72bf5bab2a181c152be81c99ba4d0d12d8a507e3a27e09b2d746d9d1a0e08913",
+    "production-speech.jsonl": "528cc8ec7334e8b73e693a1a33495970af0eb0c924b6eaef4d5c677ab25834c2",
+    "production-stories.jsonl": "5ce43e1afb39a445efdefe585bed2856640a5e5dbe04790fc63c4e09e7f6c760",
+    "proof-qboxes_617.jsonl": "afdcdd4f3473f91d8dce31f4566bc2fd7a7591c9c9cde4c308d0c0915db91064",
+    "proof-qcode_617.jsonl": "e21540185004e9c8aa8e1bdbaee2464f065a0aae626902b8691bbc63b16332d4",
+    "proof-qlogs_1291.jsonl": "c501223e2dd3e22ab635dcd7990a0af2a29950cdda9eb220fbe8a105ebce378e",
+    "roles-past.jsonl": "c4474eaae33193d058dbb1b1bd170889addeb3d7d28d3a11cb2ada1bac658cc4",
+    "safe-details.jsonl": "cd74ee126cf6407e40d0ae065bc5ceb3354fcb88e8b6a34cbbd3ec4b3ac247fe",
+    "safe-owners.jsonl": "e3b2ecbd9ad707af06cd50bfb261e00e80afa35abd3fd86798d44317edae6c14",
+    "safe-recall.jsonl": "90208a432afde146d9d8f3729778564fa88f3a08474f90e7f914c5391ca0877e",
+    "speaker-recall.jsonl": "d85ac9e1f62abfbd95e25c6526e11ec8324b57114bc618a21648ca9db6979054",
+    "team-qboxes_617.jsonl": "fc9f0e11b8d65f0353aa50d1320d401b8d867bbd7819e6dfff22afdd70765f86",
+    "team-qcode_617.jsonl": "b340f4d5d4b02d220535a9854ff0bcb189463111a4d3511bac0f5de602b861f2",
+    "team-qlogic_1291.jsonl": "fbe02a827dd5e9663209f834ee6aea514a702224d30b64ddd249003ae414e12b",
+    "team-qlogs_1291.jsonl": "86182a2bd31f1f5827de83406bb3906689733e3e0a03d234538e331c137fc9da",
+    "team-qtie_617.jsonl": "ffeec0ea690acb2aa8dd08101ee57080b79f1b8729d417d33da125e6afd80a5c",
+    "thread-dev.jsonl": "8e024b0e9f7ed45ea38468560bca8991136786fc597126dda964952ff152b131",
+    "twin-live.jsonl": "c64d7766bd8cf452dccd95cf47a8ef4eca9b9d32084e69f471643a516bf134a4",
+    "twin-past.jsonl": "cac701eb13482d11bf60c3f6229f3a9020580b68affea1951c2e0998c18634f5",
+    "whole-qboxes_617.jsonl": "c6cab2a8a3bb727ac32ccbb74d7e51074e6b61ba32f6d0fce6ec893be862b5a5",
+    "whole-qcode_617.jsonl": "e8d146fdfed035a474af9aed066a37d3f2c585962af65d0b6fb679a9ae7ddd4e",
+    "whole-qlogs_1291.jsonl": "31f0b8d193e2e7851bdfeab5d7722a28ccc4659e501284045919df9d9d45e303"
+  }
 }

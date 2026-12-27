@@ -1,0 +1,12 @@
+[verify] empty-profile session listing
+[verify] PASS: no-model validation complete; native Metal/GGUF not exercised
+SKIPPED [1] tests/test_step7s6c.py:23: requires local Gemma vocabulary
+420 passed, 8 skipped, 215 subtests passed in 19.84s
+# todo 0
+# duration_ms 60.920292
+[Akane:tts] NoSuchFile: [ONNXRuntimeError] : 3 : NO_SUCHFILE : Load model from /private/tmp/e-checks-2511db3/maintained/models/kokoro-v1.0.onnx failed:Load model /private/tmp/e-checks-2511db3/maintained/models/kokoro-v1.0.onnx failed. File doesn't exist
+BLOCKED. See /var/folders/gb/l3f1tt715ssb8m8_789p9rx00000gn/T/tmp4qotbxzz/report/summary.md.
+SKIPPED [1] tests/test_step7s6c.py:23: requires local Gemma vocabulary
+1166 passed, 8 skipped, 1 deselected, 611 subtests passed in 52.19s
+# todo 0
+# duration_ms 55.107375

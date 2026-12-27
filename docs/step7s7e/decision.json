@@ -1,0 +1,29 @@
+{
+  "status": "IN PROGRESS",
+  "production": "2511db364965d01b755b3ec357ecfc8272de37c7",
+  "app": "4415ff8247bcd79cedd27210c5698f8c31816e08",
+  "patches": ["safe.patch", "guides.patch", "extend.patch", "block.patch"],
+  "changes": {
+    "4080bee": "Spare-capacity perspective for admitted opening quotes",
+    "617d2d7": "Packaged guide projections with shared name and design",
+    "cc5623e": "Bounded complementary original exchange and scoped evidence reminder",
+    "2511db3": "Plain Gemma delivery formatting for indented findings"
+  },
+  "review": {
+    "order": ["D-C correct", "E correct", "cases per arm"],
+    "opening_owner": [9,14,14],
+    "later_owner": [8,8,14],
+    "complete_live_credit": [0,10,14],
+    "owner_after_live_recap": [3,6,6],
+    "no_invented_definite_missing_choice": [5,7,8],
+    "complete_frozen_album": [0,1,2],
+    "neutral_work_routes": [6,6,6],
+    "worker_comparator": "D-C vs rejected Whole contract across 11 tasks plus logs repeat",
+    "worker_strict": [11,11,12],
+    "initial_synthesis_controlled_with_original_worker": [9,10,11],
+    "new_loop_end_to_end": [0,1,1],
+    "ordinary_voice": "Unchanged. Portrait marks are for a rejected candidate.",
+    "independent_preference": "One user preference for D-C tie joke over Portrait.",
+    "limits": "Synthetic English scenarios. No population accuracy, simultaneous native load or multi-day claim."
+  }
+}

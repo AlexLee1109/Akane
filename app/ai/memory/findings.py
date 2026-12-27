@@ -360,6 +360,7 @@ class HistoricalEvidence:
     replies: dict
     support: dict
     archives: list
+    followups: set[SourceAttribution]
 
 
 def _approvals(receipt, used, active, deleted):
@@ -462,6 +463,7 @@ def historical_evidence(store, data, entries, memory_data, records, excluded, ca
             del origins[:-MAX_INDEXED_RECORDS]
         if len(archives) == 1:
             continue
+        boundaries = {row['revision'] for row in document.get('continuations', {}).values()}
         for i in range(max(0, len(turns) - 2 * MAX_INDEXED_RECORDS), len(turns), 2):
             user, reply = turns[i:i+2]
             # Short user sources are detached acknowledgments, including jobs without receipts.
@@ -470,16 +472,19 @@ def historical_evidence(store, data, entries, memory_data, records, excluded, ca
                     or any(e.source != replace(e, attribution=None).source or not e.text.strip()
                            or len(e.text) > 1000 or credential_bearing(e.text, None) for e in (user, reply))):
                 continue
-            exchanges.append((user.created_at, session, document, i, (user, reply)))
+            exchanges.append((user.created_at, session, document, i, (user, reply), i // 2 in boundaries))
 
     permitted, pairs, replies = set(), [], {}
+    followups = set()
     approved_sources = set(active.values())
-    for _, session, document, i, pair in sorted(exchanges, key=lambda x: x[0])[-MAX_INDEXED_RECORDS:]:
+    for _, session, document, i, pair, follows_delivery in sorted(exchanges, key=lambda x: x[0])[-MAX_INDEXED_RECORDS:]:
         payload = document['turns'][i:i+2]
         bound = tuple(replace(e, attribution=bound_source(session, e.source, payload)) for e in pair)
         permitted.update(e.source for e in bound)
         if session.conversation_id != current.conversation_id and pair[0].source not in approved_sources:
             pairs.append(bound)
+            if follows_delivery:
+                followups.add(bound[0].source)
 
     candidates = {}
     for _, session, document, turns, receipt, user, local in origins:
@@ -539,7 +544,7 @@ def historical_evidence(store, data, entries, memory_data, records, excluded, ca
                 if analysis.origin:
                     replies[analysis.source] = response
     findings = tuple(row[0] for key, row in candidates.items() if key not in waiting)
-    return HistoricalEvidence(findings, pairs, replies, support, archives)
+    return HistoricalEvidence(findings, pairs, replies, support, archives, followups)
 
 
 def _finding_source(item):

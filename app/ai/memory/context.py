@@ -18,7 +18,7 @@ from .memory import (JSONMemoryStore, MemoryDetails, MemoryNotFound, MemoryRecor
                      inactive_ids, inactive_turns)
 from .retrieval import complementary_exchange
 from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms
-from .findings import bound_source, historical_evidence
+from .findings import bound_source, delivery_uri, historical_evidence
 
 
 @dataclass(frozen=True, slots=True)
@@ -504,6 +504,15 @@ class ContextAssembler:
                         analysis = relevant_analysis(memory_query, past.findings, self.store._analysis_recall,
                                                      cancellation, recent, past.support)
                     chosen = prior_exchanges(memory_query, past.pairs, self.store._exchange_recall, cancellation)
+                    # A repeated question immediately after two different deliveries
+                    # is ambiguous. Avoid importing the other task's answer unless
+                    # the older analysis was independently selected.
+                    if (recent and chosen and chosen[0][0].text == memory_query
+                            and chosen[0][0].source in past.followups
+                            and not (analysis and analysis.origin)
+                            and any(not item.origin and recent[-1].source.uri == delivery_uri(item.task_id)
+                                    for item in past.findings)):
+                        chosen = ()
                     history = tuple(ContextRecord(e.text, (e.source,)) for pair in chosen for e in pair)
                     if not current.revision and not analysis and not memories and not recent:
                         pair = complementary_exchange(memory_query, past.pairs, chosen, cancellation)

@@ -30,3 +30,21 @@ Close transfer 14/15 (missed easy). Base social complete. Running current-gate c
 Current 20/20 gate and 15/15 transfer, all expected routes, including 5 explicit. Refused Hamlet memory, motel still invented. RC hardens unsupported capability guard and diagnostics without changing rendered text. 42+13+3 checks passed. Early fake context used a missing object rather than an incompatible owner and thus failed before sampler init, now tests distinct real-looking owners. Byte-count fake requires 8192 to fit B, native still 4096. Base repeatgate running, next currentrc-repeatgate, ground and pressure, development comparison.
 
 Independent repeatgate at 947: baseline 11/12 routes, 11 completed, constraint calculation hit limit. Current RC 12/12 routes and completed, missed fraction (27 vs 54). Treat that as real accuracy cost. Ground/pressure/social running serially. Next compare real D authorization, execution and speech if grounding and development hold.
+
+c2c9b46 app unchanged. Current RC ground released, all 24 completed and expected routes. 9/9 selected recall frames equal B. Jam attribution after quote disappears improved, badge promise absent, crown partial. 42+13+4 checks pass including one generator, independent sampler and model-only penalty history. Next complete pressure and social comparisons then guarded Qwen/Kokoro.
+
+Pressure released 4/4. Selection same. Strict correct 2→3/4, improved Atlas ownership, cactus mentions socks but adds ungrounded details. Next inspect social. If no operational failure run real protected integration and frozen panels.
+
+Current RC development 15/15 local. Contributes lukewarm static and a title, more direct exit, one emoji and several celestial or device digressions. Next controlled printer, actual Qwen protected, failed executor, Kokoro and Unprimed ablation in series. Final panels frozen and unopened.
+
+Controlled attempt excluded-observer.jsonl stopped before delivery sampling with ready status. In plain create_completion binding._seed is stale until first iteration (llama.py 1389). Moved verification for plain generation to actual sampler construction and retained early check on direct native generate. No production edits. Rerunning same series, separate exports. Check terminal state, counts, sampler seed and release.
+
+Controlled printer corrected and released. Exact source, 3/3 totals and $5 margin, consumed and seven reopened entries with zero pending. Actual Qwen protected in progress followed by failure, speech, and ablation. Handoff draft in docs. Next audit protected delivery and run held comparisons.
+
+Protected Qwen released. Exact verified request, 55.52s execution, validated totals and margin preserved, consumed, five entries reopened and zero pending. Pressure 1, +5.20 MiB pageouts, no swap growth. Failure, speech and ablation pending.
+
+Injected executor failure reported FAILED without retry and reopened four entries, no pending. Kokoro 2/2 exact with PCM leading first word by 82.5 and 83.8 ms. Ablation in flight. Next profile-isolated sibling reproduction, then held singles and sessions in alternating arms.
+
+Unprimed social 15/15, same three openings. More restrained quiet response, weaker premise continuation and abstract relativity lecture. Select currentrc for operational results and concise story/title, no claim that penalty priming alone explains quality. Frozen terminal queue running serially: base-retrieval currentrc-retrieval base-singles currentrc-singles currentrc-sessions base-sessions currentrc-repeats base-repeats base-returns currentrc-returns. Inspect masked pairs before rating, then production decision, regression and handoff. No rerun of completed outputs.
+
+Retrieved sibling comparison 4/4 expected routes on both arms, 6/6 same hashes including two acknowledgments. Frozen singles and trajectories running. Remaining regression script regress.sh requires new scratch path after adoption decision.

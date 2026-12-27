@@ -19,11 +19,22 @@ def check(arm,panel):
     if any(r['event']=='turn' for r in rows):
         data=read(arm,panel)
         all_turns=sum(data.values(),[])
+        samplers=[r for r in rows if r['event']=='sampler']
+        if samplers:
+            seeds=[]
+            for r in rows:
+                if r['event']=='case':
+                    seed=r['seed']
+                elif r['event']=='sampler':
+                    assert r['seed']==seed
+                    seeds.append(seed)
+            out['verified_sampler_count']=len(seeds)
+            assert len(seeds)>=sum(r['event']=='frame' for r in rows)
         requested=json.loads((D/(panel+'.json')).read_text())
         assert list(data)==[r[0] for r in requested]
         expected={r[0]:r[5][0] for r in requested}
         assert all(r['seed']==expected[r['category']] for r in all_turns)
-        work={'background6':0,'background7':1,'background9':0,'complex18':0,'op':0,'easy':0,'after':1,'work':0}
+        work={'background6':0,'background7':1,'background9':0,'complex18':0,'op':0,'easy':0,'after':1,'work':0,'new320':0,'new947':0}
         mismatch=[(r['category'],r['index']) for r in all_turns if (r['route']=='D')!=(work.get(r['category'])==r['index'])]
         out.update(requested=sum(len(c[4]) for c in requested),attempted=len(all_turns),
                    completed=sum(r['outcome']=='completed' for r in all_turns),

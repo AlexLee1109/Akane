@@ -17,7 +17,8 @@
     "close"
   ],
   "excluded": [
-    "excluded-reset.jsonl"
+    "excluded-reset.jsonl",
+    "excluded-observer.jsonl"
   ],
   "native": {
     "base-pressure": {
@@ -575,6 +576,255 @@
       ],
       "delegates": [],
       "recall_frames": 0
+    },
+    "unprimed-social": {
+      "available_bytes_min": 9337733120,
+      "available_bytes_entry": 12700893184,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 30,
+      "requested": 15,
+      "attempted": 15,
+      "completed": 15,
+      "matched_routes": 15,
+      "mismatches": [],
+      "delegates": [],
+      "recall_frames": 0,
+      "timing": {
+        "all": {
+          "n": 15,
+          "native_calls": 15,
+          "input": 9491,
+          "sampled": 353,
+          "reused": 7226,
+          "words": 249,
+          "questions": 2,
+          "ends_question": 2,
+          "first": 0.4798,
+          "completion": 1.2994,
+          "p95": 2.25191,
+          "prep_ms": 3.9945,
+          "decode": 29.3826
+        },
+        "first_after_load": {
+          "n": 1,
+          "native_calls": 1,
+          "input": 538,
+          "sampled": 36,
+          "reused": 0,
+          "words": 25,
+          "questions": 1,
+          "ends_question": 1,
+          "first": 1.09,
+          "completion": 2.2519,
+          "p95": 2.25191,
+          "prep_ms": 3.9823,
+          "decode": 28.6096
+        },
+        "warm_openings": {
+          "n": 2,
+          "native_calls": 2,
+          "input": 1075,
+          "sampled": 38,
+          "reused": 0,
+          "words": 24,
+          "questions": 0,
+          "ends_question": 0,
+          "first": 1.0106,
+          "completion": 1.5553,
+          "p95": 1.77508,
+          "prep_ms": 3.8017,
+          "decode": 28.7313
+        },
+        "followups": {
+          "n": 12,
+          "native_calls": 12,
+          "input": 7878,
+          "sampled": 279,
+          "reused": 7226,
+          "words": 200,
+          "questions": 1,
+          "ends_question": 1,
+          "first": 0.476,
+          "completion": 1.2323,
+          "p95": 1.5054,
+          "prep_ms": 4.1037,
+          "decode": 29.7785
+        }
+      },
+      "load_seconds": 0.9749523749924265
+    },
+    "currentrc-controlled": {
+      "available_bytes_min": 9772908544,
+      "available_bytes_entry": 12960268288,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0
+    },
+    "currentrc-social": {
+      "available_bytes_min": 9893756928,
+      "available_bytes_entry": 12924436480,
+      "pressure_max": 1,
+      "swap_delta_mib": -8.0,
+      "pageout_delta_mib": 0.0,
+      "requested": 15,
+      "attempted": 15,
+      "completed": 15,
+      "matched_routes": 15,
+      "mismatches": [],
+      "delegates": [],
+      "recall_frames": 0,
+      "timing": {
+        "all": {
+          "n": 15,
+          "native_calls": 15,
+          "input": 9427,
+          "sampled": 345,
+          "reused": 7162,
+          "words": 246,
+          "questions": 3,
+          "ends_question": 3,
+          "first": 0.4993,
+          "completion": 1.3338,
+          "p95": 2.26701,
+          "prep_ms": 3.8473,
+          "decode": 29.6454
+        },
+        "first_after_load": {
+          "n": 1,
+          "native_calls": 1,
+          "input": 538,
+          "sampled": 36,
+          "reused": 0,
+          "words": 25,
+          "questions": 1,
+          "ends_question": 1,
+          "first": 1.2292,
+          "completion": 2.267,
+          "p95": 2.26701,
+          "prep_ms": 4.1959,
+          "decode": 28.2614
+        },
+        "warm_openings": {
+          "n": 2,
+          "native_calls": 2,
+          "input": 1075,
+          "sampled": 38,
+          "reused": 0,
+          "words": 24,
+          "questions": 0,
+          "ends_question": 0,
+          "first": 1.0296,
+          "completion": 1.5859,
+          "p95": 1.83104,
+          "prep_ms": 3.5623,
+          "decode": 28.6452
+        },
+        "followups": {
+          "n": 12,
+          "native_calls": 12,
+          "input": 7814,
+          "sampled": 271,
+          "reused": 7162,
+          "words": 197,
+          "questions": 2,
+          "ends_question": 2,
+          "first": 0.4978,
+          "completion": 1.2219,
+          "p95": 1.58639,
+          "prep_ms": 4.0075,
+          "decode": 30.0259
+        }
+      },
+      "load_seconds": 0.9965350410202518
+    },
+    "currentrc-protected": {
+      "available_bytes_min": 8456077312,
+      "available_bytes_entry": 12965036032,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 5.203125
+    },
+    "currentrc-retrieval": {
+      "available_bytes_min": 9687678976,
+      "available_bytes_entry": 12933398528,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 6,
+      "requested": 4,
+      "attempted": 4,
+      "completed": 4,
+      "matched_routes": 4,
+      "mismatches": [],
+      "delegates": [
+        "new320",
+        "new947"
+      ],
+      "recall_frames": 0
+    },
+    "currentrc-ground": {
+      "available_bytes_min": 9405054976,
+      "available_bytes_entry": 12954189824,
+      "pressure_max": 1,
+      "swap_delta_mib": -8.0,
+      "pageout_delta_mib": 0.0,
+      "requested": 24,
+      "attempted": 24,
+      "completed": 24,
+      "matched_routes": 24,
+      "mismatches": [],
+      "delegates": [
+        "op"
+      ],
+      "recall_frames": 9
+    },
+    "base-retrieval": {
+      "available_bytes_min": 10028908544,
+      "available_bytes_entry": 13342507008,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 6,
+      "requested": 4,
+      "attempted": 4,
+      "completed": 4,
+      "matched_routes": 4,
+      "mismatches": [],
+      "delegates": [
+        "new320",
+        "new947"
+      ],
+      "recall_frames": 0
+    },
+    "currentrc-pressure": {
+      "available_bytes_min": 9943416832,
+      "available_bytes_entry": 13384351744,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "requested": 4,
+      "attempted": 4,
+      "completed": 4,
+      "matched_routes": 4,
+      "mismatches": [],
+      "delegates": [],
+      "recall_frames": 0
+    },
+    "currentrc-speech": {
+      "available_bytes_min": 9233154048,
+      "available_bytes_entry": 12374540288,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0
+    },
+    "currentrc-failure": {
+      "available_bytes_min": 8585281536,
+      "available_bytes_entry": 11651874816,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0
     }
   }
 }

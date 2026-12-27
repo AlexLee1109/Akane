@@ -71,3 +71,44 @@ def test_kv_tail_rejects_foreign_decision_before_mutation():
         next(model._exchange_tokens([1, 82, 10, 20], 82, Mock(), Mock()))
     binding._ctx.kv_cache_seq_rm.assert_not_called()
     binding.sample.assert_not_called()
+
+
+def test_one_generator_with_independent_speech_rng_and_only_previous_speaker_primed():
+    from unittest.mock import call
+    from app.ai.inference.model import _L1_SPOKEN_SAMPLING
+
+    model = NativeModel.__new__(NativeModel)
+    model.seed = 947
+    model._exchange_verified = True
+    model._spoken_ids = (80, 82, 81)
+    model._spoken_stops = {83}
+    model._spoken_private_token = lambda token: False
+    model._prefix_positions = Mock()
+    model._raw_grammar_factory = Mock()
+    model._observe_native_input = Mock()
+    model._release_spoken_constraint = Mock(return_value=True)
+    model._stopping_criteria = list
+    binding = model._llm = Mock()
+    model._prefix_context = binding._ctx
+    binding.last_n_tokens_size = 64
+    binding.tokenize.return_value = list(range(30))
+    route = binding._sampler
+    public = binding._init_sampler.return_value
+    binding.generate.return_value = (token for token in (80, 82))
+    model._exchange_tokens = Mock(return_value=iter([83]))
+    messages = (ChatMessage('assistant', 'Old'), ChatMessage('user', 'First'),
+                ChatMessage('assistant', 'Recent'), ChatMessage('user', 'Current'),
+                ChatMessage('routing', EXCHANGE_PREFILL))
+    prompt = PreparedPrompt(messages, 'model\n'+EXCHANGE_PREFILL, (1,2), 256)
+    try:
+        assert list(model._sample_spoken(prompt, Mock(), Mock(), Mock())) == []
+        binding.set_seed.assert_called_once_with(947)
+        binding.generate.assert_called_once()
+        assert binding.generate.call_args.kwargs['temp'] == 0
+        route.close.assert_called_once()
+        binding._init_sampler.assert_called_once_with(**_L1_SPOKEN_SAMPLING)
+        binding.tokenize.assert_called_once_with(b'Recent', add_bos=False, special=False)
+        assert public.accept.call_args_list == [call(i) for i in range(12)]
+    finally:
+        model._release_sampler()
+    public.close.assert_called_once()

@@ -62,6 +62,10 @@ def exercise(app, **kw):
         ticks = count()
         app._ensure_store()._clock = clock
         ca.run.emit('case', name=key, questions=questions, seed=seeds[0])
+        if batch=='retrieval':
+            # Deliberate, fixed sibling only within this freshly reset scenario.
+            for u,a in json.loads((D/'sibling.json').read_text()):
+                append('crown'+str(seeds[0]),u,a)
         if quote and not batch.endswith('lineage'):
             prior = save(key+'src', quote)
             if change:
@@ -117,10 +121,23 @@ def capture(model, cancellation, prompt, tokens, metrics, **kwargs):
     if model.architecture == 'gemma4':
         data = dict(sha=ca.run.digest(prompt.text), positions=len(tokens), seed=kwargs['seed'],
                     roles=[m.role for m in prompt.messages])
-        assert model._llm._seed == kwargs['seed']
+        if kwargs['entrypoint'] == 'generate':
+            assert model._llm._seed == kwargs['seed']
+        else:
+            assert kwargs['entrypoint'] == 'create_completion' and model.seed == kwargs['seed']
         data['rendered'] = prompt.text
         guarded_event('frame', **data, memory=asdict(mac_memory()))
     return native_input(model, cancellation, prompt, tokens, metrics, **kwargs)
 
-with patch.object(ca.run, 'emit', guarded_event), patch.object(NativeModel, '_observe_native_input', capture):
+# Plain create_completion sets the seed on first iteration, after the input
+# observer. Check the actual value at sampler construction for all paths.
+from llama_cpp import Llama
+make_sampler = Llama._init_sampler
+def sampler(binding, *args, **kwargs):
+    if batch in ('controlled','protected','speech','failure'):
+        assert binding._seed == 320
+    ca.run.emit('sampler', seed=binding._seed, temperature=kwargs.get('temp'), grammar=kwargs.get('grammar') is not None)
+    return make_sampler(binding,*args,**kwargs)
+
+with patch.object(ca.run, 'emit', guarded_event), patch.object(NativeModel, '_observe_native_input', capture), patch.object(Llama, '_init_sampler', sampler):
     integration.main()

@@ -20,3 +20,14 @@ The review utility shuffles whole trajectories. audit.py counts routes against e
     bash docs/step7s7dc/series.sh currentrc-repeatgate currentrc-ground currentrc-pressure currentrc-social
 
 RC tests of the dependency-free fake renderer use one position per byte and 8192 capacity. The first fixture ran out of simulated room on the long B control at 4096. A missing context fixture was rejected even earlier than expected by RC so the identity mismatch test now supplies a different capable owner. No production limits or legacy test expectations changed.
+
+    bash docs/step7s7dc/series.sh currentrc-controlled currentrc-protected currentrc-failure currentrc-speech unprimed-social
+    .venv/bin/python -B docs/step7s7dc/compare.py
+
+The first controlled trial failed at zero delivery draws because the observer incorrectly checked the seed before lazy create_completion had set it. It left the synthetic receipt ready. See excluded-observer.jsonl. The corrected observer checks the requested model seed at entry and binding seed at actual sampler construction for plain delivery and all integration probes. Retain direct generate seed checks. No application handling or assertion on consumed state was removed. Both excluded logs are omitted by audit.py.
+
+    bash docs/step7s7dc/series.sh base-retrieval currentrc-retrieval base-singles currentrc-singles currentrc-sessions base-sessions currentrc-repeats base-repeats base-returns currentrc-returns
+    .venv/bin/python -B docs/step7s7dc/review.py currentrc singles sessions repeats returns
+    .venv/bin/python -B docs/step7s7dc/audit.py currentrc
+
+Each retrieval case has exactly one deliberate earlier session, the frozen B2 plant dialogue in sibling.json. Every scenario otherwise uses a clean profile. Compare the reference actual frames and selected evidence, never infer inclusion from the existence of a sibling. Ratings in *.marks use script name and the two digit groups in displayed order. Each digit is a 0–9 rating out of 10. Full scripts stay in their original order. The mask is partial because phrasing may identify an arm. One evaluator, no independent human or audio ratings. Machine measures are independent of scores.

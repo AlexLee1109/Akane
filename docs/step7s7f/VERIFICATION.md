@@ -10,3 +10,21 @@ bash docs/step7s7f/run.sh sustained M4  # mixed.py observer with fewer cold load
 From the root with .venv. queue.sh uses one immutable isolated native export per argument and logs exclusively, with a models link removed on exit. E, archive, subject, layout use 2511db3. Only archive patches the conversation renderer in process. Only subject and layout patch the named file in scratch. final-* reads HEAD. The synthetic fixed-executor layout trials use exact Qwen findings from P1 or E, new origins with matching P1 ID or E deterministic IDs, no new Qwen work. A collision profile contains the P1 ferry task, finding and spoken answer using the 5D archive writer. The screen fixture substitutes an equivalent lead-in on both tasks. Explicit requests are checked against the authorized binding and cancelled under pause. Compare actual frame presence and route separately. Speech verification uses Kokoro inside disposable HOME.
 
 PYTHONPATH=. .venv/bin/python -B docs/step7s7f/after.py and .venv/bin/python -B docs/step7s7f/scope.py followed by bash docs/step7s7f/scope.sh. To generate native fixtures run (cd docs/step7s7f && ../../.venv/bin/python -B -c 'import after; after.inputs()'). Archived task IDs in P1 and M4 are synthetic, not user identifiers. The recreated room fixture uses actual delivered text and saved Qwen output but omits other chats and does not charge a second Qwen execution. Other fixtures transplant the specified existing results into independent sessions and use the public answer as an earlier answer to a shorter paraphrase. These controlled profiles test identification, not spontaneous recall over elapsed days.
+
+After release, PYTHONPATH=. .venv/bin/python -B docs/step7s7f/reopen.py /private/tmp/dc.gk9b4v /private/tmp/dc.mLQa6k. Supply corresponding private exports when reproducing. Recovery performed against the original app. The test matches the multiset of every public answer to persisted assistant text and checks pending delivery in every session. No elapsed-time credit across interruptions.
+
+    caffeinate -i bash docs/step7s7f/queue.sh E-collision subject-collision E-after scope-after
+
+Run PYTHONPATH=. .venv/bin/python -B docs/step7s7f/transfer.py for reference and bash docs/step7s7f/transfer.sh for subject. Generate narrow.patch via .venv/bin/python -B docs/step7s7f/narrow.py and run bash docs/step7s7f/narrow.sh then sed 's/subject.patch/narrow.patch/' docs/step7s7f/transfer.sh | bash.
+Scope initial export stopped before sampling at E manifest assertion on memory/findings.py. Permit that path only in addition to E changes. Use bounded.patch (scope_opt.py), same mechanics with one revision set per document, 86 tests passed in scratch for both versions.
+
+    .venv/bin/python -B docs/step7s7f/scope_opt.py
+    caffeinate -i bash docs/step7s7f/queue.sh scope-after narrow-collision E-development archive-development
+    .venv/bin/python -B -m pytest -q -p no:cacheprovider --tb=short tests/test_{task_followup,step7s5d,step7s5f,step7s8g,evidence_pair,opening_perspective,local_exchange}.py
+
+A premature offline audit while scope-after was still writing failed its completeness assertion. The completed comparison can be read with .venv/bin/python -B docs/step7s7f/audit.py E-after scope-after. Use runtime.py M2 M3 P1 M4 for measured overlap. All displayed times use application monotonic measurements.
+
+    .venv/bin/python -B docs/step7s7f/verify.py scope-after subject-collision narrow-collision
+    .venv/bin/python -B -m pytest -q -p no:cacheprovider --tb=short tests/test_{task_followup,task_subject,step7s5d,step7s5f,step7s8g,evidence_pair,opening_perspective,local_exchange}.py
+
+Earlier 86-case paired-tests.txt used scope.patch before the revision-set optimization. security.sh now uses bounded.patch and final test paths. No user data accessed by regression fixtures.

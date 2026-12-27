@@ -1,0 +1,9 @@
+ok False False Please work this out in the background. Explain the output of a nested Python loop.
+ok True True In the background, analyze whether Pine Ridge had a surplus.
+ok False False Please check in the background. Is 48 divisible by six?
+MISS False True What was the background color?
+MISS False True Which background design was better?
+ok True True Remind me about the kayak rental.
+ok True True Please analyze this in the background. Recheck the coffee supplier with a higher delivery charge.
+MISS False True Please analyze this in the background. Recheck the coffee with a higher delivery charge.
+ok False False Please work this out in the background. How do I draw an octagon?

@@ -6,7 +6,7 @@ e=f.parent/'step7s7e'
 sys.path.insert(0,str(e))
 label,log=sys.argv[1:]
 sys.argv=[str(e/'native.py'),'production','interactive',log]
-src=(e/'native.py').read_text()
+src=(e/'native.py').read_text().replace("assert path in (","assert path in ('app/ai/memory/findings.py',")
 left=src.index('    def append(key')
 right=src.index('fit.exercise = exercise',left)
 src=src[:left]+'''    global target

@@ -1,0 +1,76 @@
+--- a/app/ai/memory/findings.py
++++ b/app/ai/memory/findings.py
+@@ -360,6 +360,7 @@
+     replies: dict
+     support: dict
+     archives: list
++    followups: set[SourceAttribution]
+ 
+ 
+ def _approvals(receipt, used, active, deleted):
+@@ -462,6 +463,7 @@
+             del origins[:-MAX_INDEXED_RECORDS]
+         if len(archives) == 1:
+             continue
++        boundaries = {row['revision'] for row in document.get('continuations', {}).values()}
+         for i in range(max(0, len(turns) - 2 * MAX_INDEXED_RECORDS), len(turns), 2):
+             user, reply = turns[i:i+2]
+             # Short user sources are detached acknowledgments, including jobs without receipts.
+@@ -470,16 +472,19 @@
+                     or any(e.source != replace(e, attribution=None).source or not e.text.strip()
+                            or len(e.text) > 1000 or credential_bearing(e.text, None) for e in (user, reply))):
+                 continue
+-            exchanges.append((user.created_at, session, document, i, (user, reply)))
++            exchanges.append((user.created_at, session, document, i, (user, reply), i // 2 in boundaries))
+ 
+     permitted, pairs, replies = set(), [], {}
++    followups = set()
+     approved_sources = set(active.values())
+-    for _, session, document, i, pair in sorted(exchanges, key=lambda x: x[0])[-MAX_INDEXED_RECORDS:]:
++    for _, session, document, i, pair, follows_delivery in sorted(exchanges, key=lambda x: x[0])[-MAX_INDEXED_RECORDS:]:
+         payload = document['turns'][i:i+2]
+         bound = tuple(replace(e, attribution=bound_source(session, e.source, payload)) for e in pair)
+         permitted.update(e.source for e in bound)
+         if session.conversation_id != current.conversation_id and pair[0].source not in approved_sources:
+             pairs.append(bound)
++            if follows_delivery:
++                followups.add(bound[0].source)
+ 
+     candidates = {}
+     for _, session, document, turns, receipt, user, local in origins:
+@@ -539,7 +544,7 @@
+                 if analysis.origin:
+                     replies[analysis.source] = response
+     findings = tuple(row[0] for key, row in candidates.items() if key not in waiting)
+-    return HistoricalEvidence(findings, pairs, replies, support, archives)
++    return HistoricalEvidence(findings, pairs, replies, support, archives, followups)
+ 
+ 
+ def _finding_source(item):
+--- a/app/ai/memory/context.py
++++ b/app/ai/memory/context.py
+@@ -18,7 +18,7 @@
+                      inactive_ids, inactive_turns)
+ from .retrieval import complementary_exchange
+ from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms
+-from .findings import bound_source, historical_evidence
++from .findings import bound_source, delivery_uri, historical_evidence
+ 
+ 
+ @dataclass(frozen=True, slots=True)
+@@ -504,6 +504,15 @@
+                         analysis = relevant_analysis(memory_query, past.findings, self.store._analysis_recall,
+                                                      cancellation, recent, past.support)
+                     chosen = prior_exchanges(memory_query, past.pairs, self.store._exchange_recall, cancellation)
++                    # A repeated question immediately after two different deliveries
++                    # is ambiguous. Avoid importing the other task's answer unless
++                    # the older analysis was independently selected.
++                    if (recent and chosen and chosen[0][0].text == memory_query
++                            and chosen[0][0].source in past.followups
++                            and not (analysis and analysis.origin)
++                            and any(not item.origin and recent[-1].source.uri == delivery_uri(item.task_id)
++                                    for item in past.findings)):
++                        chosen = ()
+                     history = tuple(ContextRecord(e.text, (e.source,)) for pair in chosen for e in pair)
+                     if not current.revision and not analysis and not memories and not recent:
+                         pair = complementary_exchange(memory_query, past.pairs, chosen, cancellation)

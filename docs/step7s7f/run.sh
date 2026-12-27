@@ -8,9 +8,9 @@ mkdir "$T/live"
 revision=2511db3
 if [[ "$2" == final-* || "$2" == Pfinal* || "$2" == Ffinal* ]]; then revision=HEAD; fi
 git archive "$revision" app | tar xf - -C "$T/live"
-if [[ "$2" == scope-* ]]; then (cd "$T/live" && git apply "$D/scope.patch"); fi
+if [[ "$2" == scope-* ]]; then (cd "$T/live" && git apply "$D/bounded.patch"); fi
 if [[ "$2" == layout-* ]]; then (cd "$T/live" && git apply "$D/layout.patch"); fi
-if [[ "$2" == subject-* ]]; then (cd "$T/live" && git apply "$D/subject.patch"); fi
+if [[ "$2" == subject-* || "$2" == narrow-* ]]; then (cd "$T/live" && git apply "$D/${2%%-*}.patch"); fi
 if [[ "$2" == *-collision* || "$2" == *-after ]]; then git archive "$revision" scripts | tar xf - -C "$T/live"; fi
 ln -s "$PWD/models" "$T/live/models"
 trap 'unlink "$T/live/models"' EXIT

@@ -443,7 +443,7 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
     included, excluded = [], []
     fallback = False
 
-    def prepare(selection, quotes=(), *, with_background=True, analysis=None, earlier=(), older=None):
+    def prepare(selection, quotes=(), *, with_background=True, analysis=None, earlier=(), older=None, address_user=False):
         retained, summary, segments = selection.dialogue, selection.summary, selection.segments
         data = {}
         if summary:
@@ -494,6 +494,10 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
         if diagnostics:
             data['incomplete_exchanges'] = diagnostics
         system = identity
+        if address_user:
+            system += ("\n\nReply to the person who wrote the approved quotes. Address them directly "
+                       "in the second person. Their possessions, preferences and experiences are theirs, "
+                       "not yours. Use current corrections. Don't narrate the recall process.")
         if analysis and gemma:
             system += ('\n\nDistinguish the earlier conclusion from what holds now. Check it against the '
                        'original evidence and current corrections. State any material change, error or uncertainty.')
@@ -593,6 +597,17 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
             trial = prepare(selection, included, older=projection.historical_summary)
             if _fits(model, trial):
                 full, older = trial, projection.historical_summary
+    # Preserve evidence admission. Only spend spare room on perspective
+    # when opening with user quotes and no competing dialogue or work.
+    if (included and reference and projection.memory_date is not None and projection.revision == 0
+            and not (history or summary or segments or earlier or older or analysis
+                     or request.context.task_statuses or request.context.task_support)):
+        authors = {ref.alias: ref.role for ref in projection.references}
+        if all(authors[q.reference] == 'user' for q in included):
+            trial = prepare(selection, included, address_user=True)
+            cost = max(0, len(trial.tokens) - planner.bare_tokens)
+            if cost <= projection.memory_token_budget and _fits(model, trial):
+                full, memory_tokens = trial, cost
     attachment_tokens = 0
     if background is not None:
         attachment_tokens = len(full.tokens) - len(prepare(selection, included, with_background=False).tokens)

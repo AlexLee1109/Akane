@@ -1,0 +1,14 @@
+--- a/app/ai/memory/retrieval.py
++++ b/app/ai/memory/retrieval.py
+@@ -280,6 +280,11 @@
+         if str(item.task_id) in query or item.task == query:
+             return item
+         task_hits = current & subject_terms(item.task)
++        # Shared delegation vocabulary is weak evidence of a shared subject.
++        # Keep exact lookups above, single-term queries, and independent
++        # matches in the actual finding or its supporting sources.
++        if len(current) > 1:
++            task_hits -= {'background', 'analyze', 'check', 'work', 'each'}
+         hits = task_hits | (current & subject_terms(item.finding.text))
+         for source in item.finding.sources[2:]:
+             if source in supporting:

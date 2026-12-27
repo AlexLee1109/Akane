@@ -1,1 +1,111 @@
-{"status":"IN PROGRESS","runs":[]}
+{
+  "status": "IN PROGRESS",
+  "baseline": "2511db364965d01b755b3ec357ecfc8272de37c7",
+  "runs": {
+    "M1": {
+      "last": "abort",
+      "elapsed": 2.14982,
+      "turns": 0,
+      "samplers": 0,
+      "delegated": 0
+    },
+    "M2": {
+      "last": "abort",
+      "elapsed": 15.89146,
+      "turns": 5,
+      "samplers": 9,
+      "delegated": 1,
+      "min_vm": 3688726528,
+      "pressure": 2,
+      "peak_swap_delta": 0.0,
+      "pageouts": 1.421875,
+      "guards": 49,
+      "denied": 2,
+      "peak_rss": 7429292032,
+      "peak_footprint": 668573712,
+      "overlap": [],
+      "jobs": {
+        "boat": [
+          "CANCELLED",
+          "memory_pressure",
+          0.79569,
+          null
+        ]
+      },
+      "reopened": 0
+    },
+    "M3": {
+      "last": "abort",
+      "elapsed": 37.50954,
+      "turns": 8,
+      "samplers": 12,
+      "delegated": 2,
+      "min_vm": 3608756224,
+      "pressure": 2,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.90625,
+      "guards": 66,
+      "denied": 2,
+      "peak_rss": 7942275072,
+      "peak_footprint": 565420048,
+      "overlap": [],
+      "jobs": {
+        "boat": [
+          "FAILED",
+          "memory_pressure",
+          null,
+          null
+        ],
+        "room": [
+          "FAILED",
+          "admission_refused",
+          null,
+          null
+        ]
+      },
+      "reopened": 0
+    },
+    "P1": {
+      "last": "guard",
+      "elapsed": 293.66822,
+      "turns": 12,
+      "samplers": 21,
+      "delegated": 2,
+      "min_vm": 6694797312,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 7.171875,
+      "guards": 276,
+      "denied": 0,
+      "peak_rss": 5381554176,
+      "peak_footprint": 549572760,
+      "overlap": [],
+      "jobs": {
+        "boat": [
+          "COMPLETED",
+          null,
+          54.27646,
+          2.7311
+        ],
+        "cancel": [
+          "CANCELLED",
+          "user_cancelled",
+          3.39874,
+          null
+        ]
+      },
+      "reopened": 0
+    },
+    "qferry_3023": {
+      "last": "complete",
+      "elapsed": 70.84526791702956,
+      "turns": 2,
+      "samplers": 6,
+      "delegated": 1,
+      "min_vm": 9568681984,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 1.734375
+    }
+  }
+}

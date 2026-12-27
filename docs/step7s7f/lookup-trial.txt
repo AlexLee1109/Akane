@@ -1,0 +1,12 @@
+room ['analyze', 'background'] True 1 expected False
+museum ['analyze', 'background', 'each'] True 1 expected False
+proof ['analyze', 'background'] False 0 expected False
+loop ['analyze', 'background'] False 0 expected False
+screen ['background', 'check', 'each', 'fit'] True 1 expected False
+remember ['charter', 'ferry'] True 1 expected True
+same ['analyze', 'background', 'charter', 'ferry'] True 1 expected True
+recall ['charter', 'fee', 'port'] True 1 expected True
+noise [] False 0 expected False
+........................................................................ [ 98%]
+.                                                                        [100%]
+73 passed in 1.31s

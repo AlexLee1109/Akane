@@ -1,5 +1,5 @@
 {
-  "status": "IN PROGRESS",
+  "status": "PASS WITH LIMITATIONS",
   "production": "2511db364965d01b755b3ec357ecfc8272de37c7",
   "app": "4415ff8247bcd79cedd27210c5698f8c31816e08",
   "patches": ["safe.patch", "guides.patch", "extend.patch", "block.patch"],
@@ -21,8 +21,9 @@
     "worker_comparator": "D-C vs rejected Whole contract across 11 tasks plus logs repeat",
     "worker_strict": [11,11,12],
     "initial_synthesis_controlled_with_original_worker": [9,10,11],
+    "followup_synthesis_controlled_with_original_worker": [10,10,11],
     "new_loop_end_to_end": [0,1,1],
-    "ordinary_voice": "Unchanged. Portrait marks are for a rejected candidate.",
+    "ordinary_voice": "Unchanged. Portrait and Cast are rejected experiments. No consistent social gain across seeds and sustained scripts.",
     "independent_preference": "One user preference for D-C tie joke over Portrait.",
     "limits": "Synthetic English scenarios. No population accuracy, simultaneous native load or multi-day claim."
   }

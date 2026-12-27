@@ -1,5 +1,5 @@
 {
-  "status": "IN PROGRESS",
+  "status": "PASS WITH LIMITATIONS",
   "reference": "402e000a4e369468d905e2720a46a166c7b49b41",
   "reference_app": "0967b1cb480fb9a6b642adc66fb125a4e024e9e7",
   "evaluations": {
@@ -4492,12 +4492,17 @@
       10,
       11
     ],
+    "followup_synthesis_controlled_with_original_worker": [
+      10,
+      10,
+      11
+    ],
     "new_loop_end_to_end": [
       0,
       1,
       1
     ],
-    "ordinary_voice": "Unchanged. Portrait marks are for a rejected candidate.",
+    "ordinary_voice": "Unchanged. Portrait and Cast are rejected experiments. No consistent social gain across seeds and sustained scripts.",
     "independent_preference": "One user preference for D-C tie joke over Portrait.",
     "limits": "Synthetic English scenarios. No population accuracy, simultaneous native load or multi-day claim."
   },

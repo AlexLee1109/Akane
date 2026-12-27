@@ -22,7 +22,7 @@ from uuid import UUID
 from ..contracts import DelegateDecision
 from .cancellation import CancellationToken
 from .templates import (
-    END_TURN, QWEN_THINKING_PREFIX, SPOKEN_DECISION_GRAMMAR, SPOKEN_DELEGATE, SPOKEN_REPLY_SEPARATOR,
+    END_TURN, EXCHANGE_PREFILL, QWEN_THINKING_PREFIX, SPOKEN_DECISION_GRAMMAR, SPOKEN_DELEGATE, SPOKEN_REPLY_SEPARATOR,
     SPOKEN_REPLY_TOKEN, diagnostic_fingerprint, emit_prompt_diagnostic, format_gemma, get_prompt_capture,
     implementation_identity, preparing_prompt_capture, qwen_protocol, renderer_policy_sha256, reserved_token, text_fingerprint,
 )
@@ -550,6 +550,11 @@ class NativeModel:
             self.template_sha256 = hashlib.sha256(template.encode()).hexdigest()
             self.context_size = self._llm.n_ctx()
             self._live_prompt_scope = None
+            # The suspended iterator and single-row logits are binding-specific.
+            self._exchange_verified = bool(
+                profile and profile.reason == 'qualified' and profile.outputs == 'last'
+                and self.template_sha256 == '241c50d86bdfe5e43307da87f559cd2416aacd67a8de46c15acc0105ef2200b7'
+            )
             self._prefix_positions = None
             self._prefix_context = getattr(self._llm, '_ctx', None)
             memory = getattr(self._prefix_context, 'memory', None)
@@ -606,6 +611,8 @@ class NativeModel:
                 'renderer': implementation_identity(formatter.func if isinstance(formatter, partial) else formatter),
                 'renderer_policy_sha256': renderer_policy_sha256() if gemma else None,
                 'thinking': _THINKING,
+                'local_exchange': {'decision_temp': 0.0, 'speech_rng': 'fresh',
+                                   'priming': 'previous_opening_12'} if gemma and self.supports_exchange else None,
                 'l1_spoken_sampling': dict(_L1_SPOKEN_SAMPLING) if getattr(self, 'architecture', None) == 'gemma4' else None,
                 'sampling': {'temperature': _TEMPERATURE, **_SAMPLING, 'seed': getattr(self, 'seed', None)}}
 
@@ -635,6 +642,14 @@ class NativeModel:
     @property
     def supports_static_prefill(self) -> bool:
         return getattr(self, '_prefix_positions', None) is not None
+
+    @property
+    def supports_exchange(self) -> bool:
+        return (getattr(self, '_exchange_verified', False) and self.supports_static_prefill
+                and callable(getattr(self._llm, '_init_sampler', None))
+                and callable(getattr(self._llm, 'eval', None))
+                and callable(getattr(self._llm, 'sample', None))
+                and callable(getattr(self._prefix_context, 'kv_cache_seq_rm', None)))
 
     def discard_prefix(self) -> None:
         self._live_prompt_scope = None
@@ -895,7 +910,11 @@ class NativeModel:
         reply, separator, delegate = self._spoken_ids
         tokens = list(prompt.tokens)
         self._observe_native_input(cancellation, prompt, tokens, metrics, seed=seed, entrypoint='generate')
-        with closing(binding.generate(tokens, **_L1_SPOKEN_SAMPLING, grammar=grammar,
+        exchange = bool(prompt.messages and prompt.messages[-1] == ChatMessage('routing', EXCHANGE_PREFILL))
+        if exchange and (not self.supports_exchange or not prompt.text.endswith(EXCHANGE_PREFILL)):
+            raise ValueError('Unsupported native exchange boundary.')
+        settings = {'temp': 0.0} if exchange else _L1_SPOKEN_SAMPLING
+        with closing(binding.generate(tokens, **settings, grammar=grammar,
                                       stopping_criteria=self._stopping_criteria([stop_on_cancel]))) as output:
             choice = next(output, None)
             cancellation.raise_if_cancelled()
@@ -914,9 +933,53 @@ class NativeModel:
             if line != separator or not self._release_spoken_constraint():
                 raise ValueError('Native reply decision could not open the public stream.')
 
+            if exchange:
+                # One generator, greedy grammar for routing. Speech owns all
+                # RNG draws and its own repetition window from the first word.
+                self._release_sampler()
+                binding._sampler = binding._init_sampler(**_L1_SPOKEN_SAMPLING)
+                if binding._sampler is None:
+                    raise ValueError('Could not start native speech sampling.')
+                # Model speech alone may prime repetition penalties. Literal
+                # tokenization prevents historical markup from becoming controls.
+                previous = next((item.content for item in reversed(prompt.messages)
+                                 if item.role == 'assistant'), '')
+                if previous:
+                    ids = binding.tokenize(previous.encode(), add_bos=False, special=False)
+                    for token in ids[:min(12, binding.last_n_tokens_size)]:
+                        binding._sampler.accept(token)
+                output = self._exchange_tokens(tokens, separator, cancellation, stop_on_cancel)
+
             # Both decision positions count against the spoken reserve.
             yield from self._public_tokens(output, metrics, cancellation, prompt.max_tokens - 2,
                                            self._spoken_stops, self._spoken_private_token, finding=False)
+
+    def _exchange_tokens(self, tokens, separator, cancellation, stop_on_cancel):
+        """Begin the public sampler at the template's original model newline."""
+        binding = self._llm
+        # generate() is suspended with R in KV and its separator sampled but
+        # not yet evaluated. Remove just R and the temporary mapping. Reuse
+        # the separator in place of the model newline for fresh logits.
+        tail = binding.tokenize(EXCHANGE_PREFILL.encode(), add_bos=False, special=True)
+        cut = len(tokens) - len(tail) - 1
+        positions = self._prefix_positions
+        if (cut <= 0 or tokens[cut:] != [separator, *tail] or not positions
+                or binding._ctx is not self._prefix_context or binding.n_tokens != len(tokens) + 1
+                or tuple(binding.input_ids[cut:binding.n_tokens]) != (*tokens[cut:], self._spoken_ids[0])
+                or positions() != (0, binding.n_tokens - 1)
+                or not binding._ctx.kv_cache_seq_rm(0, cut, -1)
+                or positions() != (0, cut - 1)):
+            raise ValueError('Could not verify the private decision boundary.')
+        binding.n_tokens = cut
+        token = separator
+        while True:
+            cancellation.raise_if_cancelled()
+            binding.eval([token])
+            cancellation.raise_if_cancelled()
+            token = binding.sample()
+            if stop_on_cancel(None, None):
+                return
+            yield token
 
     def _start_sampling(self):
         seed = self.seed if self.seed is not None else randbits(32)

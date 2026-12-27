@@ -117,6 +117,7 @@ root ::= "R: " spoken | "D"
 spoken ::= [^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]+
 """.strip()
 NATIVE_DECISION_PREFILL = 'Decision (R or D): '
+EXCHANGE_PREFILL = 'R = reply directly, clarify or decline. D = start background analysis if explicitly requested or necessary for a complex problem.\nDecision (R or D): '
 QWEN_THINKING_PREFIX = '<|im_start|>assistant\n<think>\n'
 _APPLICATION_CAPABILITIES = 'Memory editor outcomes and current task receipts are authoritative for saved records and work state. The user can approve and save records in the editor; chat itself cannot save them. An approved quote records an earlier user statement. Scheduled reminders and proactive chat pings are unavailable. Do not claim an action or delivery without its record.'
 _TASK_STATUS_GUIDANCE = 'Use the current task receipt when asked about work. An acknowledgment means accepted, not finished. A ready finding awaits automatic delivery; consumed means it was already shared. Do not claim to know the contents of a finding that has not been supplied.'
@@ -153,7 +154,7 @@ _REFERENCE_GUIDANCE = '\n\nconversation_reference contains attributed earlier di
 def renderer_policy_sha256():
     return diagnostic_fingerprint((_DATA_LABEL, _FINDING_DELIVERY_LABEL, _DATA_PREFIXES, sorted(_APPLICATION_FIELDS),
                                    _APPLICATION_AUTHORITY, _APPLICATION_CAPABILITIES, _TASK_STATUS_LABEL,
-                                   _REPEATED_TASK_LABEL, _MEMORY_LABEL, NATIVE_DECISION_PREFILL,
+                                   _REPEATED_TASK_LABEL, _MEMORY_LABEL, NATIVE_DECISION_PREFILL, EXCHANGE_PREFILL,
                                    _REFERENCE_NAME, _REFERENCE_GUIDANCE, _RECALL_NAME, _STATE_NAME, END_TURN,
                                    _ASSISTANT_BREAK))
 
@@ -174,7 +175,8 @@ def _needs_quote(text):
 def format_gemma(formatter, *, messages, enable_thinking, evidence=None):
     routing = bool(messages and messages[-1]['role'] == 'routing')
     if routing:
-        if messages[-1]['content'] != NATIVE_DECISION_PREFILL or enable_thinking:
+        prefill = messages[-1]['content']
+        if prefill not in (NATIVE_DECISION_PREFILL, EXCHANGE_PREFILL) or enable_thinking:
             raise ValueError('Invalid Gemma routing prefill.')
         messages = messages[:-1]
     dialogue, context = [], []
@@ -292,8 +294,8 @@ def format_gemma(formatter, *, messages, enable_thinking, evidence=None):
     if not rendered.prompt.endswith(user_frame):
         raise ValueError('The embedded Gemma template did not preserve the current user frame.')
     if routing:
-        user_frame += NATIVE_DECISION_PREFILL
-        rendered = replace(rendered, prompt=rendered.prompt + NATIVE_DECISION_PREFILL)
+        user_frame += prefill
+        rendered = replace(rendered, prompt=rendered.prompt + prefill)
     if evidence is not None:
         exact = evidence.pop('exact')
         guidance = []
@@ -304,7 +306,7 @@ def format_gemma(formatter, *, messages, enable_thinking, evidence=None):
         if wrapped:
             guidance.append(label)
         if routing:
-            guidance.append(NATIVE_DECISION_PREFILL)
+            guidance.append(prefill)
         evidence.update(
             carriers=tuple(([_REFERENCE_NAME] if reference is not None else []) + list(current_sidecars)),
             wrapped_user=wrapped, user_frame_sha256=text_fingerprint(user_frame),

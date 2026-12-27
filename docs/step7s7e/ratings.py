@@ -29,9 +29,9 @@ def pairs(arm,panel):
 
 def axes(key,panel):
     fields='natural character personality spontaneous social calibration spoken'.split()
-    if panel.startswith('sessions'):
+    if panel.startswith(('sessions','stories')):
         return fields+['initiative','continuity']
-    for field, cases in {'humor':['receipt','tease'],'opinion':['side','rule'],'initiative':['boring','smell']}.items():
+    for field, cases in {'humor':['receipt','tease','kettle','badge'],'opinion':['side','rule','seats','season'],'initiative':['boring','smell','tape']}.items():
         if key in cases:
             return fields+[field]
     return fields

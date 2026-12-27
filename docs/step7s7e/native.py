@@ -26,7 +26,7 @@ changes = {}
 for path, digest in manifest.items():
     actual = hashlib.sha256(Path(path).read_bytes()).hexdigest()
     if actual != digest:
-        assert path in ('app/ai/reasoning/findings.py','app/ai/memory/retrieval.py','app/ai/conversation/context.py','app/ai/conversation/context_selection.py','app/ai/conversation/character.md','app/ai/conversation/conversation.md','app/ai/conversation/dialogue.py','app/ai/conversation/routing.py','app/ai/inference/model.py','app/ai/inference/templates.py')
+        assert path in ('app/ai/reasoning/findings.py','app/ai/memory/retrieval.py','app/ai/memory/context.py','app/ai/conversation/context.py','app/ai/conversation/context_selection.py','app/ai/conversation/character.md','app/ai/conversation/conversation.md','app/ai/conversation/dialogue.py','app/ai/conversation/routing.py','app/ai/inference/model.py','app/ai/inference/templates.py')
         changes[path] = actual
 assert Path.cwd().name == 'live' and Path('models').is_symlink()
 ca.HERE = Path.cwd()
@@ -42,6 +42,9 @@ if batch not in ('protected','controlled','speech','failure'):
 
 
 def exercise(app, **kw):
+    if batch.startswith('replay'):
+        import replay
+        return replay.exercise(app,integration.worker,ca.run,batch[6:])
     if batch.startswith('probe'):
         from probe import probe
         return probe(app, ca.run.emit, batch)

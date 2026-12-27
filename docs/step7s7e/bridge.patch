@@ -1,0 +1,85 @@
+--- a/app/ai/memory/context.py
++++ b/app/ai/memory/context.py
+@@ -143,6 +143,10 @@
+     analysis: HistoricalAnalysis | None = None
+     history: tuple[ContextRecord, ...] = ()
+     historical_summary: ContextRecord | None = None
++
++    # A live, validated preceding exchange had an admitted user quote.
++    # This is transient provenance, not an assertion that the reply was right.
++    previous_recall_turn: UUID | None = None
+ 
+     def history_groups(self, supplied, analysis):
+         # Whole exchanges followed by the selected analysis's public continuation, if any.
+@@ -395,6 +399,7 @@
+             pinned = selected
+             excluded_ids = ()
+             memory_date = None
++            previous_recall = None
+             siblings = None
+             if (automatic and include_analysis and memory_query is not None
+                     and automatic_memory_exclusions is not None):
+@@ -431,6 +436,9 @@
+                         focus = (memory_focus if memory_focus and memory_focus.remaining > 0 and exchange
+                                  and exchange[-1].outcome == 'completed'
+                                  and exchange[-1].turn_id == memory_focus.turn_id else None)
++                        if (focus and focus.memory_id in active_ids
++                                and focus.memory_id not in automatic_memory_exclusions):
++                            previous_recall = focus.turn_id
+                         memory_date = self.store._clock().date()
+                         cache = self.store._approval_cache
+                         groups = {group[0].memory_id: (selection, group[1:]) for selection, group in relevant_groups(
+@@ -550,7 +558,7 @@
+                     protected_exchanges, tuple((entry.turn_id, entry.outcome) for entry in entries
+                                                if entry.role == "assistant" and entry.outcome != "completed"),
+                     segment_mode, tuple(projected_segments), max_summary_segments, summary_token_budget, memory_date, analysis,
+-                    history, historical_summary,
++                    history, historical_summary, previous_recall,
+                 )
+             cancellation.raise_if_cancelled()
+             assembly = ContextAssembly(ConversationContext(snapshot, l3_projection=projection), state,
+--- a/app/ai/conversation/context.py
++++ b/app/ai/conversation/context.py
+@@ -443,7 +443,7 @@
+     included, excluded = [], []
+     fallback = False
+ 
+-    def prepare(selection, quotes=(), *, with_background=True, analysis=None, earlier=(), older=None):
++    def prepare(selection, quotes=(), *, with_background=True, analysis=None, earlier=(), older=None, address_user=False):
+         retained, summary, segments = selection.dialogue, selection.summary, selection.segments
+         data = {}
+         if summary:
+@@ -494,6 +494,15 @@
+         if diagnostics:
+             data['incomplete_exchanges'] = diagnostics
+         system = identity
++        if (reference and not quotes and not data and not state and dialogue
++                and dialogue[-1].turn_id == projection.previous_recall_turn):
++            system += ("\n\nYour last reply had access to the user's own earlier words. "
++                       "Keep their possessions, choices and experiences distinct from yours. "
++                       "Your paraphrase could be wrong.")
++        if address_user:
++            system += ("\n\nReply to the person who wrote the approved quotes. Address them directly "
++                       "in the second person. Their possessions, preferences and experiences are theirs, "
++                       "not yours. Use current corrections. Don't narrate the recall process.")
+         if analysis and gemma:
+             system += ('\n\nDistinguish the earlier conclusion from what holds now. Check it against the '
+                        'original evidence and current corrections. State any material change, error or uncertainty.')
+@@ -593,6 +602,17 @@
+             trial = prepare(selection, included, older=projection.historical_summary)
+             if _fits(model, trial):
+                 full, older = trial, projection.historical_summary
++    # Preserve evidence admission. Only spend spare room on perspective
++    # when opening with user quotes and no competing dialogue or work.
++    if (included and reference and projection.memory_date is not None and projection.revision == 0
++            and not (history or summary or segments or earlier or older or analysis
++                     or request.context.task_statuses or request.context.task_support)):
++        authors = {ref.alias: ref.role for ref in projection.references}
++        if all(authors[q.reference] == 'user' for q in included):
++            trial = prepare(selection, included, address_user=True)
++            cost = max(0, len(trial.tokens) - planner.bare_tokens)
++            if cost <= projection.memory_token_budget and _fits(model, trial):
++                full, memory_tokens = trial, cost
+     attachment_tokens = 0
+     if background is not None:
+         attachment_tokens = len(full.tokens) - len(prepare(selection, included, with_background=False).tokens)

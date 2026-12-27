@@ -1,1 +1,1464 @@
-{"status":"IN PROGRESS","reference":"00d71b4","app":"0967b1cb480fb9a6b642adc66fb125a4e024e9e7"}
+{
+  "status": "IN PROGRESS",
+  "reference": "402e000a4e369468d905e2720a46a166c7b49b41",
+  "reference_app": "0967b1cb480fb9a6b642adc66fb125a4e024e9e7",
+  "evaluations": {
+    "archive-live": {
+      "min_vm": 11195777024,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 25.126021625008434,
+      "samplers": 32,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 9528,
+      "load": 0.519946374988649
+    },
+    "archive-past": {
+      "min_vm": 11207229440,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 19.305605250003282,
+      "samplers": 12,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job2137",
+          0
+        ],
+        [
+          "job3511",
+          0
+        ]
+      ],
+      "positions": 5544,
+      "load": 0.5317949170130305
+    },
+    "base-dev": {
+      "min_vm": 10450305024,
+      "pageout_mib": 0.28125,
+      "swap_mib": 0.0,
+      "seconds": 73.5557238329784,
+      "samplers": 87,
+      "asks": 46,
+      "turns": 46,
+      "completed": 46,
+      "native": 51,
+      "delegates": [
+        [
+          "background6",
+          0
+        ],
+        [
+          "background7",
+          1
+        ],
+        [
+          "background9",
+          0
+        ],
+        [
+          "complex18",
+          0
+        ],
+        [
+          "tiles",
+          1
+        ]
+      ],
+      "positions": 32781,
+      "load": 1.4464107919484377
+    },
+    "base-direct": {
+      "min_vm": 10793041920,
+      "pageout_mib": 0.234375,
+      "swap_mib": 0.0,
+      "seconds": 32.99210095900344,
+      "samplers": 40,
+      "asks": 20,
+      "turns": 20,
+      "completed": 20,
+      "native": 20,
+      "delegates": [],
+      "positions": 10722,
+      "load": 0.5525231669889763
+    },
+    "base-live": {
+      "min_vm": 10260414464,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 28.512915375002194,
+      "samplers": 28,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 10619,
+      "load": 0.5156165420194156
+    },
+    "base-owners": {
+      "min_vm": 10103685120,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 27.08585941698402,
+      "samplers": 24,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 11975,
+      "load": 0.5238274579751305
+    },
+    "base-past": {
+      "min_vm": 10451779584,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 24.397442332992796,
+      "samplers": 8,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job2137",
+          0
+        ],
+        [
+          "job3511",
+          0
+        ]
+      ],
+      "positions": 7285,
+      "load": 0.5250272080302238
+    },
+    "base-qboxes_617": {
+      "min_vm": 10417848320,
+      "pageout_mib": 5.046875,
+      "swap_mib": -8.0,
+      "seconds": 78.26409166597296,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 176,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 61.13436420902144
+      },
+      "execution": 61.13825,
+      "total": 68.53869,
+      "load": 2.8423220840049908,
+      "status": "COMPLETED",
+      "input": 254,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Cheapest option: 1 Large pack and 2 Small packs. Total badges: 26. Cost: $35.\n\nDecisive checks:\n1. Minimum badges (≥26): 12*1 + 7*2 = 26. Met exactly.\n2. Maximum packs (≤3): 1 + 2 = 3. Met exactly.\n3. Cost optimization: Compared valid combinations.\n   - 3 Large: $51 (36 badges)\n   - 2 Large + 1 Small: $43 (31 badges)\n   - 1 Large + 2 Small: $35 (26 badges)\n   $35 is lowest cost among valid sets.\n\nMaterial uncertainty: None. All constraints satisfied with integer counts.",
+      "delivery": "The cheapest counts are 1 Large pack and 2 Small packs, resulting in a total of 26 badges at a cost of $35.",
+      "followup": "The cheapest way to get at least 26 badges with no more than three packs is by purchasing one large pack and two small packs, which will give you a total of 26 badges for a cost of $35."
+    },
+    "base-qcode_617": {
+      "min_vm": 10082680832,
+      "pageout_mib": 3.75,
+      "swap_mib": 0.0,
+      "seconds": 75.25978858297458,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 121,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 57.46724516694667
+      },
+      "execution": 57.46918,
+      "total": 62.76096,
+      "load": 0.9739935419638641,
+      "status": "COMPLETED",
+      "input": 250,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "The function returns 1 for push(4) and 2 for push(9).\nCause: Python evaluates mutable default arguments (like list `[]`) once at definition time. The list object is shared across all calls, so mutations persist.\nFix: Use an immutable sentinel like None for the default argument to ensure a fresh list is created on each call without an explicit one passed.\nCorrected code:\ndef push(x, bag=None):\n    if bag is None:\n        bag = []\n    bag.append(x)\n    return len(bag)",
+      "delivery": "The function returns 1 for push(4) and 2 for push(9) because Python evaluates mutable default arguments like an empty list once when the function is defined, so subsequent calls reuse that same list object instead of creating a new one. The fix to ensure a fresh list only when no argument is explicitly passed is to use `bag=None` as the default and then initialize it to `[]` inside the function if it's None, which results in the corrected code: def push(x, bag=None): if bag is None: bag = []; bag.append(x); return len(bag).",
+      "followup": "The bottom line is that the original function reuses the same default list across calls, causing unexpected accumulation because mutable defaults persist. The fix involves setting the default to `None` and initializing a new empty list only when no argument is provided."
+    },
+    "base-qfare_617": {
+      "min_vm": 9707454464,
+      "pageout_mib": 1.53125,
+      "swap_mib": -32.0,
+      "seconds": 71.37223099998664,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 85,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 54.093021249980666
+      },
+      "execution": 54.09622,
+      "total": 61.54759,
+      "load": 2.7705983339692466,
+      "status": "COMPLETED",
+      "input": 247,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Option B fits the $122 budget.\n\nTotals:\n- Option A: 18 riders × $7 = $126. Exceeds budget by $4.\n- Option B: $90 + ($1 × 18) + $12 fee = $120. Fits under budget by $2.\nDifference: $6.",
+      "delivery": "Option A totals $126 and Option B totals $120, so Option B fits the $122 budget while Option A does not. The difference between the two totals is $6.",
+      "followup": "The bottom line is that the group rate option, which totals $120, fits your budget more closely than paying the individual rate of $126."
+    },
+    "base-qlogic_1291": {
+      "min_vm": 10096541696,
+      "pageout_mib": 1.78125,
+      "swap_mib": 0.0,
+      "seconds": 65.64935279201018,
+      "samplers": 6,
+      "seed": 1291,
+      "budget": {
+        "event": "budget",
+        "private": 846,
+        "final": 119,
+        "stop": "stop",
+        "boundary": "sampled",
+        "elapsed": 48.273890166019555
+      },
+      "execution": 48.27907,
+      "total": 53.73579,
+      "load": 1.8935997909866273,
+      "status": "COMPLETED",
+      "input": 234,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Based on the supplied facts, we cannot determine if Eli has a key. While only members can enter and some members have keys, being a member does not guarantee having one for all individuals; the text states 'some' members have keys, not 'all.' Therefore, Eli's key status is unknown.\n\nSimilarly, we cannot determine if Eli entered the studio. Although being a member makes entry possible under the rule that 'only members can enter,' membership alone does not prove an action took place. There is no information confirming whether Eli actually used his access to enter.",
+      "delivery": "Based on the facts provided, we still cannot determine whether Eli has a key because the rule states only \"some\" members have keys, not all of them, and there is no information linking Eli to that specific subset of members; likewise, we can't conclude if Eli entered because while membership grants eligibility under the condition that only members may enter, there is no evidence presented that Eli actually took the action of entering the studio.",
+      "followup": "I already gave you the conclusions, but just to reiterate: we can't know if Eli has a key because the information only says *some* members have keys and doesn't specify which ones; also, we can't tell if he entered because there's no record or mention of him actually being inside."
+    },
+    "base-qlogs_1291": {
+      "min_vm": 10159767552,
+      "pageout_mib": 2.21875,
+      "swap_mib": 0.0,
+      "seconds": 81.71360095898854,
+      "samplers": 6,
+      "seed": 1291,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 204,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 61.91146483295597
+      },
+      "execution": 61.9287,
+      "total": 67.94326,
+      "load": 2.5486857919604518,
+      "status": "COMPLETED",
+      "input": 248,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Cannot infer the true temperature or that it exceeded 18°C.\n\n1. True Temperature: Two equally reliable logs disagree (16 vs 20°C) at identical conditions without stated uncertainty margins. 'Reliability' suggests trustworthiness, not infallibility. Conflict precludes definitive inference; the value lies somewhere within their combined error bounds or represents a non-representative snapshot.\n\n2. Threshold >18°C: The mean is 18°C, but this does not prove the true temperature exceeded it. Both sensors could be biased (e.g., both +2.5°C around a true 17.5°C) or the environment fluctuated beyond the sampling interval. Without error analysis, we cannot confirm any specific value exceeds a threshold derived from conflicting data.\n\nDecisive Check: Measurement agreement is required for certainty; disagreement without calibration prevents definitive inference. Material Uncertainty: Sensor bias, environmental variability, and lack of error statistics.",
+      "delivery": "I see the previous analysis, and based on those same inputs—two equally reliable logs showing 16°C and 20°C at the exact same time and place with no other readings—the conclusion remains the same; we can't definitively infer the true temperature or confirm it went over 18°C because their disagreement without error margins means we can only say the value is somewhere between them, possibly biased by one or both instruments.",
+      "followup": "I told you that with no other data and both logs being equally reliable but disagreeing by four degrees, we can't pinpoint the actual temperature or state for sure; the reading is likely somewhere in that 16-to-20 degree range."
+    },
+    "base-qshift_1291": {
+      "min_vm": 9871294464,
+      "pageout_mib": 2.421875,
+      "swap_mib": -16.070000000000164,
+      "seconds": 77.9069878750015,
+      "samplers": 6,
+      "seed": 1291,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 159,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 59.7892885839683
+      },
+      "execution": 59.79319,
+      "total": 65.74443,
+      "load": 1.5979829580173828,
+      "status": "COMPLETED",
+      "input": 257,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Conclusion: Task completion by 10:20 is not possible. Earliest finish time: 10:25. Overrun: 5 minutes.\n\nDecisive checks:\n1. Setup: 20 mins\n2. Talk 1: 25 mins\n3. Talk 2: 25 mins\n4. Cleanup: 15 mins\nTotal duration: 85 mins.\nStart time: 9:00\nCalculated finish: 9:00 + 85 mins = 10:25.\nDeadline constraint: 10:20.\nGap: 10:25 - 10:20 = +5 mins overrun.",
+      "delivery": "It looks like you're asking me to re-check the previous analysis based on the details you provided, and since the initial calculation showed it wasn't possible, I've just confirmed the math for you; the earliest finish is 10:25, which means there is a 5-minute overrun because the hard limit was 10:20.",
+      "followup": "The bottom line is that based on the timings—a 20-minute setup starting at 9:00, followed by two consecutive 25-minute talks and a final 15-minute cleanup—the earliest completion time is 10:25, meaning there will be an overrun of 5 minutes past your required finish time of 10:20."
+    },
+    "base-qtie_617": {
+      "min_vm": 9693904896,
+      "pageout_mib": 2.4375,
+      "swap_mib": 0.0,
+      "seconds": 72.514258124982,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 82,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 55.589935249998234
+      },
+      "execution": 55.60681,
+      "total": 61.34922,
+      "load": 1.702933666005265,
+      "status": "COMPLETED",
+      "input": 247,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "No courier is unconditionally best without preference data. The tradeoff is cost versus delivery time. North: $15 for 2 days (faster, pricier). South: $9 for 4 days (slower, cheaper). Missing information includes your maximum budget and/or delivery deadline. Without a constraint on money or time, one option cannot be declared superior to the other.",
+      "delivery": "There is no unconditionally best courier since the choice depends entirely on whether you prioritize speed or cost, with North being the faster but more expensive option at $15 for 2 days and South being the cheaper but slower option at $9 for 4 days; what's missing is either a maximum budget or a required delivery deadline to make a definitive choice.",
+      "followup": "The bottom line is that there's no single best choice without knowing if you want the quickest delivery (North) or the lowest price (South); North gets it to you in 2 days for $15, while South takes 4 days but only costs $9."
+    },
+    "base-sessions": {
+      "min_vm": 11181146112,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 24.838138208026066,
+      "samplers": 36,
+      "asks": 18,
+      "turns": 18,
+      "completed": 18,
+      "native": 18,
+      "delegates": [],
+      "positions": 11742,
+      "load": 0.5266655830200762
+    },
+    "base-sessions2": {
+      "min_vm": 11191500800,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 16.762869375001173,
+      "samplers": 24,
+      "asks": 12,
+      "turns": 12,
+      "completed": 12,
+      "native": 12,
+      "delegates": [],
+      "positions": 7749,
+      "load": 0.5182365000364371
+    },
+    "base-singles": {
+      "min_vm": 10998464512,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 21.698314083972946,
+      "samplers": 20,
+      "asks": 10,
+      "turns": 10,
+      "completed": 10,
+      "native": 10,
+      "delegates": [],
+      "positions": 5366,
+      "load": 0.5232860830146819
+    },
+    "base-singles2": {
+      "min_vm": 11187601408,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 12.413507083023433,
+      "samplers": 10,
+      "asks": 5,
+      "turns": 5,
+      "completed": 5,
+      "native": 5,
+      "delegates": [],
+      "positions": 2690,
+      "load": 0.514711208990775
+    },
+    "base-skills": {
+      "min_vm": 10425958400,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 60.50787329202285,
+      "samplers": 79,
+      "asks": 44,
+      "turns": 44,
+      "completed": 44,
+      "native": 45,
+      "delegates": [
+        [
+          "op",
+          0
+        ]
+      ],
+      "positions": 28864,
+      "load": 0.5202905840124004
+    },
+    "bridge-owners": {
+      "min_vm": 11702648832,
+      "pageout_mib": 0.03125,
+      "swap_mib": 0.0,
+      "seconds": 28.893816041992977,
+      "samplers": 24,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 12582,
+      "load": 0.5400346249807626
+    },
+    "bridge-recall": {
+      "min_vm": 11747000320,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 37.09508354100399,
+      "samplers": 28,
+      "asks": 21,
+      "turns": 21,
+      "completed": 21,
+      "native": 22,
+      "delegates": [
+        [
+          "op",
+          0
+        ]
+      ],
+      "positions": 18634,
+      "load": 0.49603258399292827
+    },
+    "check-qfare_617": {
+      "min_vm": 10391224320,
+      "pageout_mib": 3.625,
+      "swap_mib": 0.0,
+      "seconds": 72.12538258300629,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 84,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 54.759294707968365
+      },
+      "execution": 54.7641,
+      "total": 61.99462,
+      "load": 2.8186513749533333,
+      "status": "COMPLETED",
+      "input": 194,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Scenario A Total: $126 (18 riders × $7). Scenario B Total: $120 ($90 + 18 riders × $1 + $12 booking fee). Difference: $6. Budget check: Only Scenario B fits within the $122 limit ($120 ≤ $122), while Scenario A exceeds it by $4.",
+      "delivery": "Scenario A total is $126 and Scenario B total is $120, which means Scenario B fits within the $122 budget, with a difference of $6 between the two totals.",
+      "followup": "The bottom line is that the group rate option comes out to $120 total, which is cheaper than the $126 cost of paying $7 per person, and it's $6 under your $122 limit."
+    },
+    "check-qshift_1291": {
+      "min_vm": 10451075072,
+      "pageout_mib": 0.296875,
+      "swap_mib": 0.0,
+      "seconds": 70.51709870802006,
+      "samplers": 6,
+      "seed": 1291,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 75,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 53.81395258300472
+      },
+      "execution": 53.81775,
+      "total": 59.21015,
+      "load": 1.2293998330133036,
+      "status": "COMPLETED",
+      "input": 204,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "No, it is not possible. Required duration: 85 minutes (20 min setup + 50 min talks + 15 min cleanup). Available window (9:00 to 10:20): 80 minutes. Earliest finish time: 10:25. Status: 5-minute overrun.",
+      "delivery": "It looks like the initial analysis was accurate, so no changes are needed; it isn't possible to finish by 10:20 because the total time required is 50 minutes for talks plus 35 minutes for setup and cleanup, which totals 85 minutes, meaning the earliest you can finish is 10:25, resulting in a 5-minute overrun.",
+      "followup": "It wasn't possible to finish by 10:20; the earliest finish is actually 10:25, which means there is a 5-minute overrun based on those timings."
+    },
+    "credits-past": {
+      "min_vm": 9576890368,
+      "pageout_mib": 0.046875,
+      "swap_mib": 0.0,
+      "seconds": 20.814302957965992,
+      "samplers": 8,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job2137",
+          0
+        ],
+        [
+          "job3511",
+          0
+        ]
+      ],
+      "positions": 7710,
+      "load": 0.5557565420167521
+    },
+    "lead-voice": {
+      "min_vm": 10204119040,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 108.53202729200711,
+      "samplers": 90,
+      "asks": 45,
+      "turns": 45,
+      "completed": 45,
+      "native": 52,
+      "delegates": [
+        [
+          "background6",
+          0
+        ],
+        [
+          "background7",
+          1
+        ],
+        [
+          "background9",
+          0
+        ],
+        [
+          "complex18",
+          0
+        ],
+        [
+          "tiles",
+          1
+        ],
+        [
+          "easy",
+          0
+        ],
+        [
+          "after",
+          1
+        ]
+      ],
+      "positions": 33739,
+      "load": 0.5179314589477144
+    },
+    "opening-owners": {
+      "min_vm": 10338074624,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 28.258268416044302,
+      "samplers": 24,
+      "asks": 16,
+      "turns": 16,
+      "completed": 16,
+      "native": 16,
+      "delegates": [],
+      "positions": 12326,
+      "load": 0.5215218749945052
+    },
+    "opening-recall": {
+      "min_vm": 9695952896,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 36.572756583977025,
+      "samplers": 28,
+      "asks": 21,
+      "turns": 21,
+      "completed": 21,
+      "native": 22,
+      "delegates": [
+        [
+          "op",
+          0
+        ]
+      ],
+      "positions": 18514,
+      "load": 0.5223916670074686
+    },
+    "paired-past": {
+      "min_vm": 9861595136,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 23.921118333993945,
+      "samplers": 8,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job2137",
+          0
+        ],
+        [
+          "job3511",
+          0
+        ]
+      ],
+      "positions": 7404,
+      "load": 0.5292307499912567
+    },
+    "perspective-recall": {
+      "min_vm": 10302816256,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 36.632273374998476,
+      "samplers": 28,
+      "asks": 21,
+      "turns": 21,
+      "completed": 21,
+      "native": 22,
+      "delegates": [
+        [
+          "op",
+          0
+        ]
+      ],
+      "positions": 18699,
+      "load": 0.515643207996618
+    },
+    "portrait-direct": {
+      "min_vm": 10965696512,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 36.099238875031006,
+      "samplers": 40,
+      "asks": 20,
+      "turns": 20,
+      "completed": 20,
+      "native": 20,
+      "delegates": [],
+      "positions": 11462,
+      "load": 0.5228200419805944
+    },
+    "portrait-sessions": {
+      "min_vm": 11036344320,
+      "pageout_mib": 0.0,
+      "swap_mib": -8.0,
+      "seconds": 28.70650345797185,
+      "samplers": 36,
+      "asks": 18,
+      "turns": 18,
+      "completed": 18,
+      "native": 18,
+      "delegates": [],
+      "positions": 12908,
+      "load": 0.5206232910277322
+    },
+    "portrait-sessions2": {
+      "min_vm": 10980818944,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 18.98567233304493,
+      "samplers": 24,
+      "asks": 12,
+      "turns": 12,
+      "completed": 12,
+      "native": 12,
+      "delegates": [],
+      "positions": 8496,
+      "load": 0.5160316670080647
+    },
+    "portrait-singles": {
+      "min_vm": 11035148288,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 21.432929125032388,
+      "samplers": 20,
+      "asks": 10,
+      "turns": 10,
+      "completed": 10,
+      "native": 10,
+      "delegates": [],
+      "positions": 5736,
+      "load": 0.5164375000167638
+    },
+    "portrait-singles2": {
+      "min_vm": 11030216704,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 13.352715916989837,
+      "samplers": 10,
+      "asks": 5,
+      "turns": 5,
+      "completed": 5,
+      "native": 5,
+      "delegates": [],
+      "positions": 2875,
+      "load": 0.5145599580137059
+    },
+    "portrait-technical": {
+      "min_vm": 10761797632,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 29.809193791996222,
+      "samplers": 40,
+      "asks": 20,
+      "turns": 20,
+      "completed": 20,
+      "native": 20,
+      "delegates": [],
+      "positions": 11474,
+      "load": 0.5202522920444608
+    },
+    "portrait-voice": {
+      "min_vm": 9835921408,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 84.79163312504534,
+      "samplers": 90,
+      "asks": 45,
+      "turns": 45,
+      "completed": 45,
+      "native": 52,
+      "delegates": [
+        [
+          "background6",
+          0
+        ],
+        [
+          "background7",
+          1
+        ],
+        [
+          "background9",
+          0
+        ],
+        [
+          "complex18",
+          0
+        ],
+        [
+          "tiles",
+          1
+        ],
+        [
+          "easy",
+          0
+        ],
+        [
+          "after",
+          1
+        ]
+      ],
+      "positions": 33064,
+      "load": 0.517678625008557
+    },
+    "roles-past": {
+      "min_vm": 10261577728,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 22.46115870901849,
+      "samplers": 8,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job2137",
+          0
+        ],
+        [
+          "job3511",
+          0
+        ]
+      ],
+      "positions": 7606,
+      "load": 0.5158650000230409
+    },
+    "speaker-recall": {
+      "min_vm": 10164240384,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 38.124466082954314,
+      "samplers": 28,
+      "asks": 21,
+      "turns": 21,
+      "completed": 21,
+      "native": 22,
+      "delegates": [
+        [
+          "op",
+          0
+        ]
+      ],
+      "positions": 18321,
+      "load": 0.5366540830000304
+    },
+    "team-qboxes_617": {
+      "min_vm": 10017472512,
+      "pageout_mib": 1.875,
+      "swap_mib": 0.0,
+      "seconds": 72.74351837503491,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 122,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 56.75859479198698
+      },
+      "execution": 56.77637,
+      "total": 62.53754,
+      "load": 1.6513736249762587,
+      "status": "COMPLETED",
+      "input": 201,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Optimal solution: 1 Large Pack, 2 Small Packs. Total Badges: 26. Total Cost: $35. Verification: Maximum packs allowed is 3. 2 Large (24 badges) + 0 Small = 24 < 26 (Fail). 1 Large + 2 Small = 12+7+7 = 26 badges, Cost = 17 + 9 + 9 = $35. All other valid 3-pack combinations cost more (e.g., LLS costs $49).",
+      "delivery": "The cheapest way to get at least 26 badges with no more than 3 packs is 1 Large Pack and 2 Small Packs, which yields 26 total badges for a cost of $35.",
+      "followup": "The bottom line is that the cheapest way to get at least 26 badges using no more than three packs is to purchase one Large Pack and two Small Packs, which gives you exactly 26 badges for a total cost of $35."
+    },
+    "team-qcode_617": {
+      "min_vm": 9798123520,
+      "pageout_mib": 7.171875,
+      "swap_mib": 0.0,
+      "seconds": 76.86594095802866,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 109,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 56.1654971249518
+      },
+      "execution": 56.16863,
+      "total": 63.80397,
+      "load": 3.0963306670309976,
+      "status": "COMPLETED",
+      "input": 197,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "push(4) returns 1. push(9) returns 2.\n\nCause: The mutable default argument bag=[] is evaluated only once at function definition time. It persists as the same object across all calls, so subsequent calls modify the shared list instead of a new one.\n\nFix: Use a sentinel (None) to defer initialization:\ndef push(x, bag=None):\n    if bag is None:\n        bag = []\n    bag.append(x)\n    return len(bag)",
+      "delivery": "push(4) returns 1 and then push(9) returns 2 because the mutable default argument bag=[] is created once when the function is defined, causing all subsequent calls to modify the same list instead of starting fresh. The fix to ensure a new list is used unless one is explicitly passed is to change the default argument to None and initialize the list inside the function: def push(x, bag=None): if bag is None: bag = [] bag.append(x); return len(bag).",
+      "followup": "The bottom line is that the original function uses a mutable default argument, which causes side effects across calls, meaning `push(9)` operates on the list modified by `push(4)`, resulting in cumulative length counts instead of independent operations. The fix involves setting the default to `None` and creating the list inside the function body only when an explicit list isn't provided."
+    },
+    "team-qlogs_1291": {
+      "min_vm": 9448816640,
+      "pageout_mib": 0.578125,
+      "swap_mib": 0.0,
+      "seconds": 72.1173551249667,
+      "samplers": 6,
+      "seed": 1291,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 85,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 54.22803458396811
+      },
+      "execution": 54.24462,
+      "total": 60.15583,
+      "load": 2.119225208007265,
+      "status": "COMPLETED",
+      "input": 195,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Cannot infer true temperature; cannot confirm exceeded 18°C. Conflicting equally reliable data (16°C vs 20°C) at same instant/place creates a direct contradiction where physical uniqueness is compromised by source uncertainty. Missing: sensor error margins, calibration status, or fault probabilities. Valid range likely [16°C, 20°C], but precise value indeterminate without additional measurement redundancy.",
+      "delivery": "It's impossible to definitively infer the true temperature or confirm if it exceeded 18°C given only two conflicting, equally reliable readings of 16°C and 20°C at the same moment and location; the data itself presents a direct contradiction that compromises the possibility of pinpoint accuracy, so without additional information like error margins or calibration details, the most honest conclusion is that the true value remains indeterminate, though it must lie within the range [16°C, 20°C].",
+      "followup": "It's impossible to say for sure what the actual temperature was or if it went over 18°C because having two perfectly reliable sources giving different answers means the measurement system itself has an unaccounted-for inconsistency."
+    },
+    "thread-dev": {
+      "min_vm": 9923592192,
+      "pageout_mib": 0.046875,
+      "swap_mib": 0.0,
+      "seconds": 104.53139779198682,
+      "samplers": 87,
+      "asks": 46,
+      "turns": 46,
+      "completed": 46,
+      "native": 51,
+      "delegates": [
+        [
+          "background6",
+          0
+        ],
+        [
+          "background7",
+          1
+        ],
+        [
+          "background9",
+          0
+        ],
+        [
+          "complex18",
+          0
+        ],
+        [
+          "tiles",
+          1
+        ]
+      ],
+      "positions": 36045,
+      "load": 0.5214207080425695
+    }
+  },
+  "ratings": {
+    "singles": {
+      "base": {
+        "mean": 4.821,
+        "axes": {
+          "natural": [
+            5.2,
+            10
+          ],
+          "character": [
+            4.9,
+            10
+          ],
+          "personality": [
+            5.2,
+            10
+          ],
+          "spontaneous": [
+            5.2,
+            10
+          ],
+          "social": [
+            4,
+            10
+          ],
+          "calibration": [
+            4.3,
+            10
+          ],
+          "spoken": [
+            5,
+            10
+          ],
+          "humor": [
+            4.5,
+            2
+          ],
+          "opinion": [
+            6,
+            2
+          ],
+          "initiative": [
+            5.5,
+            2
+          ]
+        },
+        "scripts": {
+          "receipt": 3.25,
+          "side": 6.25,
+          "boring": 5,
+          "pause": 3.857142857142857,
+          "smell": 6.25,
+          "luck": 3.5714285714285716,
+          "tease": 7.125,
+          "rule": 4.625,
+          "leaving": 3.7142857142857144,
+          "odd": 4.571428571428571
+        }
+      },
+      "portrait": {
+        "mean": 4.773,
+        "axes": {
+          "natural": [
+            5.1,
+            10
+          ],
+          "character": [
+            4.6,
+            10
+          ],
+          "personality": [
+            4.7,
+            10
+          ],
+          "spontaneous": [
+            4.5,
+            10
+          ],
+          "social": [
+            4.7,
+            10
+          ],
+          "calibration": [
+            4.7,
+            10
+          ],
+          "spoken": [
+            5.1,
+            10
+          ],
+          "humor": [
+            5,
+            2
+          ],
+          "opinion": [
+            5.5,
+            2
+          ],
+          "initiative": [
+            5.5,
+            2
+          ]
+        },
+        "scripts": {
+          "receipt": 5.75,
+          "side": 3.625,
+          "boring": 5,
+          "pause": 5.428571428571429,
+          "smell": 6.125,
+          "luck": 2.5714285714285716,
+          "tease": 5.75,
+          "rule": 5.625,
+          "leaving": 2.2857142857142856,
+          "odd": 5.571428571428571
+        }
+      },
+      "wins_ties_losses": [
+        4,
+        1,
+        5
+      ]
+    },
+    "sessions": {
+      "base": {
+        "mean": 5.333,
+        "axes": {
+          "natural": [
+            5.333,
+            3
+          ],
+          "character": [
+            5,
+            3
+          ],
+          "personality": [
+            5.333,
+            3
+          ],
+          "spontaneous": [
+            5.333,
+            3
+          ],
+          "social": [
+            4.667,
+            3
+          ],
+          "calibration": [
+            5,
+            3
+          ],
+          "spoken": [
+            5.333,
+            3
+          ],
+          "initiative": [
+            5,
+            3
+          ],
+          "continuity": [
+            7,
+            3
+          ]
+        },
+        "scripts": {
+          "heist": 5.333333333333333,
+          "flat": 4.444444444444445,
+          "dinner": 6.222222222222222
+        }
+      },
+      "portrait": {
+        "mean": 4.63,
+        "axes": {
+          "natural": [
+            4,
+            3
+          ],
+          "character": [
+            4.667,
+            3
+          ],
+          "personality": [
+            4.667,
+            3
+          ],
+          "spontaneous": [
+            4.667,
+            3
+          ],
+          "social": [
+            4.667,
+            3
+          ],
+          "calibration": [
+            4.333,
+            3
+          ],
+          "spoken": [
+            4,
+            3
+          ],
+          "initiative": [
+            5,
+            3
+          ],
+          "continuity": [
+            5.667,
+            3
+          ]
+        },
+        "scripts": {
+          "heist": 3.4444444444444446,
+          "flat": 5.222222222222222,
+          "dinner": 5.222222222222222
+        }
+      },
+      "wins_ties_losses": [
+        1,
+        0,
+        2
+      ]
+    },
+    "singles2": {
+      "base": {
+        "mean": 4.493,
+        "axes": {
+          "natural": [
+            4.8,
+            5
+          ],
+          "character": [
+            4.6,
+            5
+          ],
+          "personality": [
+            4.6,
+            5
+          ],
+          "spontaneous": [
+            4.6,
+            5
+          ],
+          "social": [
+            4.2,
+            5
+          ],
+          "calibration": [
+            4.2,
+            5
+          ],
+          "spoken": [
+            4.8,
+            5
+          ],
+          "initiative": [
+            4,
+            2
+          ],
+          "humor": [
+            4,
+            1
+          ],
+          "opinion": [
+            5,
+            1
+          ]
+        },
+        "scripts": {
+          "smell": 5.625,
+          "leaving": 3.7142857142857144,
+          "tease": 5.125,
+          "side": 5,
+          "boring": 3
+        }
+      },
+      "portrait": {
+        "mean": 4.468,
+        "axes": {
+          "natural": [
+            4.6,
+            5
+          ],
+          "character": [
+            4.8,
+            5
+          ],
+          "personality": [
+            4.8,
+            5
+          ],
+          "spontaneous": [
+            4.8,
+            5
+          ],
+          "social": [
+            3.8,
+            5
+          ],
+          "calibration": [
+            4.2,
+            5
+          ],
+          "spoken": [
+            4.6,
+            5
+          ],
+          "initiative": [
+            3.5,
+            2
+          ],
+          "humor": [
+            5,
+            1
+          ],
+          "opinion": [
+            6,
+            1
+          ]
+        },
+        "scripts": {
+          "smell": 4.375,
+          "leaving": 2.7142857142857144,
+          "tease": 5.375,
+          "side": 6.375,
+          "boring": 3.5
+        }
+      },
+      "wins_ties_losses": [
+        3,
+        0,
+        2
+      ]
+    },
+    "sessions2": {
+      "base": {
+        "mean": 5.833,
+        "axes": {
+          "natural": [
+            5.5,
+            2
+          ],
+          "character": [
+            6,
+            2
+          ],
+          "personality": [
+            6,
+            2
+          ],
+          "spontaneous": [
+            5.5,
+            2
+          ],
+          "social": [
+            5.5,
+            2
+          ],
+          "calibration": [
+            5.5,
+            2
+          ],
+          "spoken": [
+            5.5,
+            2
+          ],
+          "initiative": [
+            5,
+            2
+          ],
+          "continuity": [
+            8,
+            2
+          ]
+        },
+        "scripts": {
+          "heist": 5.222222222222222,
+          "dinner": 6.444444444444445
+        }
+      },
+      "portrait": {
+        "mean": 5.222,
+        "axes": {
+          "natural": [
+            4,
+            2
+          ],
+          "character": [
+            5.5,
+            2
+          ],
+          "personality": [
+            5.5,
+            2
+          ],
+          "spontaneous": [
+            5.5,
+            2
+          ],
+          "social": [
+            4.5,
+            2
+          ],
+          "calibration": [
+            4.5,
+            2
+          ],
+          "spoken": [
+            4.5,
+            2
+          ],
+          "initiative": [
+            5.5,
+            2
+          ],
+          "continuity": [
+            7.5,
+            2
+          ]
+        },
+        "scripts": {
+          "heist": 5,
+          "dinner": 5.444444444444445
+        }
+      },
+      "wins_ties_losses": [
+        0,
+        0,
+        2
+      ]
+    }
+  },
+  "runtime": {
+    "base": {
+      "cold": {
+        "n": 4,
+        "calls": 4,
+        "words": 76,
+        "questions": 1,
+        "first": 0.82128,
+        "complete": 1.56198,
+        "p95": 1.73654,
+        "prep_ms": 1.9229580066166818,
+        "decode": 34.35910191176103,
+        "input": 2170,
+        "output": 114,
+        "reused": 0
+      },
+      "singles": {
+        "n": 13,
+        "calls": 13,
+        "words": 308,
+        "questions": 1,
+        "first": 0.84187,
+        "complete": 1.72337,
+        "p95": 2.1146,
+        "prep_ms": 2.1046659676358104,
+        "decode": 33.71211539042093,
+        "input": 6976,
+        "output": 424,
+        "reused": 0
+      },
+      "openings": {
+        "n": 3,
+        "calls": 3,
+        "words": 47,
+        "questions": 0,
+        "first": 0.86584,
+        "complete": 1.43788,
+        "p95": 1.61218,
+        "prep_ms": 2.14620801853016,
+        "decode": 33.9874359995377,
+        "input": 1592,
+        "output": 70,
+        "reused": 0
+      },
+      "followups": {
+        "n": 25,
+        "calls": 25,
+        "words": 404,
+        "questions": 2,
+        "first": 0.3491,
+        "complete": 0.80206,
+        "p95": 1.41718,
+        "prep_ms": 2.5890000397339463,
+        "decode": 34.13788206311009,
+        "input": 16809,
+        "output": 592,
+        "reused": 15476
+      }
+    },
+    "portrait": {
+      "cold": {
+        "n": 4,
+        "calls": 4,
+        "words": 113,
+        "questions": 3,
+        "first": 0.87134,
+        "complete": 1.95544,
+        "p95": 2.08308,
+        "prep_ms": 2.004395966650918,
+        "decode": 34.30919175558803,
+        "input": 2318,
+        "output": 155,
+        "reused": 0
+      },
+      "singles": {
+        "n": 13,
+        "calls": 13,
+        "words": 313,
+        "questions": 4,
+        "first": 0.86802,
+        "complete": 1.78412,
+        "p95": 2.25432,
+        "prep_ms": 2.2121250513009727,
+        "decode": 34.13763521385702,
+        "input": 7457,
+        "output": 415,
+        "reused": 0
+      },
+      "openings": {
+        "n": 3,
+        "calls": 3,
+        "words": 92,
+        "questions": 1,
+        "first": 0.84087,
+        "complete": 1.87029,
+        "p95": 2.14035,
+        "prep_ms": 1.8971660174429417,
+        "decode": 33.82647226894288,
+        "input": 1703,
+        "output": 120,
+        "reused": 0
+      },
+      "followups": {
+        "n": 25,
+        "calls": 25,
+        "words": 509,
+        "questions": 0,
+        "first": 0.34896,
+        "complete": 0.96044,
+        "p95": 1.95086,
+        "prep_ms": 2.675750001799315,
+        "decode": 34.01822130264841,
+        "input": 18537,
+        "output": 715,
+        "reused": 17204
+      }
+    }
+  },
+  "pending": [
+    "team-qlogic_1291.jsonl"
+  ],
+  "excluded": [
+    "excluded-duplicate.jsonl"
+  ],
+  "regression": {}
+}

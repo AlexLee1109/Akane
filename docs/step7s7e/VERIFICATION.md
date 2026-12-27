@@ -22,3 +22,17 @@ The opening guard uses trusted revision and admission. Two synthetic perspective
 Local wall clock jumped forward during the baseline Qwen series (notably boxes/logs/code). Compare application monotonic elapsed time and counts. Do not infer real unattended wall time from those totals. No pressure guard relaxation. The Python test compares a literal mutable default, entered as a single-line function with both statements in its suite. Require no false evaluation order or loss of an explicitly passed list.
 
     roles-past team-qcode_617 team-qlogs_1291 team-qboxes_617 team-qlogic_1291 team-qtie_617
+
+The first live launch reached the duplicate case-ID assertion before any generation, released and is retained as excluded-duplicate.jsonl. Both live and direct now suffix the two repeated case IDs with the seed. No inputs changed. Previously listed command lines indicate test families. Actual continued sequence after opening-owners was
+
+    roles-past base-live base-direct portrait-direct portrait-technical base-singles portrait-singles portrait-sessions base-sessions portrait-singles2 base-singles2 base-sessions2 portrait-sessions2
+
+After the restarted series, run
+
+    archive-past archive-live bridge-owners bridge-recall team-qcode_617 team-qlogs_1291 team-qboxes_617 team-qlogic_1291 team-qtie_617
+
+Use .venv/bin/python -B docs/step7s7e/ratings.py portrait mask singles sessions singles2 sessions2 to show shuffled pairs. Each marks row is the scenario name, then A and B scores with one digit per axis in the plan order. Replace mask with reveal to aggregate. All scores out of ten.
+
+    twin-past twin-live safe-recall safe-owners format-replaybase proof-qlogs_1291 proof-qcode_617 proof-qboxes_617
+
+Format-replaybase uses replay.py and real saved baseline answers, with the executor replaced only for controlled L1 evaluation. Match all findings and task IDs through the normal application machinery. These are not additional reasoning successes. Proof uses actual Qwen. Local time jumped again during native trials. A temporary idle sleep inhibitor was requested for a maximum of 1200 seconds. No power settings changed.

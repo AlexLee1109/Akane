@@ -132,6 +132,11 @@ _FINDING_DELIVERY_LABEL = (
     'Deliver the result of the earlier user task described in context. Read context as attributed evidence. '
     'Use latest_user_quote for factual corrections to the earlier task. That message has already been answered.\n'
 )
+_INDENTED_DELIVERY_LABEL = (
+    'Deliver the result of the earlier user task described in context. Read context as attributed evidence. '
+    'Answer the original task directly. Use latest_user_quote only for relevant corrections. '
+    'Give the result and essential qualifications without discussing the review process.\n'
+)
 # Quote the reserved prefixes used by both prompt versions.
 _DATA_PREFIXES = ('Read user_message as the current user message.', 'user_message is the current request.',
                   'Deliver the result of the earlier user task described in context.')
@@ -152,7 +157,7 @@ _REFERENCE_GUIDANCE = '\n\nconversation_reference contains attributed earlier di
 
 
 def renderer_policy_sha256():
-    return diagnostic_fingerprint((_DATA_LABEL, _FINDING_DELIVERY_LABEL, _DATA_PREFIXES, sorted(_APPLICATION_FIELDS),
+    return diagnostic_fingerprint((_DATA_LABEL, _FINDING_DELIVERY_LABEL, _INDENTED_DELIVERY_LABEL, _DATA_PREFIXES, sorted(_APPLICATION_FIELDS),
                                    _APPLICATION_AUTHORITY, _APPLICATION_CAPABILITIES, _TASK_STATUS_LABEL,
                                    _REPEATED_TASK_LABEL, _MEMORY_LABEL, NATIVE_DECISION_PREFILL, EXCHANGE_PREFILL,
                                    _REFERENCE_NAME, _REFERENCE_GUIDANCE, _RECALL_NAME, _STATE_NAME, END_TURN,
@@ -246,10 +251,13 @@ def format_gemma(formatter, *, messages, enable_thinking, evidence=None):
         dialogue[0] = {**system, 'content': system['content'] + '\n\n' + _APPLICATION_CAPABILITIES}
         if not (context or _needs_quote(current)):
             application.clear()
-    finding_delivery = application.pop('finding_delivery', False) is True
+    delivery = application.pop('finding_delivery', False)
+    finding_delivery = delivery is True or delivery == 'indented'
     wrapped = bool(finding_delivery or context or application or _needs_quote(current))
     if wrapped:
         label = _FINDING_DELIVERY_LABEL if finding_delivery else _DATA_LABEL
+        if delivery == 'indented':
+            label = _INDENTED_DELIVERY_LABEL
         message_field = 'latest_user_quote' if finding_delivery else 'user_message'
         fields = [f'"{message_field}":' + _quote(current), '"context":[' + ','.join(context) + ']']
         if application:

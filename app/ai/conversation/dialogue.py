@@ -36,6 +36,7 @@ from .context import (
     _RUNTIME_FACT,
     compact_background,
     data_message,
+    indented_finding,
     initial_fit_evidence,
     prepare_automatic,
     prepare_selected,
@@ -559,7 +560,13 @@ class InteractionModel:
             identity += '\n\n' + instruction
         if request.context.task_statuses and not self._gemma:
             identity += '\n\n' + _TASK_STATUS_GUIDANCE
-        if request.continuation:
+        if self._gemma and indented_finding(request):
+            identity += ('\n\nThe application is ready to deliver your answer to the original user task. '
+                         'Apply relevant updates. Give the result directly. Preserve the finding’s '
+                         'quantities, totals, conditions and uncertainty unless contradicted by the evidence. '
+                         'For this answer accuracy overrides the one-paragraph style. '
+                         'Preserve code line breaks and indentation. Never flatten code onto one line.')
+        elif request.continuation:
             identity += ('\n\nThe application is ready to deliver your answer to the original user task. '
                          'Apply relevant updates without answering a new request.')
         if evidence is not None:

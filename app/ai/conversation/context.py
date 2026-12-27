@@ -213,6 +213,14 @@ def _dialogue(system, history, current, application, *, reference=None, recall=N
             *((background,) if background is not None else ()))
 
 
+def indented_finding(request):
+    """Is there significant leading whitespace after a line break in an attached result?"""
+    return (request.continuation and request.control_mode == 'plain'
+            and any(line.startswith((' ', '\t')) and line.strip()
+                    for item in request.context.attached_results for record in item.result.findings
+                    for line in record.text.splitlines()[1:]))
+
+
 def prepare_snapshot(model, identity, request, history, tool, *, max_tokens, max_attachment_tokens,
                      routing=(), evidence=None, incomplete_turns=()):
     """Fit dialogue without an L3 projection, protecting the continuation and its evidence."""
@@ -239,7 +247,7 @@ def prepare_snapshot(model, identity, request, history, tool, *, max_tokens, max
     application = application_data(request.context, include_memory=gemma,
                                    include_scope=gemma and request.control_mode == 'plain')
     if gemma and request.continuation:
-        application += (data_message({'finding_delivery': True}),)
+        application += (data_message({'finding_delivery': 'indented' if indented_finding(request) else True}),)
     attachment_tokens = 0
     retained = history
     # Only trim dialogue older than the task. Its user turn may be the final carrier.

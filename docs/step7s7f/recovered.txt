@@ -1,0 +1,37 @@
+ee34c4d1f1c7eda76bed4e8668aaaf4bea438a68
+4415ff8247bcd79cedd27210c5698f8c31816e08
+4415ff8247bcd79cedd27210c5698f8c31816e08
+0.3.38 True True True
+True 60.0 144.0 True (('L1', PosixPath('/Users/alexanderlee/Documents/Akane/models/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf')), ('L2', PosixPath('/Users/alexanderlee/Documents/Akane/models/Qwen3.5-9B-Q4_K_M.gguf')))
+docs/step7s7e/CONTINUATION.md 55 261b9ab268dc18441bffc2dd2658e8c81018da6fb9d3fa0fe6c835cfa199c5fa
+docs/step7s7e/CONTINUATION_REQUEST.md 577 e2f2de682d256227c20cfa9dcc28961d845d7fd2b0d0e2b722bf07ae50b7feeb
+docs/step7s7e/DECISIONS.md 95 15bc0e345f8225ef684724e7c6b1f2451f495eb489f16a850ea0751a40cf4ec5
+docs/step7s7e/IMPLEMENTATION_PLAN.md 37 90b84f276a82783812e5dc7d373f164b09bd7be729cb416b37971a35c330cd4f
+docs/step7s7e/ORIGINAL_REQUEST.md 894 9c676997767f17a9dd4a74ede58e23fb0aed795e53a170c03b11d20e83e312f1
+docs/step7s7e/PROGRESS.md 51 8e9b1f1d9fd173b644f60fd57d60b365baca91a21828891b328c49602268def8
+docs/step7s7e/SOCIAL.md 37 a8a362b1f5d044a083a5f0084dae77944f148945e1e62846bd929f0b32700c54
+docs/step7s7e/VERIFICATION.md 123 a6cd2c635ef03ae1802ae5c77b055283693b6a915fc27f2dee6b7ada70f07402
+docs/step7s7e/WORKERS.md 41 5b99fe545ca1df9685b261faf313f8bd4c2f8c38dafa4eed7197b4f764d800b2
+docs/step7s7e/analysis.md 11 1e3b0d3d684dab32867412b976ff7ca012b0d97390574f8fc40046758e7b1df9
+docs/step7s7e/results.json 4651 237a93323c45be5cf0ca5c86048045c955c8062260ae12c61736e204267fb015
+docs/STEP7S7DC_L1_ARCHITECTURE_REWORK_HANDOFF.md 139 e834f54027d68bfe2222b88b7a48dbc39f5cac7326f08ad74335156fbedf5170
+docs/STEP7S7E_CONVERSATIONAL_INTELLIGENCE_HANDOFF.md 131 645d569d13a9328c367dd47531d2853813e739023b892d51b32eaee4facefd57
+docs/STEP7S7E_RESTART.md 53 6061fd56f531a2cf8f16012d1cc1ee6834f710650e6848464e326d50fd9e352b
+docs/STEP7S8H_SUSTAINED_RUNTIME_HANDOFF.md 116 a54d2138851df1e80cd6e7c25fc159930977315e8956d07a2bae3797727f09fb
+dict_keys(['status', 'reference', 'reference_app', 'evaluations', 'ratings', 'runtime', 'pending', 'excluded', 'regression', 'continuation', 'release_social', 'integration', 'production', 'app', 'patches', 'changes', 'review', 'sources']) 135
+production-owners {'min_vm': 11055677440, 'pageout_mib': 0.0, 'swap_mib': 0.0, 'seconds': 27.98436862503877, 'samplers': 24, 'asks': 16, 'turns': 16, 'completed': 16, 'native': 16, 'delegates': [], 'positions': 12326, 'load': 0.5299804999958724}
+production-details {'min_vm': 11175690240, 'pageout_mib': 0.0, 'swap_mib': 0.0, 'seconds': 21.453798208967783, 'samplers': 16, 'asks': 12, 'turns': 12, 'completed': 12, 'native': 12, 'delegates': [], 'positions': 10019, 'load': 0.5233953330316581}
+production-live {'min_vm': 11121344512, 'pageout_mib': 0.0, 'swap_mib': 0.0, 'seconds': 24.135903874994256, 'samplers': 32, 'asks': 16, 'turns': 16, 'completed': 16, 'native': 16, 'delegates': [], 'positions': 9688, 'load': 0.5268374580191448}
+production-live2 {'min_vm': 11317575680, 'pageout_mib': 0.0, 'swap_mib': 0.0, 'seconds': 23.38534754200373, 'samplers': 32, 'asks': 16, 'turns': 16, 'completed': 16, 'native': 16, 'delegates': [], 'positions': 9672, 'load': 0.5197942079976201}
+production-live3 {'min_vm': 11104436224, 'pageout_mib': 0.0, 'swap_mib': 0.0, 'seconds': 38.61024020798504, 'samplers': 46, 'asks': 24, 'turns': 24, 'completed': 24, 'native': 24, 'delegates': [], 'positions': 15382, 'load': 0.5244882910046726}
+production-qcode_617 {'min_vm': 9894084608, 'pageout_mib': 3.125, 'swap_mib': 0.0, 'seconds': 75.13964083296014, 'samplers': 6, 'seed': 617, 'budget': {'event': 'budget', 'private': 1023, 'final': 121, 'stop': 'stop', 'boundary': 'application_budget', 'elapsed': 56.37137274997076}, 'execution': 56.37411, 'total': 61.63836, 'load': 1.4273297500330955, 'status': 'COMPLETED', 'input': 250, 'reopened': 5, 'pending': 0, 'finding': 'The function returns 1 for push(4) and 2 for push(9).\nCause: Python evaluates mutable default arguments (like list `[]`) once at definition time. The list object is shared across all calls, so mutations persist.\nFix: Use an immutable sentinel like None for the default argument to ensure a fresh list is created on each call without an explicit one passed.\nCorrected code:\ndef push(x, bag=None):\n    if bag is None:\n        bag = []\n    bag.append(x)\n    return len(bag)', 'delivery': 'The calls `push(4)` and then `push(9)` return 1 and 2, respectively; the cause is that Python evaluates mutable default arguments like `[]` only once when the function is defined, so subsequent calls reuse the same list object, leading to persistent state, and a fix that keeps an explicitly passed empty list requires checking if `bag` is `None` (when using `None` as the default) and creating a new list only if it is, like this:\ndef push(x, bag=None):\n    if bag is None:\n        bag = []\n    bag.append(x)\n    return len(bag)', 'followup': 'The bottom line is that the original function reuses the same default list across calls, causing `push(9)` to count 2 items instead of starting fresh with just 1 item, and changing the default argument to `None` while initializing it inside the function solves this side-effect issue.'}
+reference-solo {'min_vm': 10516692992, 'pageout_mib': 0.46875, 'swap_mib': 0.0, 'seconds': 25.163163334014826, 'samplers': 24, 'asks': 12, 'turns': 12, 'completed': 12, 'native': 12, 'delegates': [], 'positions': 6446, 'load': 0.5423616670304909}
+reference-arc {'min_vm': 10900226048, 'pageout_mib': 0.0, 'swap_mib': 0.0, 'seconds': 33.74425866699312, 'samplers': 56, 'asks': 28, 'turns': 28, 'completed': 28, 'native': 28, 'delegates': [], 'positions': 18713, 'load': 0.5149174999678507}
+results:results.json OK
+check_release:reconciliation.txt OK
+continuation:continuation.txt OK
+release_suite:release.txt OK
+code_check:code-check.txt OK
+compare:comparison.txt OK
+measured:worker-counts.txt OK
+synthesis:synthesis.txt OK

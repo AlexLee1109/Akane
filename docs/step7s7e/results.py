@@ -18,6 +18,8 @@ for panel in panels:
 for name in ['base','portrait']:
     results['runtime'][name]=performance(name)
 if not interim:
+    from continuation import evaluate
+    results["continuation"]=evaluate()
     from characterize import summarize
     from release_suite import verify
     results['release_social']=summarize()

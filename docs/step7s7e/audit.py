@@ -45,12 +45,12 @@ def audit(name):
                           followup=pick('reply')[-1]['answer'])
     return result
 
-def performance(arm):
+def performance(arm,names=panels):
     groups={key:[] for key in ['cold','singles','openings','followups']}
-    for panel in panels:
+    for panel in names:
         rows=events(arm+'-'+panel)
         for i,(r,c) in enumerate(zip([r for r in rows if r['event']=='turn'],[r for r in rows if r['event']=='context'],strict=True)):
-            key='cold' if not i else 'singles' if panel.startswith('singles') else 'followups' if r['index'] else 'openings'
+            key='cold' if not i else 'singles' if panel.startswith(('singles','solo')) else 'followups' if r['index'] else 'openings'
             groups[key].append(r|c)
     result={}
     for key,rows in groups.items():

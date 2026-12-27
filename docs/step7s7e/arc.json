@@ -1,0 +1,74 @@
+[
+ [
+  "lift",
+  null,
+  null,
+  [],
+  [
+   "We're pitching a sitcom set in an elevator. What's the title?",
+   "I'll play a retired magician. Who do you play?",
+   "The doors open onto the wrong century. Your line.",
+   "Hold on, does Python's range(3) include 3?",
+   "Back to the elevator. I lost my rabbit.",
+   "What did we call this show, and which part is mine?",
+   "End the episode with one line."
+  ],
+  [
+   9241
+  ]
+ ],
+ [
+  "laugh",
+  null,
+  null,
+  [],
+  [
+   "I just got back from my first open mic. Be honest, do I look famous yet?",
+   "My first joke absolutely killed. The second one may have killed me.",
+   "They're asking me back next week though!",
+   "Actually, a friend made a comment on the way out and it really stung.",
+   "I don't want to work through it. Can we just be quiet together?",
+   "Thanks. I think I'm glad I went.",
+   "Going to get some sleep. Night."
+  ],
+  [
+   9241
+  ]
+ ],
+ [
+  "ban",
+  null,
+  null,
+  [],
+  [
+   "One ordinary thing gets banned from train journeys. You start.",
+   "Really? Defend that.",
+   "Mine's the person who puts a bag on the last empty seat.",
+   "Quick, if a train leaves at noon and takes 75 minutes, when does it arrive?",
+   "What did we each ban?",
+   "Now come up with an exemption we could both live with.",
+   "My train just came in, bye!"
+  ],
+  [
+   9241
+  ]
+ ],
+ [
+  "key",
+  null,
+  null,
+  [],
+  [
+   "You get to start a game, no equipment, just us. Make the first move.",
+   "My move is to put a little brass key on the table.",
+   "Okay, your turn. Make it interesting.",
+   "My key was actually a decoy.",
+   "Did I put the key down, or did you?",
+   "Bring it home. Surprise me.",
+   "Ha. Let's leave it there."
+  ],
+  [
+   9241
+  ]
+ ]
+]

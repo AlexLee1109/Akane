@@ -5,6 +5,8 @@ from read import D,events
 
 panels=['singles','sessions','singles2','sessions2']
 def turns(arm,panel):
+    if arm=='base' and panel.startswith(('solo','arc')):
+        arm='reference'
     out={}
     for row in events(arm+'-'+panel):
         if row['event']=='case':
@@ -29,9 +31,9 @@ def pairs(arm,panel):
 
 def axes(key,panel):
     fields='natural character personality spontaneous social calibration spoken'.split()
-    if panel.startswith(('sessions','stories')):
+    if panel.startswith(('sessions','stories','arc')):
         return fields+['initiative','continuity']
-    for field, cases in {'humor':['receipt','tease','kettle','badge'],'opinion':['side','rule','seats','season'],'initiative':['boring','smell','tape']}.items():
+    for field, cases in {'humor':['receipt','tease','kettle','badge','crown','spoon'],'opinion':['side','rule','seats','season','sand','ending'],'initiative':['boring','smell','tape','snooze','stuck']}.items():
         if key in cases:
             return fields+[field]
     return fields

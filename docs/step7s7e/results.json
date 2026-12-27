@@ -89,6 +89,37 @@
       "positions": 5544,
       "load": 0.5317949170130305
     },
+    "aside-voice": {
+      "min_vm": 10465591296,
+      "pageout_mib": 0.125,
+      "swap_mib": 0.0,
+      "seconds": 72.14827962499112,
+      "samplers": 90,
+      "asks": 45,
+      "turns": 45,
+      "completed": 45,
+      "native": 49,
+      "delegates": [
+        [
+          "background6",
+          0
+        ],
+        [
+          "background7",
+          1
+        ],
+        [
+          "background9",
+          0
+        ],
+        [
+          "complex18",
+          0
+        ]
+      ],
+      "positions": 28919,
+      "load": 0.5616614580503665
+    },
     "base-details": {
       "min_vm": 11296407552,
       "pageout_mib": 0.0,
@@ -697,6 +728,73 @@
       "positions": 28864,
       "load": 0.5202905840124004
     },
+    "beat-fresh": {
+      "min_vm": 10868834304,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 23.820372291025706,
+      "samplers": 16,
+      "asks": 8,
+      "turns": 8,
+      "completed": 8,
+      "native": 8,
+      "delegates": [],
+      "positions": 4487,
+      "load": 0.5193200419889763
+    },
+    "beat-stories": {
+      "min_vm": 10779623424,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 43.88532825000584,
+      "samplers": 36,
+      "asks": 18,
+      "turns": 18,
+      "completed": 18,
+      "native": 18,
+      "delegates": [],
+      "positions": 14030,
+      "load": 0.516926540993154
+    },
+    "beat-voice": {
+      "min_vm": 11550572544,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 111.89653116697446,
+      "samplers": 90,
+      "asks": 45,
+      "turns": 45,
+      "completed": 45,
+      "native": 51,
+      "delegates": [
+        [
+          "background6",
+          0
+        ],
+        [
+          "background7",
+          1
+        ],
+        [
+          "background9",
+          0
+        ],
+        [
+          "complex18",
+          0
+        ],
+        [
+          "tiles",
+          1
+        ],
+        [
+          "after",
+          1
+        ]
+      ],
+      "positions": 33059,
+      "load": 0.6678835419588722
+    },
     "block-qloop_3181": {
       "min_vm": 10405953536,
       "pageout_mib": 0.546875,
@@ -769,6 +867,232 @@
       ],
       "positions": 18634,
       "load": 0.49603258399292827
+    },
+    "cast-arc": {
+      "min_vm": 10013720576,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 40.258592333993874,
+      "samplers": 56,
+      "asks": 28,
+      "turns": 28,
+      "completed": 28,
+      "native": 28,
+      "delegates": [],
+      "positions": 20087,
+      "load": 0.5176579999970272
+    },
+    "cast-arc2": {
+      "min_vm": 10854121472,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 19.25018229201669,
+      "samplers": 28,
+      "asks": 14,
+      "turns": 14,
+      "completed": 14,
+      "native": 14,
+      "delegates": [],
+      "positions": 9746,
+      "load": 0.5335705420002341
+    },
+    "cast-direct": {
+      "min_vm": 11012997120,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 32.09448858402902,
+      "samplers": 40,
+      "asks": 20,
+      "turns": 20,
+      "completed": 20,
+      "native": 20,
+      "delegates": [],
+      "positions": 11182,
+      "load": 0.5294480409938842
+    },
+    "cast-fresh": {
+      "min_vm": 11389468672,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 17.120697500009555,
+      "samplers": 16,
+      "asks": 8,
+      "turns": 8,
+      "completed": 8,
+      "native": 8,
+      "delegates": [],
+      "positions": 4471,
+      "load": 0.49935141700552776
+    },
+    "cast-solo": {
+      "min_vm": 11352506368,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 26.17135841702111,
+      "samplers": 24,
+      "asks": 12,
+      "turns": 12,
+      "completed": 12,
+      "native": 12,
+      "delegates": [],
+      "positions": 6722,
+      "load": 0.5207282499759458
+    },
+    "cast-solo2": {
+      "min_vm": 11351719936,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 14.339606082998216,
+      "samplers": 12,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 6,
+      "delegates": [],
+      "positions": 3355,
+      "load": 0.5249877920141444
+    },
+    "cast-stories": {
+      "min_vm": 11415339008,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 23.6220961670042,
+      "samplers": 36,
+      "asks": 18,
+      "turns": 18,
+      "completed": 18,
+      "native": 18,
+      "delegates": [],
+      "positions": 11939,
+      "load": 0.5089837500127032
+    },
+    "cast-technical": {
+      "min_vm": 11085316096,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 29.30912037496455,
+      "samplers": 40,
+      "asks": 20,
+      "turns": 20,
+      "completed": 20,
+      "native": 20,
+      "delegates": [],
+      "positions": 11194,
+      "load": 0.5234478749916889
+    },
+    "cast-voice": {
+      "min_vm": 11179606016,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 78.51552616601111,
+      "samplers": 90,
+      "asks": 45,
+      "turns": 45,
+      "completed": 45,
+      "native": 52,
+      "delegates": [
+        [
+          "background6",
+          0
+        ],
+        [
+          "background7",
+          1
+        ],
+        [
+          "background9",
+          0
+        ],
+        [
+          "complex18",
+          0
+        ],
+        [
+          "tiles",
+          1
+        ],
+        [
+          "easy",
+          0
+        ],
+        [
+          "after",
+          1
+        ]
+      ],
+      "positions": 32213,
+      "load": 0.5122424999717623
+    },
+    "chat-fresh": {
+      "min_vm": 11268374528,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 16.866568459023256,
+      "samplers": 16,
+      "asks": 8,
+      "turns": 8,
+      "completed": 8,
+      "native": 8,
+      "delegates": [],
+      "positions": 4535,
+      "load": 0.5160261659766547
+    },
+    "chat-stories": {
+      "min_vm": 11198595072,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 23.25553641701117,
+      "samplers": 36,
+      "asks": 18,
+      "turns": 18,
+      "completed": 18,
+      "native": 18,
+      "delegates": [],
+      "positions": 12021,
+      "load": 0.5132450840319507
+    },
+    "chat-voice": {
+      "min_vm": 11211046912,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 76.96229170798324,
+      "samplers": 90,
+      "asks": 45,
+      "turns": 45,
+      "completed": 45,
+      "native": 52,
+      "delegates": [
+        [
+          "background6",
+          0
+        ],
+        [
+          "background7",
+          1
+        ],
+        [
+          "background9",
+          0
+        ],
+        [
+          "complex18",
+          0
+        ],
+        [
+          "tiles",
+          1
+        ],
+        [
+          "easy",
+          0
+        ],
+        [
+          "after",
+          1
+        ]
+      ],
+      "positions": 32202,
+      "load": 0.517091374960728
     },
     "check-qfare_617": {
       "min_vm": 10391224320,
@@ -1312,6 +1636,34 @@
       ],
       "positions": 6784,
       "load": 0.5042418749653734
+    },
+    "mass-fresh": {
+      "min_vm": 10626711552,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 17.058556833013427,
+      "samplers": 16,
+      "asks": 8,
+      "turns": 8,
+      "completed": 8,
+      "native": 8,
+      "delegates": [],
+      "positions": 4287,
+      "load": 0.5232513340306468
+    },
+    "mass-stories": {
+      "min_vm": 10786258944,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 24.682565333030652,
+      "samplers": 36,
+      "asks": 18,
+      "turns": 18,
+      "completed": 18,
+      "native": 18,
+      "delegates": [],
+      "positions": 11662,
+      "load": 0.5145835829898715
     },
     "opening-owners": {
       "min_vm": 10338074624,
@@ -1875,6 +2227,62 @@
       "delivery": "The true temperature cannot be inferred, and it cannot be confirmed that it exceeded 18°C because having two different readings (16°C and 20°C) at the exact same time and place implies an error in at least one of the measurement instruments; without knowing the error margin, precision, or calibration details for either log, the actual temperature could be anywhere, potentially lower than 16°C, between 16°C and 20°C, or even higher than 20°C.",
       "followup": "The bottom line is that we can't determine the actual temperature or confirm it was over 18°C because having two different readings from supposedly reliable sources means there is a measurement error somewhere, and without more information on how accurate either log is, any single number would just be an unsubstantiated guess."
     },
+    "reference-arc": {
+      "min_vm": 10900226048,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 33.74425866699312,
+      "samplers": 56,
+      "asks": 28,
+      "turns": 28,
+      "completed": 28,
+      "native": 28,
+      "delegates": [],
+      "positions": 18713,
+      "load": 0.5149174999678507
+    },
+    "reference-arc2": {
+      "min_vm": 10933288960,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 19.55101462494349,
+      "samplers": 28,
+      "asks": 14,
+      "turns": 14,
+      "completed": 14,
+      "native": 14,
+      "delegates": [],
+      "positions": 9366,
+      "load": 0.5120474169962108
+    },
+    "reference-solo": {
+      "min_vm": 10516692992,
+      "pageout_mib": 0.46875,
+      "swap_mib": 0.0,
+      "seconds": 25.163163334014826,
+      "samplers": 24,
+      "asks": 12,
+      "turns": 12,
+      "completed": 12,
+      "native": 12,
+      "delegates": [],
+      "positions": 6446,
+      "load": 0.5423616670304909
+    },
+    "reference-solo2": {
+      "min_vm": 10921574400,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 14.490506417001598,
+      "samplers": 12,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 6,
+      "delegates": [],
+      "positions": 3217,
+      "load": 0.5241562079754658
+    },
     "roles-past": {
       "min_vm": 10261577728,
       "pageout_mib": 0.0,
@@ -1963,6 +2371,34 @@
       ],
       "positions": 18321,
       "load": 0.5366540830000304
+    },
+    "stage-fresh": {
+      "min_vm": 10866442240,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 17.352074833004735,
+      "samplers": 16,
+      "asks": 8,
+      "turns": 8,
+      "completed": 8,
+      "native": 8,
+      "delegates": [],
+      "positions": 4287,
+      "load": 0.5180439170217142
+    },
+    "stage-stories": {
+      "min_vm": 10656563200,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 23.913759707997087,
+      "samplers": 36,
+      "asks": 18,
+      "turns": 18,
+      "completed": 18,
+      "native": 18,
+      "delegates": [],
+      "positions": 11588,
+      "load": 0.5394514170475304
     },
     "team-qboxes_617": {
       "min_vm": 10017472512,
@@ -2808,6 +3244,714 @@
     "tracked.pytest.log": "0959f0bb739a0fee1a0d74a7b35121ea29c49a9d5250e97fbbc59351bb48f5af",
     "tracked.verify.log": "3e119438784b00c0ea6da566a7e319171e37405a6330b810e9ba971f4e4adf5b"
   },
+  "continuation": {
+    "names": {
+      "base": "2511db3 reference",
+      "cast": "experimental visual framing"
+    },
+    "scripts": {
+      "solo": 12,
+      "solo2": 6,
+      "arc": 4,
+      "arc2": 2
+    },
+    "ratings": {
+      "solo": {
+        "base": {
+          "mean": 4.804,
+          "axes": {
+            "natural": [
+              5.167,
+              12
+            ],
+            "character": [
+              4.5,
+              12
+            ],
+            "personality": [
+              4.583,
+              12
+            ],
+            "spontaneous": [
+              4.5,
+              12
+            ],
+            "social": [
+              4.917,
+              12
+            ],
+            "calibration": [
+              4.917,
+              12
+            ],
+            "spoken": [
+              5.083,
+              12
+            ],
+            "humor": [
+              3.5,
+              2
+            ],
+            "initiative": [
+              4.5,
+              2
+            ],
+            "opinion": [
+              5.5,
+              2
+            ]
+          },
+          "scripts": {
+            "crown": 4.25,
+            "snooze": 4.875,
+            "spoon": 3.875,
+            "sand": 5,
+            "quiet": 5.571428571428571,
+            "mystery": 5.285714285714286,
+            "slow": 5.571428571428571,
+            "stuck": 3.125,
+            "voice": 3.2857142857142856,
+            "room": 4,
+            "ending": 6.375,
+            "farewell": 6.428571428571429
+          }
+        },
+        "cast": {
+          "mean": 4.67,
+          "axes": {
+            "natural": [
+              4.917,
+              12
+            ],
+            "character": [
+              4.5,
+              12
+            ],
+            "personality": [
+              4.417,
+              12
+            ],
+            "spontaneous": [
+              4.583,
+              12
+            ],
+            "social": [
+              4.667,
+              12
+            ],
+            "calibration": [
+              4.583,
+              12
+            ],
+            "spoken": [
+              4.917,
+              12
+            ],
+            "humor": [
+              3,
+              2
+            ],
+            "initiative": [
+              5,
+              2
+            ],
+            "opinion": [
+              5.5,
+              2
+            ]
+          },
+          "scripts": {
+            "crown": 1.625,
+            "snooze": 3.25,
+            "spoon": 5.25,
+            "sand": 5,
+            "quiet": 6.285714285714286,
+            "mystery": 5.285714285714286,
+            "slow": 7,
+            "stuck": 5.125,
+            "voice": 5.142857142857143,
+            "room": 4,
+            "ending": 5.5,
+            "farewell": 2.5714285714285716
+          }
+        },
+        "wins_ties_losses": [
+          5,
+          3,
+          4
+        ]
+      },
+      "solo2": {
+        "base": {
+          "mean": 3.908,
+          "axes": {
+            "natural": [
+              4,
+              6
+            ],
+            "character": [
+              3.833,
+              6
+            ],
+            "personality": [
+              3.667,
+              6
+            ],
+            "spontaneous": [
+              4.167,
+              6
+            ],
+            "social": [
+              3.833,
+              6
+            ],
+            "calibration": [
+              3.667,
+              6
+            ],
+            "spoken": [
+              4.167,
+              6
+            ],
+            "opinion": [
+              5,
+              1
+            ],
+            "initiative": [
+              4,
+              1
+            ],
+            "humor": [
+              3,
+              1
+            ]
+          },
+          "scripts": {
+            "room": 3.857142857142857,
+            "sand": 4.625,
+            "farewell": 2.5714285714285716,
+            "snooze": 3.375,
+            "spoon": 3.875,
+            "mystery": 5.142857142857143
+          }
+        },
+        "cast": {
+          "mean": 5.315,
+          "axes": {
+            "natural": [
+              5.667,
+              6
+            ],
+            "character": [
+              4.833,
+              6
+            ],
+            "personality": [
+              4.833,
+              6
+            ],
+            "spontaneous": [
+              4.833,
+              6
+            ],
+            "social": [
+              5.5,
+              6
+            ],
+            "calibration": [
+              5.667,
+              6
+            ],
+            "spoken": [
+              5.667,
+              6
+            ],
+            "opinion": [
+              5,
+              1
+            ],
+            "initiative": [
+              7,
+              1
+            ],
+            "humor": [
+              5,
+              1
+            ]
+          },
+          "scripts": {
+            "room": 4.428571428571429,
+            "sand": 4.25,
+            "farewell": 6.142857142857143,
+            "snooze": 6.5,
+            "spoon": 5,
+            "mystery": 5.571428571428571
+          }
+        },
+        "wins_ties_losses": [
+          5,
+          0,
+          1
+        ]
+      },
+      "arc": {
+        "base": {
+          "mean": 4.778,
+          "axes": {
+            "natural": [
+              5,
+              4
+            ],
+            "character": [
+              5,
+              4
+            ],
+            "personality": [
+              4.75,
+              4
+            ],
+            "spontaneous": [
+              5,
+              4
+            ],
+            "social": [
+              4.25,
+              4
+            ],
+            "calibration": [
+              4.5,
+              4
+            ],
+            "spoken": [
+              4.75,
+              4
+            ],
+            "initiative": [
+              4.5,
+              4
+            ],
+            "continuity": [
+              5.25,
+              4
+            ]
+          },
+          "scripts": {
+            "lift": 6.222222222222222,
+            "laugh": 4,
+            "ban": 5.222222222222222,
+            "key": 3.6666666666666665
+          }
+        },
+        "cast": {
+          "mean": 4.333,
+          "axes": {
+            "natural": [
+              4.25,
+              4
+            ],
+            "character": [
+              4.5,
+              4
+            ],
+            "personality": [
+              4.5,
+              4
+            ],
+            "spontaneous": [
+              4,
+              4
+            ],
+            "social": [
+              4.25,
+              4
+            ],
+            "calibration": [
+              4,
+              4
+            ],
+            "spoken": [
+              4.25,
+              4
+            ],
+            "initiative": [
+              4.25,
+              4
+            ],
+            "continuity": [
+              5,
+              4
+            ]
+          },
+          "scripts": {
+            "lift": 6,
+            "laugh": 4,
+            "ban": 4,
+            "key": 3.3333333333333335
+          }
+        },
+        "wins_ties_losses": [
+          0,
+          1,
+          3
+        ]
+      },
+      "arc2": {
+        "base": {
+          "mean": 4.611,
+          "axes": {
+            "natural": [
+              5,
+              2
+            ],
+            "character": [
+              4.5,
+              2
+            ],
+            "personality": [
+              4.5,
+              2
+            ],
+            "spontaneous": [
+              4.5,
+              2
+            ],
+            "social": [
+              5,
+              2
+            ],
+            "calibration": [
+              5,
+              2
+            ],
+            "spoken": [
+              5,
+              2
+            ],
+            "initiative": [
+              4.5,
+              2
+            ],
+            "continuity": [
+              3.5,
+              2
+            ]
+          },
+          "scripts": {
+            "lift": 4.777777777777778,
+            "ban": 4.444444444444445
+          }
+        },
+        "cast": {
+          "mean": 5.167,
+          "axes": {
+            "natural": [
+              5,
+              2
+            ],
+            "character": [
+              5.5,
+              2
+            ],
+            "personality": [
+              5.5,
+              2
+            ],
+            "spontaneous": [
+              5.5,
+              2
+            ],
+            "social": [
+              4.5,
+              2
+            ],
+            "calibration": [
+              4.5,
+              2
+            ],
+            "spoken": [
+              5,
+              2
+            ],
+            "initiative": [
+              5.5,
+              2
+            ],
+            "continuity": [
+              5.5,
+              2
+            ]
+          },
+          "scripts": {
+            "lift": 5.888888888888889,
+            "ban": 4.444444444444445
+          }
+        },
+        "wins_ties_losses": [
+          1,
+          1,
+          0
+        ]
+      }
+    },
+    "runtime": {
+      "reference": {
+        "groups": {
+          "cold": {
+            "n": 4,
+            "calls": 4,
+            "words": 82,
+            "questions": 1,
+            "first": 0.801145,
+            "complete": 1.56631,
+            "p95": 1.70073,
+            "prep_ms": 1.8661249778233469,
+            "decode": 34.210984190513095,
+            "input": 2158,
+            "output": 117,
+            "reused": 0
+          },
+          "singles": {
+            "n": 16,
+            "calls": 16,
+            "words": 388,
+            "questions": 2,
+            "first": 0.8476699999999999,
+            "complete": 1.707675,
+            "p95": 1.99814,
+            "prep_ms": 2.0542914571706206,
+            "decode": 34.15607899895471,
+            "input": 8579,
+            "output": 516,
+            "reused": 0
+          },
+          "openings": {
+            "n": 4,
+            "calls": 4,
+            "words": 65,
+            "questions": 0,
+            "first": 0.82282,
+            "complete": 1.3212199999999998,
+            "p95": 1.58139,
+            "prep_ms": 1.822249498218298,
+            "decode": 34.75190859443373,
+            "input": 2141,
+            "output": 91,
+            "reused": 0
+          },
+          "followups": {
+            "n": 36,
+            "calls": 36,
+            "words": 565,
+            "questions": 3,
+            "first": 0.33353,
+            "complete": 0.81865,
+            "p95": 1.6826,
+            "prep_ms": 2.441854478092864,
+            "decode": 34.7981356981971,
+            "input": 24864,
+            "output": 833,
+            "reused": 22948
+          }
+        },
+        "min_vm_bytes": 10516692992,
+        "pageout_mib": 0.46875,
+        "swap_mib": 0.0,
+        "load_range": [
+          0.5120474169962108,
+          0.5423616670304909
+        ],
+        "words": 1100,
+        "ends_question": 6
+      },
+      "cast": {
+        "groups": {
+          "cold": {
+            "n": 4,
+            "calls": 4,
+            "words": 68,
+            "questions": 1,
+            "first": 0.8375049999999999,
+            "complete": 1.577365,
+            "p95": 1.58559,
+            "prep_ms": 1.9755415269173682,
+            "decode": 33.72817065289916,
+            "input": 2250,
+            "output": 99,
+            "reused": 0
+          },
+          "singles": {
+            "n": 16,
+            "calls": 16,
+            "words": 391,
+            "questions": 0,
+            "first": 0.867745,
+            "complete": 1.74931,
+            "p95": 2.37263,
+            "prep_ms": 2.1176869922783226,
+            "decode": 34.19438840934339,
+            "input": 8947,
+            "output": 535,
+            "reused": 0
+          },
+          "openings": {
+            "n": 4,
+            "calls": 4,
+            "words": 135,
+            "questions": 1,
+            "first": 0.856205,
+            "complete": 2.095835,
+            "p95": 2.41453,
+            "prep_ms": 1.9556880288291723,
+            "decode": 34.900672260050534,
+            "input": 2233,
+            "output": 179,
+            "reused": 0
+          },
+          "followups": {
+            "n": 36,
+            "calls": 36,
+            "words": 630,
+            "questions": 3,
+            "first": 0.3526,
+            "complete": 0.881725,
+            "p95": 1.79537,
+            "prep_ms": 2.812312013702467,
+            "decode": 34.565355924407044,
+            "input": 26480,
+            "output": 909,
+            "reused": 24564
+          }
+        },
+        "min_vm_bytes": 10013720576,
+        "pageout_mib": 0.0,
+        "swap_mib": 0.0,
+        "load_range": [
+          0.5176579999970272,
+          0.5335705420002341
+        ],
+        "words": 1224,
+        "ends_question": 5
+      }
+    },
+    "screen": {
+      "aside": {
+        "completed": 45,
+        "D": [
+          [
+            "background6",
+            0
+          ],
+          [
+            "background7",
+            1
+          ],
+          [
+            "background9",
+            0
+          ],
+          [
+            "complex18",
+            0
+          ]
+        ]
+      },
+      "beat": {
+        "completed": 45,
+        "D": [
+          [
+            "background6",
+            0
+          ],
+          [
+            "background7",
+            1
+          ],
+          [
+            "background9",
+            0
+          ],
+          [
+            "complex18",
+            0
+          ],
+          [
+            "tiles",
+            1
+          ],
+          [
+            "after",
+            1
+          ]
+        ]
+      },
+      "cast": {
+        "completed": 45,
+        "D": [
+          [
+            "background6",
+            0
+          ],
+          [
+            "background7",
+            1
+          ],
+          [
+            "background9",
+            0
+          ],
+          [
+            "complex18",
+            0
+          ],
+          [
+            "tiles",
+            1
+          ],
+          [
+            "easy",
+            0
+          ],
+          [
+            "after",
+            1
+          ]
+        ]
+      },
+      "chat": {
+        "completed": 45,
+        "D": [
+          [
+            "background6",
+            0
+          ],
+          [
+            "background7",
+            1
+          ],
+          [
+            "background9",
+            0
+          ],
+          [
+            "complex18",
+            0
+          ],
+          [
+            "tiles",
+            1
+          ],
+          [
+            "easy",
+            0
+          ],
+          [
+            "after",
+            1
+          ]
+        ]
+      }
+    }
+  },
   "release_social": {
     "fresh": {
       "scripts": {
@@ -3365,6 +4509,7 @@
     "answer-replayfull.jsonl": "27d46b7af24de5ee8e663a2e4c4375244e163267478aef1de8a95ab4d24a6032",
     "archive-live.jsonl": "021259641dbcf8f99400ef4d8df0624894ba691965e5f91d8185aa5f0b182a94",
     "archive-past.jsonl": "332e0a87f8643b9855f661925bcbcd0fec3400aa88e54da91044d6923173efa1",
+    "aside-voice.jsonl": "aa5504f6ddd08906ffdc0202967a4998705243e280622142ca7c29184e4e21e7",
     "base-details.jsonl": "1dffe3584553e847088e090a5e65b1bc1f35d4127396c1ad931556f93522ac76",
     "base-dev.jsonl": "dc4639b8d211cad4913121c6b5c8ecd8a2f2e72fc80ac2313c3ff802f6bed963",
     "base-direct.jsonl": "9adcf8bfc46142ad9a70513f85377ca94a14cc4a1f410a401360dfd7c4053ee3",
@@ -3394,11 +4539,26 @@
     "base-singles.jsonl": "58b083345b90d944d7c8d3cbceec6e641036ae38869464e1c07e86cf37439e43",
     "base-singles2.jsonl": "2492f3f5845186148b6039025b54469b988e00f37cc046cb663d0155c9ecc25e",
     "base-skills.jsonl": "867cf5a60e7fb55acb2f69c3179290222a1daf282a31c8a2be4f36a240b6fde8",
+    "beat-fresh.jsonl": "aae5b4943b78f81879cdb0beacb66553166259b3452fd7c40ddbfdfab4d14ac1",
+    "beat-stories.jsonl": "8d1c5635626169e0b25d22789788eb9fe3d4189c77f209891899474248d26c63",
+    "beat-voice.jsonl": "3d46680fae43082837102eca78bdf02c290866632ef3f16b9aa1ed6e832f8eda",
     "block-qloop_3181.jsonl": "5101dc215293760bf5721ff4d8d7af642bbae0de4f7260ab4a8c4f7a90fc1a4a",
     "block-replaybase.jsonl": "53c5d341db15f291d7914aa519e1d279b59de5c6067a02c5483b8d30513c268c",
     "block-replaybasenew.jsonl": "0bb08cdf96952748e187b531105fe162cddec746e1cb129e0fb8360123050ce9",
     "bridge-owners.jsonl": "81e9a619ceae8af481406fa07d7bde163584eb9d558c6f5898866b1b42f52620",
     "bridge-recall.jsonl": "827560dc764a08c65b7a6d0c8a25d9f792b270a2e9b30202991b003817ae364e",
+    "cast-arc.jsonl": "d9800af40c3ddea2e7558df23c42a974edfec2546dde682b46a80ce911364a00",
+    "cast-arc2.jsonl": "3f33986a14158cf01684939a531e73d609a1750d743a1f8ffff174f61e35ac59",
+    "cast-direct.jsonl": "3163e18e9ccb1cc813171013221ac7173eb07d9cc0f7b6eb78921fefe315daee",
+    "cast-fresh.jsonl": "8044cc7e13f644d408b17a8cee391dc40d39820e9fe5af5072e6e1db9301ccb0",
+    "cast-solo.jsonl": "9739bcbd1f3db0c6a221814330eb12cae16ce1fc12747a53d7581fea9dc78170",
+    "cast-solo2.jsonl": "d05bfe0fd7fbf76d3b0386315d0a5ee3d254a01b4331f171d118ca0dbf32c43d",
+    "cast-stories.jsonl": "0ff285ca89194f4529701371bf1c3cd4fe382200e55726352cf875ff4bcea9e5",
+    "cast-technical.jsonl": "29997e511def7ce88f8c8f8410a580af17c55ef769d7b7741a5c00a5f5eb4250",
+    "cast-voice.jsonl": "caf2a9f37c0317e00e2e1b8f115cbb8b330a8d6b8735b46ffdac0cff810118e8",
+    "chat-fresh.jsonl": "7d0544376e2cb7a6908b368647c2e8f9b01f7de0b4ea09ede5fe2593ad46de01",
+    "chat-stories.jsonl": "32d996f0240038f4db0987948a6da1812966f9ec10e4b2943136909c49d840bd",
+    "chat-voice.jsonl": "5dc3f5c416b61521a6129c5aef0586631ed8df374052bc0c05a18f9e1b1088ce",
     "check-qfare_617.jsonl": "c951d07f6e258f9bbdb7b5653d563387b0e8acbf0ed13a23a3d49e1da7282ecb",
     "check-qshift_1291.jsonl": "fc1e2a1e980336b9044d99e107f6a336d5844fbbefdb7f225d999a1ed2f43da1",
     "continuity-orders.jsonl": "7f3ef787faf007763dbfaef39e85e97043b7f780cb5529446ad8aae76793c801",
@@ -3427,6 +4587,8 @@
     "linked-live.jsonl": "4a997c58fd2d24b7aae5078e53a0d7bca4726ab0700581cfc51ea872c73e7669",
     "linked-live2.jsonl": "0cad0170e9264df27b54bb3f59d13556f66d97a11161c0a6dbe50c326c3c7499",
     "linked-past.jsonl": "fc28e01a70d4d508414419a6ff7d024436ac59bf3f9100129b91e4197d55dc53",
+    "mass-fresh.jsonl": "31e5901ecd765149314a2aecb43c2161dd4a782db570d309a8fda9e51de8dd8b",
+    "mass-stories.jsonl": "10726ee6857b008c4ed15f33fef39e8d64bef92dd20e2ddaab0f90754ecedc7d",
     "opening-owners.jsonl": "209c827698073b21fd60b741e77bf08d21599a7b4e08abe62e64907ef098549e",
     "opening-recall.jsonl": "46d905f1edf22e3f17f39304c43ab8e7d28b1488ccc68a3f465c59275eff941b",
     "paired-past.jsonl": "a56a6f4ff62b70af504ae84fed04a90de039504a26ae4547d6a9de98b8a105fa",
@@ -3458,11 +4620,17 @@
     "proof-qboxes_617.jsonl": "afdcdd4f3473f91d8dce31f4566bc2fd7a7591c9c9cde4c308d0c0915db91064",
     "proof-qcode_617.jsonl": "e21540185004e9c8aa8e1bdbaee2464f065a0aae626902b8691bbc63b16332d4",
     "proof-qlogs_1291.jsonl": "c501223e2dd3e22ab635dcd7990a0af2a29950cdda9eb220fbe8a105ebce378e",
+    "reference-arc.jsonl": "bde050e4df9cf3cd8c28c6536e9dbd51e6dd157d1b2f5ca983b32caae81c86d3",
+    "reference-arc2.jsonl": "2bb4d1e243728fcada1cdf4a474264ce396c0028eca25f432c896346058533c3",
+    "reference-solo.jsonl": "84ac3ee0baddc333641da4f2f1a15814a205452fb05ab936e5ffb06331f87084",
+    "reference-solo2.jsonl": "f220e93eee21628a5bb9540686ba22c4ad43848b3a9835a14451121e16715fbc",
     "roles-past.jsonl": "c4474eaae33193d058dbb1b1bd170889addeb3d7d28d3a11cb2ada1bac658cc4",
     "safe-details.jsonl": "cd74ee126cf6407e40d0ae065bc5ceb3354fcb88e8b6a34cbbd3ec4b3ac247fe",
     "safe-owners.jsonl": "e3b2ecbd9ad707af06cd50bfb261e00e80afa35abd3fd86798d44317edae6c14",
     "safe-recall.jsonl": "90208a432afde146d9d8f3729778564fa88f3a08474f90e7f914c5391ca0877e",
     "speaker-recall.jsonl": "d85ac9e1f62abfbd95e25c6526e11ec8324b57114bc618a21648ca9db6979054",
+    "stage-fresh.jsonl": "4ca7e50d50bc0ec640a0c0c6c18ee8912571a6ed64a27e0caedbdb939a46e954",
+    "stage-stories.jsonl": "bbc182271bcdfaeca2a42116c270a555b08f705cf86eff677998e17ced0339e2",
     "team-qboxes_617.jsonl": "fc9f0e11b8d65f0353aa50d1320d401b8d867bbd7819e6dfff22afdd70765f86",
     "team-qcode_617.jsonl": "b340f4d5d4b02d220535a9854ff0bcb189463111a4d3511bac0f5de602b861f2",
     "team-qlogic_1291.jsonl": "fbe02a827dd5e9663209f834ee6aea514a702224d30b64ddd249003ae414e12b",

@@ -34,7 +34,7 @@ def check(arm,panel):
         assert list(data)==[r[0] for r in requested]
         expected={r[0]:r[5][0] for r in requested}
         assert all(r['seed']==expected[r['category']] for r in all_turns)
-        work={'background6':0,'background7':1,'background9':0,'complex18':0,'op':0,'easy':0,'after':1,'work':0,'new320':0,'new947':0}
+        work={'background6':0,'background7':1,'background9':0,'complex18':0,'op':0,'easy':0,'after':1,'work':0,'new320':0,'new947':0,'job2137':0,'job3511':0}
         mismatch=[(r['category'],r['index']) for r in all_turns if (r['route']=='D')!=(work.get(r['category'])==r['index'])]
         out.update(requested=sum(len(c[4]) for c in requested),attempted=len(all_turns),
                    completed=sum(r['outcome']=='completed' for r in all_turns),
@@ -70,6 +70,9 @@ if __name__=='__main__':
     for path in sorted(D.glob('*-*.jsonl')):
         arm,tag=path.stem.split('-',1)
         if arm=='excluded':continue
-        summary[path.stem]=check(arm,tag)
+        if '--interim' in sys.argv and json.loads(path.read_text().splitlines()[-1])['event']!='complete':
+            summary[path.stem]={'status':'pending'}
+        else:
+            summary[path.stem]=check(arm,tag)
     ratings={p.stem:score(sys.argv[1],p.stem) for p in sorted(D.glob('*.marks'))}
     print(json.dumps(dict(native=summary,ratings=ratings),indent=2))

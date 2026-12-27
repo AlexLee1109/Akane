@@ -31,3 +31,49 @@ The first controlled trial failed at zero delivery draws because the observer in
     .venv/bin/python -B docs/step7s7dc/audit.py currentrc
 
 Each retrieval case has exactly one deliberate earlier session, the frozen B2 plant dialogue in sibling.json. Every scenario otherwise uses a clean profile. Compare the reference actual frames and selected evidence, never infer inclusion from the existence of a sibling. Ratings in *.marks use script name and the two digit groups in displayed order. Each digit is a 0–9 rating out of 10. Full scripts stay in their original order. The mask is partial because phrasing may identify an arm. One evaluator, no independent human or audio ratings. Machine measures are independent of scores.
+
+For exported regressions run the following from root with a fresh scratch path and no other native holders.
+
+    bash docs/step7s7dc/regress.sh /private/tmp/dc-checks-REVISION
+
+This wraps CB regression.sh, native.sh vocabulary and summarize.sh. The tracked export includes the established verifier. The maintained export includes the original local tests, scripts, fixture data and the existing CB export-only overlay. Both exports must have identical app trees and match HEAD. No raw dirty checkout claim. The guarded vocabulary pass addresses the eight shared skips and one maintained reservation. Focused, speech transport, deadline and cancellation selections run separately. Use the project interpreter for all Python scripts and Node from PATH for frontend tests.
+
+## Production and history
+
+From repository root at 00d71b4 (or the same app tree with final harness files), in a clean evidence copy with output JSONL paths absent, run sequentially.
+
+    bash docs/step7s7dc/series.sh production-localgate
+    bash docs/step7s7dc/series.sh base-feedback production-feedback base-cross production-cross
+    bash docs/step7s7dc/regress.sh /private/tmp/dc-checks-00d71b4
+
+Production uses git archive HEAD app. The localgate export sets the checkout's concurrent admission request and TTS off in scratch. Jobs are paused, source checked and cancelled. Sequential default exports for all other native comparisons isolate the owner. No edits to the checkout's .akane-tts.json or runtime data. The real worker uses the protected sequential policy. The cross-session supplemental cases require both complete arms of sessions and returns. For each seed and each fresh profile, copy the first two full Wet Paint turns from the arm's own record into a previous conversation, then open a new one. Cross swaps the source arm. Inspect actual earlier_conversations in rendered frames, with the same current question on both. Do not include these diagnostic probes in the ratings.
+
+For offline verification from docs/step7s7dc, with P=../../.venv/bin/python, run
+
+    "$P" -B reconcile.py | diff -u reconcile.txt -
+    "$P" -B summarize.py currentrc | diff -u summary.txt -
+    "$P" -B results.py | diff -u results.json -
+
+Do not compare elapsed times or IDs from new generations to these frozen logs as deterministic values. The scripts address the saved evidence first. Use a separate copy to repeat the generations.
+
+00d71b4 passed both no-model CLIs 147 and 801, tracked pytest 413, maintained 1159, both Node 20, V1 9/9 including eight shared vocabulary skips and the maintained digest reservation. Focused 54, transport four, cancellation/failure/deadline 43. Counts overlap. See tested.txt, suite.txt, regression.txt with SHA-256, V1.jsonl, focused.txt, transport.txt, cancellation.txt. No changes to the CB overlay or existing tests.
+
+## Supplemental controls
+
+    .venv/bin/python -B docs/step7s7dc/extra.py
+    .venv/bin/python -B docs/step7s7dc/develop.py
+    bash docs/step7s7dc/series.sh production-technical base-technical production-origin base-origin
+
+Technical key in order is 54, 51, 57, 9, $30, yes, Jo, [6, 9], deduplicated set, [2, 4, 6]. All direct. Isolate uses first-turn native inputs and an identical frozen two-line jam history. No approved data on this frozen reconstruction. On the fraction only, read two raw digit logits at sample number three, after branch and separator. This is a relative first-token preference, not a normalized probability or evidence of a reasoning trace. Read before applying penalties. Only isolate uses this observation.
+
+    bash docs/step7s7dc/series.sh production-isolate retained-isolate steady-isolate bare-isolate heritage-isolate nonpolicy-isolate lean-isolate
+    .venv/bin/python -B docs/step7s7dc/supplement.py
+
+Retained resumes the same generator with the new sampler but without the verified cut. Steady uses greedy public sampling. Bare removes priming. Heritage uses the complete original identity and guide with the current routing policy. Nonpolicy omits the semantic system routing paragraph for diagnosis only. Lean reduces voice density with other controls unchanged. Cadence takes literal edges from the last three model answers to address recurring starts and ends. Ensemble combines Lean and Cadence. Research patch diagnostic labels are inherited, use sampler events for measured temperatures.
+
+    bash docs/step7s7dc/series.sh production-ownership lean-route heritage-route cadence-social
+    for arm in cadence lean ensemble heritage; do bash docs/step7s7dc/check.sh "$arm"; done
+
+First Cadence fixture failed 8 simulated empty-history paths when reading an unavailable window length on a fake binding. Avoid this access when there is no history. All 42 plus 13 per arm then pass in continuation-checks.txt. Kept original assertions. The edge-window diagnostic intentionally changes the single-opening rule in test_local_exchange.py, so cannot ship as-is. Fixed-input route stability uses decision frames only. The generation after a fresh opener can have a different input. Never treat its equal decision as a fixed-input match.
+
+The frozen ownership matrix alters exactly Your to My on the same prior model reply with zero saved quotes. No actual retrieval. Inspect production-ownership.jsonl. The comparison isolates imitation and cannot establish whether the system stored anything. To regenerate interim results with a live run, results.py --interim labels unfinished logs pending. Final audit requires all non-excluded logs complete and released.

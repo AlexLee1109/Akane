@@ -113,7 +113,7 @@ def guarded(data):
             assert end['pressure'] == 1 and end['swap_mib'] <= entry['swap_mib']
             assert 0 <= end['pageout_mib'] - entry['pageout_mib'] <= 8
 
-    with patch.object(run, 'emit', checked), run.opened(data) as app:
+    with patch.object(run, 'emit', checked), run.opened(data, concurrent=os.environ.get("AKANE_NEXT_L2_CONCURRENT")=="true") as app:
         yield app
 
 

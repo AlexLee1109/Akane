@@ -6,6 +6,9 @@ from unittest.mock import patch
 import json, sys, hashlib
 
 D = Path(__file__).resolve().parent
+if sys.argv[2] == 'localgate':
+    import os
+    os.environ['AKANE_NEXT_L2_CONCURRENT'] = 'true'
 sys.path.insert(0, str(D.parent/'step7s7ca'))
 import run_evaluation as ca
 import local_integration as integration, fit
@@ -62,6 +65,12 @@ def exercise(app, **kw):
         ticks = count()
         app._ensure_store()._clock = clock
         ca.run.emit('case', name=key, questions=questions, seed=seeds[0])
+        if batch in ('feedback','cross'):
+            from review import read
+            source='base' if (arm=='base') == (batch=='feedback') else 'currentrc'
+            panel='sessions' if seeds[0]==2137 else 'returns'
+            for row in read(source,panel)['flyer'][:2]:
+                append('album'+str(seeds[0]), row['question'], row['answer'])
         if batch=='retrieval':
             # Deliberate, fixed sibling only within this freshly reset scenario.
             for u,a in json.loads((D/'sibling.json').read_text()):
@@ -77,6 +86,9 @@ def exercise(app, **kw):
                 append(session, user, reply)
             for i, question in enumerate(questions):
                 model = app._l1.model
+                if batch=='isolate':
+                    model._llm._dc_fraction=key.startswith('fraction')
+                    model._llm._dc_samples=0
                 def audit(*args, **kw):
                     actual = kw['seed']
                     assert actual == seed and model._llm._seed == actual
@@ -139,5 +151,19 @@ def sampler(binding, *args, **kwargs):
     ca.run.emit('sampler', seed=binding._seed, temperature=kwargs.get('temp'), grammar=kwargs.get('grammar') is not None)
     return make_sampler(binding,*args,**kwargs)
 
-with patch.object(ca.run, 'emit', guarded_event), patch.object(NativeModel, '_observe_native_input', capture), patch.object(Llama, '_init_sampler', sampler):
+# Observe only the public first-token contrast in fraction diagnostics.
+# Read two raw digit scores before any penalties or sampler mutation.
+real_sample = Llama.sample
+def sample(binding, *args, **kwargs):
+    if batch=='isolate' and getattr(binding, '_dc_fraction', False):
+        binding._dc_samples += 1
+        if binding._dc_samples==3:
+            idx=kwargs.get('idx')
+            row=binding._ctx.get_logits_ith(-1 if idx is None else idx-binding.n_tokens)
+            digits=[binding.tokenize(c,add_bos=False,special=False) for c in [b'2',b'5']]
+            assert all(len(ids)==1 for ids in digits)
+            ca.run.emit('digits', first5_minus_first2=row[digits[1][0]]-row[digits[0][0]])
+    return real_sample(binding,*args,**kwargs)
+
+with patch.object(Llama,'sample',sample), patch.object(ca.run, 'emit', guarded_event), patch.object(NativeModel, '_observe_native_input', capture), patch.object(Llama, '_init_sampler', sampler):
     integration.main()

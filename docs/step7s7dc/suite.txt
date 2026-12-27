@@ -1,0 +1,12 @@
+[verify] empty-profile session listing
+[verify] PASS: no-model validation complete; native Metal/GGUF not exercised
+SKIPPED [1] tests/test_step7s6c.py:23: requires local Gemma vocabulary
+413 passed, 8 skipped, 215 subtests passed in 22.48s
+# todo 0
+# duration_ms 98.874334
+[verify] empty-profile session listing
+[verify] PASS: no-model validation complete; native Metal/GGUF not exercised
+SKIPPED [1] tests/test_step7s6c.py:23: requires local Gemma vocabulary
+1159 passed, 8 skipped, 1 deselected, 611 subtests passed in 58.26s
+# todo 0
+# duration_ms 75.39125

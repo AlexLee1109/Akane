@@ -6,7 +6,7 @@ import json
 from ..memory.context import ContextTokenBudget
 from ..contracts import ReasoningContext, historical_dialogue, required_finding_sources, SourceAttribution
 from ..memory.retrieval import related_exchanges, subject_terms
-from ..inference.templates import text_fingerprint
+from ..inference.templates import EXCHANGE_PREFILL, text_fingerprint
 from ..inference.model import ChatMessage
 
 
@@ -482,7 +482,12 @@ def prepare_automatic(model, identity, request, history, background, *, max_toke
             else:
                 data['memories'] = memory
         if earlier:
-            data['earlier_conversations'] = historical_dialogue(earlier)
+            prior = historical_dialogue(earlier)
+            if routing == (ChatMessage('routing', EXCHANGE_PREFILL),):
+                for message in prior['messages']:
+                    if message['speaker'] == 'assistant':
+                        message['speaker'] = 'model'
+            data['earlier_conversations'] = prior
         if older:
             data['earlier_conversation_summary'] = {'label': 'Unverified model summary of an earlier conversation.',
                                                     'text': older.text}

@@ -16,6 +16,7 @@ from .storage import JSONContinuityStore
 from .files import ContinuityConflict, _identifier
 from .memory import (JSONMemoryStore, MemoryDetails, MemoryNotFound, MemoryRecord, credential_bearing,
                      inactive_ids, inactive_turns)
+from .retrieval import complementary_exchange
 from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms
 from .findings import bound_source, historical_evidence
 
@@ -143,6 +144,7 @@ class L3Projection:
     analysis: HistoricalAnalysis | None = None
     history: tuple[ContextRecord, ...] = ()
     historical_summary: ContextRecord | None = None
+    dialogue_supplement: tuple[ContextRecord, ...] = ()
 
     def history_groups(self, supplied, analysis):
         # Whole exchanges followed by the selected analysis's public continuation, if any.
@@ -485,6 +487,7 @@ class ContextAssembler:
             # exchange when its entire user message was explicitly replaced.
             historical = ()
             analysis = historical_summary = None
+            supplement = ()
             history = ()
             stale = set()
             if automatic and automatic_memory_exclusions is not None:
@@ -502,6 +505,9 @@ class ContextAssembler:
                                                      cancellation, recent, past.support)
                     chosen = prior_exchanges(memory_query, past.pairs, self.store._exchange_recall, cancellation)
                     history = tuple(ContextRecord(e.text, (e.source,)) for pair in chosen for e in pair)
+                    if not current.revision and not analysis and not memories and not recent:
+                        pair = complementary_exchange(memory_query, past.pairs, chosen, cancellation)
+                        supplement = tuple(ContextRecord(e.text, (e.source,)) for e in pair)
                     if analysis and analysis.source in past.replies:
                         history += (past.replies[analysis.source],)
                     if use_summary and past.pairs and not history and not analysis:
@@ -550,7 +556,7 @@ class ContextAssembler:
                     protected_exchanges, tuple((entry.turn_id, entry.outcome) for entry in entries
                                                if entry.role == "assistant" and entry.outcome != "completed"),
                     segment_mode, tuple(projected_segments), max_summary_segments, summary_token_budget, memory_date, analysis,
-                    history, historical_summary,
+                    history, historical_summary, dialogue_supplement=supplement,
                 )
             cancellation.raise_if_cancelled()
             assembly = ContextAssembly(ConversationContext(snapshot, l3_projection=projection), state,

@@ -100,10 +100,10 @@ def _compact_identity(character: str, compact: str) -> str | None:
     return '\n\n'.join((heading + design.rstrip(), voice, _EXCHANGE_LIMITS))
 
 
-def _local_exchange(request):
-    """Only ordinary automatic dialogue can use the local speaker frame.
+def _local_exchange(request, *, paired=False):
+    """Allow ordinary automatic dialogue and fitted complementary original exchanges.
 
-    Evidence, receipts and incomplete turns keep their qualified instructions.
+    Approved quotes, receipts and incomplete turns keep their qualified instructions.
     Do this before fitting so all reservations are measured on the final frame.
     """
     context = request.context
@@ -113,7 +113,7 @@ def _local_exchange(request):
                      or context.delegation_results or context.delegation_failure or context.task_statuses
                      or context.memory_operation or context.task_support or projection.incomplete_turns
                      or projection.memories or projection.summary or projection.segments or projection.analysis
-                     or projection.history or projection.historical_summary))
+                     or (projection.history and not paired) or projection.historical_summary))
 
 
 _GEMMA_ACKNOWLEDGMENT = 'The work is accepted and enters the queue after this reply is saved. Briefly acknowledge it. Return the acknowledgment in the text field of the final reply JSON.'
@@ -196,6 +196,7 @@ class InteractionModel:
             raise ValueError("Attachment token allowance must be positive.")
         self._attachment_tokens = max_attachment_tokens
         self._generation = Lock()
+        self._excerpt_reply = None
         self.recent = RecentDialogue(max_recent_turns)
         self.last_prompt: PreparedPrompt | None = None
         self.last_attachment_tokens = 0
@@ -337,6 +338,11 @@ class InteractionModel:
                     if native_spoken or (reply_body is not None and isinstance(self.last_decision, DirectDecision)):
                         self.last_decision = DirectDecision(''.join(pieces))
                         self.last_control_status = 'reply'
+                if (not delegated and projection and projection.dialogue_supplement
+                        and all(r.sources[0] in sources for r in projection.dialogue_supplement)):
+                    self._excerpt_reply = (projection.profile_id, request.conversation_id, request.turn_id)
+                else:
+                    self._excerpt_reply = None
                 outcome = "completed"
                 terminal: InteractionEvent = (ReplyDelegated(request.turn_id, self.last_decision)
                                                if delegated else ReplyCompleted(request.turn_id))
@@ -484,10 +490,14 @@ class InteractionModel:
         return row
 
     def _assemble(
-        self, request: InteractionRequest, history: tuple[HistoryEntry, ...], *, evidence=None,
+        self, request: InteractionRequest, history: tuple[HistoryEntry, ...], *, evidence=None, allow_supplement=True,
     ) -> tuple[PreparedPrompt, tuple[SourceAttribution, ...]]:
         spoken = self.uses_spoken_decisions and request.control_mode == 'decision'
-        exchange = spoken and self._exchange is not None and _local_exchange(request)
+        projection = request.context.l3_projection
+        paired = (allow_supplement and spoken and self._exchange is not None and projection is not None
+                  and not history and projection.revision == 0 and len(projection.history) == 2
+                  and len(projection.dialogue_supplement) == 2 and _local_exchange(request, paired=True))
+        exchange = paired or (spoken and self._exchange is not None and _local_exchange(request))
         prefill = EXCHANGE_PREFILL if exchange else NATIVE_DECISION_PREFILL
         routing = (ChatMessage('routing', prefill),) if spoken and self._spoken_token_grammar else ()
         max_tokens = DECISION_OUTPUT_TOKENS if request.control_mode == 'decision' and not spoken else self._max_tokens
@@ -520,8 +530,16 @@ class InteractionModel:
             identity += '\n\n' + (_SELECTED_FINDING_GUIDANCE
                                  if any(item.claim is not None for item in attached)
                                  else _RUNTIME_FACT)
+        excerpt = False
         if exchange:
             identity += '\n\n' + _EXCHANGE_POLICY
+            excerpt = (allow_supplement and len(history) == 2 and history[-1].role == 'assistant'
+                       and history[-1].outcome == 'completed' and self._excerpt_reply ==
+                       (projection.profile_id, request.conversation_id, history[-1].turn_id))
+            if excerpt:
+                identity += ("\n\nYour last reply used excerpts of an earlier conversation. "
+                             "Only the details stated here are available. If the conversation "
+                             "doesn't say, admit you don't know. Never invent a shared decision.")
         elif spoken:
             guide = TOKEN_DECISION_GUIDANCE if self._spoken_token_grammar is not None else SPOKEN_DECISION_GUIDANCE
             identity += '\n\n' + _RUNTIME_FACT + '\n\n' + guide
@@ -616,9 +634,18 @@ class InteractionModel:
                 max_attachment_tokens=self._attachment_tokens, routing=routing, evidence=evidence,
                 incomplete_turns=incomplete)
         elif projection.automatic or projection.segment_mode:
+            original = request
+            if paired:
+                combined = projection.history + projection.dialogue_supplement
+                merged = replace(projection, history=combined, dialogue_supplement=())
+                request = replace(request, context=replace(request.context, l3_projection=merged))
             prompt, sources, info, self.last_attachment_tokens = prepare_automatic(
                 self._model, identity, request, history, tool, max_tokens=max_tokens,
                 max_attachment_tokens=self._attachment_tokens, spoken=spoken, routing=routing, evidence=evidence)
+            if ((paired and (info.error or not all(r.sources[0] in sources for r in combined)))
+                    or (excerpt and (info.error or history[-1].turn_id not in info.retained_turn_ids))):
+                # Never trade away required dialogue or split a pair for optional context.
+                return self._assemble(original, history, evidence=evidence, allow_supplement=False)
             self.last_automatic_info = info
             error = info.error
         else:

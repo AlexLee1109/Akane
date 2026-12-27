@@ -507,3 +507,28 @@ def relevant_groups(records, pinned_ids, excluded_ids, query, recent, exchange, 
                     evidence['group_methods'].append('pin')
                 break
     return groups
+
+
+def complementary_exchange(query, pairs, chosen, cancellation):
+    """One uniquely matching further user contribution to a strong original match."""
+    if len(chosen) != 1:
+        return ()
+    anchor, = chosen
+    if anchor[0].text == query or str(anchor[0].turn_id) in query:
+        return ()
+    scope = (anchor[0].source.uri or '').rpartition(':')[0]
+    terms = subject_terms(query)
+    covered = terms & subject_terms(anchor[0].text)
+    missing = terms - covered
+    if not scope.startswith('urn:akane:history:') or len(covered) < 3 or not missing:
+        return ()
+    other = ()
+    for index, pair in enumerate(pairs):
+        cancellation.raise_if_cancelled()
+        if not missing.intersection(subject_terms(pair[0].text)):
+            continue
+        if (other or not index or pairs[index - 1] is not anchor
+                or (pair[0].source.uri or '').rpartition(':')[0] != scope):
+            return ()
+        other = pair
+    return other

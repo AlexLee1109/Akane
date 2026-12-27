@@ -280,6 +280,12 @@ def relevant_analysis(query, findings, semantic, cancellation, recent, supportin
         if str(item.task_id) in query or item.task == query:
             return item
         task_hits = current & subject_terms(item.task)
+        # Shared background-work phrasing can clear both the lexical
+        # and embedding thresholds on unrelated tasks. Require independent
+        # subject evidence for these pairs. Keep exact and single-term lookups.
+        shared_request = 'background' in task_hits and not task_hits.isdisjoint({'analyze', 'check', 'work'})
+        if shared_request:
+            task_hits -= {'analyze', 'check', 'work', 'each'}
         hits = task_hits | (current & subject_terms(item.finding.text))
         for source in item.finding.sources[2:]:
             if source in supporting:
@@ -287,7 +293,7 @@ def relevant_analysis(query, findings, semantic, cancellation, recent, supportin
         if hits:
             frequencies.update(hits)
             matches.append((item, hits, len(task_hits)))
-        if len(item.task) <= MAX_EMBEDDED_CHARACTERS:
+        if not shared_request and len(item.task) <= MAX_EMBEDDED_CHARACTERS:
             candidates.setdefault(item.task, item)
     if matches:
         item, hits, _ = max(matches, key=lambda m: (_relevance(m[1], frequencies, len(findings)), m[2]))

@@ -1,5 +1,5 @@
 # Verification
-Initial baseline app tree matches B2. All tests outstanding.
+Initial baseline app tree matches B2. See the release results and continuation below.
 
 From root, use .venv/bin/python on macOS with local Gemma 4 E4B IT QAT UD Q4_K_XL, Qwen3.5 9B Q4_K_M, Kokoro, llama-cpp-python 0.3.38, Metal and macOS counters. Run bash docs/step7s7dc/check.sh ARM then bash docs/step7s7dc/series.sh base-gate ARM-gate. Use a fresh evidence directory copy without the target logs. Scripts open exclusively. Exports are archived from d1c37a8. Patches apply there alone. No other model owners or overlapping tests. Wait for complete and released. local_integration adapts CA only to put the synthetic store under each new export, enabling supported full profile replacement with resident weights. First request includes initial inference, subsequent scenarios warm weights with zero logical state, follow-ups retain context. Seed assertion runs inside _observe_native_input for every fit pass. The plan event is the inherited initialization default. Control modes use 320. Fit jobs validate exact origin then cancel before dispatch. Generated private-process claims refer to synthetic public utterances, never hidden worker text.
 
@@ -77,3 +77,17 @@ Retained resumes the same generator with the new sampler but without the verifie
 First Cadence fixture failed 8 simulated empty-history paths when reading an unavailable window length on a fake binding. Avoid this access when there is no history. All 42 plus 13 per arm then pass in continuation-checks.txt. Kept original assertions. The edge-window diagnostic intentionally changes the single-opening rule in test_local_exchange.py, so cannot ship as-is. Fixed-input route stability uses decision frames only. The generation after a fresh opener can have a different input. Never treat its equal decision as a fixed-input match.
 
 The frozen ownership matrix alters exactly Your to My on the same prior model reply with zero saved quotes. No actual retrieval. Inspect production-ownership.jsonl. The comparison isolates imitation and cannot establish whether the system stored anything. To regenerate interim results with a live run, results.py --interim labels unfinished logs pending. Final audit requires all non-excluded logs complete and released.
+
+    .venv/bin/python -B docs/step7s7dc/new_panels.py
+    bash docs/step7s7dc/check.sh front
+    bash docs/step7s7dc/series.sh front-route lean-social production-handover base-handover
+
+    bash docs/step7s7dc/series.sh base-shorts production-shorts production-longer base-longer
+    .venv/bin/python -B docs/step7s7dc/review.py production shorts longer
+    .venv/bin/python -B docs/step7s7dc/summarize.py production
+
+Additional marks use whole-script pairs in the same order as the review tool. Use supplement.py and results.py to verify the effective inputs. Localgate, handover and other fit panels never execute a job. Controlled and protected do execute the approved worker path.
+
+The six original tracked and maintained logs are in regression-logs/ with .txt appended. results.py checks their bytes against regression.txt. The no-model logs include simulated pressure and failure tests, plus expected unavailable TTS in model-free exports. Consult currentrc-speech.jsonl for native speech. The checkout runtime settings were inspected separately. Independent model owners, automatic async delegation, Metal, 4096/2048 contexts, concurrent request enabled locally, 144 s local timeout and local TTS disabled. In isolated default runs sequential policy and its 120 s allowance apply. No changes to settings.
+
+The supplemental summary is reproducible with summarize.py production. There are 12 follow-ups per arm on longer plus two on handover. Reconciliation checks that the preceding public utterance is present for each. No user memory, live account data or hidden model reasoning is required.

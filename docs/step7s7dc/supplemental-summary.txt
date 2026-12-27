@@ -1,0 +1,12 @@
+shorts
+base 4.323 {'calibration': [8, 4.125], 'character': [8, 4.5], 'humor': [2, 3.5], 'initiative': [1, 2], 'naturalness': [8, 4.375], 'opinion': [2, 4], 'personality': [8, 4.375], 'social': [8, 4.625], 'spoken': [8, 4.5], 'spontaneity': [8, 4.125]} 8 []
+{'n': 8, 'native_calls': 8, 'input': 6759, 'sampled': 339, 'reused': 0, 'words': 258, 'questions': 5, 'ends_question': 3, 'first': 1.1779, 'completion': 2.3873, 'p95': 2.76453, 'prep_ms': 3.0424, 'decode': 34.8817}
+production 5.941 {'calibration': [8, 5.625], 'character': [8, 5.75], 'humor': [2, 5.5], 'initiative': [1, 6], 'naturalness': [8, 6.125], 'opinion': [2, 5.5], 'personality': [8, 5.875], 'social': [8, 6.125], 'spoken': [8, 6.375], 'spontaneity': [8, 6]} 8 []
+{'n': 8, 'native_calls': 8, 'input': 4279, 'sampled': 209, 'reused': 0, 'words': 146, 'questions': 3, 'ends_question': 1, 'first': 0.839, 'completion': 1.6021, 'p95': 1.86296, 'prep_ms': 2.0036, 'decode': 33.6182}
+wins, ties, losses 7 0 1
+longer
+base 3.959 {'calibration': [4, 3.75], 'character': [4, 4.25], 'continuity': [4, 3.5], 'humor': [2, 3], 'initiative': [4, 4.25], 'naturalness': [4, 4], 'personality': [4, 4.5], 'rhythm': [4, 4], 'social': [4, 4], 'spoken': [4, 3.75], 'spontaneity': [4, 4]} 16 []
+{'n': 16, 'native_calls': 16, 'input': 15179, 'sampled': 749, 'reused': 10898, 'words': 579, 'questions': 6, 'ends_question': 4, 'first': 0.3925, 'completion': 1.9043, 'p95': 3.418, 'prep_ms': 3.357, 'decode': 34.4862}
+production 5.193 {'calibration': [4, 4.75], 'character': [4, 5.25], 'continuity': [4, 5], 'humor': [2, 4], 'initiative': [4, 5.25], 'naturalness': [4, 5.5], 'personality': [4, 5.25], 'rhythm': [4, 6], 'social': [4, 4.5], 'spoken': [4, 5.5], 'spontaneity': [4, 5.25]} 16 []
+{'n': 16, 'native_calls': 16, 'input': 9773, 'sampled': 413, 'reused': 6992, 'words': 301, 'questions': 4, 'ends_question': 1, 'first': 0.3495, 'completion': 0.9567, 'p95': 2.13792, 'prep_ms': 2.3252, 'decode': 34.1468}
+wins, ties, losses 4 0 0

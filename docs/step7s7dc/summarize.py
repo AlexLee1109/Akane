@@ -4,7 +4,7 @@ from pathlib import Path
 from audit import check, score
 from review import D, read, stats
 arm=sys.argv[1]
-for panel in ('singles','repeats','sessions','returns'):
+for panel in (('shorts','longer') if arm=='production' else ('singles','repeats','sessions','returns')):
     if not (D/f'{panel}.marks').exists(): continue
     ratings=score(arm,panel)
     print(panel)
@@ -16,7 +16,7 @@ for panel in ('singles','repeats','sessions','returns'):
         return {k:sum(v.values())/len(v) for k,v in ratings[name]['ratings'].items()}
     a,b=means('base'),means(arm)
     print('wins, ties, losses',sum(b[k]>v for k,v in a.items()),sum(b[k]==v for k,v in a.items()),sum(b[k]<v for k,v in a.items()))
-if all((D/f'{panel}.marks').exists() for panel in ('singles','sessions','repeats','returns')):
+if arm!='production' and all((D/f'{panel}.marks').exists() for panel in ('singles','sessions','repeats','returns')):
     for name in ('base',arm):
         panels=('singles','sessions','repeats','returns')
         sets=[sum(read(name,p).values(),[]) for p in panels]

@@ -49,3 +49,17 @@ if __name__=='__main__':
     print(controls())
     for arm,row in isolate().items():
         print(arm,row)
+
+def history():
+    synthetic=frames('production','ownership')
+    real=frames('currentrc','ground')['roll',1,0]
+    real_bad=frames('production','origin')['jam947',1,0]
+    matched=0
+    for seed in (320,947,1103,2971):
+        a=synthetic[f'whose0{seed}',0,0]
+        b=synthetic[f'whose1{seed}',0,0]
+        assert 'recall' not in a['roles'] and 'recall' not in b['roles']
+        assert a['rendered'].replace('Your favorite filling','My favorite filling')==b['rendered']
+        assert real['sha']==a['sha'] and real_bad['sha']==b['sha']
+        matched+=1
+    return dict(matched_pairs=matched,assistant_claims_by_inspection=dict(Your=0,My=4))

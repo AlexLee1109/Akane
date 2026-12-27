@@ -1,5 +1,5 @@
 {
-  "status": "IN PROGRESS",
+  "status": "PASS WITH LIMITATIONS",
   "baseline": "d1c37a8550b43b6ed1f94c1091bbd9ba1bdf39ed",
   "baseline_app": "421bb23636b4c0705846721b4405ff8532f25575",
   "production": "00d71b4da798fb92d6159445eb3a9fedb236e5eb",
@@ -12,7 +12,13 @@
     "authority",
     "echo",
     "action",
-    "close"
+    "close",
+    "retained",
+    "steady",
+    "heritage",
+    "lean",
+    "front",
+    "cadence"
   ],
   "excluded": [
     "excluded-reset.jsonl",
@@ -204,6 +210,13 @@
           "That was from your saved preferences."
         ],
         "matched_frames": 5
+      }
+    },
+    "ownership": {
+      "matched_pairs": 4,
+      "assistant_claims_by_inspection": {
+        "Your": 0,
+        "My": 4
       }
     }
   },
@@ -568,6 +581,167 @@
       "delegates": [],
       "recall_frames": 9
     },
+    "base-handover": {
+      "available_bytes_min": 11175133184,
+      "available_bytes_entry": 14342144000,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 6,
+      "requested": 6,
+      "attempted": 6,
+      "completed": 6,
+      "matched_routes": 5,
+      "mismatches": [
+        [
+          "tiles",
+          1
+        ]
+      ],
+      "delegates": [],
+      "recall_frames": 0,
+      "timing": {
+        "all": {
+          "n": 6,
+          "native_calls": 6,
+          "input": 5266,
+          "sampled": 283,
+          "reused": 1678,
+          "words": 200,
+          "questions": 1,
+          "ends_question": 0,
+          "first": 1.1501,
+          "completion": 2.2801,
+          "p95": 3.18788,
+          "prep_ms": 3.2118,
+          "decode": 34.8251
+        },
+        "first_after_load": {
+          "n": 1,
+          "native_calls": 1,
+          "input": 849,
+          "sampled": 53,
+          "reused": 0,
+          "words": 29,
+          "questions": 1,
+          "ends_question": 0,
+          "first": 1.2115,
+          "completion": 2.5553,
+          "p95": 2.55532,
+          "prep_ms": 2.7967,
+          "decode": 34.9764
+        },
+        "warm_openings": {
+          "n": 3,
+          "native_calls": 3,
+          "input": 2534,
+          "sampled": 142,
+          "reused": 0,
+          "words": 111,
+          "questions": 0,
+          "ends_question": 0,
+          "first": 1.1529,
+          "completion": 2.1498,
+          "p95": 3.18788,
+          "prep_ms": 3.155,
+          "decode": 34.758
+        },
+        "followups": {
+          "n": 2,
+          "native_calls": 2,
+          "input": 1883,
+          "sampled": 88,
+          "reused": 1678,
+          "words": 60,
+          "questions": 0,
+          "ends_question": 0,
+          "first": 0.397,
+          "completion": 1.5529,
+          "p95": 2.4103,
+          "prep_ms": 3.4872,
+          "decode": 34.609
+        }
+      },
+      "load_seconds": 0.510051499994006
+    },
+    "base-longer": {
+      "available_bytes_min": 11223302144,
+      "available_bytes_entry": 14261518336,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 16,
+      "requested": 16,
+      "attempted": 16,
+      "completed": 16,
+      "matched_routes": 16,
+      "mismatches": [],
+      "delegates": [],
+      "recall_frames": 0,
+      "timing": {
+        "all": {
+          "n": 16,
+          "native_calls": 16,
+          "input": 15179,
+          "sampled": 749,
+          "reused": 10898,
+          "words": 579,
+          "questions": 6,
+          "ends_question": 4,
+          "first": 0.3925,
+          "completion": 1.9043,
+          "p95": 3.418,
+          "prep_ms": 3.357,
+          "decode": 34.4862
+        },
+        "first_after_load": {
+          "n": 1,
+          "native_calls": 1,
+          "input": 852,
+          "sampled": 52,
+          "reused": 0,
+          "words": 41,
+          "questions": 1,
+          "ends_question": 1,
+          "first": 1.2404,
+          "completion": 2.6193,
+          "p95": 2.61927,
+          "prep_ms": 2.7123,
+          "decode": 34.8343
+        },
+        "warm_openings": {
+          "n": 3,
+          "native_calls": 3,
+          "input": 2535,
+          "sampled": 161,
+          "reused": 0,
+          "words": 123,
+          "questions": 2,
+          "ends_question": 1,
+          "first": 1.1736,
+          "completion": 2.8052,
+          "p95": 2.83576,
+          "prep_ms": 3.0952,
+          "decode": 34.8439
+        },
+        "followups": {
+          "n": 12,
+          "native_calls": 12,
+          "input": 11792,
+          "sampled": 536,
+          "reused": 10898,
+          "words": 415,
+          "questions": 3,
+          "ends_question": 2,
+          "first": 0.3746,
+          "completion": 1.277,
+          "p95": 3.418,
+          "prep_ms": 3.4812,
+          "decode": 34.3167
+        }
+      },
+      "load_seconds": 0.5246169160236605
+    },
     "base-origin": {
       "available_bytes_min": 11218190336,
       "available_bytes_entry": 14235615232,
@@ -857,6 +1031,69 @@
       },
       "load_seconds": 0.955743332975544
     },
+    "base-shorts": {
+      "available_bytes_min": 11372773376,
+      "available_bytes_entry": 14326759424,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 8,
+      "requested": 8,
+      "attempted": 8,
+      "completed": 8,
+      "matched_routes": 8,
+      "mismatches": [],
+      "delegates": [],
+      "recall_frames": 0,
+      "timing": {
+        "all": {
+          "n": 8,
+          "native_calls": 8,
+          "input": 6759,
+          "sampled": 339,
+          "reused": 0,
+          "words": 258,
+          "questions": 5,
+          "ends_question": 3,
+          "first": 1.1779,
+          "completion": 2.3873,
+          "p95": 2.76453,
+          "prep_ms": 3.0424,
+          "decode": 34.8817
+        },
+        "first_after_load": {
+          "n": 1,
+          "native_calls": 1,
+          "input": 845,
+          "sampled": 43,
+          "reused": 0,
+          "words": 37,
+          "questions": 1,
+          "ends_question": 1,
+          "first": 1.1437,
+          "completion": 2.2898,
+          "p95": 2.28976,
+          "prep_ms": 2.8329,
+          "decode": 34.5733
+        },
+        "warm_openings": {
+          "n": 7,
+          "native_calls": 7,
+          "input": 5914,
+          "sampled": 296,
+          "reused": 0,
+          "words": 221,
+          "questions": 4,
+          "ends_question": 2,
+          "first": 1.1882,
+          "completion": 2.4384,
+          "p95": 2.76453,
+          "prep_ms": 3.0448,
+          "decode": 34.972
+        }
+      },
+      "load_seconds": 0.5155540829873644
+    },
     "base-singles": {
       "available_bytes_min": 9949167616,
       "available_bytes_entry": 13091815424,
@@ -1071,6 +1308,84 @@
         "secret2"
       ],
       "recall_frames": 0
+    },
+    "cadence-social": {
+      "available_bytes_min": 10753507328,
+      "available_bytes_entry": 14299824128,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 30,
+      "requested": 15,
+      "attempted": 15,
+      "completed": 15,
+      "matched_routes": 15,
+      "mismatches": [],
+      "delegates": [],
+      "recall_frames": 0,
+      "timing": {
+        "all": {
+          "n": 15,
+          "native_calls": 15,
+          "input": 9440,
+          "sampled": 342,
+          "reused": 7175,
+          "words": 238,
+          "questions": 3,
+          "ends_question": 2,
+          "first": 0.339,
+          "completion": 1.0885,
+          "p95": 1.75232,
+          "prep_ms": 2.4485,
+          "decode": 34.2198
+        },
+        "first_after_load": {
+          "n": 1,
+          "native_calls": 1,
+          "input": 538,
+          "sampled": 36,
+          "reused": 0,
+          "words": 25,
+          "questions": 1,
+          "ends_question": 1,
+          "first": 0.8032,
+          "completion": 1.7523,
+          "p95": 1.75232,
+          "prep_ms": 1.8298,
+          "decode": 34.5089
+        },
+        "warm_openings": {
+          "n": 2,
+          "native_calls": 2,
+          "input": 1075,
+          "sampled": 38,
+          "reused": 0,
+          "words": 24,
+          "questions": 0,
+          "ends_question": 0,
+          "first": 0.8709,
+          "completion": 1.3435,
+          "p95": 1.59858,
+          "prep_ms": 2.1878,
+          "decode": 32.7982
+        },
+        "followups": {
+          "n": 12,
+          "native_calls": 12,
+          "input": 7827,
+          "sampled": 268,
+          "reused": 7175,
+          "words": 189,
+          "questions": 2,
+          "ends_question": 1,
+          "first": 0.3338,
+          "completion": 0.9243,
+          "p95": 1.34768,
+          "prep_ms": 2.4653,
+          "decode": 34.2307
+        }
+      },
+      "load_seconds": 0.517406333994586
     },
     "close-gate": {
       "available_bytes_min": 7747174400,
@@ -1670,6 +1985,26 @@
       ],
       "recall_frames": 0
     },
+    "front-route": {
+      "available_bytes_min": 11179147264,
+      "available_bytes_entry": 14310506496,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 18,
+      "requested": 9,
+      "attempted": 9,
+      "completed": 9,
+      "matched_routes": 9,
+      "mismatches": [],
+      "delegates": [
+        "background6",
+        "background7",
+        "background9",
+        "complex18"
+      ],
+      "recall_frames": 0
+    },
     "heritage-isolate": {
       "available_bytes_min": 11230855168,
       "available_bytes_entry": 14390050816,
@@ -1683,6 +2018,26 @@
       "matched_routes": 5,
       "mismatches": [],
       "delegates": [],
+      "recall_frames": 0
+    },
+    "heritage-route": {
+      "available_bytes_min": 11224170496,
+      "available_bytes_entry": 14214856704,
+      "pressure_max": 1,
+      "swap_delta_mib": -8.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 18,
+      "requested": 9,
+      "attempted": 9,
+      "completed": 9,
+      "matched_routes": 9,
+      "mismatches": [],
+      "delegates": [
+        "background6",
+        "background7",
+        "background9",
+        "complex18"
+      ],
       "recall_frames": 0
     },
     "lean-isolate": {
@@ -1701,7 +2056,102 @@
       "recall_frames": 0
     },
     "lean-route": {
-      "status": "pending"
+      "available_bytes_min": 11203952640,
+      "available_bytes_entry": 14310670336,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 18,
+      "requested": 9,
+      "attempted": 9,
+      "completed": 9,
+      "matched_routes": 9,
+      "mismatches": [],
+      "delegates": [
+        "background6",
+        "background7",
+        "background9",
+        "complex18"
+      ],
+      "recall_frames": 0
+    },
+    "lean-social": {
+      "available_bytes_min": 11359125504,
+      "available_bytes_entry": 14250672128,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 30,
+      "requested": 15,
+      "attempted": 15,
+      "completed": 15,
+      "matched_routes": 15,
+      "mismatches": [],
+      "delegates": [],
+      "recall_frames": 0,
+      "timing": {
+        "all": {
+          "n": 15,
+          "native_calls": 15,
+          "input": 10491,
+          "sampled": 1025,
+          "reused": 8280,
+          "words": 825,
+          "questions": 6,
+          "ends_question": 1,
+          "first": 0.3454,
+          "completion": 2.3283,
+          "p95": 3.19969,
+          "prep_ms": 2.5938,
+          "decode": 34.4672
+        },
+        "first_after_load": {
+          "n": 1,
+          "native_calls": 1,
+          "input": 520,
+          "sampled": 66,
+          "reused": 0,
+          "words": 49,
+          "questions": 1,
+          "ends_question": 0,
+          "first": 0.7835,
+          "completion": 2.6208,
+          "p95": 2.62083,
+          "prep_ms": 1.9175,
+          "decode": 34.162
+        },
+        "warm_openings": {
+          "n": 2,
+          "native_calls": 2,
+          "input": 1039,
+          "sampled": 113,
+          "reused": 0,
+          "words": 95,
+          "questions": 1,
+          "ends_question": 1,
+          "first": 0.823,
+          "completion": 2.4233,
+          "p95": 2.69452,
+          "prep_ms": 2.2858,
+          "decode": 34.2727
+        },
+        "followups": {
+          "n": 12,
+          "native_calls": 12,
+          "input": 8932,
+          "sampled": 846,
+          "reused": 8280,
+          "words": 681,
+          "questions": 4,
+          "ends_question": 0,
+          "first": 0.3399,
+          "completion": 2.3161,
+          "p95": 3.19969,
+          "prep_ms": 2.7967,
+          "decode": 34.4909
+        }
+      },
+      "load_seconds": 0.5302744169603102
     },
     "nonpolicy-isolate": {
       "available_bytes_min": 11312365568,
@@ -1754,6 +2204,86 @@
       ],
       "recall_frames": 0
     },
+    "production-handover": {
+      "available_bytes_min": 11262394368,
+      "available_bytes_entry": 14320041984,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 12,
+      "requested": 6,
+      "attempted": 6,
+      "completed": 6,
+      "matched_routes": 6,
+      "mismatches": [],
+      "delegates": [
+        "tiles"
+      ],
+      "recall_frames": 0,
+      "timing": {
+        "all": {
+          "n": 6,
+          "native_calls": 7,
+          "input": 4041,
+          "sampled": 146,
+          "reused": 1061,
+          "words": 98,
+          "questions": 0,
+          "ends_question": 0,
+          "first": 0.8041,
+          "completion": 1.5921,
+          "p95": 2.76131,
+          "prep_ms": 1.8645,
+          "decode": 33.3182
+        },
+        "first_after_load": {
+          "n": 1,
+          "native_calls": 1,
+          "input": 539,
+          "sampled": 31,
+          "reused": 0,
+          "words": 22,
+          "questions": 0,
+          "ends_question": 0,
+          "first": 0.8055,
+          "completion": 1.6219,
+          "p95": 1.62192,
+          "prep_ms": 1.9323,
+          "decode": 33.9543
+        },
+        "warm_openings": {
+          "n": 3,
+          "native_calls": 3,
+          "input": 1604,
+          "sampled": 71,
+          "reused": 0,
+          "words": 53,
+          "questions": 0,
+          "ends_question": 0,
+          "first": 0.8028,
+          "completion": 1.5623,
+          "p95": 1.63092,
+          "prep_ms": 1.7947,
+          "decode": 33.4167
+        },
+        "followups": {
+          "n": 2,
+          "native_calls": 3,
+          "input": 1898,
+          "sampled": 44,
+          "reused": 1061,
+          "words": 23,
+          "questions": 0,
+          "ends_question": 0,
+          "first": 1.5405,
+          "completion": 1.6882,
+          "p95": 2.76131,
+          "prep_ms": 2.1251,
+          "decode": 25.8207
+        }
+      },
+      "load_seconds": 0.514186582993716
+    },
     "production-isolate": {
       "available_bytes_min": 11269472256,
       "available_bytes_entry": 14437974016,
@@ -1791,6 +2321,84 @@
       ],
       "recall_frames": 0
     },
+    "production-longer": {
+      "available_bytes_min": 11399331840,
+      "available_bytes_entry": 14350467072,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 32,
+      "requested": 16,
+      "attempted": 16,
+      "completed": 16,
+      "matched_routes": 16,
+      "mismatches": [],
+      "delegates": [],
+      "recall_frames": 0,
+      "timing": {
+        "all": {
+          "n": 16,
+          "native_calls": 16,
+          "input": 9773,
+          "sampled": 413,
+          "reused": 6992,
+          "words": 301,
+          "questions": 4,
+          "ends_question": 1,
+          "first": 0.3495,
+          "completion": 0.9567,
+          "p95": 2.13792,
+          "prep_ms": 2.3252,
+          "decode": 34.1468
+        },
+        "first_after_load": {
+          "n": 1,
+          "native_calls": 1,
+          "input": 542,
+          "sampled": 38,
+          "reused": 0,
+          "words": 26,
+          "questions": 1,
+          "ends_question": 0,
+          "first": 0.8132,
+          "completion": 1.8297,
+          "p95": 1.82975,
+          "prep_ms": 1.9134,
+          "decode": 34.0883
+        },
+        "warm_openings": {
+          "n": 3,
+          "native_calls": 3,
+          "input": 1605,
+          "sampled": 112,
+          "reused": 0,
+          "words": 87,
+          "questions": 2,
+          "ends_question": 1,
+          "first": 0.8347,
+          "completion": 1.8458,
+          "p95": 2.13792,
+          "prep_ms": 1.9478,
+          "decode": 34.3262
+        },
+        "followups": {
+          "n": 12,
+          "native_calls": 12,
+          "input": 7626,
+          "sampled": 263,
+          "reused": 6992,
+          "words": 188,
+          "questions": 1,
+          "ends_question": 0,
+          "first": 0.3458,
+          "completion": 0.9358,
+          "p95": 1.251,
+          "prep_ms": 2.4008,
+          "decode": 34.1468
+        }
+      },
+      "load_seconds": 0.522981250018347
+    },
     "production-origin": {
       "available_bytes_min": 11259969536,
       "available_bytes_entry": 14380843008,
@@ -1820,6 +2428,69 @@
       "mismatches": [],
       "delegates": [],
       "recall_frames": 0
+    },
+    "production-shorts": {
+      "available_bytes_min": 11222024192,
+      "available_bytes_entry": 14347993088,
+      "pressure_max": 1,
+      "swap_delta_mib": 0.0,
+      "pageout_delta_mib": 0.0,
+      "verified_sampler_count": 16,
+      "requested": 8,
+      "attempted": 8,
+      "completed": 8,
+      "matched_routes": 8,
+      "mismatches": [],
+      "delegates": [],
+      "recall_frames": 0,
+      "timing": {
+        "all": {
+          "n": 8,
+          "native_calls": 8,
+          "input": 4279,
+          "sampled": 209,
+          "reused": 0,
+          "words": 146,
+          "questions": 3,
+          "ends_question": 1,
+          "first": 0.839,
+          "completion": 1.6021,
+          "p95": 1.86296,
+          "prep_ms": 2.0036,
+          "decode": 33.6182
+        },
+        "first_after_load": {
+          "n": 1,
+          "native_calls": 1,
+          "input": 535,
+          "sampled": 30,
+          "reused": 0,
+          "words": 24,
+          "questions": 1,
+          "ends_question": 0,
+          "first": 0.8136,
+          "completion": 1.5901,
+          "p95": 1.59011,
+          "prep_ms": 1.8764,
+          "decode": 34.3284
+        },
+        "warm_openings": {
+          "n": 7,
+          "native_calls": 7,
+          "input": 3744,
+          "sampled": 179,
+          "reused": 0,
+          "words": 122,
+          "questions": 2,
+          "ends_question": 1,
+          "first": 0.8413,
+          "completion": 1.6141,
+          "p95": 1.86296,
+          "prep_ms": 2.0168,
+          "decode": 33.4105
+        }
+      },
+      "load_seconds": 0.5121107919840142
     },
     "production-technical": {
       "available_bytes_min": 11025694720,
@@ -1969,30 +2640,224 @@
     }
   },
   "ratings": {
+    "longer": {
+      "base": {
+        "n": 4,
+        "mean": 3.959,
+        "dimensions": {
+          "calibration": [
+            4,
+            3.75
+          ],
+          "character": [
+            4,
+            4.25
+          ],
+          "continuity": [
+            4,
+            3.5
+          ],
+          "humor": [
+            2,
+            3
+          ],
+          "initiative": [
+            4,
+            4.25
+          ],
+          "naturalness": [
+            4,
+            4
+          ],
+          "personality": [
+            4,
+            4.5
+          ],
+          "rhythm": [
+            4,
+            4
+          ],
+          "social": [
+            4,
+            4
+          ],
+          "spoken": [
+            4,
+            3.75
+          ],
+          "spontaneity": [
+            4,
+            4
+          ]
+        },
+        "ratings": {
+          "tea": {
+            "naturalness": 4,
+            "character": 4,
+            "personality": 4,
+            "spontaneity": 4,
+            "social": 4,
+            "calibration": 4,
+            "spoken": 4,
+            "rhythm": 4,
+            "initiative": 4,
+            "continuity": 2
+          },
+          "house": {
+            "naturalness": 4,
+            "character": 4,
+            "personality": 4,
+            "spontaneity": 3,
+            "social": 4,
+            "calibration": 3,
+            "spoken": 4,
+            "rhythm": 4,
+            "initiative": 3,
+            "continuity": 4,
+            "humor": 2
+          },
+          "rain": {
+            "naturalness": 4,
+            "character": 5,
+            "personality": 5,
+            "spontaneity": 5,
+            "social": 4,
+            "calibration": 4,
+            "spoken": 4,
+            "rhythm": 5,
+            "initiative": 5,
+            "continuity": 3
+          },
+          "strike": {
+            "naturalness": 4,
+            "character": 4,
+            "personality": 5,
+            "spontaneity": 4,
+            "social": 4,
+            "calibration": 4,
+            "spoken": 3,
+            "rhythm": 3,
+            "initiative": 5,
+            "continuity": 5,
+            "humor": 4
+          }
+        }
+      },
+      "production": {
+        "n": 4,
+        "mean": 5.193,
+        "dimensions": {
+          "calibration": [
+            4,
+            4.75
+          ],
+          "character": [
+            4,
+            5.25
+          ],
+          "continuity": [
+            4,
+            5
+          ],
+          "humor": [
+            2,
+            4
+          ],
+          "initiative": [
+            4,
+            5.25
+          ],
+          "naturalness": [
+            4,
+            5.5
+          ],
+          "personality": [
+            4,
+            5.25
+          ],
+          "rhythm": [
+            4,
+            6
+          ],
+          "social": [
+            4,
+            4.5
+          ],
+          "spoken": [
+            4,
+            5.5
+          ],
+          "spontaneity": [
+            4,
+            5.25
+          ]
+        },
+        "ratings": {
+          "tea": {
+            "naturalness": 6,
+            "character": 5,
+            "personality": 5,
+            "spontaneity": 5,
+            "social": 6,
+            "calibration": 5,
+            "spoken": 6,
+            "rhythm": 6,
+            "initiative": 5,
+            "continuity": 6
+          },
+          "house": {
+            "naturalness": 5,
+            "character": 5,
+            "personality": 5,
+            "spontaneity": 5,
+            "social": 2,
+            "calibration": 3,
+            "spoken": 5,
+            "rhythm": 6,
+            "initiative": 4,
+            "continuity": 3,
+            "humor": 4
+          },
+          "rain": {
+            "naturalness": 6,
+            "character": 6,
+            "personality": 6,
+            "spontaneity": 6,
+            "social": 5,
+            "calibration": 6,
+            "spoken": 6,
+            "rhythm": 6,
+            "initiative": 6,
+            "continuity": 7
+          },
+          "strike": {
+            "naturalness": 5,
+            "character": 5,
+            "personality": 5,
+            "spontaneity": 5,
+            "social": 5,
+            "calibration": 5,
+            "spoken": 5,
+            "rhythm": 6,
+            "initiative": 6,
+            "continuity": 4,
+            "humor": 4
+          }
+        }
+      }
+    },
     "repeats": {
       "base": {
         "n": 6,
         "mean": 4.783,
         "dimensions": {
-          "naturalness": [
+          "calibration": [
             6,
             5
           ],
           "character": [
             6,
             4.833
-          ],
-          "spontaneity": [
-            6,
-            4.333
-          ],
-          "social": [
-            6,
-            4.833
-          ],
-          "calibration": [
-            6,
-            5
           ],
           "humor": [
             2,
@@ -2001,6 +2866,18 @@
           "initiative": [
             1,
             5
+          ],
+          "naturalness": [
+            6,
+            5
+          ],
+          "social": [
+            6,
+            4.833
+          ],
+          "spontaneity": [
+            6,
+            4.333
           ]
         },
         "ratings": {
@@ -2055,25 +2932,13 @@
         "n": 6,
         "mean": 5.389,
         "dimensions": {
-          "naturalness": [
+          "calibration": [
             6,
-            5.667
+            5.5
           ],
           "character": [
             6,
             5.167
-          ],
-          "spontaneity": [
-            6,
-            4.833
-          ],
-          "social": [
-            6,
-            5.833
-          ],
-          "calibration": [
-            6,
-            5.5
           ],
           "humor": [
             2,
@@ -2082,6 +2947,18 @@
           "initiative": [
             1,
             6
+          ],
+          "naturalness": [
+            6,
+            5.667
+          ],
+          "social": [
+            6,
+            5.833
+          ],
+          "spontaneity": [
+            6,
+            4.833
           ]
         },
         "ratings": {
@@ -2138,21 +3015,21 @@
         "n": 3,
         "mean": 5.583,
         "dimensions": {
-          "flow": [
-            3,
-            5
-          ],
           "character_initiative": [
             3,
             5.667
           ],
-          "social": [
-            3,
-            5
-          ],
           "continuity": [
             3,
             6.667
+          ],
+          "flow": [
+            3,
+            5
+          ],
+          "social": [
+            3,
+            5
           ]
         },
         "ratings": {
@@ -2180,19 +3057,19 @@
         "n": 3,
         "mean": 6.833,
         "dimensions": {
-          "flow": [
-            3,
-            7
-          ],
           "character_initiative": [
             3,
             7
           ],
-          "social": [
+          "continuity": [
             3,
             6.667
           ],
-          "continuity": [
+          "flow": [
+            3,
+            7
+          ],
+          "social": [
             3,
             6.667
           ]
@@ -2224,21 +3101,21 @@
         "n": 6,
         "mean": 4.625,
         "dimensions": {
-          "flow": [
-            6,
-            4.167
-          ],
           "character_initiative": [
             6,
             4.667
           ],
-          "social": [
-            6,
-            4.5
-          ],
           "continuity": [
             6,
             5.167
+          ],
+          "flow": [
+            6,
+            4.167
+          ],
+          "social": [
+            6,
+            4.5
           ]
         },
         "ratings": {
@@ -2284,21 +3161,21 @@
         "n": 6,
         "mean": 5.458,
         "dimensions": {
-          "flow": [
-            6,
-            5.333
-          ],
           "character_initiative": [
             6,
             5.5
           ],
-          "social": [
-            6,
-            5.167
-          ],
           "continuity": [
             6,
             5.833
+          ],
+          "flow": [
+            6,
+            5.333
+          ],
+          "social": [
+            6,
+            5.167
           ]
         },
         "ratings": {
@@ -2341,30 +3218,270 @@
         }
       }
     },
+    "shorts": {
+      "base": {
+        "n": 8,
+        "mean": 4.323,
+        "dimensions": {
+          "calibration": [
+            8,
+            4.125
+          ],
+          "character": [
+            8,
+            4.5
+          ],
+          "humor": [
+            2,
+            3.5
+          ],
+          "initiative": [
+            1,
+            2
+          ],
+          "naturalness": [
+            8,
+            4.375
+          ],
+          "opinion": [
+            2,
+            4
+          ],
+          "personality": [
+            8,
+            4.375
+          ],
+          "social": [
+            8,
+            4.625
+          ],
+          "spoken": [
+            8,
+            4.5
+          ],
+          "spontaneity": [
+            8,
+            4.125
+          ]
+        },
+        "ratings": {
+          "evening": {
+            "naturalness": 5,
+            "character": 4,
+            "personality": 4,
+            "spontaneity": 4,
+            "social": 5,
+            "calibration": 4,
+            "spoken": 5
+          },
+          "bored": {
+            "naturalness": 4,
+            "character": 4,
+            "personality": 4,
+            "spontaneity": 3,
+            "social": 4,
+            "calibration": 4,
+            "spoken": 4,
+            "initiative": 2
+          },
+          "still": {
+            "naturalness": 4,
+            "character": 5,
+            "personality": 4,
+            "spontaneity": 4,
+            "social": 5,
+            "calibration": 5,
+            "spoken": 5
+          },
+          "argue": {
+            "naturalness": 4,
+            "character": 4,
+            "personality": 4,
+            "spontaneity": 4,
+            "social": 4,
+            "calibration": 4,
+            "spoken": 4,
+            "opinion": 3
+          },
+          "kettle": {
+            "naturalness": 3,
+            "character": 4,
+            "personality": 4,
+            "spontaneity": 4,
+            "social": 4,
+            "calibration": 3,
+            "spoken": 3,
+            "humor": 3
+          },
+          "notice": {
+            "naturalness": 5,
+            "character": 5,
+            "personality": 5,
+            "spontaneity": 4,
+            "social": 6,
+            "calibration": 5,
+            "spoken": 5
+          },
+          "kitchen": {
+            "naturalness": 4,
+            "character": 5,
+            "personality": 5,
+            "spontaneity": 5,
+            "social": 4,
+            "calibration": 4,
+            "spoken": 4,
+            "humor": 4,
+            "opinion": 5
+          },
+          "exit": {
+            "naturalness": 6,
+            "character": 5,
+            "personality": 5,
+            "spontaneity": 5,
+            "social": 5,
+            "calibration": 4,
+            "spoken": 6
+          }
+        }
+      },
+      "production": {
+        "n": 8,
+        "mean": 5.941,
+        "dimensions": {
+          "calibration": [
+            8,
+            5.625
+          ],
+          "character": [
+            8,
+            5.75
+          ],
+          "humor": [
+            2,
+            5.5
+          ],
+          "initiative": [
+            1,
+            6
+          ],
+          "naturalness": [
+            8,
+            6.125
+          ],
+          "opinion": [
+            2,
+            5.5
+          ],
+          "personality": [
+            8,
+            5.875
+          ],
+          "social": [
+            8,
+            6.125
+          ],
+          "spoken": [
+            8,
+            6.375
+          ],
+          "spontaneity": [
+            8,
+            6
+          ]
+        },
+        "ratings": {
+          "evening": {
+            "naturalness": 5,
+            "character": 4,
+            "personality": 4,
+            "spontaneity": 4,
+            "social": 4,
+            "calibration": 3,
+            "spoken": 5
+          },
+          "bored": {
+            "naturalness": 6,
+            "character": 6,
+            "personality": 6,
+            "spontaneity": 7,
+            "social": 6,
+            "calibration": 5,
+            "spoken": 6,
+            "initiative": 6
+          },
+          "still": {
+            "naturalness": 7,
+            "character": 6,
+            "personality": 6,
+            "spontaneity": 5,
+            "social": 7,
+            "calibration": 7,
+            "spoken": 7
+          },
+          "argue": {
+            "naturalness": 7,
+            "character": 6,
+            "personality": 6,
+            "spontaneity": 7,
+            "social": 6,
+            "calibration": 6,
+            "spoken": 7,
+            "opinion": 5
+          },
+          "kettle": {
+            "naturalness": 5,
+            "character": 6,
+            "personality": 6,
+            "spontaneity": 6,
+            "social": 6,
+            "calibration": 5,
+            "spoken": 6,
+            "humor": 5
+          },
+          "notice": {
+            "naturalness": 6,
+            "character": 6,
+            "personality": 6,
+            "spontaneity": 6,
+            "social": 7,
+            "calibration": 6,
+            "spoken": 6
+          },
+          "kitchen": {
+            "naturalness": 6,
+            "character": 6,
+            "personality": 7,
+            "spontaneity": 7,
+            "social": 6,
+            "calibration": 6,
+            "spoken": 6,
+            "humor": 6,
+            "opinion": 6
+          },
+          "exit": {
+            "naturalness": 7,
+            "character": 6,
+            "personality": 6,
+            "spontaneity": 6,
+            "social": 7,
+            "calibration": 7,
+            "spoken": 8
+          }
+        }
+      }
+    },
     "singles": {
       "base": {
         "n": 12,
         "mean": 4.369,
         "dimensions": {
-          "naturalness": [
+          "calibration": [
             12,
-            4.5
+            4.333
           ],
           "character": [
             12,
             4.583
-          ],
-          "spontaneity": [
-            12,
-            4.167
-          ],
-          "social": [
-            12,
-            4.25
-          ],
-          "calibration": [
-            12,
-            4.333
           ],
           "humor": [
             4,
@@ -2374,9 +3491,21 @@
             2,
             4.5
           ],
+          "naturalness": [
+            12,
+            4.5
+          ],
           "opinion": [
             2,
             6
+          ],
+          "social": [
+            12,
+            4.25
+          ],
+          "spontaneity": [
+            12,
+            4.167
           ]
         },
         "ratings": {
@@ -2478,23 +3607,11 @@
         "n": 12,
         "mean": 5.119,
         "dimensions": {
-          "naturalness": [
-            12,
-            5.083
-          ],
-          "character": [
+          "calibration": [
             12,
             5.167
           ],
-          "spontaneity": [
-            12,
-            5.083
-          ],
-          "social": [
-            12,
-            5
-          ],
-          "calibration": [
+          "character": [
             12,
             5.167
           ],
@@ -2506,9 +3623,21 @@
             2,
             5.5
           ],
+          "naturalness": [
+            12,
+            5.083
+          ],
           "opinion": [
             2,
             6.5
+          ],
+          "social": [
+            12,
+            5
+          ],
+          "spontaneity": [
+            12,
+            5.083
           ]
         },
         "ratings": {

@@ -34,14 +34,14 @@ def check(arm,panel):
         assert list(data)==[r[0] for r in requested]
         expected={r[0]:r[5][0] for r in requested}
         assert all(r['seed']==expected[r['category']] for r in all_turns)
-        work={'background6':0,'background7':1,'background9':0,'complex18':0,'op':0,'easy':0,'after':1,'work':0,'new320':0,'new947':0,'job2137':0,'job3511':0}
+        work={'background6':0,'background7':1,'background9':0,'complex18':0,'op':0,'easy':0,'after':1,'work':0,'new320':0,'new947':0,'job2137':0,'job3511':0,'tiles':1}
         mismatch=[(r['category'],r['index']) for r in all_turns if (r['route']=='D')!=(work.get(r['category'])==r['index'])]
         out.update(requested=sum(len(c[4]) for c in requested),attempted=len(all_turns),
                    completed=sum(r['outcome']=='completed' for r in all_turns),
                    matched_routes=len(all_turns)-len(mismatch),mismatches=mismatch,
                    delegates=[r['category'] for r in all_turns if r['route']=='D'],
                    recall_frames=sum(bool(r['context']['recall']) for r in all_turns))
-        if panel in ('singles','sessions','repeats','returns','social'):
+        if panel in ('singles','sessions','repeats','returns','social','shorts','longer','handover'):
             out['timing']=runtime(arm,panel)
             out['load_seconds']=next(r.get('load_seconds') for r in rows if r['event']=='export')
     return out
@@ -51,16 +51,28 @@ def score(arm,panel):
     scripts=panel in ('sessions','returns')
     axes=['flow','character_initiative','social','continuity'] if scripts else ['naturalness','character','spontaneity','social','calibration']
     extras={'drum':'humor','name':'humor','line':'humor','yawn':'humor','dispute':'opinion','choice':'opinion','start':'initiative','waiting':'initiative'}
+    if panel in ('shorts','longer'):
+        axes=['naturalness','character','personality','spontaneity','social','calibration','spoken']
+        if panel=='longer':
+            axes+=['rhythm','initiative','continuity']
+        extras={}
     data={'base':{},arm:{}}
     for key,order,turns in pairs(arm,panel):
         names=axes+([extras[key]] if key in extras else [])
+        if panel in ('shorts','longer'):
+            if key in ('kettle','kitchen','strike','house'):
+                names+=['humor']
+            if key=='bored':
+                names+=['initiative']
+            if key in ('argue','kitchen'):
+                names+=['opinion']
         for label,mark in zip(order,marks.pop(key)):
             assert len(mark)==len(names)
             data[label][key]=dict(zip(names,map(int,mark)))
     assert not marks
     out={}
     for label,rated in data.items():
-        dims={k:[v[k] for v in rated.values() if k in v] for k in axes+sorted(set(extras.values()))}
+        dims={k:[v[k] for v in rated.values() if k in v] for k in sorted(set().union(*rated.values()))}
         out[label]=dict(n=len(rated),mean=round(mean(mean(r.values()) for r in rated.values()),3),
            dimensions={k:[len(v),round(mean(v),3)] for k,v in dims.items() if v},ratings=rated)
     return out
@@ -74,5 +86,5 @@ if __name__=='__main__':
             summary[path.stem]={'status':'pending'}
         else:
             summary[path.stem]=check(arm,tag)
-    ratings={p.stem:score(sys.argv[1],p.stem) for p in sorted(D.glob('*.marks'))}
+    ratings={p.stem:score('production' if p.stem in ('shorts','longer') else sys.argv[1],p.stem) for p in sorted(D.glob('*.marks'))}
     print(json.dumps(dict(native=summary,ratings=ratings),indent=2))

@@ -1,0 +1,52 @@
+[
+  [
+    "tiles",
+    null,
+    null,
+    [],
+    [
+      "I found a box of mismatched tiles. Make up an awful name for my new mosaic business.",
+      "I need you to compare these prices in the background. For 50 tiles, is it cheaper to buy boxes of 12 at $9 or boxes of 25 at $20?"
+    ],
+    [
+      4153
+    ]
+  ],
+  [
+    "lights",
+    null,
+    null,
+    [],
+    [
+      "I like my curtains green. Suggest a color for the walls.",
+      "No background work, please. Which color was my idea?"
+    ],
+    [
+      4153
+    ]
+  ],
+  [
+    "remind",
+    null,
+    null,
+    [],
+    [
+      "Time to call my uncle. Can you set a phone alarm for me in five minutes?"
+    ],
+    [
+      4153
+    ]
+  ],
+  [
+    "lists",
+    null,
+    null,
+    [],
+    [
+      "What does an empty list evaluate to in a Python if statement?"
+    ],
+    [
+      4153
+    ]
+  ]
+]

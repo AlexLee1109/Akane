@@ -1,25 +1,25 @@
 singles
-base 4.369 {'naturalness': [12, 4.5], 'character': [12, 4.583], 'spontaneity': [12, 4.167], 'social': [12, 4.25], 'calibration': [12, 4.333], 'humor': [4, 3.75], 'initiative': [2, 4.5], 'opinion': [2, 6]} 12 []
+base 4.369 {'calibration': [12, 4.333], 'character': [12, 4.583], 'humor': [4, 3.75], 'initiative': [2, 4.5], 'naturalness': [12, 4.5], 'opinion': [2, 6], 'social': [12, 4.25], 'spontaneity': [12, 4.167]} 12 []
 {'n': 12, 'native_calls': 12, 'input': 10166, 'sampled': 579, 'reused': 0, 'words': 454, 'questions': 7, 'ends_question': 5, 'first': 1.3489, 'completion': 2.5657, 'p95': 4.87226, 'prep_ms': 4.7939, 'decode': 31.2977}
-currentrc 5.119 {'naturalness': [12, 5.083], 'character': [12, 5.167], 'spontaneity': [12, 5.083], 'social': [12, 5], 'calibration': [12, 5.167], 'humor': [4, 4.75], 'initiative': [2, 5.5], 'opinion': [2, 6.5]} 12 []
+currentrc 5.119 {'calibration': [12, 5.167], 'character': [12, 5.167], 'humor': [4, 4.75], 'initiative': [2, 5.5], 'naturalness': [12, 5.083], 'opinion': [2, 6.5], 'social': [12, 5], 'spontaneity': [12, 5.083]} 12 []
 {'n': 12, 'native_calls': 12, 'input': 6446, 'sampled': 403, 'reused': 0, 'words': 299, 'questions': 4, 'ends_question': 1, 'first': 1.0247, 'completion': 1.9812, 'p95': 2.79061, 'prep_ms': 3.1868, 'decode': 29.2366}
 wins, ties, losses 9 0 3
 repeats
-base 4.783 {'naturalness': [6, 5], 'character': [6, 4.833], 'spontaneity': [6, 4.333], 'social': [6, 4.833], 'calibration': [6, 5], 'humor': [2, 3.5], 'initiative': [1, 5]} 6 []
+base 4.783 {'calibration': [6, 5], 'character': [6, 4.833], 'humor': [2, 3.5], 'initiative': [1, 5], 'naturalness': [6, 5], 'social': [6, 4.833], 'spontaneity': [6, 4.333]} 6 []
 {'n': 6, 'native_calls': 6, 'input': 5080, 'sampled': 212, 'reused': 0, 'words': 157, 'questions': 3, 'ends_question': 3, 'first': 1.3336, 'completion': 2.4566, 'p95': 3.25774, 'prep_ms': 5.3997, 'decode': 31.124}
-currentrc 5.389 {'naturalness': [6, 5.667], 'character': [6, 5.167], 'spontaneity': [6, 4.833], 'social': [6, 5.833], 'calibration': [6, 5.5], 'humor': [2, 4.5], 'initiative': [1, 6]} 6 []
+currentrc 5.389 {'calibration': [6, 5.5], 'character': [6, 5.167], 'humor': [2, 4.5], 'initiative': [1, 6], 'naturalness': [6, 5.667], 'social': [6, 5.833], 'spontaneity': [6, 4.833]} 6 []
 {'n': 6, 'native_calls': 6, 'input': 3220, 'sampled': 187, 'reused': 0, 'words': 126, 'questions': 4, 'ends_question': 2, 'first': 1.013, 'completion': 1.8813, 'p95': 2.44904, 'prep_ms': 3.7544, 'decode': 30.3773}
 wins, ties, losses 4 0 2
 sessions
-base 4.625 {'flow': [6, 4.167], 'character_initiative': [6, 4.667], 'social': [6, 4.5], 'continuity': [6, 5.167]} 24 []
+base 4.625 {'character_initiative': [6, 4.667], 'continuity': [6, 5.167], 'flow': [6, 4.167], 'social': [6, 4.5]} 24 []
 {'n': 24, 'native_calls': 24, 'input': 22805, 'sampled': 1139, 'reused': 16336, 'words': 877, 'questions': 10, 'ends_question': 8, 'first': 0.5298, 'completion': 2.2468, 'p95': 3.56657, 'prep_ms': 5.2539, 'decode': 30.681}
-currentrc 5.458 {'flow': [6, 5.333], 'character_initiative': [6, 5.5], 'social': [6, 5.167], 'continuity': [6, 5.833]} 24 []
+currentrc 5.458 {'character_initiative': [6, 5.5], 'continuity': [6, 5.833], 'flow': [6, 5.333], 'social': [6, 5.167]} 24 []
 {'n': 24, 'native_calls': 24, 'input': 14644, 'sampled': 660, 'reused': 10449, 'words': 476, 'questions': 2, 'ends_question': 1, 'first': 0.4753, 'completion': 1.4033, 'p95': 1.92745, 'prep_ms': 3.7535, 'decode': 30.1336}
 wins, ties, losses 5 0 1
 returns
-base 5.583 {'flow': [3, 5], 'character_initiative': [3, 5.667], 'social': [3, 5], 'continuity': [3, 6.667]} 12 []
+base 5.583 {'character_initiative': [3, 5.667], 'continuity': [3, 6.667], 'flow': [3, 5], 'social': [3, 5]} 12 []
 {'n': 12, 'native_calls': 12, 'input': 11392, 'sampled': 545, 'reused': 8211, 'words': 409, 'questions': 7, 'ends_question': 5, 'first': 0.5182, 'completion': 2.0612, 'p95': 3.43867, 'prep_ms': 5.6054, 'decode': 31.0894}
-currentrc 6.833 {'flow': [3, 7], 'character_initiative': [3, 7], 'social': [3, 6.667], 'continuity': [3, 6.667]} 12 []
+currentrc 6.833 {'character_initiative': [3, 7], 'continuity': [3, 6.667], 'flow': [3, 7], 'social': [3, 6.667]} 12 []
 {'n': 12, 'native_calls': 12, 'input': 7472, 'sampled': 389, 'reused': 5355, 'words': 276, 'questions': 3, 'ends_question': 3, 'first': 0.4851, 'completion': 1.3753, 'p95': 2.84584, 'prep_ms': 4.2502, 'decode': 29.8775}
 wins, ties, losses 3 0 0
 base first_after_load {'n': 4, 'native_calls': 4, 'input': 3396, 'sampled': 192, 'reused': 0, 'words': 143, 'questions': 3, 'ends_question': 3, 'first': 1.4053, 'completion': 2.8095, 'p95': 2.97821, 'prep_ms': 5.4538, 'decode': 31.2253}

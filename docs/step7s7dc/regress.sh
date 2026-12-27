@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+D=docs/step7s7dc
+P=.venv/bin/python
+T=$1
+revision=$(git rev-parse HEAD)
+git rev-parse HEAD HEAD:app > "$D/tested.txt"
+bash docs/step7s7cb/regression.sh "$revision" "$T" > "$D/suite.txt" 2>&1
+bash docs/step7s7cb/native.sh "$T" vocabulary
+bash docs/step7s7cb/summarize.sh "$T" > "$D/regression.txt"
+cp "$T/V1.jsonl" "$D/"
+"$P" -B -m pytest -q -p no:cacheprovider tests/test_adaptive_generation.py tests/test_adaptive_context.py tests/test_step7s8g.py tests/test_l1_context_reliability.py docs/step7s7cb/test_recovery.py tests/test_gemma_native.py tests/test_advanced_memory.py > "$D/focused.txt"
+"$P" -B -m pytest -q -p no:cacheprovider docs/step7s7ca/test_evidence.py -k 'speech or public_only_transport' > "$D/transport.txt"

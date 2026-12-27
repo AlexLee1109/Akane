@@ -30,13 +30,13 @@ if batch not in ('protected','controlled','speech','failure'):
     def observe(self, prompt, **kw):
         yield from integration.worker.stream(self, prompt, **kw)
     integration.worker.observe = observe
-original = fit.exercise
+
 
 def exercise(app, **kw):
     if batch.startswith('probe'):
         from probe import probe
         return probe(app, ca.run.emit, batch)
-    ca.run.emit('export', changes=changes, arm=arm, batch=batch)
+    ca.run.emit('export', changes=changes, arm=arm, batch=batch, load_seconds=app._l1.model.load_seconds)
     def append(key, user, reply):
         s = app._session(key)
         t = uuid4()
@@ -52,11 +52,12 @@ def exercise(app, **kw):
     from itertools import count
     ticks = count()
     clock = lambda: datetime(2026, 12, 25, tzinfo=timezone.utc) + timedelta(seconds=next(ticks))
-    first = json.loads((D/(batch+'.json')).read_text())[0][0]
-    for key, quote, change, pairs, questions, seeds in json.loads((D/(batch+'.json')).read_text()):
+    cases = json.loads((D/(batch+'.json')).read_text())
+    assert len({row[0] for row in cases}) == len(cases)
+    for case_index, (key, quote, change, pairs, questions, seeds) in enumerate(cases):
         assert app.root.resolve().is_relative_to(Path.cwd()) and Path.cwd().parent.parent == Path('/private/tmp')
         assert app.root.resolve().is_relative_to(Path('/private').resolve()) and len(seeds)==1
-        if key != first:
+        if case_index:
             assert app.forget_all_memory()['memory_reset']
         ticks = count()
         app._ensure_store()._clock = clock

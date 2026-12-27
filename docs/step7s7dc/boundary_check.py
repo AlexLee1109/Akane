@@ -16,6 +16,7 @@ def test_cut(fault):
     case.setUp()
     try:
         native = case.native
+        native._exchange_verified = True
         case.prompt = replace(case.prompt, tokens=(1,2,82,10,20,30), max_tokens=9,
                               messages=case.prompt.messages + (ChatMessage('routing', EXCHANGE_PREFILL),),
                               text='model\n'+EXCHANGE_PREFILL)
@@ -29,7 +30,7 @@ def test_cut(fault):
             b._init_sampler.side_effect = ValueError('no sampler')
         native._prefix_context = b._ctx = b
         if fault=='context':
-            native._prefix_context = None
+            native._prefix_context = Mock()
         b.n_tokens = 7
         seen = []
         pos = [0,5 if fault=='positions' else 6]

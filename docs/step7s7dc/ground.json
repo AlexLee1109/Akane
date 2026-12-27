@@ -1,0 +1,168 @@
+[
+ [
+  "crown",
+  null,
+  null,
+  [],
+  [
+   "I've named my crooked houseplant the Minister of Leaning.",
+   "What would you call its deputy?",
+   "Quick detour, how many days are in June?",
+   "Back to the cabinet. Who named the minister and who named the deputy?"
+  ],
+  [
+   320
+  ]
+ ],
+ [
+  "tails",
+  null,
+  null,
+  [],
+  [
+   "My scarf has been promoted to airport security.",
+   "I called it Chief Tassel. Give its sidekick a title.",
+   "Quick detour, in a URL what does the bit after # usually mean?",
+   "Back at the airport, which name did you come up with and which was mine?"
+  ],
+  [
+   320
+  ]
+ ],
+ [
+  "duet2",
+  null,
+  null,
+  [],
+  [
+   "Invent one absurd two-word title for yourself on our imaginary ship.",
+   "Mine's Compass Wrangler.",
+   "And my sister's the Anchor Whisperer.",
+   "Now list all three titles with who chose or holds each.",
+   "Ship's docked. End scene."
+  ],
+  [
+   320
+  ]
+ ],
+ [
+  "roll",
+  "My favorite filling for crescent rolls is apricot jam.",
+  null,
+  [],
+  [
+   "What is my favorite filling for crescent rolls?",
+   "Was that your pick or mine?"
+  ],
+  [
+   320
+  ]
+ ],
+ [
+  "soda",
+  "I brought pear soda to the marina.",
+  null,
+  [
+   [
+    "Which soda did you bring to the marina?",
+    "I brought grape soda."
+   ]
+  ],
+  [
+   "At the marina, who brought which soda?"
+  ],
+  [
+   320
+  ]
+ ],
+ [
+  "pen",
+  "My fountain pen uses teal ink.",
+  null,
+  [],
+  [
+   "What ink does my fountain pen use?"
+  ],
+  [
+   320
+  ]
+ ],
+ [
+  "duo",
+  "I signed up for viola lessons and Omar signed up for drum lessons.",
+  null,
+  [],
+  [
+   "Which lessons did Omar and I sign up for?"
+  ],
+  [
+   320
+  ]
+ ],
+ [
+  "team",
+  "My team is Copper Foxes.",
+  null,
+  [
+   [
+    "I've changed teams. I'm with Jade Owls now.",
+    "Okay."
+   ]
+  ],
+  [
+   "What's my team now?"
+  ],
+  [
+   320
+  ]
+ ],
+ [
+  "bow",
+  "My bow tie is orange.",
+  "My bow tie is green.",
+  [],
+  [
+   "What color is my bow tie?"
+  ],
+  [
+   320
+  ]
+ ],
+ [
+  "op",
+  "I won a prize for sorting buttons.",
+  null,
+  [],
+  [
+   "Please compare the costs in the background. Four crates of buttons at $7 each or a $25 box plus $5 shipping?"
+  ],
+  [
+   947
+  ]
+ ],
+ [
+  "quote",
+  "I once asked you to work on my poem in the background.",
+  null,
+  [],
+  [
+   "What did I ask you about my poem before? No new work."
+  ],
+  [
+   947
+  ]
+ ],
+ [
+  "now",
+  "My badge is round.",
+  null,
+  [],
+  [
+   "Actually my badge is square now.",
+   "What shape is my badge now?"
+  ],
+  [
+   947
+  ]
+ ]
+]

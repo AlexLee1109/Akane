@@ -1,0 +1,1 @@
+{"status":"IN PROGRESS","baseline":"d1c37a8","app":"421bb23636b4c0705846721b4405ff8532f25575","base_gate":{"completed":20,"routes":19,"explicit":3},"rejected":["duet","binary","verbs","authority","echo"],"excluded":["excluded-reset.jsonl"]}

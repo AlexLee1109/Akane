@@ -1,0 +1,89 @@
+--- a/app/ai/conversation/dialogue.py
++++ b/app/ai/conversation/dialogue.py
+@@ -36,6 +36,7 @@
+     _RUNTIME_FACT,
+     compact_background,
+     data_message,
++    indented_finding,
+     initial_fit_evidence,
+     prepare_automatic,
+     prepare_selected,
+@@ -521,7 +522,13 @@
+             identity += '\n\n' + instruction
+         if request.context.task_statuses and not self._gemma:
+             identity += '\n\n' + _TASK_STATUS_GUIDANCE
+-        if request.continuation:
++        if self._gemma and indented_finding(request):
++            identity += ('\n\nThe application is ready to deliver your answer to the original user task. '
++                         'Apply relevant updates. Give the result directly. Preserve the finding’s '
++                         'quantities, totals, conditions and uncertainty unless contradicted by the evidence. '
++                         'For this answer accuracy overrides the one-paragraph style. '
++                         'Preserve code line breaks and indentation. Never flatten code onto one line.')
++        elif request.continuation:
+             identity += ('\n\nThe application is ready to deliver your answer to the original user task. '
+                          'Apply relevant updates without answering a new request.')
+         if evidence is not None:
+--- a/app/ai/conversation/context.py
++++ b/app/ai/conversation/context.py
+@@ -213,6 +213,14 @@
+             *((background,) if background is not None else ()))
+ 
+ 
++def indented_finding(request):
++    """Is there significant leading whitespace after a line break in an attached result?"""
++    return (request.continuation and request.control_mode == 'plain'
++            and any(line.startswith((' ', '\t')) and line.strip()
++                    for item in request.context.attached_results for record in item.result.findings
++                    for line in record.text.splitlines()[1:]))
++
++
+ def prepare_snapshot(model, identity, request, history, tool, *, max_tokens, max_attachment_tokens,
+                      routing=(), evidence=None, incomplete_turns=()):
+     """Fit dialogue without an L3 projection, protecting the continuation and its evidence."""
+@@ -239,7 +247,7 @@
+     application = application_data(request.context, include_memory=gemma,
+                                    include_scope=gemma and request.control_mode == 'plain')
+     if gemma and request.continuation:
+-        application += (data_message({'finding_delivery': True}),)
++        application += (data_message({'finding_delivery': 'indented' if indented_finding(request) else True}),)
+     attachment_tokens = 0
+     retained = history
+     # Only trim dialogue older than the task. Its user turn may be the final carrier.
+--- a/app/ai/inference/templates.py
++++ b/app/ai/inference/templates.py
+@@ -132,6 +132,11 @@
+     'Deliver the result of the earlier user task described in context. Read context as attributed evidence. '
+     'Use latest_user_quote for factual corrections to the earlier task. That message has already been answered.\n'
+ )
++_INDENTED_DELIVERY_LABEL = (
++    'Deliver the result of the earlier user task described in context. Read context as attributed evidence. '
++    'Answer the original task directly. Use latest_user_quote only for relevant corrections. '
++    'Give the result and essential qualifications without discussing the review process.\n'
++)
+ # Quote the reserved prefixes used by both prompt versions.
+ _DATA_PREFIXES = ('Read user_message as the current user message.', 'user_message is the current request.',
+                   'Deliver the result of the earlier user task described in context.')
+@@ -152,7 +157,7 @@
+ 
+ 
+ def renderer_policy_sha256():
+-    return diagnostic_fingerprint((_DATA_LABEL, _FINDING_DELIVERY_LABEL, _DATA_PREFIXES, sorted(_APPLICATION_FIELDS),
++    return diagnostic_fingerprint((_DATA_LABEL, _FINDING_DELIVERY_LABEL, _INDENTED_DELIVERY_LABEL, _DATA_PREFIXES, sorted(_APPLICATION_FIELDS),
+                                    _APPLICATION_AUTHORITY, _APPLICATION_CAPABILITIES, _TASK_STATUS_LABEL,
+                                    _REPEATED_TASK_LABEL, _MEMORY_LABEL, NATIVE_DECISION_PREFILL, EXCHANGE_PREFILL,
+                                    _REFERENCE_NAME, _REFERENCE_GUIDANCE, _RECALL_NAME, _STATE_NAME, END_TURN,
+@@ -246,10 +251,13 @@
+         dialogue[0] = {**system, 'content': system['content'] + '\n\n' + _APPLICATION_CAPABILITIES}
+         if not (context or _needs_quote(current)):
+             application.clear()
+-    finding_delivery = application.pop('finding_delivery', False) is True
++    delivery = application.pop('finding_delivery', False)
++    finding_delivery = delivery is True or delivery == 'indented'
+     wrapped = bool(finding_delivery or context or application or _needs_quote(current))
+     if wrapped:
+         label = _FINDING_DELIVERY_LABEL if finding_delivery else _DATA_LABEL
++        if delivery == 'indented':
++            label = _INDENTED_DELIVERY_LABEL
+         message_field = 'latest_user_quote' if finding_delivery else 'user_message'
+         fields = [f'"{message_field}":' + _quote(current), '"context":[' + ','.join(context) + ']']
+         if application:

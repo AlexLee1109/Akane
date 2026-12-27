@@ -29,3 +29,9 @@ current=[(r['answer'],r['route']) for r in events('production-localgate') if r['
 old=[(r['answer'],r['route']) for r in map(json.loads,(D.parent/'step7s7dc/production-localgate.jsonl').open()) if r['event']=='turn']
 print('local gate',sum(x==y for x,y in zip(current,old,strict=True)),len(old))
 assert current==old
+for panel in ['live','live2','live3','orders','past']:
+    a=cases(('anchored' if panel.startswith('live') else 'continuity')+'-'+panel)
+    b=cases('production-'+panel)
+    print(panel,end=' ')
+    compare(a,b)
+    assert a==b

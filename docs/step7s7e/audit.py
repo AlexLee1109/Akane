@@ -90,5 +90,5 @@ def check_replay(name):
         if r['event']=='delivery':
             assert r['status']=='consumed' and results[-1]['included']
             results[-1]['answer']=r['answer']
-    assert len(results)==7 and all('answer' in r for r in results)
+    assert len(results)==(4 if name.endswith('new') else 11 if name.endswith('full') else 7) and all('answer' in r for r in results)
     return results

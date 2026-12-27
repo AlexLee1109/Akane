@@ -402,3 +402,70 @@ def delta(changes):
             start=check_output(['git','show','617d2d7:'+path]).decode()
             out.writelines(unified_diff(start.splitlines(True),source.splitlines(True),'a/'+path,'b/'+path))
 delta(continuity|{voice:with_guides(continuity[voice])})
+# Production form of the bounded contract. Keep unbounded, nonautomatic
+# and direct work unchanged, and select a single instruction source.
+def qualified_worker(s):
+    start=s.index('    if bounded_reasoning and automatic:\n        instructions')
+    end=s.index('    if context.sources:',start)
+    contract=s[start:end].split('instructions = (\n',1)[1].rsplit('        )',1)[0]
+    contract=contract.replace("' + order + '",'%s').replace('            ', '    ')
+    contract=contract.replace('Give complete, usable fixes',"'\n    'Give complete, usable fixes")
+    s=s[:start]+s[end:]
+    s=s.replace('_AUTOMATIC_INSTRUCTIONS = (','_BOUNDED_INSTRUCTIONS = (\n'+contract+')\n_AUTOMATIC_INSTRUCTIONS = (')
+    return s.replace('    instructions = _AUTOMATIC_INSTRUCTIONS % order if automatic else (','''    contract = _BOUNDED_INSTRUCTIONS if bounded_reasoning else _AUTOMATIC_INSTRUCTIONS
+    instructions = contract % order if automatic else (''').replace(
+        "'Work economically. Aim for 200 private tokens, more only if needed. Verify once. Report only what follows from the evidence. No speculative estimates or examples. '\n                         if bounded_reasoning else",
+        """'Work economically. Aim for 200 private tokens, more only if needed. Verify once. '
+                         'Report only what follows from the evidence. No speculative estimates or examples. '
+                         if bounded_reasoning and automatic else""")
+make('bounded',{work:qualified_worker(whole)})
+# The one-paragraph instruction overrides the requested shape, even in
+# conflict with later guidance. Remove only the social register during plain
+# continuation and keep complete identity, evidence and the check instruction.
+def answer(s):
+    s=s.replace('            self._ack_identity = (character.rstrip()', '''            self._delivery_identity = character.rstrip()
+            self._ack_identity = (character.rstrip()''').replace(
+        'self._identity = self._ack_identity = identity','self._identity = self._ack_identity = self._delivery_identity = identity')
+    s=s.replace('        character_only = request.acknowledge_work', '''        delivery = self._gemma and request.continuation and request.control_mode == 'plain'
+        character_only = request.acknowledge_work''').replace(
+        '        active_base = self._ack_identity if character_only else self._identity','''        active_base = self._ack_identity if character_only else self._identity
+        if delivery:
+            active_base = self._delivery_identity''').replace(
+        "if character_only else 'included'", "if character_only or delivery else 'included'")
+    s=s.replace('        identity = base\n',"""        if self._gemma and request.continuation and request.control_mode == 'plain':
+            base = self._delivery_identity
+        identity = base
+""")
+    a=s.index('        if request.continuation:\n            identity +=')
+    return s[:a]+r'''        if self._gemma and request.continuation and request.control_mode == 'plain':
+            identity += ('\n\nThe application is ready to deliver your answer to the original user task. '
+                         'Apply relevant updates. Answer each part in order, including requested explanations. '
+                         'Preserve exact quantities, conditions and uncertainty. Keep code line breaks and indentation.')
+        elif request.continuation:
+'''+s[s.index('            identity +=',a):]
+make('answer',{voice:answer(base(voice)),template:delivery})
+# Only indented, multiline findings conflict directly with the social layout.
+def block_context(s):
+    return s.replace("def prepare_snapshot(",r'''def indented_finding(request):
+    """Is there significant leading whitespace after a line break in an attached result?"""
+    return (request.continuation and request.control_mode == 'plain'
+            and any(line.startswith((' ', '\t')) and line.strip()
+                    for item in request.context.attached_results for record in item.result.findings
+                    for line in record.text.splitlines()[1:]))
+
+
+def prepare_snapshot(''').replace("{'finding_delivery': True}", "{'finding_delivery': 'indented' if indented_finding(request) else True}")
+def block_voice(s):
+    return fidelity(s).replace('    initial_fit_evidence,','    indented_finding,\n    initial_fit_evidence,').replace(
+        "if request.continuation and self._gemma and request.control_mode == 'plain':","if self._gemma and indented_finding(request):")
+def block_template(s):
+    a=s.index('_FINDING_DELIVERY_LABEL = (')
+    b=s.index('# Quote the reserved',a)
+    labels=delivery[delivery.index('_FINDING_DELIVERY_LABEL = ('):delivery.index('# Quote the reserved')].replace('_FINDING_DELIVERY_LABEL','_INDENTED_DELIVERY_LABEL')
+    return (s[:b]+labels+s[b:]).replace('(_DATA_LABEL, _FINDING_DELIVERY_LABEL,','(_DATA_LABEL, _FINDING_DELIVERY_LABEL, _INDENTED_DELIVERY_LABEL,').replace(
+        "    finding_delivery = application.pop('finding_delivery', False) is True","""    delivery = application.pop('finding_delivery', False)
+    finding_delivery = delivery is True or delivery == 'indented'""").replace(
+        "        message_field = 'latest_user_quote'", """        if delivery == 'indented':
+            label = _INDENTED_DELIVERY_LABEL
+        message_field = 'latest_user_quote'""")
+make('block',{voice:block_voice(base(voice)),context:block_context(base(context)),template:block_template(base(template))})

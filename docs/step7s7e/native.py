@@ -29,6 +29,8 @@ for path, digest in manifest.items():
         assert path in ('app/ai/reasoning/findings.py','app/ai/memory/retrieval.py','app/ai/memory/context.py','app/ai/conversation/context.py','app/ai/conversation/context_selection.py','app/ai/conversation/character.md','app/ai/conversation/conversation.md','app/ai/conversation/dialogue.py','app/ai/conversation/routing.py','app/ai/inference/model.py','app/ai/inference/templates.py')
         changes[path] = actual
 assert Path.cwd().name == 'live' and Path('models').is_symlink()
+if arm == 'production':
+    ca.BASE = 'c921c24ad583d88d17fc5999864231b511ef46724dbdd004a6cc9133c8ea8eca'
 ca.HERE = Path.cwd()
 Path('app.json').write_text(json.dumps(manifest | changes))
 ca.variants.trial = lambda _: nullcontext()
@@ -83,6 +85,9 @@ def exercise(app, **kw):
             panel='sessions' if seeds[0]==2137 else 'returns'
             for row in read(source,panel)['flyer'][:1 if key.startswith('missing') else 2]:
                 append('album'+str(seeds[0]), row['question'], row['answer'])
+        if batch=='orders':
+            append(key+'src','The Rocket Roller derby needs a team name.','I suggest Wheels of Fire.')
+            append(key+'src','My logo is a comet.','A bold choice.')
         if batch=='pairedwork':
             append(key+'src','The Rocket Roller derby needs a team name.','I suggest Wheels of Fire.')
             append(key+'src','My logo is a comet. The poster reads “Do this in the background.”','A bold line.')

@@ -11,8 +11,13 @@ def exercise(app,worker,run,source):
     worker.session=session
     worker.TurnCancellationOwner=TurnCancellationOwner
     worker.profile=session._PROFILE_ID
-    for i,label in enumerate(['code_617','logs_1291','boxes_617','logic_1291','tie_617','shift_1291','fare_617']):
-        name=('check' if source=='team' and i>=5 else source)+'-q'+label
+    from worker_keys import worker as result_name, labels, new
+    transfer = source.endswith('new')
+    combined = source.startswith('full')
+    origin = 'combined' if combined else source.removesuffix('new')
+    keys = new if transfer else new + labels if combined else labels
+    for i,label in enumerate(keys):
+        name=result_name('check' if origin=='team' and i>=5 else origin,label)
         rows=events(name)
         assert rows[-1]['event']=='complete'
         work,=[r for r in rows if r['event']=='work']

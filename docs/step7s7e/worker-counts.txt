@@ -1,0 +1,30 @@
+base-qfare_617 247 application_budget 1023 85 54.1 61.55 2.77
+base-qshift_1291 257 application_budget 1023 159 59.79 65.74 1.6
+base-qboxes_617 254 application_budget 1023 176 61.14 68.54 2.84
+base-qlogs_1291 248 application_budget 1023 204 61.93 67.94 2.55
+base-qcode_617 250 application_budget 1023 121 57.47 62.76 0.97
+base-qlogic_1291 234 sampled 846 119 48.28 53.74 1.89
+base-qtie_617 247 application_budget 1023 82 55.61 61.35 1.7
+joint-qfare_617 227 application_budget 1023 54 52.68 58.79 1.56
+joint-qshift_1291 237 application_budget 1023 76 54.39 59.96 1.03
+whole-qboxes_617 234 application_budget 1023 123 56.22 61.86 1.61
+whole-qlogs_1291 228 application_budget 1023 136 58.26 64.69 2.44
+whole-qcode_617 230 application_budget 1023 95 57.5 62.98 1.22
+joint-qlogic_1291 214 application_budget 1023 83 53.9 59.7 2.1
+joint-qtie_617 227 application_budget 1023 50 51.45 57.2 1.83
+{'base': {'n': 7, 'private': 6984, 'final': 946, 'input': 1737, 'sampled': 1, 'execution': 57.469, 'total': 62.761, 'load': 1.894}, 'combined': {'n': 7, 'private': 7161, 'final': 617, 'input': 1597, 'sampled': 0, 'execution': 54.394, 'total': 59.956, 'load': 1.611}}
+base-qlogs_617 248 application_budget 1023 125 57.48 64.26 2.7
+joint-qlogs_617 228 application_budget 1023 86 54.46 59.93 1.63
+{'base': {'n': 1, 'private': 1023, 'final': 125, 'input': 248, 'sampled': 0, 'execution': 57.477, 'total': 64.26, 'load': 2.697}, 'combined': {'n': 1, 'private': 1023, 'final': 86, 'input': 228, 'sampled': 0, 'execution': 54.456, 'total': 59.934, 'load': 1.629}}
+base-qstalls_2081 254 application_budget 1023 143 58.15 63.72 1.49
+base-qstage_3181 253 application_budget 1023 79 54.19 58.99 1.3
+base-qalias_2081 240 application_budget 1023 104 55.78 59.84 0.86
+base-qvotes_3181 246 application_budget 1023 143 58.35 64.42 2.05
+joint-qstalls_2081 234 application_budget 1023 102 56.06 61.32 1.42
+joint-qstage_3181 233 application_budget 1023 54 52.21 57.26 1.26
+joint-qalias_2081 220 application_budget 1023 81 56.36 60.8 1.01
+joint-qvotes_3181 226 application_budget 1023 129 57.02 62.68 1.25
+{'base': {'n': 4, 'private': 4092, 'final': 469, 'input': 993, 'sampled': 0, 'execution': 56.966, 'total': 61.779, 'load': 1.396}, 'combined': {'n': 4, 'private': 4092, 'final': 366, 'input': 913, 'sampled': 0, 'execution': 56.212, 'total': 61.061, 'load': 1.254}}
+format 7 exact findings consumed
+layout 7 exact findings consumed
+fidelity 7 exact findings consumed

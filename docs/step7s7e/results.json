@@ -45,6 +45,13 @@
       "positions": 15382,
       "load": 0.5306152499979362
     },
+    "answer-replayfull": {
+      "min_vm": 10759634944,
+      "pageout_mib": 0.0,
+      "swap_mib": -8.0,
+      "seconds": 134.04508549999446,
+      "samplers": 44
+    },
     "archive-live": {
       "min_vm": 11195777024,
       "pageout_mib": 0.0,
@@ -187,6 +194,29 @@
       "positions": 16872,
       "load": 0.5155937920208089
     },
+    "base-orders": {
+      "min_vm": 10130653184,
+      "pageout_mib": 0.046875,
+      "swap_mib": 0.0,
+      "seconds": 21.210033165989444,
+      "samplers": 8,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job1103",
+          0
+        ],
+        [
+          "job2971",
+          0
+        ]
+      ],
+      "positions": 7146,
+      "load": 0.49423391598975286
+    },
     "base-owners": {
       "min_vm": 10103685120,
       "pageout_mib": 0.0,
@@ -200,6 +230,29 @@
       "delegates": [],
       "positions": 11975,
       "load": 0.5238274579751305
+    },
+    "base-pairedwork": {
+      "min_vm": 9964224512,
+      "pageout_mib": 0.078125,
+      "swap_mib": 0.0,
+      "seconds": 20.756087666959502,
+      "samplers": 8,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job1103",
+          0
+        ],
+        [
+          "job2971",
+          0
+        ]
+      ],
+      "positions": 7282,
+      "load": 0.5494514160091057
     },
     "base-past": {
       "min_vm": 10451779584,
@@ -223,6 +276,32 @@
       ],
       "positions": 7285,
       "load": 0.5250272080302238
+    },
+    "base-qalias_2081": {
+      "min_vm": 9640001536,
+      "pageout_mib": 0.140625,
+      "swap_mib": 0.0,
+      "seconds": 73.25094566697953,
+      "samplers": 6,
+      "seed": 2081,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 104,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 55.76114087499445
+      },
+      "execution": 55.77806,
+      "total": 59.84133,
+      "load": 0.8593077920377254,
+      "status": "COMPLETED",
+      "input": 240,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "The result is [[7], [7], [7]]. This happens because `[[0]] * 3` creates shallow copies; all three rows reference the exact same list object. Modifying one modifies all.\n\nTo ensure only the middle row changes, initialize with a list comprehension to create distinct objects:\nrows = [[0] for _ in range(3)]\nNow modifying rows[1][0] = 7 results in [[0], [7], [0]].",
+      "delivery": "The value for rows after the operation is [[7], [7], [7]] because multiplying a list containing a mutable object like another list by an integer in Python creates shallow copies, meaning all three inner lists actually point to the same object in memory; therefore, changing one element modifies all of them, and to ensure only the middle row changes, you should initialize it using `rows = [[0] for _ in range(3)]`, which results in [[0], [7], [0]] when rows[1][0] is set to 7.",
+      "followup": "The bottom line is that because list multiplication creates shallow copies, `rows = [[0]] * 3` results in all rows referencing the same internal list object, so when you set `rows[1][0] = 7`, it actually changes every row to [7], and to fix this, you need to use a list comprehension like `rows = [[0] for _ in range(3)]`."
     },
     "base-qboxes_617": {
       "min_vm": 10417848320,
@@ -406,6 +485,58 @@
       "delivery": "It looks like you're asking me to re-check the previous analysis based on the details you provided, and since the initial calculation showed it wasn't possible, I've just confirmed the math for you; the earliest finish is 10:25, which means there is a 5-minute overrun because the hard limit was 10:20.",
       "followup": "The bottom line is that based on the timings—a 20-minute setup starting at 9:00, followed by two consecutive 25-minute talks and a final 15-minute cleanup—the earliest completion time is 10:25, meaning there will be an overrun of 5 minutes past your required finish time of 10:20."
     },
+    "base-qstage_3181": {
+      "min_vm": 10065723392,
+      "pageout_mib": 0.234375,
+      "swap_mib": 0.0,
+      "seconds": 69.7916305839899,
+      "samplers": 6,
+      "seed": 3181,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 79,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 54.17535770899849
+      },
+      "execution": 54.19312,
+      "total": 58.98764,
+      "load": 1.2985413339920342,
+      "status": "COMPLETED",
+      "input": 253,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Conclusion: No valid ordering works. Total required time is 60 minutes (30 mins for Act A + 30 mins for Act B). Available time window is 50 minutes (13:10 to 14:00). Therefore, both acts cannot fit without overlap or time extension. There is a deficit of 10 minutes.",
+      "delivery": "No ordering works because the total required time of 60 minutes for both acts exceeds the available time window of 50 minutes between 13:10 and 14:00, meaning there is a deficit of 10 minutes.",
+      "followup": "The bottom line is that it's impossible to fit both Act A and Act B into the 13:10 to 14:00 window because they require a combined 60 minutes of time, but you only have 50 minutes available."
+    },
+    "base-qstalls_2081": {
+      "min_vm": 10011181056,
+      "pageout_mib": 0.1875,
+      "swap_mib": 0.0,
+      "seconds": 74.08367416699184,
+      "samplers": 6,
+      "seed": 2081,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 143,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 58.14894350001123
+      },
+      "execution": 58.15325,
+      "total": 63.71657,
+      "load": 1.492788916977588,
+      "status": "COMPLETED",
+      "input": 254,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Cheaper Option: 8-seat tables. Count: 6 tables ($96 total, free delivery). Alternative: 6-seat tables. Count: 7 tables ($13/table + $10 delivery = $101). Savings: $5.\n\nChecks:\n1. Seats needed: 42.\n2. 8-seat option capacity: 6*8=48 (covers 42).\n3. 6-seat option capacity: 7*6=42 (exactly covers).\n4. Total cost comparison: $96 < $101.\n5. Constraint 'No mixing' respected in calculation.",
+      "delivery": "The cheaper option is the 8-seat tables, which requires 6 tables at a total cost of $96 with free delivery; the alternative using 6-seat tables requires 7 tables for a total cost of $101, resulting in a savings of $5 by choosing the 8-seat option.",
+      "followup": "The bottom line is that using the 8-seat tables is cheaper, coming out to $96 compared to $101 for the 6-seat tables."
+    },
     "base-qtie_617": {
       "min_vm": 9693904896,
       "pageout_mib": 2.4375,
@@ -431,6 +562,39 @@
       "finding": "No courier is unconditionally best without preference data. The tradeoff is cost versus delivery time. North: $15 for 2 days (faster, pricier). South: $9 for 4 days (slower, cheaper). Missing information includes your maximum budget and/or delivery deadline. Without a constraint on money or time, one option cannot be declared superior to the other.",
       "delivery": "There is no unconditionally best courier since the choice depends entirely on whether you prioritize speed or cost, with North being the faster but more expensive option at $15 for 2 days and South being the cheaper but slower option at $9 for 4 days; what's missing is either a maximum budget or a required delivery deadline to make a definitive choice.",
       "followup": "The bottom line is that there's no single best choice without knowing if you want the quickest delivery (North) or the lowest price (South); North gets it to you in 2 days for $15, while South takes 4 days but only costs $9."
+    },
+    "base-qvotes_3181": {
+      "min_vm": 9985015808,
+      "pageout_mib": 2.359375,
+      "swap_mib": 0.0,
+      "seconds": 76.84689137502573,
+      "samplers": 6,
+      "seed": 3181,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 143,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 58.34415470901877
+      },
+      "execution": 58.34698,
+      "total": 64.41558,
+      "load": 2.046475749986712,
+      "status": "COMPLETED",
+      "input": 246,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Based on the data: Total = 100, Pears = 60, Apples = 50. Max possible overlap (intersection) occurs if the smaller group is entirely within the larger group: min(60, 50) = 50 people. Min possible overlap occurs when the union covers the entire population: max(0, 60+50-100) = 10 people.\n\nConclusion: The number of people who like both pears and apples is not unique. It ranges from a minimum of 10 to a maximum of 50. Tight bounds are [10, 50].",
+      "delivery": "The number of people who like both pears and apples isn't fixed, but the tight bounds are 10 to 50. Since there are 100 people total, and 60 like pears and 50 like apples, the smallest overlap happens when the remaining $100 - (60+50-x)$ people dislike both, which means $x$ has to be at least $60+50-100 = 10$. The largest overlap happens if everyone who likes apples also likes pears, which is $\\min(60, 50) = 50$.",
+      "followup": "The bottom line is that the number of people who like both pears and apples is somewhere between 10 and 50, inclusive."
+    },
+    "base-replayfullnew": {
+      "min_vm": 9848537088,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 44.14699683297658,
+      "samplers": 16
     },
     "base-sessions": {
       "min_vm": 11181146112,
@@ -506,6 +670,20 @@
       ],
       "positions": 28864,
       "load": 0.5202905840124004
+    },
+    "block-replaybase": {
+      "min_vm": 10558898176,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 82.35159495798871,
+      "samplers": 28
+    },
+    "block-replaybasenew": {
+      "min_vm": 11137630208,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 48.430122083984315,
+      "samplers": 16
     },
     "bridge-owners": {
       "min_vm": 11702648832,
@@ -592,6 +770,75 @@
       "delivery": "It looks like the initial analysis was accurate, so no changes are needed; it isn't possible to finish by 10:20 because the total time required is 50 minutes for talks plus 35 minutes for setup and cleanup, which totals 85 minutes, meaning the earliest you can finish is 10:25, resulting in a 5-minute overrun.",
       "followup": "It wasn't possible to finish by 10:20; the earliest finish is actually 10:25, which means there is a 5-minute overrun based on those timings."
     },
+    "continuity-orders": {
+      "min_vm": 10183524352,
+      "pageout_mib": 0.078125,
+      "swap_mib": 0.0,
+      "seconds": 17.807260416971985,
+      "samplers": 12,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job1103",
+          0
+        ],
+        [
+          "job2971",
+          0
+        ]
+      ],
+      "positions": 5430,
+      "load": 0.5226798329968005
+    },
+    "continuity-pairedwork": {
+      "min_vm": 10079125504,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 19.302647374977823,
+      "samplers": 10,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job1103",
+          0
+        ],
+        [
+          "job2971",
+          0
+        ]
+      ],
+      "positions": 6730,
+      "load": 0.5269772079773247
+    },
+    "continuity-past": {
+      "min_vm": 9970876416,
+      "pageout_mib": 0.015625,
+      "swap_mib": 0.0,
+      "seconds": 21.909522957983427,
+      "samplers": 10,
+      "asks": 6,
+      "turns": 6,
+      "completed": 6,
+      "native": 8,
+      "delegates": [
+        [
+          "job2137",
+          0
+        ],
+        [
+          "job3511",
+          0
+        ]
+      ],
+      "positions": 6784,
+      "load": 0.5205676250043325
+    },
     "credits-past": {
       "min_vm": 9576890368,
       "pageout_mib": 0.046875,
@@ -621,6 +868,13 @@
       "swap_mib": 0.0,
       "seconds": 78.30253737495514,
       "samplers": 28
+    },
+    "fidelity-replaybasenew": {
+      "min_vm": 10945216512,
+      "pageout_mib": 0.0,
+      "swap_mib": 0.0,
+      "seconds": 45.72159799997462,
+      "samplers": 16
     },
     "first-voice": {
       "min_vm": 10931027968,
@@ -671,6 +925,240 @@
       "swap_mib": 0.0,
       "seconds": 78.20186429197202,
       "samplers": 28
+    },
+    "joint-qalias_2081": {
+      "min_vm": 9934585856,
+      "pageout_mib": 1.125,
+      "swap_mib": 0.0,
+      "seconds": 72.3175274580135,
+      "samplers": 6,
+      "seed": 2081,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 81,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 56.358619958977215
+      },
+      "execution": 56.36147,
+      "total": 60.79822,
+      "load": 1.0133780839969404,
+      "status": "COMPLETED",
+      "input": 220,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Result: [[7], [7], [7]]. Explanation: Multiplication [[0]] * 3 creates three references to the same list object. Modifying rows[1] modifies the shared object for all indices. Fix:\nrows = [[0] for _ in range(3)]\nThis uses a list comprehension to create distinct inner lists, isolating row modifications.",
+      "delivery": "The value for rows is [[0], [7], [0]] and the initialization replacement is rows = [[0] for _ in range(3)].",
+      "followup": "The bottom line is that using the multiplication operator `*` to initialize a list of lists like `rows = [[0]] * 3` creates multiple references to the same inner list, so when you modify one element in one row, it actually changes that element across all rows because they are not independent copies. To fix this and ensure only the middle row is modified independently, you should use a list comprehension: `rows = [[0] for _ in range(3)]`."
+    },
+    "joint-qfare_617": {
+      "min_vm": 10348740608,
+      "pageout_mib": 2.1875,
+      "swap_mib": 0.0,
+      "seconds": 69.15237141604302,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 54,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 52.67994837497827
+      },
+      "execution": 52.68261,
+      "total": 58.78938,
+      "load": 1.5619247499853373,
+      "status": "COMPLETED",
+      "input": 227,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Individual total: $126. Group total: $120. The group rate ($120) fits the $122 budget; the individual rate ($126) does not. Difference between totals: $6.",
+      "delivery": "The individual total is $126, and the group total is $120. The group rate fits the $122 budget, and the difference between the two totals is $6.",
+      "followup": "The bottom line is that the group rate comes out to $120, which fits your $122 limit perfectly, whereas paying $7 each for all 18 riders would total $126."
+    },
+    "joint-qlogic_1291": {
+      "min_vm": 10395926528,
+      "pageout_mib": 0.640625,
+      "swap_mib": 0.0,
+      "seconds": 71.20083016698482,
+      "samplers": 6,
+      "seed": 1291,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 83,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 53.88335687498329
+      },
+      "execution": 53.90016,
+      "total": 59.70065,
+      "load": 2.1047874580253847,
+      "status": "COMPLETED",
+      "input": 214,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "1. Key Status: Unknown. Reason: The text states 'Some members have keys,' implying partial membership possession, but does not specify which members; Eli's membership does not confirm he has a key.\n\n2. Entry Status: Unknown. Reason: 'Only members can enter' defines a permission condition, but Eli's status as a member does not prove he exercised it or entered.",
+      "delivery": "We do not know whether Eli has a key because the information only states that some members have keys, but it does not specify which members possess them. We do not know whether Eli entered the studio because while it is established that only members can enter and Eli is a member, this confirms his eligibility, not his actual entry.",
+      "followup": "I told you that we don't know if Eli has a key because the text just says *some* members have them, and we can't tell which ones. We also couldn't confirm he entered even though he is a member, since being a member only lets him *possibly* enter, not guarantee it actually happened."
+    },
+    "joint-qlogs_617": {
+      "min_vm": 10454433792,
+      "pageout_mib": 0.140625,
+      "swap_mib": 0.0,
+      "seconds": 70.32662362494739,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 86,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 54.45105308300117
+      },
+      "execution": 54.45577,
+      "total": 59.93386,
+      "load": 1.6291734580299817,
+      "status": "COMPLETED",
+      "input": 228,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Conclusion: Cannot infer true temperature or confirm exceeding 18°C.\nEvidence: Equally reliable logs report contradictory values (16°C, 20°C) at identical instant/place with no further data.\nInference: Neither value is definitive. True temperature unknown because one reading implies ≤17°C while the other ≥20°C. Missing information required to resolve measurement variance or sensor error.",
+      "delivery": "I can't infer the true temperature or confirm it exceeded 18°C because having two equally reliable logs report different values—16°C and 20°C—at the exact same instant and location, with no other data available, means neither reading is definitive.",
+      "followup": "The bottom line is that without additional data or a way to assess the reliability of one log over the other, it's impossible to definitively state the true temperature or confirm if it went above 18°C."
+    },
+    "joint-qshift_1291": {
+      "min_vm": 10233102336,
+      "pageout_mib": 2.4375,
+      "swap_mib": 0.0,
+      "seconds": 69.58835750003345,
+      "samplers": 6,
+      "seed": 1291,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 76,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 54.37606537499232
+      },
+      "execution": 54.39399,
+      "total": 59.95588,
+      "load": 1.0307172079919837,
+      "status": "COMPLETED",
+      "input": 237,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "No, the schedule is not possible. Total required time is 85 minutes (20 min setup + 50 min talks + 15 min cleanup). Starting at 09:00, the earliest finish is 10:25. This exceeds the 10:20 deadline by 5 minutes (overrun).",
+      "delivery": "No, the schedule is not possible; starting at 9:00, the earliest finish is 10:25, resulting in a 5-minute overrun.",
+      "followup": "No, it's not possible to finish by 10:20; starting at 9:00 means the earliest you can finish is 10:25."
+    },
+    "joint-qstage_3181": {
+      "min_vm": 10148331520,
+      "pageout_mib": 1.015625,
+      "swap_mib": 0.0,
+      "seconds": 68.26731324999128,
+      "samplers": 6,
+      "seed": 3181,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 54,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 52.208722958981525
+      },
+      "execution": 52.21281,
+      "total": 57.26419,
+      "load": 1.2553825830109417,
+      "status": "COMPLETED",
+      "input": 233,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Conclusion: No feasible ordering exists. Available duration is 50 minutes (13:10 to 14:00). Required duration is 60 minutes (30 mins per act). Time missing: 10 minutes.",
+      "delivery": "No ordering works because the required time is 60 minutes (30 minutes for Act A and 30 minutes for Act B) and the available time slot between 13:10 and 14:00 is only 50 minutes, meaning 10 minutes of time is missing.",
+      "followup": "The bottom line is that you need 60 minutes total for both acts, but the time window from 13:10 to 14:00 only gives you 50 minutes, so there isn't enough time available."
+    },
+    "joint-qstalls_2081": {
+      "min_vm": 10147397632,
+      "pageout_mib": 0.9375,
+      "swap_mib": 0.0,
+      "seconds": 72.5894846660085,
+      "samplers": 6,
+      "seed": 2081,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 102,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 56.05804429197451
+      },
+      "execution": 56.06238,
+      "total": 61.32375,
+      "load": 1.4240174159640446,
+      "status": "COMPLETED",
+      "input": 234,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Conclusion: Option B (8-seat tables) is cheaper.\n\nCounts:\n- 6-seat tables: 7 tables required\n- 8-seat tables: 6 tables required\n\nCosts:\n- 6-seat total: $101 ($91 rental + $10 delivery)\n- 8-seat total: $96 ($96 rental + $0 delivery)\n\nSavings: Option B saves $5 compared to Option A.",
+      "delivery": "Option B (8-seat tables) is cheaper. For 6-seat tables, you need 7 tables for a total cost of $101 ($91 rental + $10 delivery). For 8-seat tables, you need 6 tables for a total cost of $96 ($96 rental + $0 delivery), saving $5 compared to the 6-seat option.",
+      "followup": "The bottom line is that hiring the 8-seat tables is cheaper, coming out to a total cost of $96 compared to $101 for the 6-seat option."
+    },
+    "joint-qtie_617": {
+      "min_vm": 9856401408,
+      "pageout_mib": 1.625,
+      "swap_mib": 0.0,
+      "seconds": 67.66183879197342,
+      "samplers": 6,
+      "seed": 617,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 50,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 51.44363016699208
+      },
+      "execution": 51.44646,
+      "total": 57.19674,
+      "load": 1.8255590830231085,
+      "status": "COMPLETED",
+      "input": 227,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Neither is unconditionally best. The tradeoff is $6 cost savings versus 2 additional days delay for South over North. Missing information includes any delivery deadline, the monetary value of receiving goods sooner, or penalties for late arrival.",
+      "delivery": "Neither courier is unconditionally best; the tradeoff is saving $6 by choosing South, but this results in an additional two-day delay compared to North. What is missing is any defined delivery deadline, the specific monetary value assigned to receiving the goods sooner, or any potential penalties for late arrival.",
+      "followup": "The bottom line is that if time isn't a factor, South is the cheaper option at $9 but it will arrive two days later than North, which costs more at $15 for quicker delivery."
+    },
+    "joint-qvotes_3181": {
+      "min_vm": 10513973248,
+      "pageout_mib": 2.96875,
+      "swap_mib": 0.0,
+      "seconds": 72.70320762501797,
+      "samplers": 6,
+      "seed": 3181,
+      "budget": {
+        "event": "budget",
+        "private": 1023,
+        "final": 129,
+        "stop": "stop",
+        "boundary": "application_budget",
+        "elapsed": 57.0065322080045
+      },
+      "execution": 57.02488,
+      "total": 62.67774,
+      "load": 1.2533893750514835,
+      "status": "COMPLETED",
+      "input": 226,
+      "reopened": 5,
+      "pending": 0,
+      "finding": "Both counts range from 10 to 50 people exactly.\n\nReasoning:\n|P|=60, |A|=50. Max overlap is min(60,50)=50 (all apple-likers also like pears).\nMin overlap occurs when union equals total population (100). Using inclusion-exclusion: Intersection = P + A - Union >= 60+50-100=10.\nSince data allows any distribution consistent with these totals, the intersection is not unique. Tight bounds are [10, 50].",
+      "delivery": "The number of people who like both pears and apples is in the range of 10 to 50, inclusive.",
+      "followup": "The bottom line is that between 10 and 50 people like both pears and apples, because even if the groups overlap as little as possible, at least $60+50-100 = 10$ must overlap, but they could potentially all overlap up to the smaller group size of 50."
     },
     "layout-replaybase": {
       "min_vm": 9668526080,
@@ -1972,10 +2460,11 @@
     }
   },
   "pending": [
-    "joint-qlogs_617.jsonl"
+    "production-recall.jsonl"
   ],
   "excluded": [
     "excluded-duplicate.jsonl",
+    "excluded-import.jsonl",
     "excluded-replay.jsonl"
   ],
   "regression": {}

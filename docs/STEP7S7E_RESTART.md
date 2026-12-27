@@ -1,0 +1,9 @@
+# 7S7E · IN PROGRESS
+
+Develop conversational judgment, character, evidence ownership, direct reasoning, Qwen findings and their delivery. Work directly without subagents. Read [complete request](step7s7e/ORIGINAL_REQUEST.md) including all acceptance and reporting requirements. No supplements. No F. No training, new models, semantic rules, scripted behavior or extra mandatory passes. Keep authorization, model roles, memory authority, protection and streaming.
+
+Starting and current main 402e000a4e369468d905e2720a46a166c7b49b41, app 0967b1cb480fb9a6b642adc66fb125a4e024e9e7 identical to 00d71b4. Resolve current documentation HEAD via git rev-parse HEAD HEAD:app. Latest ledger entry below supersedes earlier state. Keep every unrelated change including website and CA deletions, ignores, popup, pyproject, local tests and scripts, B2 scratch files, settings and stores. Already 59 commits ahead, no push of that history. No production changes yet. Discard only isolated experimental exports for rollback.
+
+Follow step7s7e/IMPLEMENTATION_PLAN.md, PROGRESS.md, DECISIONS.md, VERIFICATION.md and results.json in docs. Use .venv/bin/python -B with local Metal, llama_cpp 0.3.38, Gemma 4 E4B IT QAT UD Q4_K_XL 4096/256, Qwen3.5 9B Q4_K_M 2048 lazy sequential and Kokoro. Use the established guarded isolated runs with synthetic profiles only, exclusive logs and counters outside sandbox. Never overlap loads. Check release and pressure before continuing. D-C local greedy mapping, suffix removal and separate stochastic speech remain qualified. Trusted evidence, acknowledgments and delivery have distinct responsibilities.
+
+Recovered baseline, no new trials, adoptions or rejections. Next adapt the D-C driver to run matched Gemma controls, trace native reasoning and establish Qwen baseline. E1–7, integrated verification and handoff outstanding.

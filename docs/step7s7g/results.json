@@ -1,1 +1,230 @@
-{"status":"IN PROGRESS","start":"e0eee4e44cb4942d9962f616eda1a32c484be135","production":"43b7674eed3eebce8e94e564a56e8c5484f9390b","app":"53395f8bdd871dfe86442ee9c33058d27e4f9480","experiments":[]}
+{
+  "status": "IN PROGRESS",
+  "start": "e0eee4e44cb4942d9962f616eda1a32c484be135",
+  "production": "43b7674eed3eebce8e94e564a56e8c5484f9390b",
+  "app": "53395f8bdd871dfe86442ee9c33058d27e4f9480",
+  "experiments": {
+    "F-dev": {
+      "attempts": 16,
+      "completed": 16,
+      "delegated": [],
+      "frames": 16,
+      "samplers": 32,
+      "extra_draws": 0,
+      "extra_eval": 0,
+      "echo_chains": 0,
+      "input": 9272,
+      "reuse": 5046,
+      "draws": 295,
+      "max_reserved": 933,
+      "max_retained": 4,
+      "fit_errors": 0,
+      "warm_open": {
+        "n": 6,
+        "first_s": 0.8258,
+        "completion_s": 1.4631,
+        "decode": 34.2,
+        "input": 3219,
+        "reuse": 0,
+        "draws": 135
+      },
+      "follow": {
+        "n": 9,
+        "first_s": 0.325,
+        "completion_s": 0.7032,
+        "decode": 34.51,
+        "input": 5518,
+        "reuse": 5046,
+        "draws": 131
+      },
+      "min_available_GiB": 10.444,
+      "pageout_MiB": 0.21875,
+      "swap_MiB": 0.0,
+      "reopened": []
+    },
+    "F-held": {
+      "attempts": 32,
+      "completed": 32,
+      "delegated": [],
+      "frames": 32,
+      "samplers": 64,
+      "extra_draws": 0,
+      "extra_eval": 0,
+      "echo_chains": 0,
+      "input": 18920,
+      "reuse": 10418,
+      "draws": 810,
+      "max_reserved": 959,
+      "max_retained": 4,
+      "fit_errors": 0,
+      "warm_open": {
+        "n": 13,
+        "first_s": 0.8499,
+        "completion_s": 1.67,
+        "decode": 33.64,
+        "input": 7004,
+        "reuse": 0,
+        "draws": 434
+      },
+      "follow": {
+        "n": 18,
+        "first_s": 0.3411,
+        "completion_s": 0.8183,
+        "decode": 32.98,
+        "input": 11376,
+        "reuse": 10418,
+        "draws": 337
+      },
+      "min_available_GiB": 9.055,
+      "pageout_MiB": 0.03125,
+      "swap_MiB": 0.0,
+      "reopened": []
+    },
+    "cue-dev": {
+      "attempts": 11,
+      "completed": 7,
+      "delegated": [],
+      "frames": 11,
+      "samplers": 22,
+      "extra_draws": 44,
+      "extra_eval": 132,
+      "echo_chains": 0,
+      "input": 6241,
+      "reuse": 2151,
+      "draws": 559,
+      "max_reserved": 906,
+      "max_retained": 2,
+      "fit_errors": 0,
+      "warm_open": {
+        "n": 4,
+        "first_s": 0.952,
+        "completion_s": 1.8024,
+        "decode": 33.6,
+        "input": 2154,
+        "reuse": 0,
+        "draws": 143
+      },
+      "follow": {
+        "n": 2,
+        "first_s": 0.524,
+        "completion_s": 1.2597,
+        "decode": 33.48,
+        "input": 1196,
+        "reuse": 1019,
+        "draws": 66
+      },
+      "min_available_GiB": 10.609,
+      "pageout_MiB": 0.0,
+      "swap_MiB": 0.0,
+      "reopened": []
+    },
+    "source-dev": {
+      "attempts": 16,
+      "completed": 16,
+      "delegated": [],
+      "frames": 16,
+      "samplers": 32,
+      "extra_draws": 0,
+      "extra_eval": 0,
+      "echo_chains": 0,
+      "input": 9777,
+      "reuse": 4981,
+      "draws": 359,
+      "max_reserved": 1025,
+      "max_retained": 4,
+      "fit_errors": 0,
+      "warm_open": {
+        "n": 6,
+        "first_s": 0.8844,
+        "completion_s": 1.6276,
+        "decode": 33.84,
+        "input": 3279,
+        "reuse": 0,
+        "draws": 162
+      },
+      "follow": {
+        "n": 9,
+        "first_s": 0.3829,
+        "completion_s": 0.8691,
+        "decode": 32.17,
+        "input": 5953,
+        "reuse": 4981,
+        "draws": 169
+      },
+      "min_available_GiB": 9.552,
+      "pageout_MiB": 0.03125,
+      "swap_MiB": 0.0,
+      "reopened": []
+    },
+    "source-held": {
+      "attempts": 32,
+      "completed": 32,
+      "delegated": [],
+      "frames": 32,
+      "samplers": 64,
+      "extra_draws": 0,
+      "extra_eval": 0,
+      "echo_chains": 0,
+      "input": 19756,
+      "reuse": 10040,
+      "draws": 769,
+      "max_reserved": 1023,
+      "max_retained": 4,
+      "fit_errors": 0,
+      "warm_open": {
+        "n": 13,
+        "first_s": 0.8516,
+        "completion_s": 1.7727,
+        "decode": 32.81,
+        "input": 7134,
+        "reuse": 0,
+        "draws": 398
+      },
+      "follow": {
+        "n": 18,
+        "first_s": 0.4166,
+        "completion_s": 0.7989,
+        "decode": 32.88,
+        "input": 12072,
+        "reuse": 10040,
+        "draws": 344
+      },
+      "min_available_GiB": 8.823,
+      "pageout_MiB": 0.0,
+      "swap_MiB": 0.0,
+      "reopened": []
+    }
+  },
+  "preferences": {
+    "cue-dev": {
+      "counts": {
+        "F": 6,
+        "cue": 1
+      },
+      "items": {
+        "count": "F",
+        "cafe": "cue",
+        "door": "F",
+        "odd": "F",
+        "take": "F",
+        "wind": "F",
+        "fly": "F"
+      }
+    },
+    "source-dev": {
+      "counts": {
+        "F": 5,
+        "source": 2
+      },
+      "items": {
+        "wind": "F",
+        "cafe": "source",
+        "odd": "F",
+        "count": "F",
+        "take": "F",
+        "fly": "source",
+        "door": "F"
+      }
+    }
+  }
+}

@@ -7,7 +7,7 @@ collecting ... collected 204 items / 161 deselected / 43 selected
 
 tests/test_native.py::NativeAdapterTests::test_cancel_after_chunk_closes_backend_before_raising PASSED [  2%]
 tests/test_native.py::NativeAdapterTests::test_cancellation_between_private_samples_does_not_create_a_decision PASSED [  4%]
-tests/test_native.py::NativeAdapterTests::test_cancellation_unwinds_reasoning_and_final_generation 
+tests/test_native.py::NativeAdapterTests::test_cancellation_unwinds_reasoning_and_final_generation
 tests/test_native.py::NativeAdapterTests::test_cancellation_unwinds_reasoning_and_final_generation PASSED [  6%]
 tests/test_native.py::NativeAdapterTests::test_cancelled_or_closed_generation_cannot_donate_a_prefix PASSED [  9%]
 tests/test_native.py::NativeAdapterTests::test_failure_then_new_prompt_starts_with_a_fresh_reset PASSED [ 11%]

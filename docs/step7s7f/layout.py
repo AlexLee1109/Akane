@@ -26,8 +26,25 @@ def exercise(app,worker,run,source):
     worker.TurnCancellationOwner=TurnCancellationOwner
     worker.profile=session._PROFILE_ID
     uuid5=worker.uuid5
-    for i,(label,seed,text,fact,ident) in enumerate(data()):
-        if i: assert app.forget_all_memory()['memory_reset']
+    from transfer_code import cases
+    for i,(label,seed,text,fact,ident) in enumerate(cases() if source=="transfer" else data()):
+        if source in ('carry','fullcarry'):
+            if i>1: break
+            from tasks import fixture,setup
+            from scripts import evaluate_step7s5d
+            from uuid import uuid4
+            rows=list(map(json.loads,(D/'P1.jsonl').open()))
+            boat=next(r['terminal'] for r in rows if r['event']=='result' and r['key']=='boat')
+            if i: assert app.forget_all_memory()['memory_reset']
+            with patch.object(evaluate_step7s5d,'uuid4',side_effect=[UUID(boat['task_id']),UUID(boat['runtime_epoch']),uuid4(),uuid4()]):
+                setup(app._ensure_store(),fixture()[0])
+            if source=='fullcarry':
+                from app.ai.contracts import HistoryEntry
+                room=next(r for r in rows if r['event']=='reply' and r['key']=='room')
+                sid=app._store.create_session().conversation_id
+                turn=uuid4()
+                app._store.append_turn(sid,HistoryEntry(turn,'user',room['user']),HistoryEntry(turn,'assistant',room['answer']))
+        elif i: assert app.forget_all_memory()['memory_reset']
         worker.TASK=text
         worker.RETURN='What was the bottom line again? Just remind me here.'
         worker.replay_seed=seed
@@ -35,8 +52,12 @@ def exercise(app,worker,run,source):
         def fixed(executor,request,*,cancellation):
             cancellation.raise_if_cancelled()
             assert request.task==text
+            sources=required_finding_sources(request)
+            if source=='fullcarry':
+                sources+=request.reasoning_context.sources
+                run.emit('support',count=len(request.reasoning_context.sources))
             return DelegationResult(request.request_id,request.conversation_id,request.turn_id,
-                'completed',(ContextRecord(fact,required_finding_sources(request)),))
+                'completed',(ContextRecord(fact,sources),))
         def stable(key,user):
             return ident if ident and user==text else uuid5(key,user)
         with patch.object(worker,'uuid5',stable),patch.object(NativeBackgroundExecutor,'execute',fixed):

@@ -28,3 +28,22 @@ A premature offline audit while scope-after was still writing failed its complet
     .venv/bin/python -B -m pytest -q -p no:cacheprovider --tb=short tests/test_{task_followup,task_subject,step7s5d,step7s5f,step7s8g,evidence_pair,opening_perspective,local_exchange}.py
 
 Earlier 86-case paired-tests.txt used scope.patch before the revision-set optimization. security.sh now uses bounded.patch and final test paths. No user data accessed by regression fixtures.
+
+    .venv/bin/python -B docs/step7s7f/masked.py development
+    .venv/bin/python -B docs/step7s7f/masked.py development reveal
+    caffeinate -i bash docs/step7s7f/queue.sh E-replaylayout layout-replaylayout
+    .venv/bin/python -B docs/step7s7f/held.py
+
+See development.marks, saved before reveal. Masking uses deterministic shuffling. The P1 finding is genuine. Its isolated replay is in a fresh store, without earlier unrelated attachments.
+
+    caffeinate -i bash docs/step7s7f/queue.sh E-held archive-held E-replaycarry final-replaycarry layout-replaycarry
+    .venv/bin/python -B docs/step7s7f/masked.py held
+    .venv/bin/python -B docs/step7s7f/masked.py held reveal
+
+    .venv/bin/python -B docs/step7s7f/social.py development held
+    caffeinate -i bash docs/step7s7f/queue.sh final-replaytransfer layout-replaytransfer
+    caffeinate -i bash docs/step7s7f/queue.sh E-replayfullcarry final-replayfullcarry combined-replayfullcarry
+    .venv/bin/python -IB docs/step7s7f/code_review.py P1 E-replaylayout layout-replaylayout final-replaytransfer layout-replaytransfer
+    .venv/bin/python -B docs/step7s7f/review_runs.py E-replaylayout,layout-replaylayout final-replaytransfer,layout-replaytransfer
+
+A shell diagnostic at EOF after layout-replaylayout followed an edit to run.sh during execution. Released and complete and cleanup verified. Layout changed delivery for the indented bullet list but preserved its answer. Initial offline helpers flagged explicit acknowledgments as extra generations and included 'def ' in the function name. Corrected both before scoring. Source verification and the native ledgers are unchanged.

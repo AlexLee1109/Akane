@@ -18,7 +18,9 @@ src=src[:left]+'''    global target
         model=app._l1.model
         print('Ready',key,flush=True)
         for i in range(30):
-            text=input().strip()
+            from app.ai.inference.cancellation import TurnCancellationOwner
+            with app._l2.scheduler.pause_background(cancellation=TurnCancellationOwner().begin(uuid4())):
+                text=input().strip()
             if text=='/next':
                 assert i>=15
                 break
@@ -43,5 +45,5 @@ src=src[:left]+'''    global target
 
 '''+src[right:]
 src=src.replace("    ca.run.emit('sampler', seed=binding._seed,", """    assert binding._seed==target
-    ca.run.emit('sampler', seed=binding._seed,""")
+    ca.run.emit('sampler', seed=binding._seed, settings={k:v for k,v in kwargs.items() if isinstance(v,(float,bool,int))},""")
 exec(compile(src,str(e/'native.py'),'exec'),dict(__file__=str(e/'native.py')))

@@ -1,6 +1,6 @@
 """Recompute machine observations. Preserve partial and failed ledgers."""
 from pathlib import Path
-import json,statistics,math,sys
+import json,statistics,math,sys,subprocess
 D=Path(__file__).resolve().parent
 def stats(seq):
     values=sorted(v for v in seq if v is not None)
@@ -28,8 +28,13 @@ def summarize(path):
         data['jobs']={r['key']:[r['status'],r['terminal']['failure'],r['terminal']['execution_seconds'],
            next((round(v['t']-r['t'],4) for v in ev('delivery') if v['key']==r['key']),None)] for r in ev('result')}
         data['reopened']=len(ev('reopen'))
+    if ev('reopen'):data.update(reopened=len(ev('reopen')),reopened_entries=sum(r['entries'] for r in ev('reopen')))
+    if ev('duration'):data.update(monitored_seconds=ev('duration')[0]['elapsed'])
+    if ev('speech'):data.update(speech=[{'words':r['word_events'],'audio_s':r['audio'][0][0],'lead_s':r['lag']} for r in ev('speech')])
+    if turns and len(turns)!=len(ev('context')):
+        assert rows[-1]['event']!='complete'
+        return data
     if turns:
-        assert len(turns)==len(ev('context'))
         for group,items in [('open',[i for i,r in enumerate(turns) if i and r['index']==0]),
                             ('follow',[i for i,r in enumerate(turns) if r['index']>0])]:
             if not items:continue
@@ -40,7 +45,9 @@ def summarize(path):
                 questions=sum(r['answer'].endswith('?') for r in block),words=sum(len(r['answer'].split()) for r in block))
     return data
 if __name__=='__main__':
-    info={'status':sys.argv[1] if len(sys.argv)>1 else 'IN PROGRESS',
+    revision=subprocess.check_output(['git','-C',str(D),'log','-1','--format=%H','--','../../app'],text=True).strip()
+    tree=subprocess.check_output(['git','-C',str(D),'rev-parse','HEAD:app'],text=True).strip()
+    info={'production':revision,'app':tree,'status':sys.argv[1] if len(sys.argv)>1 else 'IN PROGRESS',
           'baseline':'2511db364965d01b755b3ec357ecfc8272de37c7',
           'runs':{p.stem:summarize(p) for p in sorted(D.glob('*.jsonl')) if p.stem!='V1'}}
     print(json.dumps(info,indent=2))

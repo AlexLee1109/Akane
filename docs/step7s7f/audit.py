@@ -21,7 +21,7 @@ def turns(name):
 if __name__=='__main__':
     for name in sys.argv[1:]:
         print(name)
-        if name.endswith('replaylayout'):
+        if '-replay' in name:
             for r in load(name):
                 if r['event']=='replay':label=r['source']+str(r['seed'])
                 if r['event']=='delivery':print(label,r['answer'])

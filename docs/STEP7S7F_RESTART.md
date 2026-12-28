@@ -11,3 +11,7 @@ At 424d644, protected P1 stopped at a cumulative pageout limit. M4 in /private/t
 [Continuation](step7s7f/CONTINUATION_REQUEST.md) at 96e539b supersedes the live M4 note. M4 stopped after 1606.98 s, no further model process from M4. Both interrupted synthetic profiles reopened. The four overlap windows are valid. Do not add runs together. Continue retrieval comparisons first. No adoption yet. HEAD:app still 4415ff8247bcd79cedd27210c5698f8c31816e08.
 Production checkpoint 031407b on app 26c187e64512a811ac5b20be3ae172141fb70531. Repeated delivery questions qualified separately. Prior interrupted runs closed. See PROGRESS for outstanding panels.
 Production 86e05de on a9b81bb4aafd03cab2ff3c827b5c8be2c7868e1f includes 031407b. Use git revert --no-edit 86e05de 031407b on a clean worktree to reverse both. Native comparisons in trials.txt. F2 archive in progress.
+
+Evidence HEAD 24d80c7. Both F changes in place. Follow latest PROGRESS. Running serial trials use immutable exports. The comparison with a prior archived receipt uses replaycarry and tests for an exact input digest match before attributing causality. Only the held comparison uses masked new scripts. Do not replace production voice based on the development set.
+
+Masked holdout reversed the development result. Reject archive. See VOICE.md. See PROGRESS for the active transfer queue, fullcarry restores the supplemental evidence omitted in replaycarry. The production tree remains a9b81bb4aafd03cab2ff3c827b5c8be2c7868e1f.

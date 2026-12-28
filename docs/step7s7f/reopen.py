@@ -4,7 +4,7 @@ import sys,json
 from uuid import uuid4
 from app import session
 from app.ai.memory.findings import recover_findings
-for name,export in zip(('P1','M4'),sys.argv[1:]):
+for name,export in zip(('P1','M4','Ffinal1','Pfinal1'),sys.argv[1:]):
     root=Path(export).resolve()
     assert root.parent==Path('/private/tmp') and root.name.startswith('dc.')
     data=root/'live'/'synthetic'

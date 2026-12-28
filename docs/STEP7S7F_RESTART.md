@@ -17,3 +17,9 @@ Evidence HEAD 24d80c7. Both F changes in place. Follow latest PROGRESS. Running 
 Masked holdout reversed the development result. Reject archive. See VOICE.md. See PROGRESS for the active transfer queue, fullcarry restores the supplemental evidence omitted in replaycarry. The production tree remains a9b81bb4aafd03cab2ff3c827b5c8be2c7868e1f.
 
 Production 43b7674 on 53395f8bdd871dfe86442ee9c33058d27e4f9480. Rollback order 43b7674 86e05de 031407b. Rejected archive, adopted scoped layout. Final checks pending, first see PROGRESS.
+
+3060f35eb33f1f652c41b0b4461488debebd6d87 on 53395f8bdd871dfe86442ee9c33058d27e4f9480. Interactive, transfer, integrated and final protected workers complete. Regression scratch /private/tmp/f-tests-3060f35. Check PROGRESS before any load.
+
+Regression completed at 3060f35, no application delta. Ffinal1 in progress as of 19:29. Check its last events and PROGRESS for temporary export and next steps, before any other native work.
+
+Ffinal1 stopped at t=24.604. Session 84771 Pfinal1 is the active protected contingency at 19:30, export /private/tmp/dc.ysmSrC. Check last events and holders. One load at a time. No repeat endurance after this. Next finalize summary, rollback, complete evidence and handoff.

@@ -34,4 +34,17 @@ source=source[:a]+"""    job_run('poll','In one class of 40, 27 play tennis and 
     until(1540)
     conversation('story','I vote we hire the ghost. Your call.', 'Give me a closing line.')
 """+source[b:]
+# Protected fallback limits cold loads after P1 and the later pageout stops.
+import sys
+if sys.argv[1].startswith('P'):
+    a=source.index("    job_run('boat'")
+    b=source.index("    until(430)")
+    source=source[:a]+"""    job_run('boat',workers.tasks['ferry'][0])
+    until(145)
+    conversation('boat','My cactus has a new job as a bouncer.', 'I call him Spike. Give him a catchphrase.')
+    until(255)
+    conversation('lab','In Python what does [7,8,9][1] return?', 'And what about [-1] as the index?')
+    until(335)
+    conversation('boat','What job did I give Spike?', 'Which ferry option was cheaper and by how much? No new work.')
+"""+source[b:]
 exec(compile(source,str(path),'exec'),globals())

@@ -1,0 +1,9 @@
+localgate 35 equal inputs, routes, answers 35 35 35
+E delegations 6 local first/complete 0.813 1.282
+F delegations 6 local first/complete 1.003 1.5
+owners 16 equal inputs, routes, answers 16 16 16
+E delegations 0 local first/complete 1.045 1.454
+F delegations 0 local first/complete 1.236 1.708
+recall 21 equal inputs, routes, answers 21 21 21
+E delegations 1 local first/complete 1.216 1.536
+F delegations 1 local first/complete 1.41 1.776

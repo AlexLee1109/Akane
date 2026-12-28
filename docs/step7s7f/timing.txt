@@ -1,0 +1,8 @@
+../step7s7e/reference cold 4 same frame/speech 4 4 first/complete/p95/decode 0.8011 1.5663 1.70073 34.21
+../step7s7e/reference single 16 same frame/speech 16 16 first/complete/p95/decode 0.8477 1.7077 1.99814 34.16
+../step7s7e/reference follow 36 same frame/speech 36 36 first/complete/p95/decode 0.3335 0.8186 1.6826 34.8
+../step7s7e/reference opening 4 same frame/speech 4 4 first/complete/p95/decode 0.8228 1.3212 1.58139 34.75
+final cold 4 same frame/speech 4 4 first/complete/p95/decode 1.0131 1.8238 1.95406 30.67
+final single 16 same frame/speech 16 16 first/complete/p95/decode 0.9971 1.9168 2.21656 31.75
+final follow 36 same frame/speech 36 36 first/complete/p95/decode 0.4789 1.0057 2.07128 31.41
+final opening 4 same frame/speech 4 4 first/complete/p95/decode 1.0202 1.6396 1.82989 30.6

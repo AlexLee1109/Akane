@@ -218,6 +218,31 @@
       "peak_swap_delta": 0.0,
       "pageouts": 0.0
     },
+    "Ffinal1": {
+      "last": "abort",
+      "elapsed": 24.60422,
+      "turns": 5,
+      "samplers": 8,
+      "delegated": 1,
+      "min_vm": 3954606080,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 11.09375,
+      "guards": 52,
+      "denied": 3,
+      "peak_rss": 6035177472,
+      "peak_footprint": 518901648,
+      "overlap": [],
+      "jobs": {
+        "boat": [
+          "CANCELLED",
+          "paging_guard",
+          null,
+          null
+        ]
+      },
+      "reopened": 0
+    },
     "M1": {
       "last": "abort",
       "elapsed": 2.14982,
@@ -372,6 +397,24 @@
       },
       "reopened": 0
     },
+    "Pfinal1": {
+      "last": "guard",
+      "elapsed": 12.3577,
+      "turns": 4,
+      "samplers": 8,
+      "delegated": 0,
+      "min_vm": 10472341504,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.546875,
+      "guards": 28,
+      "denied": 0,
+      "peak_rss": 3150151680,
+      "peak_footprint": 506449832,
+      "overlap": [],
+      "jobs": {},
+      "reopened": 0
+    },
     "archive-development": {
       "last": "complete",
       "elapsed": 65.62769962503808,
@@ -500,36 +543,398 @@
       "peak_swap_delta": 0.0,
       "pageouts": 0.0
     },
-    "final-collision": {
-      "last": "sampler",
+    "excluded-release-pageouts": {
+      "last": "released",
       "elapsed": null,
-      "turns": 9,
-      "samplers": 17,
-      "delegated": 5,
-      "min_vm": 11086561280,
+      "turns": 1,
+      "samplers": 4,
+      "delegated": 1,
+      "min_vm": 9205071872,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 9.328125
+    },
+    "final-after": {
+      "last": "complete",
+      "elapsed": 36.80317562498385,
+      "turns": 12,
+      "samplers": 16,
+      "delegated": 0,
+      "min_vm": 9816834048,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0,
+      "open": {
+        "first": {
+          "n": 11,
+          "median": 1.6997,
+          "p95": 1.9753
+        },
+        "complete": {
+          "n": 11,
+          "median": 2.712,
+          "p95": 3.2569
+        },
+        "decode": {
+          "n": 11,
+          "median": 32.6957,
+          "p95": 34.4696
+        },
+        "positions": 11356,
+        "reuse": 0,
+        "questions": 0,
+        "words": 232
+      }
+    },
+    "final-arc": {
+      "last": "complete",
+      "elapsed": 41.427691625023726,
+      "turns": 28,
+      "samplers": 56,
+      "delegated": 0,
+      "min_vm": 11677761536,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0,
+      "open": {
+        "first": {
+          "n": 3,
+          "median": 1.0132,
+          "p95": 1.0271
+        },
+        "complete": {
+          "n": 3,
+          "median": 1.7058,
+          "p95": 1.8299
+        },
+        "decode": {
+          "n": 3,
+          "median": 30.8927,
+          "p95": 31.1191
+        },
+        "positions": 1609,
+        "reuse": 0,
+        "questions": 0,
+        "words": 51
+      },
+      "follow": {
+        "first": {
+          "n": 24,
+          "median": 0.4789,
+          "p95": 0.4841
+        },
+        "complete": {
+          "n": 24,
+          "median": 1.0048,
+          "p95": 1.7853
+        },
+        "decode": {
+          "n": 24,
+          "median": 31.9738,
+          "p95": 33.2317
+        },
+        "positions": 16567,
+        "reuse": 15291,
+        "questions": 2,
+        "words": 362
+      }
+    },
+    "final-arc2": {
+      "last": "complete",
+      "elapsed": 24.10792570799822,
+      "turns": 14,
+      "samplers": 28,
+      "delegated": 0,
+      "min_vm": 10604003328,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0,
+      "open": {
+        "first": {
+          "n": 1,
+          "median": 1.1266,
+          "p95": 1.1266
+        },
+        "complete": {
+          "n": 1,
+          "median": 1.5725,
+          "p95": 1.5725
+        },
+        "decode": {
+          "n": 1,
+          "median": 29.1906,
+          "p95": 29.1906
+        },
+        "positions": 532,
+        "reuse": 0,
+        "questions": 0,
+        "words": 14
+      },
+      "follow": {
+        "first": {
+          "n": 12,
+          "median": 0.4821,
+          "p95": 0.5306
+        },
+        "complete": {
+          "n": 12,
+          "median": 1.111,
+          "p95": 2.0832
+        },
+        "decode": {
+          "n": 12,
+          "median": 29.934,
+          "p95": 31.7517
+        },
+        "positions": 8297,
+        "reuse": 7657,
+        "questions": 1,
+        "words": 203
+      }
+    },
+    "final-collision": {
+      "last": "complete",
+      "elapsed": 74.28852887498215,
+      "turns": 18,
+      "samplers": 30,
+      "delegated": 10,
+      "min_vm": 9262465024,
       "pressure": 1,
       "peak_swap_delta": 0.0,
       "pageouts": 0.03125,
       "open": {
         "first": {
-          "n": 8,
-          "median": 2.9377,
+          "n": 17,
+          "median": 3.9459,
           "p95": 5.2016
         },
         "complete": {
-          "n": 8,
-          "median": 3.9351,
+          "n": 17,
+          "median": 3.9461,
           "p95": 5.2017
         },
         "decode": {
-          "n": 8,
-          "median": 21.6812,
-          "p95": 32.9666
+          "n": 17,
+          "median": 14.2452,
+          "p95": 35.5412
         },
-        "positions": 6825,
+        "positions": 14236,
+        "reuse": 0,
+        "questions": 2,
+        "words": 322
+      }
+    },
+    "final-controlled": {
+      "last": "complete",
+      "elapsed": 17.94518729200354,
+      "turns": 3,
+      "samplers": 5,
+      "delegated": 1,
+      "min_vm": 11939332096,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0
+    },
+    "final-failure": {
+      "last": "complete",
+      "elapsed": 18.03700441599358,
+      "turns": 5,
+      "samplers": 7,
+      "delegated": 1,
+      "min_vm": 11808800768,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0
+    },
+    "final-freshmath": {
+      "last": "complete",
+      "elapsed": 36.378395750012714,
+      "turns": 20,
+      "samplers": 40,
+      "delegated": 0,
+      "min_vm": 11749244928,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0,
+      "open": {
+        "first": {
+          "n": 19,
+          "median": 1.0033,
+          "p95": 1.0214
+        },
+        "complete": {
+          "n": 19,
+          "median": 1.2766,
+          "p95": 2.5859
+        },
+        "decode": {
+          "n": 19,
+          "median": 29.7246,
+          "p95": 33.0442
+        },
+        "positions": 10258,
+        "reuse": 0,
+        "questions": 0,
+        "words": 199
+      }
+    },
+    "final-localgate": {
+      "last": "complete",
+      "elapsed": 79.33393025002442,
+      "turns": 35,
+      "samplers": 70,
+      "delegated": 6,
+      "min_vm": 11045355520,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0,
+      "open": {
+        "first": {
+          "n": 30,
+          "median": 1.0065,
+          "p95": 4.4802
+        },
+        "complete": {
+          "n": 30,
+          "median": 1.634,
+          "p95": 4.4804
+        },
+        "decode": {
+          "n": 30,
+          "median": 30.0934,
+          "p95": 32.8031
+        },
+        "positions": 16338,
         "reuse": 0,
         "questions": 1,
-        "words": 153
+        "words": 433
+      },
+      "follow": {
+        "first": {
+          "n": 4,
+          "median": 1.9931,
+          "p95": 3.9904
+        },
+        "complete": {
+          "n": 4,
+          "median": 2.1947,
+          "p95": 3.9905
+        },
+        "decode": {
+          "n": 4,
+          "median": 21.8245,
+          "p95": 31.6799
+        },
+        "positions": 2334,
+        "reuse": 2074,
+        "questions": 0,
+        "words": 40
+      }
+    },
+    "final-neighbors": {
+      "last": "complete",
+      "elapsed": 62.03018554096343,
+      "turns": 32,
+      "samplers": 64,
+      "delegated": 0,
+      "min_vm": 11538677760,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0,
+      "open": {
+        "first": {
+          "n": 7,
+          "median": 0.9928,
+          "p95": 1.0151
+        },
+        "complete": {
+          "n": 7,
+          "median": 2.0923,
+          "p95": 2.3873
+        },
+        "decode": {
+          "n": 7,
+          "median": 32.5017,
+          "p95": 33.4586
+        },
+        "positions": 3755,
+        "reuse": 0,
+        "questions": 0,
+        "words": 204
+      },
+      "follow": {
+        "first": {
+          "n": 24,
+          "median": 0.7602,
+          "p95": 1.2325
+        },
+        "complete": {
+          "n": 24,
+          "median": 1.3465,
+          "p95": 2.3914
+        },
+        "decode": {
+          "n": 24,
+          "median": 32.7124,
+          "p95": 34.8937
+        },
+        "positions": 15626,
+        "reuse": 7654,
+        "questions": 1,
+        "words": 444
+      }
+    },
+    "final-owners": {
+      "last": "complete",
+      "elapsed": 33.0733067500405,
+      "turns": 16,
+      "samplers": 24,
+      "delegated": 0,
+      "min_vm": 11523768320,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0,
+      "open": {
+        "first": {
+          "n": 7,
+          "median": 1.4541,
+          "p95": 1.4648
+        },
+        "complete": {
+          "n": 7,
+          "median": 1.745,
+          "p95": 1.8181
+        },
+        "decode": {
+          "n": 7,
+          "median": 30.6729,
+          "p95": 31.9081
+        },
+        "positions": 6886,
+        "reuse": 0,
+        "questions": 0,
+        "words": 54
+      },
+      "follow": {
+        "first": {
+          "n": 8,
+          "median": 0.998,
+          "p95": 1.0247
+        },
+        "complete": {
+          "n": 8,
+          "median": 1.5953,
+          "p95": 1.7452
+        },
+        "decode": {
+          "n": 8,
+          "median": 30.8273,
+          "p95": 34.5604
+        },
+        "positions": 4456,
+        "reuse": 32,
+        "questions": 0,
+        "words": 110
       }
     },
     "final-play": {
@@ -587,6 +992,81 @@
         "words": 765
       }
     },
+    "final-qclock_7901": {
+      "last": "complete",
+      "elapsed": 91.35108037496684,
+      "turns": 2,
+      "samplers": 6,
+      "delegated": 1,
+      "min_vm": 11340201984,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.328125
+    },
+    "final-qcode_617": {
+      "last": "complete",
+      "elapsed": 88.35764350002864,
+      "turns": 2,
+      "samplers": 6,
+      "delegated": 1,
+      "min_vm": 10136043520,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 1.375
+    },
+    "final-recall": {
+      "last": "complete",
+      "elapsed": 43.14396316697821,
+      "turns": 21,
+      "samplers": 28,
+      "delegated": 1,
+      "min_vm": 10718724096,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0,
+      "open": {
+        "first": {
+          "n": 11,
+          "median": 1.4401,
+          "p95": 3.7887
+        },
+        "complete": {
+          "n": 11,
+          "median": 1.8259,
+          "p95": 3.7889
+        },
+        "decode": {
+          "n": 11,
+          "median": 30.8952,
+          "p95": 33.5458
+        },
+        "positions": 10349,
+        "reuse": 0,
+        "questions": 1,
+        "words": 121
+      },
+      "follow": {
+        "first": {
+          "n": 9,
+          "median": 0.7765,
+          "p95": 1.2011
+        },
+        "complete": {
+          "n": 9,
+          "median": 1.2527,
+          "p95": 1.8688
+        },
+        "decode": {
+          "n": 9,
+          "median": 31.1972,
+          "p95": 35.0344
+        },
+        "positions": 6494,
+        "reuse": 3483,
+        "questions": 0,
+        "words": 114
+      }
+    },
     "final-replaycarry": {
       "last": "complete",
       "elapsed": 34.05021587503143,
@@ -630,6 +1110,125 @@
       "pressure": 1,
       "peak_swap_delta": 0.0,
       "pageouts": 0.0
+    },
+    "final-singles": {
+      "last": "complete",
+      "elapsed": 19.185894208960235,
+      "turns": 8,
+      "samplers": 16,
+      "delegated": 0,
+      "min_vm": 11336695808,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0,
+      "open": {
+        "first": {
+          "n": 7,
+          "median": 1.0065,
+          "p95": 1.0127
+        },
+        "complete": {
+          "n": 7,
+          "median": 1.6694,
+          "p95": 2.0776
+        },
+        "decode": {
+          "n": 7,
+          "median": 31.8948,
+          "p95": 33.1875
+        },
+        "positions": 3736,
+        "reuse": 0,
+        "questions": 2,
+        "words": 122
+      }
+    },
+    "final-solo": {
+      "last": "complete",
+      "elapsed": 28.541407665994484,
+      "turns": 12,
+      "samplers": 24,
+      "delegated": 0,
+      "min_vm": 11751145472,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0,
+      "open": {
+        "first": {
+          "n": 11,
+          "median": 0.9978,
+          "p95": 1.0136
+        },
+        "complete": {
+          "n": 11,
+          "median": 1.9242,
+          "p95": 2.2081
+        },
+        "decode": {
+          "n": 11,
+          "median": 31.7398,
+          "p95": 32.5547
+        },
+        "positions": 5904,
+        "reuse": 0,
+        "questions": 1,
+        "words": 254
+      }
+    },
+    "final-solo2": {
+      "last": "complete",
+      "elapsed": 16.928502458962612,
+      "turns": 6,
+      "samplers": 12,
+      "delegated": 0,
+      "min_vm": 11543887872,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0,
+      "open": {
+        "first": {
+          "n": 5,
+          "median": 0.9965,
+          "p95": 1.0086
+        },
+        "complete": {
+          "n": 5,
+          "median": 1.9093,
+          "p95": 2.2166
+        },
+        "decode": {
+          "n": 5,
+          "median": 32.0307,
+          "p95": 32.9476
+        },
+        "positions": 2675,
+        "reuse": 0,
+        "questions": 1,
+        "words": 134
+      }
+    },
+    "final-speech": {
+      "last": "complete",
+      "elapsed": 22.195224083028734,
+      "turns": 0,
+      "samplers": 4,
+      "delegated": 0,
+      "min_vm": 11131797504,
+      "pressure": 1,
+      "peak_swap_delta": 0.0,
+      "pageouts": 0.0,
+      "speech": [
+        {
+          "words": 3,
+          "audio_s": 2.64774549996946,
+          "lead_s": 0.08080441603669897
+        },
+        {
+          "words": 34,
+          "audio_s": 3.1959488749853335,
+          "lead_s": 0.08415350003633648
+        }
+      ]
     },
     "layout-replaycarry": {
       "last": "complete",

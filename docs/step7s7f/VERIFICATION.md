@@ -61,3 +61,38 @@ In the delivery comparisons final-* used 86e05de and combined-* used that applic
     caffeinate -i bash docs/step7s7f/queue.sh final-collision final-after final-neighbors final-freshmath final-singles final-controlled final-failure final-speech final-owners final-recall final-localgate final-solo final-solo2 final-arc final-arc2 final-qcode_617 final-qclock_7901
 
 Use each input event in final-play.jsonl in order, entering /next after each case. Pauses during operator input are excluded from first-text and completion latency. Host counters, actual seeds, settings and prepared frames are recorded. E fixtures for timing, owners and recall are copied unmodified. The local gate uses the same TTS-off file and concurrent override as E in the export only.
+
+    cd docs/step7s7f
+    P=../../.venv/bin/python
+    "$P" -B verify.py final-collision final-after
+    "$P" -B parity.py
+    "$P" -B neighbors.py
+    "$P" -B audit.py final-freshmath final-singles final-recall final-owners
+    "$P" -B check_gate.py
+    "$P" -B timing.py
+    cd ../..
+
+The neighbors audit uses JSON decoding. An initial raw substring check could miss quoted names due to escaped quotation marks. The decoded frame audit is definitive for all eight. Review the actual transcripts for semantic correctness. A matching input is not a proxy for a helpful answer.
+
+    caffeinate -i bash docs/step7s7f/regress.sh /private/tmp/f-tests-3060f35
+
+Use a new scratch path for reproduction and keep earlier reports. Same E test export, maintained compatibility patch, isolated metadata and guarded vocabulary/digest runner. No test dependency edits to the main checkout.
+
+After the first Python attempt hit the pageout limit, preserve it as excluded-release-pageouts.jsonl. Confirm release and pressure, then repeat on a fresh profile.
+
+    caffeinate -i bash docs/step7s7f/queue.sh final-qcode_617 final-qclock_7901
+    .venv/bin/python -B docs/step7s7f/work_check.py
+    .venv/bin/python -IB docs/step7s7f/code_review.py final-qcode_617
+
+The first run is evidence of a release interruption, excluded from completed-answer counts.
+
+    caffeinate -i bash docs/step7s7f/run.sh release Ffinal1
+    .venv/bin/python -B docs/step7s7f/runtime.py M2 M3 P1 M4 Ffinal1
+    .venv/bin/python -B docs/step7s7f/resource_audit.py M2 M3 P1 M4 Ffinal1 final-speech
+
+No local sleep setting is changed. release.py uses mixed.py observation and a fixed schedule with monotonic deadlines. The production branch Ffinal1 uses the same background task introduction for the first two requests. Pfinal is a separate low-duty protected contingency only.
+
+    PYTHONPATH=. .venv/bin/python -B docs/step7s7f/reopen.py /private/tmp/dc.gk9b4v /private/tmp/dc.mLQa6k /private/tmp/dc.xJ2Uo5
+    caffeinate -i bash docs/step7s7f/run.sh release Pfinal1
+
+Use the actual matching isolated synthetic profiles for the respective observer runs. Pfinal1 is the lower-duty protected contingency used after the release paired load was interrupted.

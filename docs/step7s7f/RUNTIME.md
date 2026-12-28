@@ -22,3 +22,22 @@ The [observer](mixed.py) checks application counters during active generations a
 |M4|13.173 / 2.746 / 10.416|8.049 / 1.018|2|+71|2.734|
 
 M4 Kokoro after idle release emitted PCM at 2.076 and 3.503 s, leading first word events by 82.64 and 80.15 ms. All 4 and 37 word events reconstructed the public pieces and committed text. Voice mix af_bella 0.45, jf_tebukuro 0.40, af_nova 0.15 at speed 1.05. No physical playback measurement, simultaneous Qwen plus speech synthesis demonstration or cadence assessment. The checkout's saved TTS setting was off. The isolated speech runs enable the existing configuration. No persistent configuration change.
+
+## Production terminal and recovery controls
+
+On [controlled delivery](final-controlled.jsonl) a synthetic executor and paused dispatch allowed conversation about a cat before the answer. Gemma retained $48/$54/$53, winner Orchid and $5 advantage. Seven entries reopened. In the [outage](final-failure.jsonl) an authorized job failed before native work. The model reported no result and honored no retry. The next conversation picked the aquarium then switched to the planetarium when sold out. The failed-task session reopened four entries. Both had zero pending. These injected cases carry no Qwen reasoning or overlap credit.
+
+[Final Kokoro](final-speech.jsonl) at 320 emitted 3 and 34 word deltas with audio/word times 2.648/2.729 and 3.196/3.280 s, complete streams 3.536/14.145 s. Public pieces, saved message and word concatenation agreed in both cases. Nonempty PCM came first. Same voice and speed as M4.
+
+[Matched timing](timing.txt) uses all four E reference exports, their original cases, histories and actual seeds, compared with 43b7674. Every rendered Gemma frame and answer matched, one local generation per turn. First after load is kept separate. Time includes public streaming, excludes speech. Median seconds except P95 completion, nearest rank within group.
+
+|Group|n|First E → F|Complete E → F|P95 E → F|Median decode tokens/s E → F|
+|---|---:|---|---|---|---|
+|First after load|4|0.801 → 1.013|1.566 → 1.824|1.701 → 1.954|34.21 → 30.67|
+|Warm singles|16|0.848 → 0.997|1.708 → 1.917|1.998 → 2.217|34.16 → 31.75|
+|Openings|4|0.823 → 1.020|1.321 → 1.640|1.581 → 1.830|34.75 → 30.60|
+|Follow-ups|36|0.334 → 0.479|0.819 → 1.006|1.683 → 2.071|34.80 → 31.41|
+
+Slower across the matched samples, still near the stated median targets. Historical measurements were taken at a different time and host load. No attribution of this difference to a particular code change. [Gate parity](gate.txt) separately covers 35 D-C controls, 16 owners and 21 recall turns. All matched their E inputs, routes and answers. Six gate delegations and one recall-panel delegation used verified dispatch with cancellation. The controlled panel has no native Qwen execution.
+
+The actual sampler observer runs at construction, including after reload. The integration driver’s plan metadata defaults to 320. Use the case, worker or replay seed and actual sampler rows for overrides. Ordinary Gemma decision grammar uses temperature 0, speech generation 0.8, top-k 40, top-p 0.95, min-p 0.05, repetition penalty 1.1. Structured delivery paths can instead use 1.05. Qwen private and constrained final sampling use temperature 1, top-k 20, top-p 0.95 and min-p 0. Limits remain 1024 private positions and 72 seconds under the bounded worker policy. Inspect the logs per pass for the actual grammar and settings.

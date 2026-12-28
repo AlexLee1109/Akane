@@ -1,7 +1,7 @@
 {
   "production": "43b7674eed3eebce8e94e564a56e8c5484f9390b",
   "app": "53395f8bdd871dfe86442ee9c33058d27e4f9480",
-  "status": "IN PROGRESS",
+  "status": "PASS WITH LIMITATIONS",
   "baseline": "2511db364965d01b755b3ec357ecfc8272de37c7",
   "runs": {
     "E-after": {
@@ -398,22 +398,43 @@
       "reopened": 0
     },
     "Pfinal1": {
-      "last": "guard",
-      "elapsed": 12.3577,
-      "turns": 4,
-      "samplers": 8,
-      "delegated": 0,
-      "min_vm": 10472341504,
+      "last": "complete",
+      "elapsed": 1806.24658,
+      "turns": 38,
+      "samplers": 65,
+      "delegated": 1,
+      "min_vm": 6976552960,
       "pressure": 1,
       "peak_swap_delta": 0.0,
-      "pageouts": 0.546875,
-      "guards": 28,
+      "pageouts": 7.1875,
+      "guards": 600,
       "denied": 0,
-      "peak_rss": 3150151680,
-      "peak_footprint": 506449832,
+      "peak_rss": 6261948416,
+      "peak_footprint": 1068094120,
       "overlap": [],
-      "jobs": {},
-      "reopened": 0
+      "jobs": {
+        "boat": [
+          "COMPLETED",
+          null,
+          59.43649,
+          2.9314
+        ]
+      },
+      "reopened": 13,
+      "reopened_entries": 81,
+      "monitored_seconds": 1801.377191583044,
+      "speech": [
+        {
+          "words": 4,
+          "audio_s": 2.572773832944222,
+          "lead_s": 0.08362070901785046
+        },
+        {
+          "words": 24,
+          "audio_s": 2.930716292001307,
+          "lead_s": 0.08371437503956258
+        }
+      ]
     },
     "archive-development": {
       "last": "complete",
@@ -1370,5 +1391,102 @@
         "words": 275
       }
     }
+  },
+  "assessment": {
+    "ordinary_conversation": "unchanged",
+    "adopted": [
+      "031407b",
+      "86e05de",
+      "43b7674"
+    ],
+    "rejected": [
+      "lexical",
+      "subject",
+      "archive"
+    ],
+    "matched": {
+      "explicit_work": {
+        "E": 6,
+        "F": 10,
+        "n": 12
+      },
+      "current_topic": {
+        "E": 6,
+        "F": 8,
+        "n": 8
+      },
+      "named_history_same": 4,
+      "control_turns_equal": {
+        "localgate": 35,
+        "owners": 16,
+        "recall": 21,
+        "timing": 60
+      },
+      "exact_carry_executable": {
+        "F_before_layout": 0,
+        "F_after_layout": 2,
+        "n": 2
+      }
+    },
+    "reviewer": "single model reviewer, no independent human ratings",
+    "social": {
+      "development_preferences": {
+        "E": 0,
+        "archive": 4,
+        "tie": 2
+      },
+      "held_preferences": {
+        "E": 4,
+        "archive": 2,
+        "tie": 2
+      },
+      "fresh_release_scripts": 11,
+      "release_scripts": 11,
+      "interactive_lengths": [
+        16,
+        17,
+        16
+      ]
+    },
+    "direct": {
+      "substantive": 12,
+      "including_format": 10,
+      "n": 20
+    },
+    "endurance": {
+      "completed": "Pfinal1",
+      "policy": "protected",
+      "prior_conditional_overlap": "M4",
+      "paired_release": "paging_guard",
+      "multi_day": "deferred"
+    },
+    "regression": {
+      "tracked": 427,
+      "maintained": 1173,
+      "guarded": 9,
+      "cli": [
+        147,
+        801
+      ],
+      "frontend": [
+        20,
+        20
+      ],
+      "focused": 54,
+      "transport": 4,
+      "failure_cancel_deadline": 43,
+      "release_subset": 92
+    },
+    "excluded_from_completed_endurance": [
+      "M1",
+      "M2",
+      "M3",
+      "P1",
+      "M4",
+      "Ffinal1"
+    ],
+    "excluded_from_completed_python": [
+      "excluded-release-pageouts"
+    ]
   }
 }

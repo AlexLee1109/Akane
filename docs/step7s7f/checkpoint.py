@@ -50,4 +50,6 @@ if __name__=='__main__':
     info={'production':revision,'app':tree,'status':sys.argv[1] if len(sys.argv)>1 else 'IN PROGRESS',
           'baseline':'2511db364965d01b755b3ec357ecfc8272de37c7',
           'runs':{p.stem:summarize(p) for p in sorted(D.glob('*.jsonl')) if p.stem!='V1'}}
+    if (D/'assessment.json').exists():
+        info['assessment']=json.loads((D/'assessment.json').read_text())
     print(json.dumps(info,indent=2))

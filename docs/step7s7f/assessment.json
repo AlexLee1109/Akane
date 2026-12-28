@@ -1,0 +1,23 @@
+{
+  "ordinary_conversation": "unchanged",
+  "adopted": ["031407b", "86e05de", "43b7674"],
+  "rejected": ["lexical", "subject", "archive"],
+  "matched": {
+    "explicit_work": {"E": 6, "F": 10, "n": 12},
+    "current_topic": {"E": 6, "F": 8, "n": 8},
+    "named_history_same": 4,
+    "control_turns_equal": {"localgate": 35, "owners": 16, "recall": 21, "timing": 60},
+    "exact_carry_executable": {"F_before_layout": 0, "F_after_layout": 2, "n": 2}
+  },
+  "reviewer": "single model reviewer, no independent human ratings",
+  "social": {
+    "development_preferences": {"E": 0, "archive": 4, "tie": 2},
+    "held_preferences": {"E": 4, "archive": 2, "tie": 2},
+    "fresh_release_scripts": 11, "release_scripts": 11, "interactive_lengths": [16, 17, 16]
+  },
+  "direct": {"substantive": 12, "including_format": 10, "n": 20},
+  "endurance": {"completed": "Pfinal1", "policy": "protected", "prior_conditional_overlap": "M4", "paired_release": "paging_guard", "multi_day": "deferred"},
+  "regression": {"tracked": 427, "maintained": 1173, "guarded": 9, "cli": [147, 801], "frontend": [20, 20], "focused": 54, "transport": 4, "failure_cancel_deadline": 43, "release_subset": 92},
+  "excluded_from_completed_endurance": ["M1", "M2", "M3", "P1", "M4", "Ffinal1"],
+  "excluded_from_completed_python": ["excluded-release-pageouts"]
+}

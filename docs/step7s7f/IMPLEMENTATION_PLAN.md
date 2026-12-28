@@ -15,3 +15,5 @@ Delivery transfer before adoption. P1 actually includes a stray closing brace af
 Close F2 research after one held comparison. Next use three genuinely reactive trajectories with paused worker dispatch during input, generated history, multiple topics, corrections and reopen checks. Combined release should match E for ordinary turns with neither sibling task collisions nor repeated questions after delivery.
 
 After verifying exact P1 and second identifier, combine 43b7674 with the two prior F improvements. Use the E timing exclusions and original expected seed checks. Protect the production export during complete suites. Run a separate 1,800 s synthetic profile under live monitoring and stop on resource refusal. Keep all earlier timings separate.
+
+All F1–F9 checkpoints concluded. Close on protected 1,801.377 s, prior conditional overlap and a final paired startup paging cancellation. No additional production candidate, multi-day run or 7S9A work scheduled.

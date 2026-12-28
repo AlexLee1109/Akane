@@ -1,0 +1,68 @@
+M2
+VM GiB start/min/end 12.09 3.435 10.113
+pressure start/peak/end 1 2 1
+swap_mib start/peak/end 1482.62 1482.62 1482.62
+pageout_mib start/peak/end 1149.141 1150.562 1150.562
+RSS and footprint peak GiB 6.919 0.623
+entry thresholds GiB [8.0, 9.0]
+tasks [('boat', 'interrupted', 'CANCELLED')]
+M3
+VM GiB start/min/end 11.895 3.361 11.262
+pressure start/peak/end 1 2 1
+swap_mib start/peak/end 1482.62 1482.62 1482.62
+pageout_mib start/peak/end 1150.562 1151.469 1151.469
+RSS and footprint peak GiB 7.397 0.527
+entry thresholds GiB [8.0, 9.0]
+tasks [('boat', 'interrupted', 'FAILED'), ('room', 'refused', 'FAILED')]
+P1
+VM GiB start/min/end 12.138 6.235 12.971
+pressure start/peak/end 1 1 1
+swap_mib start/peak/end 1482.62 1482.62 1458.62
+pageout_mib start/peak/end 1151.469 1161.531 1161.531
+RSS and footprint peak GiB 5.277 0.518
+entry thresholds GiB [8.0, 9.0]
+tasks [('boat', 'protected', 'COMPLETED'), ('cancel', 'protected', 'CANCELLED'), ('python', 'protected', 'COMPLETED')]
+delivery boat consumed 2.731
+delivery python consumed 5.214
+M4
+VM GiB start/min/end 13.173 2.746 10.416
+pressure start/peak/end 1 2 1
+swap_mib start/peak/end 1458.62 1529.62 1529.62
+pageout_mib start/peak/end 1161.531 1164.266 1164.266
+RSS and footprint peak GiB 8.049 1.018
+entry thresholds GiB [8.0, 9.0]
+tasks [('boat', 'simultaneous', 'COMPLETED'), ('room', 'simultaneous', 'COMPLETED'), ('cancel', 'simultaneous', 'CANCELLED')]
+delivery boat consumed 3.762
+delivery room consumed 2.688
+speech 4 {'af_bella': 0.45, 'jf_tebukuro': 0.4, 'af_nova': 0.15} 1.05 audio/word/total 2.076 2.159 3.17
+speech 37 {'af_bella': 0.45, 'jf_tebukuro': 0.4, 'af_nova': 0.15} 1.05 audio/word/total 3.503 3.583 16.776
+Ffinal1
+VM GiB start/min/end 13.667 3.683 11.317
+pressure start/peak/end 1 1 1
+swap_mib start/peak/end 1707.06 1707.06 1699.06
+pageout_mib start/peak/end 1183.484 1194.578 1194.578
+RSS and footprint peak GiB 5.621 0.483
+entry thresholds GiB [8.0, 9.0]
+tasks [('boat', 'interrupted', 'CANCELLED')]
+Pfinal1
+VM GiB start/min/end 13.052 6.497 12.157
+pressure start/peak/end 1 1 1
+swap_mib start/peak/end 1691.06 1691.06 1675.06
+pageout_mib start/peak/end 1194.953 1202.141 1202.141
+RSS and footprint peak GiB 5.832 0.995
+entry thresholds GiB [8.0, 9.0]
+tasks [('boat', 'protected', 'COMPLETED')]
+delivery boat consumed 2.931
+speech 4 {'af_bella': 0.45, 'jf_tebukuro': 0.4, 'af_nova': 0.15} 1.05 audio/word/total 2.573 2.656 3.666
+speech 24 {'af_bella': 0.45, 'jf_tebukuro': 0.4, 'af_nova': 0.15} 1.05 audio/word/total 2.931 3.014 11.424
+duration 1801.377191583044
+final-speech
+VM GiB start/min/end 13.845 10.367 13.718
+pressure start/peak/end 1 1 1
+swap_mib start/peak/end 1723.06 1723.06 1723.06
+pageout_mib start/peak/end 1172.453 1172.453 1172.453
+RSS and footprint peak GiB 0.0 0.0
+entry thresholds GiB []
+tasks []
+speech 3 {'af_bella': 0.45, 'jf_tebukuro': 0.4, 'af_nova': 0.15} 1.05 audio/word/total 2.648 2.729 3.536
+speech 34 {'af_bella': 0.45, 'jf_tebukuro': 0.4, 'af_nova': 0.15} 1.05 audio/word/total 3.196 3.28 14.145

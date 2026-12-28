@@ -22,3 +22,5 @@ Adopt 43b7674 only for the scoped native delivery instruction. Results and cavea
 Retain timing regressions as measured observations, without attributing them to production changes. No safety relaxation on pageout stop. The protected low-duty release profile uses one cold worker load plus spaced turns instead of the three cold loads in P1. Use it if M4 headroom is unavailable. No pooling with M4.
 
 Ffinal1 stopped at startup of the first paired worker (11.09 MiB from entry, pressure 1). No paired work completed. This contradicts treating high pre-start VM as sufficient. Apply the planned protected contingency if the counters stabilize. No retry of concurrent loading. The paired failure is a preserved result.
+
+PASS WITH LIMITATIONS. Retain 43b7674, 86e05de and 031407b. Protected Pfinal1 passed 30 minutes with one deliberate user job and later maintenance. No successful final paired endurance claim. Do not reclassify conditional concurrency as unconditional. Natural voice remains unchanged. Investigate ownership retention, correction and factual self-report before V1.0 with fresh matched evidence.

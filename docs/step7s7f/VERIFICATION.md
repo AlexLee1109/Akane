@@ -96,3 +96,10 @@ No local sleep setting is changed. release.py uses mixed.py observation and a fi
     caffeinate -i bash docs/step7s7f/run.sh release Pfinal1
 
 Use the actual matching isolated synthetic profiles for the respective observer runs. Pfinal1 is the lower-duty protected contingency used after the release paired load was interrupted.
+
+    PYTHONPATH=. .venv/bin/python -B docs/step7s7f/finish.py /private/tmp/dc.ysmSrC
+    .venv/bin/python -B docs/step7s7f/runtime.py M2 M3 P1 M4 Ffinal1 Pfinal1
+    .venv/bin/python -B docs/step7s7f/resource_audit.py M2 M3 P1 M4 Ffinal1 Pfinal1 final-speech
+    .venv/bin/python -B docs/step7s7f/checkpoint.py 'PASS WITH LIMITATIONS' > docs/step7s7f/results.json
+
+The independent mixed-run audit first expected the panel tail with released immediately before complete. The endurance driver reopens its 13 stores after release. Audit corrected to check release followed by the individual reopen records and completion. The original application log is unchanged. V1 is checked separately. Resource fields without Mach observation are unavailable, not zero usage.

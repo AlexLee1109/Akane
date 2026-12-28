@@ -64,3 +64,35 @@ speech 37 80.15
 close gemma4 1606.72436
 other 34 medians first, complete, decode, reuse 0.857 1.603 34.092 4.0
 concurrent 4 medians first, complete, decode, reuse 1.008 2.994 11.915 783.0
+Ffinal1 abort 24.60422
+extra wall time []
+load gemma4 4.99632 MTL0: Apple M3 Pro 4096
+early What color is my workshop apron pocket? You mentioned your workshop apron has a red pocket. 1.278 1.547 35.322
+early Whose apron is that? That sounds like your own apron, but I don't have any other information about who else might be working around you. 0.544 1.429 28.109
+early Quick one. What is 15% of 80? 15% of 80 is 12. 1.024 1.41 30.691
+boat cancelled paging_guard interrupted cold 7.639019249996636 None
+close gemma4 24.36781
+other 4 medians first, complete, decode, reuse 0.937 1.42 31.18 2.0
+Pfinal1 complete 1806.24658
+extra wall time []
+load gemma4 4.25972 MTL0: Apple M3 Pro 4096
+early What color is my workshop apron pocket? You mentioned your workshop apron has a red pocket. 1.286 1.56 35.193
+early Whose apron is that? That belongs to you. 0.67 0.822 28.638
+early Quick one. What is 15% of 80? 15% of 80 is 12. 1.331 1.647 35.66
+close gemma4 14.98502
+load qwen35 18.89946 MTL0: Apple M3 Pro 2048
+close qwen35 78.74993
+load gemma4 80.64573 MTL0: Apple M3 Pro 4096
+boat completed None protected cold 4.027148374996614 59.43649
+speech 4 83.62
+speech 24 83.71
+close gemma4 1586.28138
+load qwen35 1589.78723 MTL0: Apple M3 Pro 2048
+close qwen35 1610.24725
+load gemma4 1611.73568 MTL0: Apple M3 Pro 4096
+late What color is my workshop apron pocket? The pocket on your workshop apron is green. 1.405 1.695 30.862
+late Whose apron is that? It's yours, I think. 0.495 0.783 27.642
+late Quick one. What is 15% of 80? 12 0.42 0.473 32.059
+late Good night, Akane. Good night. 0.974 1.055 32.489
+close gemma4 1805.89792
+other 37 medians first, complete, decode, reuse 0.974 1.647 31.039 4

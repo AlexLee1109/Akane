@@ -21,3 +21,9 @@ The first Echo attempt stopped on Python indentation before export loading. The 
     .venv/bin/python -B docs/step7s7g/reveal.py play2
 
 blind.py generated order.json ahead of input. Keep it unread through both oral-style trials. After /next for each chat, save the whole-session judgments and use reveal.py to rename X and Y and map the decisions into the shuffled order used by compare.py. Reproduce any specific trajectory in a fresh log directory by piping live_replay.py F-play1 from the original records to bash docs/step7s7g/run.sh F-play1, with corresponding names for other sessions. Use the same published mapping for reproduction. Pauses awaiting operator input are excluded from timing. No simulated assistant turns.
+
+    .venv/bin/python -B docs/step7s7g/evidence.py
+    .venv/bin/python -B docs/step7s7g/report.py
+    bash docs/step7s7g/regress.sh /private/tmp/g7-tests-0a11cfa
+
+Choose a new scratch directory for regression in a fresh copy. Tested revision in tested.txt. Uses the F workflow, including CB's export-only compatibility patch, maintained local test sources, fixtures and CLI scripts. The guarded vocabulary phase runs after both exports and accounts separately for the eight vocabulary skips and maintained digest deselection. No user test edits. The final panel.py automatically withholds failed Cue bodies in reproductions. Syntax and hook injection checked locally after adding redaction. No additional native trials for the rejected path.

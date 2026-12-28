@@ -4,6 +4,39 @@
   "production": "43b7674eed3eebce8e94e564a56e8c5484f9390b",
   "app": "53395f8bdd871dfe86442ee9c33058d27e4f9480",
   "experiments": {
+    "F-check": {
+      "attempts": 10,
+      "completed": 10,
+      "delegated": [
+        "route80118011",
+        "agenda80118011"
+      ],
+      "frames": 12,
+      "samplers": 20,
+      "extra_draws": 0,
+      "extra_eval": 0,
+      "echo_chains": 0,
+      "input": 6800,
+      "reuse": 532,
+      "draws": 188,
+      "max_reserved": 860,
+      "max_retained": 1,
+      "fit_errors": 0,
+      "warm_open": {
+        "n": 7,
+        "first_s": 0.8055,
+        "completion_s": 1.1882,
+        "decode": 33.01,
+        "input": 3741,
+        "reuse": 0,
+        "draws": 120
+      },
+      "follow": {},
+      "min_available_GiB": 9.659,
+      "pageout_MiB": 0.0,
+      "swap_MiB": 0.0,
+      "reopened": []
+    },
     "F-dev": {
       "attempts": 16,
       "completed": 16,
@@ -80,6 +113,44 @@
       "swap_MiB": 0.0,
       "reopened": []
     },
+    "F-new": {
+      "attempts": 30,
+      "completed": 30,
+      "delegated": [],
+      "frames": 30,
+      "samplers": 60,
+      "extra_draws": 0,
+      "extra_eval": 0,
+      "echo_chains": 0,
+      "input": 17805,
+      "reuse": 9447,
+      "draws": 710,
+      "max_reserved": 972,
+      "max_retained": 4,
+      "fit_errors": 0,
+      "warm_open": {
+        "n": 13,
+        "first_s": 0.8471,
+        "completion_s": 1.661,
+        "decode": 32.36,
+        "input": 6970,
+        "reuse": 0,
+        "draws": 354
+      },
+      "follow": {
+        "n": 16,
+        "first_s": 0.3411,
+        "completion_s": 0.8372,
+        "decode": 32.5,
+        "input": 10293,
+        "reuse": 9447,
+        "draws": 324
+      },
+      "min_available_GiB": 8.586,
+      "pageout_MiB": 0.03125,
+      "swap_MiB": 0.0,
+      "reopened": []
+    },
     "cue-dev": {
       "attempts": 11,
       "completed": 7,
@@ -116,6 +187,148 @@
       "min_available_GiB": 10.609,
       "pageout_MiB": 0.0,
       "swap_MiB": 0.0,
+      "reopened": []
+    },
+    "echo-check": {
+      "attempts": 10,
+      "completed": 10,
+      "delegated": [
+        "route80118011",
+        "agenda80118011"
+      ],
+      "frames": 12,
+      "samplers": 20,
+      "extra_draws": 0,
+      "extra_eval": 0,
+      "echo_chains": 8,
+      "input": 6800,
+      "reuse": 532,
+      "draws": 183,
+      "max_reserved": 860,
+      "max_retained": 1,
+      "fit_errors": 0,
+      "warm_open": {
+        "n": 7,
+        "first_s": 0.8054,
+        "completion_s": 1.1486,
+        "decode": 33.49,
+        "input": 3741,
+        "reuse": 0,
+        "draws": 115
+      },
+      "follow": {},
+      "min_available_GiB": 9.664,
+      "pageout_MiB": 0.0,
+      "swap_MiB": 0.0,
+      "reopened": []
+    },
+    "echo-dev": {
+      "attempts": 16,
+      "completed": 16,
+      "delegated": [],
+      "frames": 16,
+      "samplers": 32,
+      "extra_draws": 0,
+      "extra_eval": 0,
+      "echo_chains": 16,
+      "input": 9311,
+      "reuse": 5085,
+      "draws": 310,
+      "max_reserved": 935,
+      "max_retained": 4,
+      "fit_errors": 0,
+      "warm_open": {
+        "n": 6,
+        "first_s": 0.8369,
+        "completion_s": 1.5188,
+        "decode": 33.0,
+        "input": 3219,
+        "reuse": 0,
+        "draws": 140
+      },
+      "follow": {
+        "n": 9,
+        "first_s": 0.3351,
+        "completion_s": 0.7528,
+        "decode": 33.15,
+        "input": 5557,
+        "reuse": 5085,
+        "draws": 146
+      },
+      "min_available_GiB": 9.256,
+      "pageout_MiB": 0.109375,
+      "swap_MiB": 0.0,
+      "reopened": []
+    },
+    "echo-new": {
+      "attempts": 30,
+      "completed": 30,
+      "delegated": [],
+      "frames": 30,
+      "samplers": 60,
+      "extra_draws": 0,
+      "extra_eval": 0,
+      "echo_chains": 30,
+      "input": 17714,
+      "reuse": 9356,
+      "draws": 689,
+      "max_reserved": 969,
+      "max_retained": 4,
+      "fit_errors": 0,
+      "warm_open": {
+        "n": 13,
+        "first_s": 0.8429,
+        "completion_s": 1.5972,
+        "decode": 32.51,
+        "input": 6970,
+        "reuse": 0,
+        "draws": 356
+      },
+      "follow": {
+        "n": 16,
+        "first_s": 0.3568,
+        "completion_s": 0.7815,
+        "decode": 31.54,
+        "input": 10202,
+        "reuse": 9356,
+        "draws": 301
+      },
+      "min_available_GiB": 9.177,
+      "pageout_MiB": 0.3125,
+      "swap_MiB": 0.0,
+      "reopened": []
+    },
+    "source-check": {
+      "attempts": 10,
+      "completed": 10,
+      "delegated": [
+        "route80118011",
+        "agenda80118011"
+      ],
+      "frames": 12,
+      "samplers": 20,
+      "extra_draws": 0,
+      "extra_eval": 0,
+      "echo_chains": 0,
+      "input": 6894,
+      "reuse": 485,
+      "draws": 196,
+      "max_reserved": 864,
+      "max_retained": 1,
+      "fit_errors": 0,
+      "warm_open": {
+        "n": 7,
+        "first_s": 0.8048,
+        "completion_s": 1.2078,
+        "decode": 32.91,
+        "input": 3811,
+        "reuse": 0,
+        "draws": 125
+      },
+      "follow": {},
+      "min_available_GiB": 9.537,
+      "pageout_MiB": 0.0,
+      "swap_MiB": -8.0,
       "reopened": []
     },
     "source-dev": {
@@ -211,6 +424,45 @@
         "fly": "F"
       }
     },
+    "echo-dev": {
+      "counts": {
+        "F": 4,
+        "tie": 2,
+        "echo": 1
+      },
+      "items": {
+        "odd": "F",
+        "fly": "tie",
+        "wind": "F",
+        "door": "F",
+        "take": "echo",
+        "count": "tie",
+        "cafe": "F"
+      }
+    },
+    "echo-new": {
+      "counts": {
+        "F": 6,
+        "echo": 3,
+        "tie": 5
+      },
+      "items": {
+        "late17027": "F",
+        "knot17027": "F",
+        "cast17027": "echo",
+        "absurd17027": "tie",
+        "book17027": "F",
+        "leave10531": "echo",
+        "input10531": "echo",
+        "knot10531": "tie",
+        "absurd10531": "F",
+        "cast10531": "F",
+        "input17027": "tie",
+        "leave17027": "tie",
+        "late10531": "F",
+        "book10531": "tie"
+      }
+    },
     "source-dev": {
       "counts": {
         "F": 5,
@@ -224,6 +476,29 @@
         "take": "F",
         "fly": "source",
         "door": "F"
+      }
+    },
+    "source-held": {
+      "counts": {
+        "F": 7,
+        "tie": 2,
+        "source": 5
+      },
+      "items": {
+        "race2357": "F",
+        "opera6823": "F",
+        "chair2357": "tie",
+        "chair6823": "source",
+        "opera2357": "F",
+        "race6823": "F",
+        "taste2357": "source",
+        "choose2357": "F",
+        "taste6823": "tie",
+        "cupboard2357": "F",
+        "badge6823": "source",
+        "badge2357": "source",
+        "choose6823": "F",
+        "cupboard6823": "source"
       }
     }
   }

@@ -86,9 +86,9 @@ def install_source():
 def install_echo():
     cls=model.NativeModel
     src=textwrap.dedent(inspect.getsource(cls._sample_spoken))
-    where='        output = self._exchange_tokens('
+    where='            output = self._exchange_tokens('
     assert src.count(where)==1
-    src=src.replace(where, '        if eligible(prompt):\n            contrast(self,prompt)\n'+where)
+    src=src.replace(where, '            if eligible(prompt):\n                contrast(self,prompt)\n'+where)
     ns=dict(vars(model),eligible=eligible,contrast=contrast)
     exec(src,ns)
     cls._sample_spoken=ns['_sample_spoken']

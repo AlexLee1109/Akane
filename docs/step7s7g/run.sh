@@ -3,7 +3,7 @@ set -euo pipefail
 D=$PWD/docs/step7s7g
 P=$PWD/.venv/bin/python
 for n; do
-  [[ "$n" =~ ^(F|cue|source|echo)-[a-z0-9]+$ && ! -e "$D/$n.jsonl" ]]
+  [[ "$n" =~ ^(F|cue|source|echo|X|Y)-[a-z0-9]+$ && ! -e "$D/$n.jsonl" ]]
   T=$(mktemp -d /private/tmp/dc.XXXXXX)
   echo "$n $T"
   (

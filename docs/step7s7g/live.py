@@ -3,6 +3,9 @@ import sys
 from pathlib import Path
 d=Path(__file__).resolve().parent
 arm,batch=sys.argv[1].split('-')
+if arm in ("X","Y"):
+    import json
+    arm=json.loads((d/"order.json").read_text())[batch][arm]
 if arm!='F':
     import trial
     trial.install(arm)

@@ -7,6 +7,10 @@ sys.path.insert(0,str(e))
 name,log=sys.argv[1:]
 arm,_,batch=name.partition('-')
 assert arm in ('E','archive','subject','layout','narrow','scope','combined','final')
+if batch.startswith('qclock_'):
+    import workers
+    workers.tasks['clock']=('Two equally credible clocks read 08:20 and 08:32 at one instant. No accuracy bounds. Can we tell whether the time was after 08:25? Is the midpoint necessarily correct? Explain.',
+        'unknown which side of 08:25, no guarantee of midpoint 08:26, no accuracy bounds')
 sys.argv=[str(e/'native.py'),'production',batch,log]
 src=(e/'native.py').read_text().replace("assert path in (","assert path in ('app/ai/memory/findings.py',").replace("case_file = D/","case_file = f/")
 src=src.replace("'live','live2','live3'","'live','live2','live3','neighbors'")

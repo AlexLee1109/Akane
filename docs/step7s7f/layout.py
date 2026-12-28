@@ -26,6 +26,12 @@ def exercise(app,worker,run,source):
     worker.TurnCancellationOwner=TurnCancellationOwner
     worker.profile=session._PROFILE_ID
     uuid5=worker.uuid5
+    if source=='exactcarry':
+        source='fullcarry'
+        # Same synthetic conversation ID as the live P1 exchange.
+        session_id=app._session_uuid
+        app._session_uuid=lambda key: session_id('python' if key=='programs' else key)
+        assert str(app._session_uuid('programs'))=='481b1726-d55a-54bb-8c31-3db643d9b61c'
     from transfer_code import cases
     for i,(label,seed,text,fact,ident) in enumerate(cases() if source=="transfer" else data()):
         if source in ('carry','fullcarry'):

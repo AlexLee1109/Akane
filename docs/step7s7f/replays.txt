@@ -1,0 +1,30 @@
+E-replaylayout layout-replaylayout
+p1 3023 input 1377 1390 same frame False same delivery False same follow False
+p1 8111 input 1377 1390 same frame False same delivery False same follow False
+production-qcode_617 617 input 1395 1408 same frame False same delivery False same follow False
+block-qloop_3181 3181 input 1429 1442 same frame False same delivery False same follow False
+production-qboxes_617 617 input 1452 1465 same frame False same delivery False same follow False
+base-qalias_2081 2081 input 1300 1300 same frame True same delivery True same follow True
+base-qvotes_3181 3181 input 1348 1348 same frame True same delivery True same follow True
+base-qfare_617 617 input 1292 1292 same frame True same delivery True same follow True
+median delivery 5.261
+median delivery 5.133
+final-replaytransfer layout-replaytransfer
+copy 5471 input 1268 1281 same frame False same delivery False same follow False
+count 5471 input 1288 1301 same frame False same delivery True same follow True
+cost 5471 input 1273 1286 same frame False same delivery False same follow False
+copy 8839 input 1268 1281 same frame False same delivery False same follow False
+count 8839 input 1288 1301 same frame False same delivery True same follow True
+cost 8839 input 1273 1286 same frame False same delivery False same follow False
+median delivery 3.114
+median delivery 3.318
+final-replayfullcarry combined-replayfullcarry
+p1 3023 input 1532 1545 same frame False same delivery False same follow False
+p1 8111 input 1532 1545 same frame False same delivery False same follow False
+median delivery 5.692
+median delivery 6.012
+final-replayexactcarry combined-replayexactcarry
+p1 3023 input 1534 1547 same frame False same delivery False same follow False
+p1 8111 input 1534 1547 same frame False same delivery False same follow False
+median delivery 5.387
+median delivery 5.763

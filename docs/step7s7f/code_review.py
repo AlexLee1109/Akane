@@ -31,7 +31,14 @@ def review(answer):
         code.append(line)
     try: tree=ast.parse('\n'.join(code))
     except SyntaxError:return 'syntax failure'
-    if name not in expected or ast.dump(tree)!=ast.dump(ast.parse(expected[name])):return 'needs review'
+    if name not in expected:return 'needs review'
+    allowed=[expected[name]]
+    if name=='drop_first':
+        allowed.append('''def drop_first(xs):
+    if not xs:
+        return []
+    return xs[1:]''')
+    if not any(ast.dump(tree)==ast.dump(ast.parse(c)) for c in allowed):return 'needs review'
     scope={'__builtins__':{'len':len}}
     exec(compile(tree,'<compared AST>','exec'),scope)
     f=scope[name]

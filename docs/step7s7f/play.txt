@@ -1,0 +1,5 @@
+final-play
+final-play 49 turns, different inputs 0 subset 49 medians first/complete 0.513 1.21 positions/reuse 45087 40841 words 850 ? anywhere 4 stops Counter({'stop': 49})
+play9079 16 questions 1 words 280
+play9377 17 questions 2 words 215
+play9719 16 questions 1 words 355

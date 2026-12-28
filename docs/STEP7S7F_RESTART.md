@@ -15,3 +15,5 @@ Production 86e05de on a9b81bb4aafd03cab2ff3c827b5c8be2c7868e1f includes 031407b.
 Evidence HEAD 24d80c7. Both F changes in place. Follow latest PROGRESS. Running serial trials use immutable exports. The comparison with a prior archived receipt uses replaycarry and tests for an exact input digest match before attributing causality. Only the held comparison uses masked new scripts. Do not replace production voice based on the development set.
 
 Masked holdout reversed the development result. Reject archive. See VOICE.md. See PROGRESS for the active transfer queue, fullcarry restores the supplemental evidence omitted in replaycarry. The production tree remains a9b81bb4aafd03cab2ff3c827b5c8be2c7868e1f.
+
+Production 43b7674 on 53395f8bdd871dfe86442ee9c33058d27e4f9480. Rollback order 43b7674 86e05de 031407b. Rejected archive, adopted scoped layout. Final checks pending, first see PROGRESS.

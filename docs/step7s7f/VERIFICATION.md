@@ -47,3 +47,17 @@ See development.marks, saved before reveal. Masking uses deterministic shuffling
     .venv/bin/python -B docs/step7s7f/review_runs.py E-replaylayout,layout-replaylayout final-replaytransfer,layout-replaytransfer
 
 A shell diagnostic at EOF after layout-replaylayout followed an edit to run.sh during execution. Released and complete and cleanup verified. Layout changed delivery for the indented bullet list but preserved its answer. Initial offline helpers flagged explicit acknowledgments as extra generations and included 'def ' in the function name. Corrected both before scoring. Source verification and the native ledgers are unchanged.
+
+    caffeinate -i bash docs/step7s7f/queue.sh E-replayexactcarry final-replayexactcarry combined-replayexactcarry
+    .venv/bin/python -B docs/step7s7f/receipt.py
+    (cd docs/step7s7f && ../../.venv/bin/python -IB code_review.py P1 {E,layout}-replaylayout {final,layout}-replaytransfer {E,final,combined}-replay{full,exact}carry)
+    .venv/bin/python -B docs/step7s7f/review_runs.py E-replaylayout,layout-replaylayout final-replaytransfer,layout-replaytransfer final-replayfullcarry,combined-replayfullcarry final-replayexactcarry,combined-replayexactcarry
+
+In the delivery comparisons final-* used 86e05de and combined-* used that application plus layout.patch. E/layout were 2511db3 without/with the same change. All transfer stores are fresh without sibling collisions. After adoption use 86e05de to reproduce those specific pre-adoption comparisons. Use a separate evidence directory for reproduction.
+
+    bash docs/step7s7f/run.sh interactive final-play
+    .venv/bin/python -B docs/step7s7f/social.py final-play
+    bash docs/step7s7f/rollback.sh 43b7674 86e05de 031407b
+    caffeinate -i bash docs/step7s7f/queue.sh final-collision final-after final-neighbors final-freshmath final-singles final-controlled final-failure final-speech final-owners final-recall final-localgate final-solo final-solo2 final-arc final-arc2 final-qcode_617 final-qclock_7901
+
+Use each input event in final-play.jsonl in order, entering /next after each case. Pauses during operator input are excluded from first-text and completion latency. Host counters, actual seeds, settings and prepared frames are recorded. E fixtures for timing, owners and recall are copied unmodified. The local gate uses the same TTS-off file and concurrent override as E in the export only.

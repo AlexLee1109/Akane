@@ -98,6 +98,10 @@ class SummaryNotFound(LookupError):
     """No valid current checkpoint exists for this source session/profile."""
 
 
+CONTEXT_REJECTED = 'urn:akane:rejected:context'
+EXTRACTIVE = 'attributed-excerpts-v1'
+PARAPHRASES = 'Per-message paraphrases v1 (unverified)'
+EXCERPT_LABEL = 'Earlier dialogue excerpts in order. Gaps marked with ellipses. Speaker claims are unverified.'
 SEGMENT_LABEL = 'Model-generated segment summary; aggregate source provenance, not verified per-claim citations or user memory.'
 
 
@@ -357,10 +361,13 @@ def _decode(data: dict) -> SummaryCheckpoint:
     )
 
 
-def _compression(candidate: SummaryCandidate, limits: CompactionLimits) -> None:
-    if (any(type(value) is not int or value < 1 for value in (candidate.source_tokens, candidate.summary_tokens,
-                                                           candidate.generation.prompt_tokens))
-            or candidate.generation.prompt_tokens > limits.max_prompt_tokens
+def _compression(candidate: SummaryCandidate | SegmentCandidate, limits: CompactionLimits) -> None:
+    # Extracts have no model input. Both representations still pay the
+    # measured native token cost of the corresponding L3 data frames.
+    extract = isinstance(candidate, SegmentCandidate) and candidate.model == EXTRACTIVE
+    prompt = candidate.generation.prompt_tokens
+    if (any(type(value) is not int or value < 1 for value in (candidate.source_tokens, candidate.summary_tokens))
+            or type(prompt) is not int or not (prompt == 0 if extract else 0 < prompt <= limits.max_prompt_tokens)
             or candidate.source_tokens - candidate.summary_tokens < limits.min_saved_tokens
             or candidate.summary_tokens / candidate.source_tokens > limits.max_summary_ratio):
         raise ValueError('Summary does not achieve the required exact-token compression or prompt bound.')
@@ -374,6 +381,51 @@ def parse_segment(raw, maximum):
     if not isinstance(data['text'], str) or not data['text'].strip():
         raise ValueError('Segment summary text must be nonempty; no claim/source fields are accepted.')
     return data['text']
+
+
+EXCERPT_WIDTHS = (180, 120, 80, 48, 24)
+
+
+def _excerpt(text, width):
+    """Copy spans from both ends so a trailing qualification remains visible."""
+    text = text.strip()
+    if len(text) <= width:
+        return text
+    left, right = text[:width//2], text[-width//2:]
+    return (left.rpartition(' ')[0] or left) + ' … ' + (right.partition(' ')[2] or right)
+
+
+def extract_text(entries, width):
+    rows = []
+    for entry in entries:
+        if entry.source.uri == CONTEXT_REJECTED:
+            rows.append('User (input exceeded context)')
+            continue
+        if entry.role == 'assistant' and entry.outcome != 'completed':
+            rows.append('Akane (' + entry.outcome + ')')
+            continue
+        user = entry.role == 'user'
+        span = _excerpt(entry.text, width if user else width//2)
+        rows.append(('User ' if user else 'Akane ') + json.dumps(span, ensure_ascii=False))
+    return '\n'.join(rows)
+
+
+def _verify_segment_rows(candidate, entries):
+    if candidate.text.startswith(PARAPHRASES):
+        header, *rows = candidate.text.split('\n')
+        if header != PARAPHRASES or len(rows) != len(entries):
+            raise ValueError('Paraphrase coverage mismatch.')
+        for entry, row in zip(entries, rows):
+            speaker = 'User' if entry.role == 'user' else 'Akane'
+            label, _, payload = row.partition(' ')
+            value = json.loads(payload)
+            if (label != speaker or not isinstance(value, str) or not value.strip()
+                    or not value.isprintable() or data_json(value) != payload
+                    or entry.role == 'assistant' and entry.outcome != 'completed'):
+                raise ValueError('Invalid paraphrase attribution or content.')
+    if candidate.model == EXTRACTIVE and not any(
+            candidate.text == extract_text(entries, width) for width in EXCERPT_WIDTHS):
+        raise ValueError('Extract does not match its attributed original dialogue.')
 
 
 def segment_content(text):
@@ -398,8 +450,9 @@ def _encode_manifest(manifest):
                 segments=[dict(segment_id=str(s.segment_id), start=s.start, end=s.end, source_revision=s.source_revision,
                                covered_turn_ids=[str(t) for t in s.covered_turn_ids], source_digest=s.source_digest,
                                sources=[_source_data(v) for v in s.sources], limits=asdict(s.limits),
-                               content={'label': SEGMENT_LABEL, 'text': s.candidate.text},
-                               provenance={'owner':'l3', 'origin':'model-generated', 'scope':'aggregate-segment',
+                               content={'label': EXCERPT_LABEL if s.candidate.model == EXTRACTIVE else SEGMENT_LABEL,
+                                        'text': s.candidate.text},
+                               provenance={'owner':'l3', 'origin':'extractive' if s.candidate.model == EXTRACTIVE else 'model-generated', 'scope':'aggregate-segment',
                                            'model':s.candidate.model, 'template_sha256':s.candidate.template_sha256,
                                            'generated_at':_timestamp(s.candidate.generated_at),
                                            'generation':asdict(s.candidate.generation)},
@@ -426,13 +479,14 @@ def _decode_manifest(data):
         limits=CompactionLimits(**item['limits'])
         sources = [_read_source(source) for source in item['sources']]
         _keys(item['content'], {'label','text'})
-        if item['content']['label'] != SEGMENT_LABEL:
+        extract = item['provenance'].get('model') == EXTRACTIVE if isinstance(item['provenance'], dict) else False
+        if item['content']['label'] != (EXCERPT_LABEL if extract else SEGMENT_LABEL):
             raise ValueError('Aggregate segment trust label changed.')
         text=parse_segment(data_json({'text':item['content']['text']}),limits.max_characters)
         meta=item['provenance']
         _keys(meta, {'owner','origin','scope','model','template_sha256','generated_at','generation'})
         _keys(meta['generation'], {f.name for f in fields(GenerationInfo)})
-        if (meta['owner'],meta['origin'],meta['scope']) != ('l3','model-generated','aggregate-segment'):
+        if (meta['owner'],meta['origin'],meta['scope']) != ('l3','extractive' if extract else 'model-generated','aggregate-segment'):
             raise ValueError('Segment provenance must remain aggregate model data.')
         _keys(item['tokens'], {'source','projection'})
         candidate=SegmentCandidate(text,item['end']-item['start'],_date(meta['generated_at']),meta['model'],
@@ -449,6 +503,10 @@ def _decode_manifest(data):
 def validate_candidate(candidate, limits):
     if type(candidate.exchanges) is not int or candidate.exchanges < 1:
         raise ValueError('Invalid segment exchange count.')
+    if (candidate.generation.finish_reason == 'length'
+            or (isinstance(candidate.text, str) and candidate.text.startswith(PARAPHRASES)
+                and (type(candidate.summary_tokens) is not int or candidate.summary_tokens > limits.max_output_tokens))):
+        raise ValueError('Incomplete or oversized summary segment.')
     parse_segment(data_json({'text':candidate.text}),limits.max_characters)
     if len(segment_content(candidate.text)) > limits.max_characters or not isinstance(candidate.model,str) or not candidate.model:
         raise ValueError('Invalid segment projection or model provenance.')
@@ -571,6 +629,7 @@ class JSONSummaryStore:
                     or segment.source_digest != range_digest(data,segment.start,segment.end)):
                 raise ContinuityConflict('Segment coverage, outcome, attribution, order or source digest changed.')
             validate_candidate(segment.candidate,segment.limits)
+            _verify_segment_rows(segment.candidate, selected)
             frontier=segment.end;seen.add(segment.segment_id)
         return manifest
 
@@ -608,6 +667,7 @@ class JSONSummaryStore:
     def commit_segment(self, captured, candidate, *, checkpoint_id: UUID, limits: CompactionLimits,
                        cancellation: CancellationToken):
         _identifier(checkpoint_id);validate_candidate(candidate,limits)
+        _verify_segment_rows(candidate, captured.entries[:2*candidate.exchanges])
         if candidate.exchanges > captured.end-captured.start:
             raise ValueError('Candidate cannot broaden captured segment coverage.')
         with self._store._locked_session(captured.session.conversation_id, cancellation) as (data, entries):

@@ -11,7 +11,7 @@ from ..contracts import (
 )
 from ..inference.templates import diagnostic_fingerprint, emit_prompt_diagnostic, get_prompt_capture
 from ..inference.cancellation import CancellationToken
-from .compaction import CompactionLimits, SummaryEntry, JSONSummaryStore, SummaryCheckpoint, SummarySegment
+from .compaction import CONTEXT_REJECTED, CompactionLimits, SummaryEntry, JSONSummaryStore, SummaryCheckpoint, SummarySegment
 from .storage import JSONContinuityStore
 from .files import ContinuityConflict, _identifier
 from .memory import (JSONMemoryStore, MemoryDetails, MemoryNotFound, MemoryRecord, credential_bearing,
@@ -37,6 +37,7 @@ class AutomaticContextPolicy:
     compaction: CompactionLimits = field(default_factory=CompactionLimits)
     periodic_interval_seconds: float | None = 300.0
     advanced_memory: bool = False
+    periodic_recent: int = 2
 
     def __post_init__(self):
         if type(self.advanced_memory) is not bool:
@@ -47,7 +48,7 @@ class AutomaticContextPolicy:
         if any(type(value) is not int or value < 1 for value in (
             self.headroom_tokens, self.future_input_tokens, self.memory_tokens,
             self.max_memories, self.protected_exchanges, self.retry_advance_exchanges,
-            self.max_summary_segments, self.summary_tokens,
+            self.max_summary_segments, self.summary_tokens, self.periodic_recent,
         )):
             raise ValueError('Automatic context bounds must be positive integers.')
         if self.segment_exchanges is not None and (type(self.segment_exchanges) is not int or not 1 <= self.segment_exchanges <= 8):
@@ -87,6 +88,8 @@ class MaintenanceStatus:
     pressure: float | None = None
     error: str | None = None
     trigger: str | None = None
+    method: str | None = None
+    fallback_reason: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,6 +121,7 @@ class ProjectedSegment:
     source: SourceAttribution
     entries: tuple[SummaryEntry, ...] = ()
     incomplete: bool = False
+    related: tuple[tuple[ContextRecord, ...], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,6 +149,7 @@ class L3Projection:
     history: tuple[ContextRecord, ...] = ()
     historical_summary: ContextRecord | None = None
     dialogue_supplement: tuple[ContextRecord, ...] = ()
+    memory_state: Literal['disabled', 'unavailable', 'missing', 'available'] = 'disabled'
 
     def history_groups(self, supplied, analysis):
         # Whole exchanges followed by the selected analysis's public continuation, if any.
@@ -203,8 +208,10 @@ class ContextAssembly:
 
 
 def _dialogue(entries: tuple[HistoryEntry, ...]) -> tuple[HistoryEntry, ...]:
-    # User records remain visible even when the paired assistant was interrupted.
-    return tuple(e for e in entries if e.role == 'user' or e.outcome == 'completed')
+    # Retain interruptions. Inputs explicitly rejected before native entry
+    # stay recoverable in the transcript without blocking every future turn.
+    return tuple(e for e in entries if e.source.uri != CONTEXT_REJECTED
+                 and (e.role == 'user' or e.outcome == 'completed'))
 
 
 def _memory_evidence(records, revision, archives, projection, groups, selected, requested_pins,
@@ -549,8 +556,13 @@ class ContextAssembler:
                     if stale.intersection(segment.covered_turn_ids):
                         continue
                     reference = f's{index}'
-                    projected_segments.append(ProjectedSegment(reference, segment.candidate.text,
-                                                               SourceAttribution('l3',f'segment:{segment.segment_id}'), incomplete=any(s.outcome != 'completed' for s in segment.sources)))
+                    # These are already selected and checked for inactive sources.
+                    # Expose the originals only when their summary is outside the window.
+                    related = tuple(tuple(ContextRecord(e.text, (e.source,)) for e in pair)
+                                    for pair in historical if pair[0].turn_id in segment.covered_turn_ids)
+                    projected_segments.append(ProjectedSegment(
+                        reference, segment.candidate.text, SourceAttribution('l3', f'segment:{segment.segment_id}'),
+                        incomplete=any(s.outcome != 'completed' for s in segment.sources), related=related))
                     references.extend(ContextReference(f'{reference}/{s.alias}', current.conversation_id,
                                                        s.turn_id, s.role, s.attribution, s.outcome) for s in segment.sources)
             snapshot = ContextSnapshot(current.conversation_id, current.revision, recent=recent,
@@ -566,6 +578,8 @@ class ContextAssembler:
                                                if entry.role == "assistant" and entry.outcome != "completed"),
                     segment_mode, tuple(projected_segments), max_summary_segments, summary_token_budget, memory_date, analysis,
                     history, historical_summary, dialogue_supplement=supplement,
+                    memory_state=('disabled' if records is None else 'unavailable' if memory_data is None
+                                  else 'available' if records else 'missing'),
                 )
             cancellation.raise_if_cancelled()
             assembly = ContextAssembly(ConversationContext(snapshot, l3_projection=projection), state,

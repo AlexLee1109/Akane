@@ -13,6 +13,7 @@ from hashlib import sha256
 from time import monotonic
 from uuid import UUID, uuid4
 
+from .memory.compaction import CONTEXT_REJECTED
 from .memory.maintenance import AutomaticContextManager
 from .memory.context import AutomaticContextPolicy, ContextAssembler, ContextAssembly, ContextSelectionStatus
 from .reasoning.tasks import (
@@ -126,7 +127,10 @@ class ConversationHost:
             raise ValueError("Independent maintenance requires a model for the background scheduler.")
         self.automatic = (AutomaticContextManager(
             store, interaction._model if maintenance_model is None else maintenance_model,
-            maintenance_owner, automatic_context)
+            maintenance_owner, automatic_context,
+            # Native chat must remain available even on sequential local
+            # hardware. Resolve the vocabulary again after a residency change.
+            count_literal=(self._count_literal if interaction.permanent else None))
                           if automatic_context is not None else None)
         self._summary_override = None
         self._excluded_memory_ids = ()
@@ -436,6 +440,9 @@ class ConversationHost:
             changed = self.background_scheduler.cancel_background(self.profile_id, self._auto_job_id) or changed
         return changed
 
+    def _count_literal(self, text):
+        return self.interaction._model.count_literal(text)
+
     def _refresh_request(self, request, token, *, skip_memory=False):
         if self.automatic is not None:
             self.last_context_assembly = self._assembler().assemble(
@@ -690,7 +697,9 @@ class ConversationHost:
                         exhausted = budget is not None and budget.error and any(
                             item.claim is not None for item in request.context.attached_results)
                         event = ReplyFailed(request.turn_id, 'The selected result exceeds this turn’s context budget.'
-                                            if exhausted else 'The reply could not be completed.')
+                                            if exhausted else 'Message and recent dialogue exceed the context budget.'
+                                            if self.interaction.permanent and budget and budget.error
+                                            else 'The reply could not be completed.')
                     if self._foreground_guard is not None and event.kind in (
                             'reply_completed', 'reply_cancelled', 'reply_failed', 'reply_delegated'):
                         terminal = event
@@ -1254,8 +1263,15 @@ class ConversationHost:
             elif acknowledgment_commit:
                 self._delegation_audit['total_seconds'] = monotonic() - interaction_started
             elif started:
+                source = None
+                info = self.interaction.last_automatic_info
+                if (self.interaction.permanent and outcome == 'failed' and info and info.error
+                        and self.interaction.last_prompt is None):
+                    source = SourceAttribution('user',
+                        f'{self.profile_id}:{self.session.conversation_id}:{cancellation.turn_id}:user',
+                        CONTEXT_REJECTED)
                 self._pending = _Exchange(
-                    HistoryEntry(cancellation.turn_id,'user',text,created_at=user_time),
+                    HistoryEntry(cancellation.turn_id,'user',text,created_at=user_time,attribution=source),
                     HistoryEntry(cancellation.turn_id,'assistant',''.join(pieces),outcome,created_at=datetime.now(timezone.utc)),
                     snapshot.revision if snapshot else None,self._auto_pin or selection,self._auto_pin is not None)
                 try:
@@ -1317,7 +1333,9 @@ class ConversationHost:
             self._selection = None
         self._pending = None
         self._update_memory_focus(exchange)
-        if self.automatic is not None and exchange.reply.outcome == 'completed':
+        if self.automatic is not None and (exchange.reply.outcome == 'completed' or (
+                self.interaction.permanent and self.interaction.last_automatic_info
+                and self.interaction.last_automatic_info.error)):
             self.automatic.observe(self.session.conversation_id, self.interaction.last_automatic_info,
                                    context_size=self.interaction._model.context_size)
 

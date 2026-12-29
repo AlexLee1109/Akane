@@ -1,4 +1,4 @@
-"""Bounded summary computation and scheduling. L3 publishes only after L2 releases."""
+"""Asynchronous original-range summaries with an inference-free fallback."""
 
 from collections import OrderedDict
 from contextlib import closing
@@ -14,14 +14,15 @@ from ..contracts import ConversationSession, DelegationRequest, DelegationResult
 from ..inference.cancellation import CancellationToken, GenerationCancelled, TurnCancellationOwner
 from ..inference.model import ChatMessage, ContextBudgetExceeded, DialogueModel
 from ..reasoning.tasks import TaskState
-from ..reasoning.scheduler import InferenceScheduler
+from ..reasoning.scheduler import InferenceScheduler, JobNotFound
 from .context import AutomaticContextPolicy, MaintenanceStatus
 from .compaction import (
-    CompactionLimits, CompactionPrefix, JSONSummaryStore, SegmentCapture, SegmentCandidate,
+    PARAPHRASES, EXTRACTIVE, EXCERPT_LABEL, EXCERPT_WIDTHS, data_json, extract_text, CompactionLimits, CompactionPrefix,
+    JSONSummaryStore, SegmentCapture, SegmentCandidate,
     SummaryCandidate, SummaryCheckpoint, SummarySegment, _compression, parse_output, parse_segment,
     segment_content, source_content, sources_for, summary_content,
 )
-from .files import ContinuityConflict, SessionNotFound, _unique_object
+from .files import ContinuityConflict, SessionNotFound, _keys, _unique_object
 from .memory import JSONMemoryStore, credential_bearing, memory_details
 
 
@@ -127,9 +128,48 @@ def _with_suggestions(raw, entries, limit):
     return text, tuple(proposals)
 
 
+SEMANTIC_SYSTEM = _SEGMENT_PREFIX + (
+    'Return a JSON object keyed by every source id in order. For each id compress ONLY that message '
+    'into a short first-person paraphrase from the original speaker’s viewpoint. Keep I, you, my and '
+    'your consistent with the source. No speaker labels. Aim for 8 to 14 words each. Preserve names, '
+    'changes, opinions, commitments, emotional shifts, jokes, unresolved decisions and fictional framing.'
+)
+
+
+_SEMANTIC_PAIR_TOKENS = 48
+
+
+def _semantic_budget(entries, limits):
+    return min(limits.max_output_tokens, 64 + _SEMANTIC_PAIR_TOKENS * (len(entries)//2))
+
+
+def _semantic_schema(entries):
+    fields = {s.alias: {'type': 'string', 'minLength': 1} for s in sources_for(entries)}
+    return data_json(dict(type='object', properties=fields, required=list(fields), additionalProperties=False))
+
+
+def _semantic_text(raw, entries):
+    """Only L3 can assign speakers. Content remains an unverified paraphrase."""
+    data = json.loads(raw, object_pairs_hook=_unique_object)
+    sources = sources_for(entries)
+    _keys(data, {s.alias for s in sources})
+    lines = [PARAPHRASES]
+    for source in sources:
+        value = data[source.alias]
+        if not isinstance(value, str) or not value.strip() or not value.isprintable():
+            raise ValueError('Expected one nonempty line per original message.')
+        speaker = 'User' if source.role == 'user' else 'Akane'
+        lines.append(speaker + ' ' + data_json(value.strip()))
+    return '\n'.join(lines)
+
+
 class CompactionExecutor:
     def __init__(self, profile_id, model, scheduler, request, prefix, limits, *,
-                 suggest_memories=False, clock=monotonic):
+                 suggest_memories=False, clock=monotonic, semantic=False):
+        if semantic and (suggest_memories or not isinstance(prefix, SegmentCapture)):
+            raise ValueError("Semantic maintenance requires a segment without memory suggestions.")
+        self.semantic = semantic
+        self.phase = 'admission'
         self.profile_id, self.model, self.scheduler = profile_id, model, scheduler
         self.request, self.prefix, self.limits, self.clock = request, prefix, limits, clock
         self.suggest_memories = suggest_memories
@@ -152,10 +192,12 @@ class CompactionExecutor:
                 raise ValueError('Compaction request does not own this fixed source capture.')
             token.raise_if_cancelled()
             if isinstance(model, LazyL2):
+                self.phase = 'load'
                 model, lease = self.scheduler.borrow_background_model(model, cancellation)
                 started = self.clock()
                 token = CancellationToken(request.turn_id, Event(), _parent=lease,
                                           _deadline=started + self.limits.max_seconds, _clock=self.clock)
+            self.phase = 'execution'
             aggregate = isinstance(self.prefix, SegmentCapture)
             selected = self.prefix.entries
             include_suggestions = aggregate and self.suggest_memories
@@ -167,9 +209,13 @@ class CompactionExecutor:
                     content = source_content(selected, include_diagnostics=True)
                     system, schema = ((MEMORY_SEGMENT_SYSTEM, MEMORY_SEGMENT_SCHEMA) if include_suggestions else
                                       (SEGMENT_SYSTEM, SEGMENT_SCHEMA))
+                    budget = self.limits.max_output_tokens
+                    if self.semantic:
+                        system, schema = SEMANTIC_SYSTEM, _semantic_schema(selected)
+                        budget = _semantic_budget(selected, self.limits)
                     self.last_prompt = replace(model.prepare(
                         (ChatMessage('system', system), ChatMessage('user', content)),
-                        max_tokens=self.limits.max_output_tokens), json_schema=schema)
+                        max_tokens=budget), json_schema=schema)
                     if (len(self.last_prompt.tokens) <= self.limits.max_prompt_tokens
                             and len(self.last_prompt.tokens)+self.last_prompt.max_tokens <= model.context_size):
                         break
@@ -202,11 +248,14 @@ class CompactionExecutor:
                     if len(text) > remaining:
                         raise ValueError('Compaction output exceeded its character allowance; diagnostic is partial.')
             token.raise_if_cancelled()
+            self.phase = 'validation'
             metrics = getattr(model, 'last_metrics', None)
             if metrics is not None and metrics.finish_reason == 'length':
                 raise ValueError('Summary reached its output-token limit; incomplete output is not accepted.')
             if aggregate:
-                if include_suggestions:
+                if self.semantic:
+                    text = _semantic_text(self.raw_output, selected)
+                elif include_suggestions:
                     text, self.suggestions = _with_suggestions(self.raw_output, selected, self.limits.max_characters)
                 else:
                     text = parse_segment(self.raw_output, self.limits.max_characters)
@@ -279,19 +328,19 @@ class Compactor:
             raise ContinuityConflict('Segment source or frontier changed before submission.')
         return self._schedule(captured, session_id, captured.through_turn_id, cancellation)
 
-    def _schedule(self, prefix, session_id, through_turn_id, cancellation):
+    def _schedule(self, prefix, session_id, through_turn_id, cancellation, *, semantic=False):
         # Existing host-authorized delegation is transport for this L3-owned
         # maintenance task, not a conversational L1 decision or result attachment.
         request = DelegationRequest(uuid4(), session_id, cancellation.turn_id, 'L3 context compaction',
                                     session_created_at=prefix.session.created_at, source_turn_id=through_turn_id)
         executor = CompactionExecutor(self.summaries.profile_id, self.model, self.scheduler, request, prefix, self.limits,
-                                      suggest_memories=self.suggest_memories)
+                                      suggest_memories=self.suggest_memories and not semantic, semantic=semantic)
         job = self.scheduler.submit_background(self.summaries.profile_id, request, executor,
                                                budget_seconds=self.limits.max_seconds, cancellation=cancellation,
                                                maintenance=True)
         return CompactionOperation(job.job_id, prefix, executor, cancellation)
 
-    def finish(self, operation: CompactionOperation) -> SummaryCheckpoint | SummarySegment:
+    def result(self, operation: CompactionOperation) -> SummaryCandidate | SegmentCandidate:
         if (operation.executor.scheduler is not self.scheduler or operation.executor.model is not self.model
                 or operation.prefix != operation.executor.prefix
                 or operation.job_id != operation.executor.request.request_id
@@ -305,8 +354,12 @@ class Compactor:
         if result.status != TaskState.COMPLETED or operation.executor.candidate is None:
             raise ValueError(result.error or 'Compaction produced no valid candidate.')
         # wait_result returns only after actual native unwind/lease release.
+        return operation.executor.candidate
+
+    def finish(self, operation: CompactionOperation) -> SummaryCheckpoint | SummarySegment:
+        candidate = self.result(operation)
         commit = self.summaries.commit_segment if isinstance(operation.prefix, SegmentCapture) else self.summaries.commit
-        checkpoint = commit(operation.prefix, operation.executor.candidate, checkpoint_id=operation.job_id,
+        checkpoint = commit(operation.prefix, candidate, checkpoint_id=operation.job_id,
                             limits=operation.executor.limits, cancellation=operation.cancellation)
         if operation.executor.suggestions:
             session = operation.prefix.session
@@ -320,8 +373,49 @@ class Compactor:
         return self.finish(self.start(session_id, through_turn_id, cancellation=cancellation))
 
 
+@dataclass(frozen=True, slots=True)
+class SegmentOperation:
+    job_id: UUID
+    prefix: SegmentCapture
+    cancellation: CancellationToken
+    periodic: bool = False
+    limits: CompactionLimits = CompactionLimits()
+
+
+def extract_segment(operation, limits, count):
+    """No inference lease. Only immutable transcript rows and literal vocabulary reads."""
+    started = monotonic()
+    token = operation.cancellation
+    entries = operation.prefix.entries
+    token.raise_if_cancelled()
+    source = count(source_content(entries, include_diagnostics=True))
+    # Preserve short user statements, especially corrections, in full. JSON
+    # quoting prevents embedded speaker labels or line breaks forging a new row.
+    for width in EXCERPT_WIDTHS:
+        token.raise_if_cancelled()
+        text = extract_text(entries, width)
+        frame = data_json({'label': EXCERPT_LABEL, 'text': text})
+        size = count(frame)
+        if (size <= min(limits.max_output_tokens, source * limits.max_summary_ratio)
+                and source - size >= limits.min_saved_tokens and len(frame) <= limits.max_characters):
+            break
+    else:
+        raise ValueError('No attributed extract fits the segment budget.')
+    token.raise_if_cancelled()
+    finished = monotonic()
+    if finished - started > limits.max_seconds:
+        raise TimeoutError('Extract exceeded the maintenance deadline.')
+    return SegmentCandidate(text, len(entries)//2, datetime.now(timezone.utc), EXTRACTIVE,
+                            None, source, size, GenerationInfo(0, None, None, started, finished,
+                                                             finish_reason='extractive'))
+
+
 class AutomaticContextManager:
-    def __init__(self, store, model, scheduler, policy: AutomaticContextPolicy, *, clock=None):
+    def __init__(self, store, model, scheduler, policy: AutomaticContextPolicy, *, clock=None, count_literal=None):
+        if count_literal and policy.compaction.keep_recent_exchanges < policy.protected_exchanges:
+            policy = replace(policy, compaction=replace(
+                policy.compaction, keep_recent_exchanges=policy.protected_exchanges))
+        self._count_literal = count_literal
         self.store, self.scheduler, self.policy = store, scheduler, policy
         self.compactor = Compactor(JSONSummaryStore(store), model, scheduler, limits=policy.compaction,
                                    suggest_memories=policy.advanced_memory)
@@ -335,6 +429,7 @@ class AutomaticContextManager:
         self._suppression = OrderedDict()  # Bounded process-local session/incarnation history.
         self._status = None
         self.last_operation = None
+        self._semantic_job = None
         self._clock = monotonic if clock is None else clock
         self._active_session = None
         self._deadline = None
@@ -405,7 +500,7 @@ class AutomaticContextManager:
             status = self._status
             if status is None or status.session_id != session_id:
                 return MaintenanceStatus(session_id, attempts=self._attempts)
-            if self._operation is not None:
+            if isinstance(self._operation, CompactionOperation):
                 job = self.scheduler.get_job(self.store.profile_id, self._operation.job_id)
                 if job.status.name in ('PENDING', 'LOADING', 'RUNNING'):
                     status = replace(status, state='queued' if job.status.name == 'PENDING' else job.status.value.lower())
@@ -426,6 +521,8 @@ class AutomaticContextManager:
                 self._status = MaintenanceStatus(session_id, attempts=self._attempts, pressure=pressure)
             if self._status is not None and self._status.session_id == session_id:
                 self._status = replace(self._status, pressure=pressure)
+            if self._semantic_job and pressure >= self.policy.high_water:
+                self._cancel_semantic()
             if self._operation is not None or not self.enabled:
                 return
             self._admit(session_id, trigger='pressure', pressure=pressure)
@@ -450,7 +547,11 @@ class AutomaticContextManager:
                                (session.revision, tried_boundary, None if catch_up else resume))
             entries = self.store.transcript(session_id)
             # Preserve the latest completed pairs and cover intervening diagnostics.
-            remaining = self.policy.compaction.keep_recent_exchanges
+            limits = self.policy.compaction
+            if periodic and self._count_literal and (pressure or 0) < self.policy.low_water:
+                limits = replace(limits, keep_recent_exchanges=max(
+                    limits.keep_recent_exchanges, self.policy.periodic_recent))
+            remaining = limits.keep_recent_exchanges
             for index in range(len(entries) - 2, -1, -2):
                 if entries[index + 1].outcome == 'completed':
                     remaining -= 1
@@ -474,6 +575,21 @@ class AutomaticContextManager:
                     return 'no_new_eligible_history'
                 if not catch_up and prior_count and eligible - tried_boundary < self.policy.retry_advance_exchanges:
                     return 'retry_held'
+                # A first digest has its own framing cost. Avoid a cold lease for
+                # a short, quiet history. Compare bare dialogue (not source JSON)
+                # to the per-pair allowance, excluding fixed JSON overhead.
+                # Never suppress pressure, backlog or a later larger eligible range.
+                if (self.policy.segment_exchanges and self._count_literal
+                        and not manifest.frontier and count == eligible
+                        and (pressure or 0) < self.policy.low_water
+                        and isinstance(self.compactor.model, LazyL2)
+                        and self.scheduler.maintenance_handoff):
+                    window = entries[:2*count]
+                    if (all(e.outcome == 'completed' for e in window[1::2])
+                            and sum(len(e.text) for e in window) <= limits.max_characters
+                            and sum(self._count_literal(e.text) for e in window)
+                            < min(limits.max_output_tokens, _SEMANTIC_PAIR_TOKENS * count)):
+                        return 'short_history'
             else:
                 if pressure <= self.policy.low_water:
                     armed = True
@@ -491,7 +607,14 @@ class AutomaticContextManager:
                                              pressure=pressure, trigger=trigger)
             token = self._owner.begin(uuid4())
             try:
-                if self.policy.segment_exchanges is not None:
+                if self.policy.segment_exchanges is not None and self._count_literal is not None:
+                    prefix = self.compactor.summaries.capture_segment(
+                        session_id, cancellation=token, max_exchanges=self.policy.segment_exchanges,
+                        limits=limits)
+                    if prefix.session != session or prefix.start != manifest.frontier:
+                        raise ContinuityConflict('Source changed before segment admission.')
+                    operation = SegmentOperation(uuid4(), prefix, token, periodic, limits)
+                elif self.policy.segment_exchanges is not None:
                     operation = self.compactor.start_segment(session_id, cancellation=token,
                         max_exchanges=self.policy.segment_exchanges, expected_session=session,
                         expected_start=manifest.frontier)
@@ -518,6 +641,52 @@ class AutomaticContextManager:
                                              trigger=trigger)
         return 'scheduling_failed'
 
+    def _candidate(self, operation, limits):
+        prefix, token = operation.prefix, operation.cancellation
+        if not operation.periodic or (self._status.pressure or 0) >= self.policy.high_water:
+            reason = 'pressure'
+        elif not isinstance(self.compactor.model, LazyL2) or not self.scheduler.maintenance_handoff:
+            reason = 'overlap_unavailable'
+        elif any(e.outcome != 'completed' for e in prefix.entries[1::2]):
+            reason = 'diagnostic_range'
+        elif len(prefix.entries) < 4 or sum(len(e.text) for e in prefix.entries) < 320:
+            reason = 'small_range'
+        else:
+            token.raise_if_cancelled()
+            job = None
+            try:
+                job = self.compactor._schedule(prefix, prefix.session.conversation_id,
+                                               prefix.through_turn_id, token, semantic=True)
+                with self._condition:
+                    self._semantic_job = job.job_id
+                    if token.cancelled or (self._status.pressure or 0) >= self.policy.high_water:
+                        self._cancel_semantic()
+                try:
+                    candidate = self.compactor.result(job)
+                finally:
+                    with self._condition:
+                        self._semantic_job = None
+                token.raise_if_cancelled()
+                # Enforce the actual consumer's vocabulary in addition to Qwen's checks.
+                selected = prefix.entries[:2*candidate.exchanges]
+                source = self._count_literal(source_content(selected, include_diagnostics=True))
+                size = self._count_literal(segment_content(candidate.text))
+                if (size > limits.max_output_tokens or size > source * limits.max_summary_ratio
+                        or source - size < limits.min_saved_tokens):
+                    raise ValueError('Insufficient foreground token savings.')
+                return replace(candidate, source_tokens=source, summary_tokens=size), None
+            except Exception as error:
+                # Only pre-publication failures may fall back. Session cancellation
+                # also invalidates the extract. A scheduler yield cancels only L2.
+                token.raise_if_cancelled()
+                if isinstance(error, GenerationCancelled):
+                    origin = error.cause.origin if error.cause else None
+                    reason = origin if origin in ('native_resource_guard', 'task_priority',
+                                                  'foreground_preemption') else 'semantic_cancelled'
+                else:
+                    reason = 'semantic_failed_' + (job.executor.phase if job else 'submission')
+        return extract_segment(operation, limits, self._count_literal), reason
+
     def _run(self):
         while True:
             with self._condition:
@@ -531,10 +700,19 @@ class AutomaticContextManager:
                     return
                 operation = self._operation
             state, error = 'completed', None
-            published = None
+            published = fallback = None
             preempted = False
             try:
-                published = self.compactor.finish(operation)
+                if isinstance(operation, SegmentOperation):
+                    with self._condition:
+                        self._status = replace(self._status, state='running')
+                    limits = operation.limits
+                    candidate, fallback = self._candidate(operation, limits)
+                    published = self.compactor.summaries.commit_segment(
+                        operation.prefix, candidate, checkpoint_id=operation.job_id,
+                        limits=limits, cancellation=operation.cancellation)
+                else:
+                    published = self.compactor.finish(operation)
             except GenerationCancelled as exception:
                 state, error = 'cancelled', str(exception)
                 preempted = exception.cause is not None and exception.cause.origin in (
@@ -557,7 +735,8 @@ class AutomaticContextManager:
                         revision, eligible, _ = self._periodic_seen[key]
                         if preempted or (published is not None and published.end < eligible):
                             self._remember(self._periodic_seen, key, (revision, eligible, self._checks + 1))
-                    self._status = replace(self._status, state=state, error=error,
+                    self._status = replace(self._status, state=state, error=error, fallback_reason=fallback,
+                                           method=published.candidate.model if published else None,
                                            boundary_exchanges=getattr(published, "end", self._status.boundary_exchanges))
                     self._owner.finish(operation.cancellation.turn_id)
                     self._operation = None
@@ -586,11 +765,22 @@ class AutomaticContextManager:
                 self.cancel()
             self._arm_deadline()
 
+    def _cancel_semantic(self):
+        # A completed scheduler receipt can be evicted before the L3 thread
+        # clears its handle. The parent token still guards publication.
+        try:
+            self.scheduler.cancel_background(self.store.profile_id, self._semantic_job)
+        except JobNotFound:
+            pass
+
     def cancel(self):
         with self._condition:
             if self._operation is not None:
                 self._owner.cancel(self._operation.cancellation.turn_id)
-                self.scheduler.cancel_background(self.store.profile_id, self._operation.job_id)
+                if self._semantic_job:
+                    self._cancel_semantic()
+                if isinstance(self._operation, CompactionOperation):
+                    self.scheduler.cancel_background(self.store.profile_id, self._operation.job_id)
 
     def wait_idle(self, *, timeout=None):
         """Diagnostic/test completion barrier; normal input never calls this."""

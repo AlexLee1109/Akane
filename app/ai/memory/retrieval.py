@@ -207,6 +207,9 @@ def _terms(words):
 def _continues(words, current, exchange):
     if not words or len(words) > 16:
         return False
+    # Possessive pronouns refer to speakers, not a second subject. Keep the
+    # existing focus and eligibility checks, including fresh approval status.
+    current = current.difference({'whose', 'mine', 'ours', 'theirs', 'hers', 'his'})
     refers_back = bool(_REFERENCES.intersection(words))
     if refers_back and (not current or len(current) == 1 and _DEMONSTRATIVES.intersection(words)):
         return True

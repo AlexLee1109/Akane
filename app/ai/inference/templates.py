@@ -177,7 +177,7 @@ def _needs_quote(text):
             or text.startswith(_DATA_PREFIXES))
 
 
-def format_gemma(formatter, *, messages, enable_thinking, evidence=None):
+def format_gemma(formatter, *, messages, enable_thinking, evidence=None, permanent=False):
     routing = bool(messages and messages[-1]['role'] == 'routing')
     if routing:
         prefill = messages[-1]['content']
@@ -198,7 +198,8 @@ def format_gemma(formatter, *, messages, enable_thinking, evidence=None):
             if not isinstance(json.loads(content), dict):
                 raise ValueError('Gemma reference data must be a JSON object.')
             reference = _escape_markers(content.strip())
-            dialogue[0] = {**dialogue[0], 'content': dialogue[0]['content'] + _REFERENCE_GUIDANCE}
+            if not permanent:
+                dialogue[0] = {**dialogue[0], 'content': dialogue[0]['content'] + _REFERENCE_GUIDANCE}
             # The embedded template supports host-supplied tool responses on
             # an empty model frame. No dialogue or tool call is synthesized.
             dialogue.append({'role': 'assistant', 'content': '', 'tool_responses': [
@@ -248,7 +249,8 @@ def format_gemma(formatter, *, messages, enable_thinking, evidence=None):
         # The absent-record marker carries no per-turn facts. Plain user text
         # can stay in its native chat role, with stable capabilities above it.
         system = dialogue[0]
-        dialogue[0] = {**system, 'content': system['content'] + '\n\n' + _APPLICATION_CAPABILITIES}
+        if not permanent:
+            dialogue[0] = {**system, 'content': system['content'] + '\n\n' + _APPLICATION_CAPABILITIES}
         if not (context or _needs_quote(current)):
             application.clear()
     delivery = application.pop('finding_delivery', False)
@@ -262,7 +264,7 @@ def format_gemma(formatter, *, messages, enable_thinking, evidence=None):
         fields = [f'"{message_field}":' + _quote(current), '"context":[' + ','.join(context) + ']']
         if application:
             label += _APPLICATION_AUTHORITY
-            if 'memory_operation' in application:
+            if not permanent and 'memory_operation' in application:
                 label += ' ' + _APPLICATION_CAPABILITIES
             label += '\n'
             encoded = json.dumps(application, ensure_ascii=False, separators=(',', ':'))
@@ -270,7 +272,11 @@ def format_gemma(formatter, *, messages, enable_thinking, evidence=None):
             # Keep the current message closest to generation.
             fields.append(fields.pop(0))
         if 'task_status' in application:
-            label += _TASK_STATUS_LABEL
+            # Only the trusted system frame can supply the receipt rules.
+            # Keep the local label for legacy and custom systems without them.
+            if not (permanent and dialogue[0]['role'] == 'system'
+                    and _TASK_STATUS_GUIDANCE in dialogue[0]['content']):
+                label += _TASK_STATUS_LABEL
             if any(item.get('repeats_request') for item in application['task_status'].get('items', ())):
                 label += _REPEATED_TASK_LABEL
         if 'memory_operation' in application:
@@ -307,9 +313,9 @@ def format_gemma(formatter, *, messages, enable_thinking, evidence=None):
     if evidence is not None:
         exact = evidence.pop('exact')
         guidance = []
-        if reference is not None:
+        if reference is not None and not permanent:
             guidance.append(_REFERENCE_GUIDANCE)
-        if scope_guidance or 'memory_operation' in application:
+        if not permanent and (scope_guidance or 'memory_operation' in application):
             guidance.append(_APPLICATION_CAPABILITIES)
         if wrapped:
             guidance.append(label)

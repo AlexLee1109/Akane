@@ -22,6 +22,7 @@ from app.config import (
 )
 
 from app.ai.memory.context import AutomaticContextPolicy
+from app.ai.memory.compaction import EXTRACTIVE
 from app.ai.reasoning.tasks import TaskState, production_limits, receipt_data
 from app.ai.inference import resources
 from app.ai.inference.resources import (
@@ -37,7 +38,7 @@ from app.ai.memory.files import LOCAL_PROFILE_ID as _PROFILE_ID, ContinuityConfl
 from app.ai.memory.findings import check_reasoning_context
 from app.ai.contracts import ContextRecord, MemoryOperation, TaskReference
 from app.ai.inference.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner
-from app.ai.conversation.dialogue import InteractionModel, load_l1_prompt
+from app.ai.conversation.dialogue import InteractionModel, load_l1_prompt, permanent_prompt
 from app.ai.inference.model import DialogueModel, NativeModel
 from app.ai.host import ConversationHost, InferenceDraining
 
@@ -198,8 +199,9 @@ class Application:
         self.root = next_data_directory(self.settings.project_root)
         self.preferences = next_preferences_directory(self.settings.project_root)
         if policy is None:
-            policy = AutomaticContextPolicy(segment_exchanges=4, advanced_memory=True, periodic_interval_seconds=float(
-                os.environ.get("AKANE_NEXT_REFRESH_SECONDS", "300")))
+            policy = AutomaticContextPolicy(
+                segment_exchanges=4, periodic_recent=6, advanced_memory=True,
+                periodic_interval_seconds=float(os.environ.get("AKANE_NEXT_REFRESH_SECONDS", "300")))
         self.policy = policy
         self._lock = Condition()
         self._close_lock = Lock()
@@ -273,7 +275,18 @@ class Application:
         protocol = 'union'
         if self._auto_delegation:
             protocol = 'spoken' if getattr(model, 'supports_spoken_decisions', False) else 'intent-only'
-        return InteractionModel(model, decision_protocol=protocol)
+        if (getattr(model, 'architecture', None) == 'gemma4'
+                and callable(getattr(model, 'permanent_prefix', None))
+                and (not model.supports_exchange or (self._auto_delegation and protocol != 'spoken'))):
+            raise ValueError('Native conversation requires verified spoken routing.')
+        previous = self._host.interaction if self._host else None
+        identity = previous._identity if previous and previous.permanent else None
+        engine = InteractionModel(model, decision_protocol=protocol, identity=identity)
+        if identity is not None:
+            if engine._static_prefix != previous._static_prefix:
+                raise ValueError('Restored Gemma changed the system token sequence.')
+            engine._identity_override = previous._identity_override
+        return engine
 
     def _schedule_recall_warm(self, *, requested=False):
         # All callers hold the companion condition. A single timer handles one
@@ -433,6 +446,8 @@ class Application:
             policy = ('remote' if remote else 'concurrent_when_admitted' if local_overlap
                       else 'sequential' if handoff else settings.next_runtime)
             l2.scheduler.history = TerminalHistory(store._profile_dir, self._residency, policy)
+        if local_overlap and handoff and settings.qualified_local_l2:
+            l2.scheduler.maintenance_handoff = partial(self._local_worker_lease, require_overlap=True)
         bounded_reasoning = settings.qualified_local_l2 and settings.deliberate_l2
         limits = production_limits(
             bounded_reasoning=bounded_reasoning, remote_timeout=remote.timeout if remote else None,
@@ -563,10 +578,10 @@ class Application:
                        profile=self._gemma_profile)
         self._residency.restore(settings.next_l2_model_path, load, self._install_foreground)
 
-    def _local_worker_lease(self, cancellation):
+    def _local_worker_lease(self, cancellation, *, require_overlap=False):
         return self._residency.worker_lease(
             self._l2.model, cancellation, foreground_path=self.settings.next_l1_model_path,
-            park=self._park_foreground, detach=self._detach_foreground, restore=self._restore_foreground,
+            park=self._park_foreground, detach=self._detach_foreground, restore=self._restore_foreground, require_overlap=require_overlap,
         )
 
     def _runtimes(self):
@@ -655,6 +670,15 @@ class Application:
                           self._qwen_profile.embedding, self._qwen_profile.outputs) in _QUALIFIED_PAIRS,
                       concurrency_state=state, concurrency_reason=reason)
             maintenance = 'l1' if self._remote else ('l2' if mode == 'independent' else 'shared')
+            if self._host and self._host.interaction.permanent and self.policy.segment_exchanges:
+                manager = self._host.automatic
+                maintenance = 'l2' if manager.scheduler.maintenance_handoff else 'extractive'
+                status = manager.status(self._host.session.conversation_id)
+                if status.method:
+                    maintenance = 'extractive' if status.method == EXTRACTIVE else 'l2'
+                    l2['history_method'] = 'extractive' if maintenance == 'extractive' else 'semantic'
+                l2['history_fallback'] = status.fallback_reason
+                l1['system_tokens'] = len(self._host.interaction._static_prefix)
             if not ready:
                 background = 'unavailable'
             elif l2.get('lifecycle_state') in ('loading', 'aborting'):
@@ -683,7 +707,8 @@ class Application:
             loaded = self._host.interaction.prompt_revision if self._host else None
             on_disk = None
             with suppress(OSError, ValueError):
-                on_disk = sha256(load_l1_prompt().encode()).hexdigest()
+                compiler = permanent_prompt if self._host and self._host.interaction.permanent else load_l1_prompt
+                on_disk = sha256(compiler().encode()).hexdigest()
             result['prompt'] = {'active': loaded, 'on_disk': on_disk}
             return result
 

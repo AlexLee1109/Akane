@@ -116,6 +116,7 @@ class InferenceScheduler:
         self._stopping = False
         self._lazy_l2 = lazy_l2
         self.native_handoff = native_handoff
+        self.maintenance_handoff = None
         self.history = None
         self._idle_until = None
         self._evicting = False
@@ -217,6 +218,8 @@ class InferenceScheduler:
                 return entry.job
             if (profile_id, request.request_id) in self._requests:
                 raise JobConflict("Delegation request already has a different job ID.")
+            if maintenance and self.maintenance_handoff and (self._active or self.pending_background_count()):
+                raise QueueFull("Maintenance yielded to existing work.")
             if self.pending_background_count() >= self._background_limit:
                 raise QueueFull("Background pending queue is full.")
             # Reserve retention capacity before starting work. Never evict an
@@ -568,7 +571,9 @@ class InferenceScheduler:
             self._available()
             cancellation.raise_if_cancelled()
             self._background_pauses += 1
-            if isinstance(self._active, _Background) and self._active.maintenance:
+            if (isinstance(self._active, _Background) and self._active.maintenance
+                    and not (self.maintenance_handoff and not drain_active
+                             and self._active.job.status == TaskState.RUNNING)):
                 self._request_cancel(self._active, 'foreground_preemption')
         try:
             with self._condition:
@@ -767,7 +772,8 @@ class InferenceScheduler:
                 token.raise_if_cancelled()
                 if entry.worker is None:
                     raise RuntimeError('Running work has no executor.')
-                with self.native_handoff(token) if self.native_handoff is not None else nullcontext():
+                handoff = self.maintenance_handoff if entry.maintenance and self.maintenance_handoff else self.native_handoff
+                with handoff(token) if handoff is not None else nullcontext():
                     if not self._lazy_l2:
                         entry.started = self._clock()
                     try:

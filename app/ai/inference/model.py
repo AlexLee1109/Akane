@@ -471,6 +471,8 @@ class NativeModel:
         self.device = _metal_device(llama_cpp)
         self.model_path = model_path.resolve()
         self._slot = Lock()
+        self._vocabulary = Lock()
+        self._vocabulary_closed = False
         self._stopping_criteria = StoppingCriteriaList
         self.seed: int | None = None
         self.last_metrics: GenerationMetrics | None = None
@@ -583,6 +585,8 @@ class NativeModel:
             self._qwen_reasoning = qwen_protocol(self._llm, getattr(self, 'architecture', None))
         capture = preparing_prompt_capture()
         options = {}
+        if getattr(self, '_system_tokens', ()):
+            options['permanent'] = True
         if capture is not None and isinstance(self._formatter, partial) and self._formatter.func is format_gemma:
             options['evidence'] = {'exact': capture.include_exact}
         rendered = self._formatter(messages=[asdict(message) for message in messages],
@@ -650,6 +654,28 @@ class NativeModel:
                 and callable(getattr(self._llm, 'eval', None))
                 and callable(getattr(self._llm, 'sample', None))
                 and callable(getattr(self._prefix_context, 'kv_cache_seq_rm', None)))
+
+    def permanent_prefix(self, identity, reserve):
+        """Verify the exact native system frame, independently of any user suffix."""
+        anchor = self.prepare((ChatMessage('system', identity), ChatMessage('user', ''),
+                               ChatMessage('routing', EXCHANGE_PREFILL)), max_tokens=reserve)
+        frame = '<bos><|turn>system\n' + identity + END_TURN + '\n'
+        ids = tuple(self._llm.tokenize(frame.encode(), add_bos=False, special=True))
+        if not ids or not anchor.text.startswith(frame) or anchor.tokens[:len(ids)] != ids:
+            raise ValueError('Native template did not preserve the complete system frame.')
+        if len(anchor.tokens) + reserve > self.context_size:
+            raise ContextBudgetExceeded('Permanent system instructions exceed the native budget.')
+        if getattr(self, '_system_tokens', ids) != ids:
+            raise ValueError('Cannot replace the permanent system frame on a live owner.')
+        self._system_tokens = ids
+        return ids
+
+    def count_literal(self, text):
+        # The worker borrows only immutable vocabulary, never context or sampler.
+        with self._vocabulary:
+            if self._vocabulary_closed:
+                raise RuntimeError('The foreground vocabulary was released.')
+            return len(self._llm.tokenize(text.encode(), add_bos=False, special=False))
 
     def discard_prefix(self) -> None:
         self._live_prompt_scope = None
@@ -735,6 +761,9 @@ class NativeModel:
         cancellation.raise_if_cancelled()
         if len(prompt.tokens) + prompt.reasoning_tokens + prompt.max_tokens > self.context_size:
             raise ContextBudgetExceeded("Prompt plus output reservation exceeds context size.")
+        permanent = getattr(self, '_system_tokens', ())
+        if permanent and prompt.tokens[:len(permanent)] != permanent:
+            raise ValueError('Incorrect permanent prefix at native entry.')
         if not self._slot.acquire(blocking=False):
             raise RuntimeError("Native generation is already active.")
         metrics = GenerationMetrics(len(prompt.tokens), prompt.max_tokens)
@@ -763,6 +792,22 @@ class NativeModel:
             scope, metrics.reused_prompt_tokens = self._prepare_context(prompt)
             if exact_spoken:
                 yield from self._sample_spoken(prompt, metrics, stop_on_cancel, cancellation)
+                cancellation.raise_if_cancelled()
+                if metrics.finish_reason == 'stop' and metrics.first_text_seconds is not None:
+                    retained_scope = scope
+                return
+            if permanent and not prompt.json_schema:
+                # The host already owns the decision on receipt replay and
+                # delivery. Keep plain sampling, with the same public ID gate.
+                if prompt.raw_grammar or any(m.role == 'routing' for m in prompt.messages):
+                    raise ValueError('Private routing requires a spoken decision.')
+                tokens = list(prompt.tokens)
+                seed = self._start_sampling()
+                self._observe_native_input(cancellation, prompt, tokens, metrics, seed=seed, entrypoint='generate')
+                with closing(self._llm.generate(tokens, temp=_TEMPERATURE, **_SAMPLING,
+                             stopping_criteria=self._stopping_criteria([stop_on_cancel]))) as output:
+                    yield from self._public_tokens(output, metrics, cancellation, prompt.max_tokens,
+                                                   self._spoken_stops, self._spoken_private_token, finding=False)
                 cancellation.raise_if_cancelled()
                 if metrics.finish_reason == 'stop' and metrics.first_text_seconds is not None:
                     retained_scope = scope
@@ -911,9 +956,9 @@ class NativeModel:
         tokens = list(prompt.tokens)
         self._observe_native_input(cancellation, prompt, tokens, metrics, seed=seed, entrypoint='generate')
         exchange = bool(prompt.messages and prompt.messages[-1] == ChatMessage('routing', EXCHANGE_PREFILL))
-        if exchange and (not self.supports_exchange or not prompt.text.endswith(EXCHANGE_PREFILL)):
+        if not exchange or not self.supports_exchange or not prompt.text.endswith(EXCHANGE_PREFILL):
             raise ValueError('Unsupported native exchange boundary.')
-        settings = {'temp': 0.0} if exchange else _L1_SPOKEN_SAMPLING
+        settings = {'temp': 0.0}
         with closing(binding.generate(tokens, **settings, grammar=grammar,
                                       stopping_criteria=self._stopping_criteria([stop_on_cancel]))) as output:
             choice = next(output, None)
@@ -933,23 +978,21 @@ class NativeModel:
             if line != separator or not self._release_spoken_constraint():
                 raise ValueError('Native reply decision could not open the public stream.')
 
-            if exchange:
-                # One generator, greedy grammar for routing. Speech owns all
-                # RNG draws and its own repetition window from the first word.
-                self._release_sampler()
-                binding._sampler = binding._init_sampler(**_L1_SPOKEN_SAMPLING)
-                if binding._sampler is None:
-                    raise ValueError('Could not start native speech sampling.')
-                # Model speech alone may prime repetition penalties. Literal
-                # tokenization prevents historical markup from becoming controls.
-                previous = next((item.content for item in reversed(prompt.messages)
-                                 if item.role == 'assistant'), '')
-                if previous:
-                    ids = binding.tokenize(previous.encode(), add_bos=False, special=False)
-                    for token in ids[:min(12, binding.last_n_tokens_size)]:
-                        binding._sampler.accept(token)
-                output = self._exchange_tokens(tokens, separator, cancellation, stop_on_cancel)
-
+            # One generator, greedy grammar for routing. Speech owns all
+            # RNG draws and its own repetition window from the first word.
+            self._release_sampler()
+            binding._sampler = binding._init_sampler(**_L1_SPOKEN_SAMPLING)
+            if binding._sampler is None:
+                raise ValueError('Could not start native speech sampling.')
+            # Model speech alone may prime repetition penalties. Literal
+            # tokenization prevents historical markup from becoming controls.
+            previous = next((item.content for item in reversed(prompt.messages)
+                             if item.role == 'assistant'), '')
+            if previous:
+                ids = binding.tokenize(previous.encode(), add_bos=False, special=False)
+                for token in ids[:min(12, binding.last_n_tokens_size)]:
+                    binding._sampler.accept(token)
+            output = self._exchange_tokens(tokens, separator, cancellation, stop_on_cancel)
             # Both decision positions count against the spoken reserve.
             yield from self._public_tokens(output, metrics, cancellation, prompt.max_tokens - 2,
                                            self._spoken_stops, self._spoken_private_token, finding=False)
@@ -1048,6 +1091,8 @@ class NativeModel:
         try:
             self._live_prompt_scope = self._prefix_positions = self._prefix_context = None
             self._release_sampler()
-            self._llm.close()
+            with self._vocabulary:
+                self._vocabulary_closed = True
+                self._llm.close()
         finally:
             self._slot.release()

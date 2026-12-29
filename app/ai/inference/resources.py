@@ -699,7 +699,7 @@ class LocalResidency:
                     self._lock.notify_all()
 
     @contextmanager
-    def worker_lease(self, owner, cancellation, *, foreground_path, park, detach, restore):
+    def worker_lease(self, owner, cancellation, *, foreground_path, park, detach, restore, require_overlap=False):
         """Admit an independent pair or lend the protected slot to the worker."""
         self.last_reading = None
         self.decision = ('blocked', 'admission')
@@ -716,6 +716,8 @@ class LocalResidency:
         policy = self.policy
         cold = not owner.ready
         protected = not self.overlap
+        if protected and require_overlap:
+            raise L2CapacityError('Maintenance cannot park the foreground model.')
         try:
             if self.turns or self.experimental:
                 check_resident_holder(foreground_path)
@@ -733,7 +735,7 @@ class LocalResidency:
                                  allocation_bytes=policy.qwen_allocation_bytes if cold else 0)
                 except L2CapacityError as error:
                     # Only the initial incremental pool test may change a cold lease's mode.
-                    if not (cold and self.adaptive):
+                    if require_overlap or not (cold and self.adaptive):
                         raise
                     policy.check(reading, baseline)
                     self.capacity_reason = str(error)

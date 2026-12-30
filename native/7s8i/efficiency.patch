@@ -1,0 +1,49 @@
+diff --git a/src/llama-grammar.cpp b/src/llama-grammar.cpp
+index 21a018c..24947da 100644
+--- a/src/llama-grammar.cpp
++++ b/src/llama-grammar.cpp
+@@ -1689,14 +1689,27 @@ void llama_grammar_apply_impl(const struct llama_grammar & grammar, llama_token_
+         }
+     }
+
++    // For a small union of positive token rules, every other ID fails at
++    // depth zero. Keep the normal UTF-8 and vocabulary checks for survivors.
++    const bool by_id = !grammar.stacks.empty() && grammar.stacks.size() <= 2 &&
++        std::all_of(grammar.stacks.begin(), grammar.stacks.end(), [](const auto & stack) {
++            return !stack.empty() && stack.back()->type == LLAMA_GRETYPE_TOKEN;
++        });
++    const size_t capacity = by_id ? 2 : cur_p->size;
+     std::vector<std::pair<std::vector<uint32_t>, llama_partial_utf8>> candidates_decoded;
+-    candidates_decoded.reserve(cur_p->size);
++    candidates_decoded.reserve(capacity);
+
+     llama_grammar_candidates candidates_grammar;
+-    candidates_grammar.reserve(cur_p->size);
++    candidates_grammar.reserve(capacity);
+
+     for (size_t i = 0; i < cur_p->size; ++i) {
+         const llama_token id      = cur_p->data[i].id;
++        if (by_id && std::none_of(grammar.stacks.begin(), grammar.stacks.end(), [id](const auto & stack) {
++                return llama_grammar_match_token(stack.back(), id).first;
++            })) {
++            cur_p->data[i].logit = -INFINITY;
++            continue;
++        }
+         const std::string & piece = grammar.vocab->token_to_piece(id);
+
+         if (grammar.vocab->is_eog(id)) {
+diff --git a/src/models/qwen35.cpp b/src/models/qwen35.cpp
+index 5b05fc6..a60402f 100644
+--- a/src/models/qwen35.cpp
++++ b/src/models/qwen35.cpp
+@@ -37,7 +37,9 @@ void llama_model_qwen35::load_arch_tensors(llama_model_loader & ml) {
+     const int trunk_flags = nf.trunk;
+     const int mtp_flags   = nf.mtp;
+
+-    tok_embd = create_tensor(tn(LLM_TENSOR_TOKEN_EMBD, "weight"), { n_embd, n_vocab }, 0);
++    // A tied LM head would read every row. Only a separate input table can be lazy.
++    const int input_flags = ml.get_weight("output.weight") ? TENSOR_READ_LAZY : 0;
++    tok_embd = create_tensor(tn(LLM_TENSOR_TOKEN_EMBD, "weight"), { n_embd, n_vocab }, input_flags);
+
+     // output
+     output_norm = create_tensor(tn(LLM_TENSOR_OUTPUT_NORM, "weight"), { n_embd }, 0);

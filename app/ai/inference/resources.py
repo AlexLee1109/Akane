@@ -154,7 +154,11 @@ class _LoadCancellation:
 
 def mac_memory() -> MemoryReading:
     def query(*args):
-        return subprocess.check_output(args, text=True, stderr=subprocess.DEVNULL, timeout=2).strip()
+        # Let CPython use posix_spawn for these fixed macOS utilities. Forking
+        # a process with both weight mappings stalls every admission sample.
+        # Python-created descriptors are non-inheritable by default.
+        return subprocess.check_output(args, text=True, stderr=subprocess.DEVNULL,
+                                       close_fds=False, timeout=2).strip()
 
     try:
         available = re.search(r'free percentage:\s*(\d+)%', query('/usr/bin/memory_pressure', '-Q'))

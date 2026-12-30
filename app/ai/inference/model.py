@@ -283,10 +283,12 @@ class NativeProfile:
     identity: tuple | None = None
     requested_outputs: str = 'stock'
     outputs: str = 'stock'
+    lazy_input: bool = False
 
     def status(self):
         return dict(requested_embedding=self.requested_embedding, embedding=self.embedding,
-                    requested_outputs=self.requested_outputs, outputs=self.outputs, profile_reason=self.reason)
+                    requested_outputs=self.requested_outputs, outputs=self.outputs, profile_reason=self.reason,
+                    lazy_input=self.lazy_input)
 
 
 def _identity(path):
@@ -294,21 +296,34 @@ def _identity(path):
     return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
+_STOCK_LLAMA = '59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35'
+_EFFICIENT_LLAMA = '6beebcbd2c69c55ce021cf0b2a975f26a45af2fb4b5f630cec6ed80c07a6be82'
+
+
 def _supported_binding(binding):
+    """Identify the selected library, including explicit LLAMA_CPP_LIB_PATH overrides."""
     if binding.__version__ != '0.3.38':
-        return False
-    library = Path(binding.__file__).parent / 'lib'
+        return None
+    api = binding.llama_cpp
+    path = Path(api._lib._name)
+    with path.open('rb') as stream:
+        build = hashlib.file_digest(stream, 'sha256').hexdigest()
+    if build not in (_STOCK_LLAMA, _EFFICIENT_LLAMA):
+        return None
     for name, digest in (
-        ('libllama', '59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35'),
+        ('libggml', 'cc3e0a54ba77ad224e9f3a2e6be29af43a6e1305eef90425f4a7862034e68740'),
+        ('libggml-cpu', 'bb1116b87766b8a5d4bff3fbb83484a3bc33282cfd9156557e71668439e0e487'),
+        ('libggml-blas', '5357782209d574f0e479c658128ca8851cffbd72b5314f25898d97af07475aed'),
         ('libggml-base', '259e0c68da131c62edc2f7b7ca6a4d7c0d363f14638412737059c6fbc8256506'),
         ('libggml-metal', '1b778c2a6af95b2408397c622f81c4fd8171f477ade3fa0c8ad6444642b572d8'),
     ):
-        with (library / (name + '.dylib')).open('rb') as stream:
+        with path.with_name(name + '.1.dylib').open('rb') as stream:
             if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
-                return False
-    api = binding.llama_cpp
-    return (api.llama_supports_mmap() and api.LLAMA_LAZY_MODE_ON == 2
-            and api.llama_model_default_params().lazy_mode == api.LLAMA_LAZY_MODE_AUTO == 1)
+                return None
+    if (api.llama_supports_mmap() and api.LLAMA_LAZY_MODE_ON == 2
+            and api.llama_model_default_params().lazy_mode == api.LLAMA_LAZY_MODE_AUTO == 1):
+        return build
+    return None
 
 
 def _last_row_supported(binding):
@@ -349,10 +364,11 @@ def native_profile(role, path, context, outputs, *, embedding='auto'):
             with path.open('rb') as stream:
                 directory = hashlib.sha256(stream.read(offset)).hexdigest()
             if directory == expected:
-                if _supported_binding(llama_cpp):
+                if build := _supported_binding(llama_cpp):
                     if outputs == 'last' and not _last_row_supported(llama_cpp):
                         return NativeProfile(embedding, embedding, 'unsupported_batch', identity, outputs)
-                    return NativeProfile(embedding, embedding, 'qualified', identity, outputs, outputs)
+                    return NativeProfile(embedding, embedding, 'qualified', identity, outputs, outputs,
+                                         lazy_input=role == 'L2' and build == _EFFICIENT_LLAMA)
                 return NativeProfile(embedding, reason='unsupported_binding', requested_outputs=outputs)
     except (OSError, AttributeError):
         return NativeProfile(embedding, reason='unverified', requested_outputs=outputs)
@@ -389,7 +405,7 @@ def _load_with_checkpoints(llama, api, cancelled, *, profile=None, **kwargs):
         def __setattr__(self, name, value):
             if name == 'model_params':
                 value.progress_callback = progress
-                if profile is not None and profile.embedding == 'on':
+                if profile is not None and (profile.embedding == 'on' or profile.lazy_input):
                     value.lazy_mode = api.LLAMA_LAZY_MODE_ON
             elif name == 'context_params':
                 value.abort_callback = abort
@@ -708,12 +724,21 @@ class NativeModel:
         # Changing format, including an isolated acknowledgment, gets fixed text.
         current = (prompt.reuse_scope, reservation)
         donor = current if prompt.retain_prefix else None
-        if previous and previous[0] == current[0] and binding.n_tokens:
+        if previous and binding.n_tokens:
+            same_scope = previous[0] == current[0]
             continuation = dialogue and previous == current
             previous_reservation = previous[1]
             same_format = (dialogue and previous_reservation is not None
                            and previous_reservation[0] == prompt.raw_grammar)
             static = () if same_format else prompt.static_prefix
+            if not same_scope:
+                # Only the immutable system frame may cross sessions. Never
+                # trust a caller-provided prefix or matching dialogue alone.
+                frame = getattr(self, '_system_tokens', ())
+                old_profile, old_session, _ = previous[0]
+                profile, session, _ = prompt.reuse_scope
+                static = (frame if old_profile == profile and old_session != session
+                          and prompt.static_prefix == frame else ())
             if (continuation or static) and positions() == (0, binding.n_tokens - 1):
                 limit = min(binding.n_tokens, len(prompt.tokens) - 1)
                 if not continuation:
@@ -725,7 +750,8 @@ class NativeModel:
                             or (not continuation and static[index] != current_token)):
                         break
                     prefix += 1
-                if (prefix and binding._ctx.kv_cache_seq_rm(0, prefix, -1)
+                if (prefix and (same_scope or prefix == len(static))
+                        and binding._ctx.kv_cache_seq_rm(0, prefix, -1)
                         and positions() == (0, prefix - 1)):
                     # The ordinary binding path constructs a fresh sampler and
                     # evaluates at least the last token for fresh logits.

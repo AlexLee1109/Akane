@@ -1,5 +1,0 @@
-revision 1
-00000000-0000-0000-0000-00000000000c user 'One' None
-00000000-0000-0000-0000-00000000000c assistant 'Accepted.' None
-00000000-0000-0000-0000-00000000000e assistant 'With care.' urn:akane:task:00000000-0000-0000-0000-00000000000c
-'<bos><|turn>system\nFixture<turn|>\n<|turn>user\nOne<turn|>\n<|turn>model\nAccepted.\n\nWith care.<turn|>\n<|turn>user\nTwo<turn|>\n<|turn>model\n' 33 [2, 105, 9731, 107, 81145, 106, 107, 105, 2364, 107, 4906, 106, 107, 105, 4368, 107, 101401, 236761, 108, 3497, 2065, 236761, 106, 107, 105, 2364, 107, 11634, 106, 107, 105, 4368, 107] ('<eos>', '<turn|>')

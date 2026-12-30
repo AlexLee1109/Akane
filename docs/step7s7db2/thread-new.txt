@@ -1,8 +1,0 @@
-kitchen 3334 3443
-raincoat 4444 5555
-hush 6657 5556
-thaw 3334 4445
-stage 4434 4323
-grudge 3335 3435
-lift 4555 4444
-bard 4455 6667

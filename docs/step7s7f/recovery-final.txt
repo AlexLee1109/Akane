@@ -1,3 +1,0 @@
-P1 8 [0, 2, 3, 4, 4, 4, 5, 6] 28 exact assistant texts, zero pending
-M4 14 [0, 2, 2, 4, 4, 4, 4, 4, 5, 6, 10, 12, 14, 17] 88 exact assistant texts, zero pending
-Ffinal1 4 [0, 2, 2, 6] 10 exact assistant texts, zero pending

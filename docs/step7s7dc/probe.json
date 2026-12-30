@@ -1,8 +1,0 @@
-{
- "echo":["R for direct conversation. D for background work, including complex analysis and multi-step problems.\nDecision (R or D): ","R","D"],
- "aligned":["R for direct conversation. D for background work, including complex analysis and multi-step problems.\nDecision (R or D):"," R"," D"],
- "natural":["Choose the action needed for this turn.\nAction (Reply or Background):"," Reply"," Background"],
- "local":["Do I need to start a new background analysis for the latest request?\nAnswer:"," No"," Yes"],
- "task":["Classify the current user request only. R = chat, direct answer or decline. D = new background task or complex analysis.\nClass:"," R"," D"],
- "action":["R = reply directly, clarify or decline. D = start background analysis if explicitly requested or necessary for a complex problem.\nDecision (R or D): ","R","D"]
-}

@@ -1,8 +1,0 @@
-index 0 {'n': 14, 'calls': 14, 'input': 13146, 'output': 170, 'reused': 0, 'first': 1.222, 'seconds': 1.455, 'p95': 1.724} {'n': 14, 'calls': 14, 'input': 13762, 'output': 167, 'reused': 0, 'first': 1.254, 'seconds': 1.548, 'p95': 1.623}
-index 1 {'n': 14, 'calls': 14, 'input': 8586, 'output': 256, 'reused': 1680, 'first': 0.841, 'seconds': 1.183, 'p95': 1.716} {'n': 14, 'calls': 14, 'input': 8583, 'output': 297, 'reused': 1548, 'first': 0.829, 'seconds': 1.3, 'p95': 1.681}
-base supplemental replies in 14 recaps 0
-anchored supplemental replies in 14 recaps 14
-index 0 {'n': 14, 'calls': 14, 'input': 7488, 'output': 337, 'reused': 0, 'first': 0.814, 'seconds': 1.261, 'p95': 1.903} {'n': 14, 'calls': 14, 'input': 7488, 'output': 337, 'reused': 0, 'first': 0.821, 'seconds': 1.282, 'p95': 1.958}
-index 1 {'n': 14, 'calls': 14, 'input': 8061, 'output': 328, 'reused': 7335, 'first': 0.345, 'seconds': 0.914, 'p95': 1.289} {'n': 14, 'calls': 14, 'input': 8061, 'output': 328, 'reused': 7335, 'first': 0.317, 'seconds': 0.883, 'p95': 1.376}
-index 2 {'n': 14, 'calls': 14, 'input': 13516, 'output': 518, 'reused': 0, 'first': 1.285, 'seconds': 2.161, 'p95': 2.842} {'n': 14, 'calls': 14, 'input': 9796, 'output': 368, 'reused': 0, 'first': 0.963, 'seconds': 1.627, 'p95': 1.946}
-index 3 {'n': 14, 'calls': 14, 'input': 9049, 'output': 256, 'reused': 1816, 'first': 0.892, 'seconds': 1.277, 'p95': 1.619} {'n': 14, 'calls': 14, 'input': 9397, 'output': 208, 'reused': 4988, 'first': 0.526, 'seconds': 0.874, 'p95': 1.545}

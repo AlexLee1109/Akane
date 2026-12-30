@@ -1,8 +1,0 @@
-final-collision 18 same frame 10 same speech 14
-E positions 19766 D 6 median first, complete 1.707 3.452
-trial positions 14822 D 10 median first, complete 3.949 3.949
-final-after 12 same frame 4 same speech 4
-E positions 14720 D 0 median first, complete 1.746 2.773
-trial positions 12562 D 0 median first, complete 1.703 2.717
-scope-after final-after 12 same first frame, seed, route and answer
-narrow-collision final-collision 18 same first frame, seed, route and answer

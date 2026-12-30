@@ -1,6 +1,0 @@
-development
-E-development 42 turns, different inputs 0 subset 30 medians first/complete 0.481 1.061 positions/reuse 22161 20461 words 439 ? anywhere 1 stops Counter({'stop': 30})
-archive-development 42 turns, different inputs 30 subset 30 medians first/complete 0.582 1.203 positions/reuse 22990 18026 words 366 ? anywhere 0 stops Counter({'stop': 30})
-held
-E-held 64 turns, different inputs 0 subset 48 medians first/complete 0.477 0.922 positions/reuse 35356 32720 words 601 ? anywhere 0 stops Counter({'stop': 48})
-archive-held 64 turns, different inputs 48 subset 48 medians first/complete 0.583 1.054 positions/reuse 37377 29600 words 669 ? anywhere 3 stops Counter({'stop': 48})

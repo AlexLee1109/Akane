@@ -1,4 +1,0 @@
-monotonic 1801.377191583044 guards 600 samplers 65 samples 224
-diagnostics [('completed', 2.82904, None)]
-reopened 13 [0, 2, 2, 4, 4, 4, 6, 8, 8, 8, 10, 12, 13] 81 all emitted answers matched, no pending findings
-original-source-segments 4 IDs match, source revision 6

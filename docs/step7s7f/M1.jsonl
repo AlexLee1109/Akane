@@ -1,2 +1,0 @@
-{"event": "plan", "t": 0.00017, "seed": 3023, "wall": 1798400662.105664, "driver": "8cc65ff489f362081ffddcc045176bfe59495dd9b6706bc430d1f0089c64047f"}
-{"event": "abort", "t": 2.14982, "error": "ArgumentError"}

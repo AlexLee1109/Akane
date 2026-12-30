@@ -1,0 +1,627 @@
+{
+  "mode": "first",
+  "start": "MemoryReading(available=73, pressure=1, swap_mib=1319.69, pageout_mib=1375.796875, available_vm_bytes=13623771136, free_file_bytes=6945718272)",
+  "ui": {
+    "mouth": true,
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"
+  },
+  "complete": true,
+  "rows": [
+    {
+      "submit": 2178,
+      "message": "I just started a watercolor of a lighthouse by the sea.",
+      "sources": [
+        {
+          "scheduled": 4681,
+          "t": 2.4546666666666668,
+          "duration": 2.752,
+          "lead": 0.020000000000000018,
+          "state": "running",
+          "signal": 4778,
+          "end": 7453
+        },
+        {
+          "scheduled": 6195,
+          "t": 5.206666666666667,
+          "duration": 5.8453333333333335,
+          "lead": 1.2573333333333339,
+          "state": "running",
+          "signal": 7523,
+          "end": 13298
+        }
+      ],
+      "received": [
+        4677,
+        6194
+      ],
+      "words": [
+        4738,
+        5082,
+        5426,
+        5774,
+        6118,
+        6454,
+        6802,
+        7146,
+        7488,
+        7780,
+        8071,
+        8374,
+        8657,
+        8952,
+        9243,
+        9541,
+        9828,
+        10121,
+        10413,
+        10704,
+        10995,
+        11290,
+        11583,
+        11876,
+        12176,
+        12454,
+        12750,
+        13044
+      ],
+      "text": "Oh, a lighthouse by the sea sounds beautiful. Are you using blues for the water and maybe some warm yellows or oranges for the light in the window?",
+      "mouth": [
+        [
+          "stop",
+          2181
+        ],
+        [
+          "push",
+          4738
+        ],
+        [
+          "push",
+          5082
+        ],
+        [
+          "push",
+          5426
+        ],
+        [
+          "push",
+          5774
+        ],
+        [
+          "push",
+          6118
+        ],
+        [
+          "push",
+          6455
+        ],
+        [
+          "push",
+          6802
+        ],
+        [
+          "push",
+          7146
+        ],
+        [
+          "push",
+          7488
+        ],
+        [
+          "push",
+          7780
+        ],
+        [
+          "push",
+          8071
+        ],
+        [
+          "push",
+          8374
+        ],
+        [
+          "push",
+          8657
+        ],
+        [
+          "push",
+          8952
+        ],
+        [
+          "push",
+          9243
+        ],
+        [
+          "push",
+          9541
+        ],
+        [
+          "push",
+          9828
+        ],
+        [
+          "push",
+          10121
+        ],
+        [
+          "push",
+          10413
+        ],
+        [
+          "push",
+          10704
+        ],
+        [
+          "push",
+          10995
+        ],
+        [
+          "push",
+          11290
+        ],
+        [
+          "push",
+          11583
+        ],
+        [
+          "push",
+          11876
+        ],
+        [
+          "push",
+          12176
+        ],
+        [
+          "push",
+          12454
+        ],
+        [
+          "push",
+          12750
+        ],
+        [
+          "push",
+          13044
+        ],
+        [
+          "stop",
+          13298
+        ]
+      ],
+      "id": "2cc701fd-c987-4d7a-a866-4dacf2f7384b",
+      "terminal": "done",
+      "reply": "Oh, a lighthouse by the sea sounds beautiful. Are you using blues for the water and maybe some warm yellows or oranges for the light in the window?",
+      "done": 13046
+    },
+    {
+      "submit": 13318,
+      "message": "Why does a browser queue audio? Two short sentences.",
+      "sources": [
+        {
+          "scheduled": 15780,
+          "t": 13.553333333333333,
+          "duration": 6.357333333333333,
+          "lead": 0.019999999999999574,
+          "state": "running",
+          "signal": 15874,
+          "stop": 16041,
+          "end": 16045
+        },
+        {
+          "scheduled": 16897,
+          "t": 14.670666666666666,
+          "duration": 4.181333333333333,
+          "lead": 0.019999999999999574,
+          "state": "running",
+          "signal": 16943,
+          "end": 21108
+        }
+      ],
+      "received": [
+        15779,
+        16896
+      ],
+      "words": [
+        15837,
+        16233,
+        16631,
+        17028,
+        17423,
+        17823,
+        18219,
+        18616,
+        19014,
+        19409,
+        19810,
+        20208,
+        20608,
+        21002,
+        21400,
+        21796,
+        22194,
+        22660,
+        23124,
+        23588,
+        24053,
+        24515,
+        24983,
+        25447,
+        25911
+      ],
+      "text": "Browsers queue audio to handle playback requests smoothly when multiple things might be happening at once. This prevents abrupt interruptions and ensures continuous sound delivery.",
+      "mouth": [
+        [
+          "stop",
+          13319
+        ],
+        [
+          "push",
+          15837
+        ],
+        [
+          "stop",
+          16041
+        ],
+        [
+          "push",
+          16233
+        ],
+        [
+          "push",
+          16631
+        ],
+        [
+          "push",
+          17028
+        ],
+        [
+          "push",
+          17423
+        ],
+        [
+          "push",
+          17823
+        ],
+        [
+          "push",
+          18219
+        ],
+        [
+          "push",
+          18616
+        ],
+        [
+          "push",
+          19014
+        ],
+        [
+          "push",
+          19409
+        ],
+        [
+          "push",
+          19810
+        ],
+        [
+          "push",
+          20208
+        ],
+        [
+          "push",
+          20608
+        ],
+        [
+          "push",
+          21002
+        ],
+        [
+          "push",
+          21400
+        ],
+        [
+          "push",
+          21796
+        ],
+        [
+          "push",
+          22194
+        ],
+        [
+          "push",
+          22660
+        ],
+        [
+          "push",
+          23125
+        ],
+        [
+          "push",
+          23588
+        ],
+        [
+          "push",
+          24053
+        ],
+        [
+          "push",
+          24515
+        ],
+        [
+          "push",
+          24983
+        ],
+        [
+          "push",
+          25447
+        ],
+        [
+          "push",
+          25911
+        ],
+        [
+          "stop",
+          25913
+        ]
+      ],
+      "id": "9c34f585-cc79-47ca-babb-c6cc2d54a456",
+      "terminal": "done",
+      "reply": "Browsers queue audio to handle playback requests smoothly when multiple things might be happening at once. This prevents abrupt interruptions and ensures continuous sound delivery.",
+      "done": 25912
+    },
+    {
+      "submit": 26027,
+      "message": "Say hello in two words.",
+      "sources": [],
+      "received": [],
+      "words": [
+        26258,
+        26283,
+        26310
+      ],
+      "text": "Hello friend.",
+      "mouth": [
+        [
+          "stop",
+          26027
+        ],
+        [
+          "push",
+          26258
+        ],
+        [
+          "push",
+          26283
+        ],
+        [
+          "push",
+          26310
+        ],
+        [
+          "stop",
+          26339
+        ]
+      ],
+      "id": "e9917e32-6906-4c30-ba44-89e7594e272a",
+      "terminal": "done",
+      "reply": "Hello friend.",
+      "done": 26338
+    },
+    {
+      "submit": 26443,
+      "message": "What color would you paint the sky? One sentence.",
+      "sources": [
+        {
+          "scheduled": 28542,
+          "t": 26.316,
+          "duration": 5.034666666666666,
+          "lead": 0.019999999999999574,
+          "state": "running",
+          "signal": 28613,
+          "stop": 33363,
+          "end": 33377
+        }
+      ],
+      "received": [
+        28541
+      ],
+      "words": [
+        28595,
+        28909,
+        29224,
+        29544,
+        29853,
+        30166,
+        30479,
+        30796,
+        31110,
+        31424,
+        31742,
+        32054,
+        32371,
+        32683,
+        32998,
+        33316
+      ],
+      "text": "I think a deep, hazy indigo would look really nice against the brightness of a lighthouse.",
+      "mouth": [
+        [
+          "stop",
+          26444
+        ],
+        [
+          "push",
+          28595
+        ],
+        [
+          "push",
+          28909
+        ],
+        [
+          "push",
+          29224
+        ],
+        [
+          "push",
+          29544
+        ],
+        [
+          "push",
+          29853
+        ],
+        [
+          "push",
+          30166
+        ],
+        [
+          "push",
+          30479
+        ],
+        [
+          "push",
+          30796
+        ],
+        [
+          "push",
+          31110
+        ],
+        [
+          "push",
+          31424
+        ],
+        [
+          "push",
+          31742
+        ],
+        [
+          "push",
+          32054
+        ],
+        [
+          "push",
+          32371
+        ],
+        [
+          "push",
+          32683
+        ],
+        [
+          "push",
+          32998
+        ],
+        [
+          "push",
+          33316
+        ]
+      ],
+      "id": "f14c56af-abc6-45d4-a829-d95d2e5e55cd",
+      "terminal": "done",
+      "reply": "I think a deep, hazy indigo would look really nice against the brightness of a lighthouse.",
+      "done": 33317
+    },
+    {
+      "submit": 33362,
+      "message": "What about the water? Keep it short.",
+      "sources": [
+        {
+          "scheduled": 35405,
+          "t": 33.18,
+          "duration": 4.373333333333333,
+          "lead": 0.020000000000003126,
+          "state": "running",
+          "signal": 35483,
+          "end": 39800
+        }
+      ],
+      "received": [
+        35404
+      ],
+      "words": [
+        35462,
+        35777,
+        36088,
+        36401,
+        36711,
+        37023,
+        37337,
+        37649,
+        37963,
+        38276,
+        38587,
+        38901,
+        39213,
+        39526
+      ],
+      "text": "I'd use varying shades of cerulean and teal to show the depth and movement.",
+      "mouth": [
+        [
+          "stop",
+          33363
+        ],
+        [
+          "push",
+          35462
+        ],
+        [
+          "push",
+          35777
+        ],
+        [
+          "push",
+          36088
+        ],
+        [
+          "push",
+          36401
+        ],
+        [
+          "push",
+          36711
+        ],
+        [
+          "push",
+          37023
+        ],
+        [
+          "push",
+          37337
+        ],
+        [
+          "push",
+          37649
+        ],
+        [
+          "push",
+          37963
+        ],
+        [
+          "push",
+          38276
+        ],
+        [
+          "push",
+          38587
+        ],
+        [
+          "push",
+          38901
+        ],
+        [
+          "push",
+          39213
+        ],
+        [
+          "push",
+          39526
+        ],
+        [
+          "stop",
+          39800
+        ]
+      ],
+      "id": "60dd5d69-ba3d-4fe5-ab45-7bb0e0a68bbf",
+      "terminal": "done",
+      "reply": "I'd use varying shades of cerulean and teal to show the depth and movement.",
+      "done": 39527
+    }
+  ],
+  "end": "MemoryReading(available=68, pressure=1, swap_mib=1311.69, pageout_mib=1375.796875, available_vm_bytes=12696682496, free_file_bytes=6333333504)"
+}

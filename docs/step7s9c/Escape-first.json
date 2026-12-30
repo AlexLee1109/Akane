@@ -1,0 +1,570 @@
+{
+  "mode": "first",
+  "start": "MemoryReading(available=69, pressure=1, swap_mib=1255.69, pageout_mib=1386.921875, available_vm_bytes=12935970816, free_file_bytes=7788396544)",
+  "ui": {
+    "mouth": true,
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"
+  },
+  "bridge_cancel": {
+    "ok": true,
+    "cancelled": false
+  },
+  "cancel_notice": "",
+  "complete": true,
+  "rows": [
+    {
+      "submit": 2253,
+      "message": "I just started a watercolor of a lighthouse by the sea.",
+      "sources": [
+        {
+          "scheduled": 4302,
+          "t": 1.9986666666666666,
+          "duration": 0.7466666666666667,
+          "lead": 0.020000000000000018,
+          "state": "running",
+          "signal": 4367,
+          "end": 5070
+        },
+        {
+          "scheduled": 5252,
+          "t": 2.948,
+          "duration": 2.56,
+          "lead": 0.020000000000000018,
+          "state": "running",
+          "signal": 5325,
+          "end": 7833
+        },
+        {
+          "scheduled": 5918,
+          "t": 5.508,
+          "duration": 2.3253333333333335,
+          "lead": 1.9133333333333336,
+          "state": "running",
+          "signal": 7874,
+          "end": 10158
+        },
+        {
+          "scheduled": 6503,
+          "t": 7.833333333333334,
+          "duration": 1.8773333333333333,
+          "lead": 3.6546666666666674,
+          "state": "running",
+          "signal": 10215,
+          "end": 12035
+        }
+      ],
+      "received": [
+        4301,
+        5251,
+        5918,
+        6502
+      ],
+      "words": [
+        4362,
+        4736,
+        5301,
+        5562,
+        5817,
+        6084,
+        6329,
+        6583,
+        6854,
+        7098,
+        7356,
+        7607,
+        7866,
+        8156,
+        8447,
+        8737,
+        9028,
+        9319,
+        9610,
+        9898,
+        10191,
+        10379,
+        10565,
+        10753,
+        10943,
+        11130,
+        11317,
+        11500,
+        11690,
+        11876
+      ],
+      "text": "Oh, cool! That sounds like a really peaceful thing to work on. I bet the colors are looking lovely already. What kind of mood are you going for with it?",
+      "mouth": [
+        [
+          "stop",
+          2255
+        ],
+        [
+          "push",
+          4362
+        ],
+        [
+          "push",
+          4736
+        ],
+        [
+          "push",
+          5301
+        ],
+        [
+          "push",
+          5562
+        ],
+        [
+          "push",
+          5817
+        ],
+        [
+          "push",
+          6084
+        ],
+        [
+          "push",
+          6329
+        ],
+        [
+          "push",
+          6583
+        ],
+        [
+          "push",
+          6854
+        ],
+        [
+          "push",
+          7098
+        ],
+        [
+          "push",
+          7356
+        ],
+        [
+          "push",
+          7607
+        ],
+        [
+          "push",
+          7866
+        ],
+        [
+          "push",
+          8156
+        ],
+        [
+          "push",
+          8447
+        ],
+        [
+          "push",
+          8737
+        ],
+        [
+          "push",
+          9028
+        ],
+        [
+          "push",
+          9319
+        ],
+        [
+          "push",
+          9610
+        ],
+        [
+          "push",
+          9898
+        ],
+        [
+          "push",
+          10191
+        ],
+        [
+          "push",
+          10379
+        ],
+        [
+          "push",
+          10565
+        ],
+        [
+          "push",
+          10753
+        ],
+        [
+          "push",
+          10943
+        ],
+        [
+          "push",
+          11130
+        ],
+        [
+          "push",
+          11317
+        ],
+        [
+          "push",
+          11500
+        ],
+        [
+          "push",
+          11690
+        ],
+        [
+          "push",
+          11877
+        ],
+        [
+          "stop",
+          12035
+        ]
+      ],
+      "id": "ef2e2931-d91e-408c-a1b5-223397dad1a0",
+      "terminal": "done",
+      "reply": "Oh, cool! That sounds like a really peaceful thing to work on. I bet the colors are looking lovely already. What kind of mood are you going for with it?",
+      "done": 11878
+    },
+    {
+      "submit": 12065,
+      "message": "Why does a browser queue audio? Two short sentences.",
+      "sources": [
+        {
+          "scheduled": 14109,
+          "t": 11.804,
+          "duration": 4.501333333333333,
+          "lead": 0.019999999999999574,
+          "state": "running",
+          "signal": 14184,
+          "stop": 14356,
+          "end": 14358
+        }
+      ],
+      "received": [
+        14108,
+        15283
+      ],
+      "words": [
+        14166,
+        14541,
+        14920,
+        15294,
+        15668,
+        16045,
+        16418,
+        16796,
+        17167,
+        17543,
+        17921,
+        18291,
+        18671,
+        19092,
+        19522,
+        19943,
+        20365,
+        20794,
+        21217,
+        21640,
+        22065,
+        22489,
+        22920
+      ],
+      "text": "Browsers queue audio to manage playback order when multiple requests come in. This prevents overlapping and ensures smooth listening experiences for the user.",
+      "mouth": [
+        [
+          "stop",
+          12065
+        ],
+        [
+          "push",
+          14166
+        ],
+        [
+          "stop",
+          14356
+        ],
+        [
+          "stop",
+          22922
+        ]
+      ],
+      "id": "d430fd74-da7c-4414-ac34-384d8a31e332",
+      "terminal": "done",
+      "reply": "Browsers queue audio to manage playback order when multiple requests come in. This prevents overlapping and ensures smooth listening experiences for the user.",
+      "done": 22921
+    },
+    {
+      "submit": 23069,
+      "message": "Say hello in two words.",
+      "sources": [],
+      "received": [],
+      "words": [
+        23309,
+        23338,
+        23366
+      ],
+      "text": "Hello there.",
+      "mouth": [
+        [
+          "stop",
+          23070
+        ],
+        [
+          "push",
+          23309
+        ],
+        [
+          "push",
+          23338
+        ],
+        [
+          "push",
+          23366
+        ],
+        [
+          "stop",
+          23397
+        ]
+      ],
+      "id": "6c558263-47bf-4037-8efa-15bcfbf56556",
+      "terminal": "done",
+      "reply": "Hello there.",
+      "done": 23397
+    },
+    {
+      "submit": 23540,
+      "message": "What color would you paint the sky? One sentence.",
+      "sources": [
+        {
+          "scheduled": 26308,
+          "t": 24.004,
+          "duration": 6.72,
+          "lead": 0.019999999999999574,
+          "state": "running",
+          "signal": 26385,
+          "stop": 32755,
+          "end": 32758
+        }
+      ],
+      "received": [
+        26307
+      ],
+      "words": [
+        26364,
+        26734,
+        27109,
+        27482,
+        27857,
+        28231,
+        28604,
+        28974,
+        29353,
+        29723,
+        30093,
+        30470,
+        30855,
+        31214,
+        31588,
+        31964,
+        32336,
+        32711
+      ],
+      "text": "I'd probably mix a soft periwinkle with streaks of pale gold to give it that dreamy, late-afternoon feel.",
+      "mouth": [
+        [
+          "stop",
+          23540
+        ],
+        [
+          "push",
+          26364
+        ],
+        [
+          "push",
+          26734
+        ],
+        [
+          "push",
+          27109
+        ],
+        [
+          "push",
+          27482
+        ],
+        [
+          "push",
+          27858
+        ],
+        [
+          "push",
+          28231
+        ],
+        [
+          "push",
+          28604
+        ],
+        [
+          "push",
+          28974
+        ],
+        [
+          "push",
+          29353
+        ],
+        [
+          "push",
+          29723
+        ],
+        [
+          "push",
+          30093
+        ],
+        [
+          "push",
+          30470
+        ],
+        [
+          "push",
+          30855
+        ],
+        [
+          "push",
+          31214
+        ],
+        [
+          "push",
+          31588
+        ],
+        [
+          "push",
+          31964
+        ],
+        [
+          "push",
+          32336
+        ],
+        [
+          "push",
+          32711
+        ]
+      ],
+      "id": "c57ddcf6-f135-4db7-a3b5-2cd315c85ada",
+      "terminal": "done",
+      "reply": "I'd probably mix a soft periwinkle with streaks of pale gold to give it that dreamy, late-afternoon feel.",
+      "done": 32713
+    },
+    {
+      "submit": 32754,
+      "message": "What about the water? Keep it short.",
+      "sources": [
+        {
+          "scheduled": 34886,
+          "t": 32.58266666666667,
+          "duration": 4.906666666666666,
+          "lead": 0.020000000000003126,
+          "state": "running",
+          "signal": 34965,
+          "end": 39814
+        }
+      ],
+      "received": [
+        34886
+      ],
+      "words": [
+        34945,
+        35274,
+        35597,
+        35924,
+        36254,
+        36587,
+        36920,
+        37233,
+        37564,
+        37887,
+        38215,
+        38545,
+        38872,
+        39199,
+        39527
+      ],
+      "text": "A deep cerulean mixed with some shimmering silver highlights would capture the sea just right.",
+      "mouth": [
+        [
+          "stop",
+          32755
+        ],
+        [
+          "push",
+          34945
+        ],
+        [
+          "push",
+          35274
+        ],
+        [
+          "push",
+          35597
+        ],
+        [
+          "push",
+          35924
+        ],
+        [
+          "push",
+          36254
+        ],
+        [
+          "push",
+          36587
+        ],
+        [
+          "push",
+          36920
+        ],
+        [
+          "push",
+          37233
+        ],
+        [
+          "push",
+          37564
+        ],
+        [
+          "push",
+          37887
+        ],
+        [
+          "push",
+          38215
+        ],
+        [
+          "push",
+          38545
+        ],
+        [
+          "push",
+          38872
+        ],
+        [
+          "push",
+          39199
+        ],
+        [
+          "push",
+          39527
+        ],
+        [
+          "stop",
+          39814
+        ]
+      ],
+      "id": "dafd2486-c2d6-4ec1-937a-2a6cfe17346f",
+      "terminal": "done",
+      "reply": "A deep cerulean mixed with some shimmering silver highlights would capture the sea just right.",
+      "done": 39529
+    }
+  ],
+  "end": "MemoryReading(available=61, pressure=1, swap_mib=1255.69, pageout_mib=1388.0, available_vm_bytes=11350867968, free_file_bytes=5993512960)"
+}

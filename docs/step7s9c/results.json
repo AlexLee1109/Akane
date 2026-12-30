@@ -1,0 +1,4129 @@
+{
+  "base": "701b25c04cadb3ba149cc3dbcd26a92bb3bd52dc",
+  "manifests": [
+    "initial.sha256",
+    "server.sha256",
+    "app.sha256",
+    "native.sha256",
+    "desktop.sha256",
+    "suite.sha256"
+  ],
+  "statuses": {
+    "A": "QUALIFIED",
+    "B": "BOUNDED QUALIFICATION ONLY",
+    "C": "NOT QUALIFIED"
+  },
+  "scope": "Endurance covers the server. Popup cancellation was corrected separately. No physical listening or visual sign-off.",
+  "units": "Monotonic seconds unless labelled. Raw memory in bytes. Process and host summaries in MiB. Foreground groups are medians.",
+  "regressions": {
+    "python": 827,
+    "subtests": 181,
+    "client": 29,
+    "failures": 0
+  },
+  "postflight": {
+    "exit_code": 1,
+    "reason": "Second preflight applied the cold worker margin after clean shutdown",
+    "event": {
+      "t": 1803.10691,
+      "event": "insufficient",
+      "rss": 1052852224,
+      "footprint": 939673640,
+      "compressed": 90308608,
+      "free_file": 5682315264
+    },
+    "replacement": [
+      "Persist",
+      "PersistRead"
+    ]
+  },
+  "concurrent_retry": {
+    "status": "DEFERRED — INSUFFICIENT HEADROOM",
+    "observations": [
+      {
+        "t": 0.00209,
+        "event": "comparison",
+        "rss": 75743232,
+        "footprint": 53953232,
+        "compressed": 0,
+        "original_free_file": 10227990528,
+        "minimum_free_file": 11301732352,
+        "original_pool": 13639122944
+      },
+      {
+        "t": 0.01312,
+        "event": "config",
+        "rss": 75677696,
+        "footprint": 53969616,
+        "compressed": 0,
+        "utc": "2026-12-30 21:06:47.906350+00:00",
+        "tier": "C",
+        "settings": {
+          "mode": "independent",
+          "l1_model_path": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "l2_model_path": "Qwen3.5-9B-Q4_K_M.gguf",
+          "l1_context_size": 4096,
+          "l2_context_size": 2048,
+          "l1_thinking": false,
+          "l2_thinking": true,
+          "automatic": true,
+          "asynchronous": true,
+          "lazy": true,
+          "idle_unload_seconds": 60.0,
+          "concurrent": true,
+          "l2_backend": "local",
+          "remote_url": ""
+        },
+        "execution": 144.0,
+        "binding": "0.3.38",
+        "library": "59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35",
+        "policy": {
+          "gemma_allocation_bytes": 4831838208,
+          "qwen_allocation_bytes": 6979321856,
+          "running_reserve_bytes": 1610612736,
+          "cold_load_allowance_bytes": 536870912,
+          "entry_available_percent": 10,
+          "running_available_percent": 10,
+          "swap_limit_mib": 0,
+          "pageout_limit_mib": 8,
+          "foreground_swap_limit_mib": 32,
+          "foreground_pageout_limit_mib": 32
+        },
+        "voice": {
+          "af_bella": 0.45,
+          "jf_tebukuro": 0.4,
+          "af_nova": 0.15
+        },
+        "speed": 1.05,
+        "python": "3.13.3"
+      },
+      {
+        "t": 0.2063,
+        "event": "no_holders",
+        "rss": 75710464,
+        "footprint": 54002384,
+        "compressed": 0
+      },
+      {
+        "t": 0.21699,
+        "event": "empty",
+        "rss": 75710464,
+        "footprint": 54002384,
+        "compressed": 0,
+        "available": 73,
+        "pressure": 1,
+        "swap_mib": 1247.69,
+        "pageout_mib": 1392.4375,
+        "available_vm_bytes": 13698744320,
+        "free_file_bytes": 9941057536,
+        "pages": {
+          "Pages free": 13519,
+          "File-backed pages": 593235,
+          "Anonymous pages": 229351,
+          "Pages stored in compressor": 276487,
+          "Pages occupied by compressor": 133863,
+          "Pageouts": 89116,
+          "Swapouts": 1215362
+        },
+        "phase": "ready",
+        "worker": null
+      },
+      {
+        "t": 0.227,
+        "event": "recheck",
+        "rss": 75710464,
+        "footprint": 54002384,
+        "compressed": 0,
+        "available": 73,
+        "pressure": 1,
+        "swap_mib": 1247.69,
+        "pageout_mib": 1392.4375,
+        "available_vm_bytes": 13698842624,
+        "free_file_bytes": 9941090304,
+        "pages": {
+          "Pages free": 13521,
+          "File-backed pages": 593235,
+          "Anonymous pages": 229355,
+          "Pages stored in compressor": 276487,
+          "Pages occupied by compressor": 133863,
+          "Pageouts": 89116,
+          "Swapouts": 1215362
+        },
+        "phase": "ready",
+        "worker": null
+      },
+      {
+        "t": 15.25145,
+        "event": "recheck",
+        "rss": 75759616,
+        "footprint": 54067944,
+        "compressed": 0,
+        "available": 76,
+        "pressure": 1,
+        "swap_mib": 1247.69,
+        "pageout_mib": 1392.4375,
+        "available_vm_bytes": 14216560640,
+        "free_file_bytes": 9928540160,
+        "pages": {
+          "Pages free": 15097,
+          "File-backed pages": 590893,
+          "Anonymous pages": 261720,
+          "Pages stored in compressor": 274753,
+          "Pages occupied by compressor": 133047,
+          "Pageouts": 89116,
+          "Swapouts": 1215362
+        },
+        "phase": "ready",
+        "worker": null
+      },
+      {
+        "t": 30.28071,
+        "event": "recheck",
+        "rss": 75759616,
+        "footprint": 54067944,
+        "compressed": 0,
+        "available": 76,
+        "pressure": 1,
+        "swap_mib": 1247.69,
+        "pageout_mib": 1392.4375,
+        "available_vm_bytes": 14218625024,
+        "free_file_bytes": 9926787072,
+        "pages": {
+          "Pages free": 14897,
+          "File-backed pages": 590986,
+          "Anonymous pages": 261953,
+          "Pages stored in compressor": 274519,
+          "Pages occupied by compressor": 132930,
+          "Pageouts": 89116,
+          "Swapouts": 1215362
+        },
+        "phase": "ready",
+        "worker": null
+      },
+      {
+        "t": 45.31021,
+        "event": "recheck",
+        "rss": 75759616,
+        "footprint": 54067944,
+        "compressed": 0,
+        "available": 73,
+        "pressure": 1,
+        "swap_mib": 1247.69,
+        "pageout_mib": 1392.4375,
+        "available_vm_bytes": 13674446848,
+        "free_file_bytes": 9836445696,
+        "pages": {
+          "Pages free": 9692,
+          "File-backed pages": 590677,
+          "Anonymous pages": 234253,
+          "Pages stored in compressor": 274169,
+          "Pages occupied by compressor": 132756,
+          "Pageouts": 89116,
+          "Swapouts": 1215362
+        },
+        "phase": "ready",
+        "worker": null
+      },
+      {
+        "t": 45.46976,
+        "event": "no_holders",
+        "rss": 75759616,
+        "footprint": 54067944,
+        "compressed": 0
+      },
+      {
+        "t": 45.46993,
+        "event": "decision",
+        "rss": 75759616,
+        "footprint": 54067944,
+        "compressed": 0,
+        "materially_better": false,
+        "models_loaded": false
+      }
+    ]
+  },
+  "runs": {
+    "Protected": {
+      "config": {
+        "t": 0.0091,
+        "event": "config",
+        "rss": 76644352,
+        "footprint": 54837992,
+        "compressed": 0,
+        "utc": "2026-12-30 17:29:26.690954+00:00",
+        "tier": "A",
+        "settings": {
+          "mode": "independent",
+          "l1_model_path": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "l2_model_path": "Qwen3.5-9B-Q4_K_M.gguf",
+          "l1_context_size": 4096,
+          "l2_context_size": 2048,
+          "l1_thinking": false,
+          "l2_thinking": true,
+          "automatic": true,
+          "asynchronous": true,
+          "lazy": true,
+          "idle_unload_seconds": 60.0,
+          "concurrent": false,
+          "l2_backend": "local",
+          "remote_url": ""
+        },
+        "execution": 120.0,
+        "binding": "0.3.38",
+        "library": "59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35",
+        "policy": {
+          "gemma_allocation_bytes": 4831838208,
+          "qwen_allocation_bytes": 6979321856,
+          "running_reserve_bytes": 1610612736,
+          "cold_load_allowance_bytes": 536870912,
+          "entry_available_percent": 10,
+          "running_available_percent": 10,
+          "swap_limit_mib": 0,
+          "pageout_limit_mib": 8,
+          "foreground_swap_limit_mib": 32,
+          "foreground_pageout_limit_mib": 32
+        },
+        "voice": {
+          "af_bella": 0.45,
+          "jf_tebukuro": 0.4,
+          "af_nova": 0.15
+        },
+        "speed": 1.05,
+        "python": "3.13.3"
+      },
+      "runtime": {
+        "mode": "independent",
+        "l1": {
+          "owner": "l1",
+          "ready": true,
+          "model": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "architecture": "gemma4",
+          "context_size": 4096,
+          "requested_embedding": "on",
+          "embedding": "on",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "loaded": true,
+          "lifecycle_state": "ready",
+          "system_tokens": 753
+        },
+        "l2": {
+          "owner": "l2",
+          "ready": false,
+          "model": "Qwen3.5-9B-Q4_K_M.gguf",
+          "architecture": "qwen35",
+          "context_size": 2048,
+          "lifecycle_state": "unloaded",
+          "loaded": false,
+          "cold_start_count": 0,
+          "warm_start_count": 0,
+          "last_load_seconds": null,
+          "last_unload_reason": null,
+          "idle_unload_seconds": 60.0,
+          "last_load_failure": null,
+          "lazy": true,
+          "active_jobs": 0,
+          "pending_jobs": 0,
+          "requested_embedding": "auto",
+          "embedding": "auto",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "execution_policy": "sequential",
+          "last_lease_mode": "idle",
+          "last_lease_reason": "no_lease",
+          "pair_eligible": false,
+          "cooperative": false,
+          "pair_disabled_reason": "explicit_sequential",
+          "concurrent_requested": false,
+          "experimental_allowed": false,
+          "pair_qualified": false,
+          "concurrency_state": "disabled",
+          "concurrency_reason": null,
+          "history_fallback": null
+        },
+        "maintenance_owner": "extractive",
+        "background": "admission_required",
+        "instance_id": "4360f783-14b5-48f7-a064-ecadfebfc723",
+        "prompt_revision": "0c36404c7443d16a8c3ae7f6da3b974cfce39ef0a77426c073a33d8c050b66d5"
+      },
+      "duration": null,
+      "last_t": 654.32223,
+      "foreground": {
+        "requests": 23,
+        "ordinary": 20,
+        "acknowledgments": 3,
+        "single": 20,
+        "prefixes": [
+          "a1554c1bc537cf32fc5ce76c2aea07790f78f68ae9a1d96d14c58d1a94d82acc"
+        ],
+        "prefix_checks": 27,
+        "groups": {
+          "cold": {
+            "n": 2,
+            "native": 0.9729,
+            "public": 1.0802,
+            "reply": 1.8142,
+            "segment": 1.1886,
+            "first_pcm": 1.8232,
+            "visible": 1.8843,
+            "done": 8.0161,
+            "reuse": 0.0,
+            "tps": 31.1992
+          },
+          "warm": {
+            "n": 13,
+            "native": 0.1526,
+            "public": 0.2599,
+            "reply": 1.1131,
+            "segment": 0.7765,
+            "first_pcm": 2.4032,
+            "visible": 2.4656,
+            "done": 8.297,
+            "reuse": 936,
+            "tps": 34.2402
+          },
+          "switch": {
+            "n": 5,
+            "native": 0.2366,
+            "public": 0.4334,
+            "reply": 1.4588,
+            "segment": 0.6738,
+            "first_pcm": 1.696,
+            "visible": 1.7585,
+            "done": 5.4847,
+            "reuse": 753,
+            "tps": 31.551
+          }
+        },
+        "all_spoken": {
+          "n": 23,
+          "native": 0.1841,
+          "public": 0.3127,
+          "reply": 1.1673,
+          "segment": 0.8727,
+          "first_pcm": 1.9264,
+          "visible": 1.9899,
+          "done": 8.297,
+          "reuse": 789,
+          "tps": 32.14
+        },
+        "first": [
+          {
+            "t": 1.745,
+            "key": "warm",
+            "kind": "cold",
+            "l1_calls": 1,
+            "pcm": 2,
+            "public": 1.10455,
+            "segment": 1.21393,
+            "native": 0.9760059170075692,
+            "reuse": 0,
+            "tps": 29.66719381381856,
+            "reply": 1.63405,
+            "first_pcm": 1.86246,
+            "visible": 1.9228,
+            "task": false,
+            "done": 5.64675
+          }
+        ],
+        "tasks": {
+          "n": 3,
+          "native": 0.1875,
+          "public": 2.6561,
+          "reply": 2.6571,
+          "segment": 2.6562,
+          "first_pcm": 3.6415,
+          "visible": 3.7053,
+          "done": 11.081,
+          "reuse": 753,
+          "tps": 19.0294
+        }
+      },
+      "jobs": [
+        {
+          "exit": 72.8312,
+          "duration": 43.02751204103697,
+          "reasoning": 832,
+          "finding": 31,
+          "tps": 20.43525420060454,
+          "finish": "stop",
+          "key": "passes",
+          "status": "COMPLETED",
+          "terminal": 74.99561,
+          "load": 2.86547924997285,
+          "detail": {
+            "task_id": "cf8a3d66-07f2-4b0f-8f9c-491fd43719d3",
+            "runtime_epoch": "4360f783-14b5-48f7-a064-ecadfebfc723",
+            "status": "completed",
+            "failure": null,
+            "termination": "stop",
+            "policy": "sequential",
+            "lease": "protected",
+            "residency": "cold",
+            "queue_seconds": 2.29747,
+            "load_seconds": 2.865494750032667,
+            "execution_seconds": 43.03297,
+            "reasoning_seconds": 40.40922,
+            "finding_seconds": 2.61829,
+            "total_seconds": 50.83417,
+            "reasoning_tokens": 832,
+            "finding_tokens": 31,
+            "sampled_tokens": 865,
+            "pressure": 1,
+            "available_vm_bytes": 7311687680,
+            "swap_mib": 1335.69,
+            "pageout_mib": 1366.65625,
+            "available_percent": 39,
+            "completed_at": 1798651841.676856,
+            "detail": null
+          },
+          "exit_to_publication": 4.045150000000007,
+          "published": 76.87635
+        },
+        {
+          "exit": 517.80825,
+          "duration": 4.829248082998674,
+          "reasoning": 79,
+          "finding": 0,
+          "tps": 22.17618947458706,
+          "finish": "cancelled",
+          "key": "priority",
+          "status": "CANCELLED",
+          "terminal": 519.87847,
+          "load": 3.104992917040363,
+          "detail": {
+            "task_id": "5514450e-8330-45db-aae7-12ded8c4a3ec",
+            "runtime_epoch": "4360f783-14b5-48f7-a064-ecadfebfc723",
+            "status": "cancelled",
+            "failure": "foreground_preemption",
+            "termination": "cancelled",
+            "policy": "sequential",
+            "lease": "protected",
+            "residency": "cold",
+            "queue_seconds": 2.15009,
+            "load_seconds": 3.105060458998196,
+            "execution_seconds": 4.8379,
+            "reasoning_seconds": 4.82925,
+            "finding_seconds": null,
+            "total_seconds": 12.72155,
+            "reasoning_tokens": 79,
+            "finding_tokens": 0,
+            "sampled_tokens": 80,
+            "pressure": 1,
+            "available_vm_bytes": 6306791424,
+            "swap_mib": 1335.69,
+            "pageout_mib": 1369.875,
+            "available_percent": 33,
+            "completed_at": 1798652286.560009,
+            "detail": "The task stopped to make the foreground available."
+          }
+        },
+        {
+          "exit": 647.75153,
+          "duration": 1.5197720000287518,
+          "reasoning": 0,
+          "finding": 0,
+          "tps": null,
+          "finish": "cancelled",
+          "key": "workshop",
+          "status": "CANCELLED",
+          "terminal": 653.91724,
+          "load": 3.1445476659573615,
+          "detail": {
+            "task_id": "cf535b9d-bfec-4472-826c-c505d02988b8",
+            "runtime_epoch": "4360f783-14b5-48f7-a064-ecadfebfc723",
+            "status": "cancelled",
+            "failure": "memory_pressure",
+            "termination": "cancelled",
+            "policy": "sequential",
+            "lease": "protected",
+            "residency": "cold",
+            "queue_seconds": 2.35213,
+            "load_seconds": 3.144561542023439,
+            "execution_seconds": 1.53469,
+            "reasoning_seconds": 1.51977,
+            "finding_seconds": null,
+            "total_seconds": 9.48641,
+            "reasoning_tokens": 0,
+            "finding_tokens": 0,
+            "sampled_tokens": 1,
+            "pressure": 2,
+            "available_vm_bytes": 4369055744,
+            "swap_mib": 1335.69,
+            "pageout_mib": 1373.390625,
+            "available_percent": 23,
+            "completed_at": 1798652416.412233,
+            "detail": "Memory pressure interrupted work. Free memory first."
+          }
+        }
+      ],
+      "errors": [
+        {
+          "t": 517.79169,
+          "event": "error",
+          "rss": 6452723712,
+          "footprint": 1093326896,
+          "compressed": 215072768,
+          "message": "Gemma pauses during local analysis. Send your draft when Gemma is ready.",
+          "retry": true
+        },
+        {
+          "t": 646.7798,
+          "event": "guard",
+          "rss": 5886607360,
+          "footprint": 1099110424,
+          "compressed": 745897984,
+          "reason": "Unsafe macOS memory pressure level 2 for this inference phase.",
+          "reading": {
+            "available": 23,
+            "pressure": 2,
+            "swap_mib": 1335.69,
+            "pageout_mib": 1373.390625,
+            "available_vm_bytes": 4369055744,
+            "free_file_bytes": 2089304064
+          }
+        }
+      ],
+      "speech": {
+        "chunks": 45,
+        "audio_s": 160.59733333333332,
+        "rtf": 0.30256707794243537,
+        "queue_peak": 2
+      },
+      "host": {
+        "pressure": [
+          1,
+          2
+        ],
+        "available_min": 23,
+        "pool_min": 4262.15625,
+        "free_file_min": 1975.515625,
+        "swap_start": 1335.69,
+        "swap_max": 1335.69,
+        "swap_end": 1335.69,
+        "pageouts": 10.0,
+        "anonymous_peak": 7287.8125,
+        "compressor_peak": 4826.828125
+      },
+      "process_mib": {
+        "peak": {
+          "rss": 6154.58,
+          "footprint": 1089.11,
+          "compressed": 775.14
+        },
+        "states": {
+          "empty": {
+            "rss": 73.14,
+            "footprint": 52.34,
+            "compressed": 0.0,
+            "available_vm_bytes": 12716.0,
+            "free_file_bytes": 6469.61
+          },
+          "gemma": {
+            "rss": 2897.09,
+            "footprint": 416.58,
+            "compressed": 0.0,
+            "available_vm_bytes": 9940.31,
+            "free_file_bytes": 3525.58
+          },
+          "done": {
+            "rss": 3454.73,
+            "footprint": 870.36,
+            "compressed": 0.0
+          },
+          "before_task": {
+            "rss": 3458.75,
+            "footprint": 871.08,
+            "compressed": 0.0,
+            "available_vm_bytes": 10011.88,
+            "free_file_bytes": 3815.88
+          },
+          "restored": {
+            "rss": 3326.27,
+            "footprint": 1014.3,
+            "compressed": 149.3,
+            "available_vm_bytes": 8595.28,
+            "free_file_bytes": 5491.92
+          },
+          "after_idle": {},
+          "closed": {
+            "rss": 230.22,
+            "footprint": 845.88,
+            "compressed": 641.23,
+            "available_vm_bytes": 9865.78,
+            "free_file_bytes": 6931.11
+          },
+          "shutdown": {}
+        },
+        "worker_peak": [
+          {
+            "rss": 6154.58,
+            "footprint": 1042.66,
+            "compressed": 205.3,
+            "available_vm_bytes": 6148.12,
+            "free_file_bytes": 2546.86
+          }
+        ]
+      },
+      "owners": {
+        "gemma4": {
+          "opens": 4,
+          "closes": 4,
+          "close_s": 0.0988
+        },
+        "qwen35": {
+          "opens": 3,
+          "closes": 3,
+          "close_s": 0.0626
+        }
+      },
+      "cleared": true,
+      "periodic": {
+        "t": 390.41524,
+        "event": "timer",
+        "rss": 3546267648,
+        "footprint": 994595544,
+        "compressed": 136675328,
+        "periodic": {
+          "interval_seconds": 300.0,
+          "next_check_monotonic": 478236.444534916,
+          "checks": 1,
+          "scheduled": 1,
+          "last_check": {
+            "session_id": "753e987f-60cc-5dc5-b081-b891dc712d42",
+            "outcome": "scheduled",
+            "seconds": 0.00559454201720655
+          }
+        },
+        "status": {
+          "session_id": "753e987f-60cc-5dc5-b081-b891dc712d42",
+          "state": "completed",
+          "job_id": "67da29dc-eea7-462b-a031-33497c56351c",
+          "source_revision": 12,
+          "boundary_exchanges": 4,
+          "attempts": 1,
+          "pressure": 0.51220703125,
+          "error": null,
+          "trigger": "periodic",
+          "method": "attributed-excerpts-v1",
+          "fallback_reason": "overlap_unavailable"
+        },
+        "frontier": 4,
+        "segments": [
+          "User \"I just started a watercolor of a lighthouse by the sea.\"\nAkane \"That sounds lovely. I bet the colors are really popping on that paper already.\"\nUser \"What color would you paint the sky? One sentence.\"\nAkane \"I think a soft wash of pale lavender … would be is perfect for this time of day.\"\nUser \"I bet a seagull would give my painting three fries out of five.\"\nAkane \"Haha, I can totally see that. A seagull's … a side of salty judgment about the tide.\"\nUser \"My favorite lighthouse color is green.\"\nAkane \"Green is such a grounding color for … enduring feel against the bright sea blues.\""
+        ]
+      },
+      "persistence": {},
+      "evidence": [
+        {
+          "t": 34.88945,
+          "event": "switch_pending",
+          "rss": 6015336448,
+          "footprint": 911775672,
+          "compressed": 89391104,
+          "private": true,
+          "draws": 90
+        },
+        {
+          "t": 76.87635,
+          "event": "published",
+          "rss": 3490480128,
+          "footprint": 1063555752,
+          "compressed": 153911296,
+          "key": "passes",
+          "count": 3,
+          "status": "consumed",
+          "text": "The five $8 passes are cheaper by $5 compared to the $45 group ticket.",
+          "finding": "The five $8 passes total $40, while the group ticket costs $45. The passes are cheaper by $5."
+        },
+        {
+          "t": 517.79095,
+          "event": "switch_pending",
+          "rss": 6452592640,
+          "footprint": 1093212184,
+          "compressed": 215105536,
+          "private": true,
+          "draws": 79
+        },
+        {
+          "t": 517.79222,
+          "event": "pending_reply",
+          "rss": 6452707328,
+          "footprint": 1093261360,
+          "compressed": 215023616,
+          "completed": false,
+          "draws_after": 79
+        }
+      ],
+      "cold_entry_mib": [
+        {
+          "available_vm_bytes": 12484.41,
+          "free_file_bytes": 7007.19
+        },
+        {
+          "available_vm_bytes": 12484.39,
+          "free_file_bytes": 7007.25
+        },
+        {
+          "available_vm_bytes": 12243.16,
+          "free_file_bytes": 5420.69
+        },
+        {
+          "available_vm_bytes": 12243.23,
+          "free_file_bytes": 5420.77
+        },
+        {
+          "available_vm_bytes": 11805.48,
+          "free_file_bytes": 5436.89
+        },
+        {
+          "available_vm_bytes": 11805.5,
+          "free_file_bytes": 5436.81
+        }
+      ],
+      "native": [
+        {
+          "t": 1.71411,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 0.6332988330395892,
+          "rows": 1
+        },
+        {
+          "t": 29.79338,
+          "arch": "qwen35",
+          "lazy": 1,
+          "load": 2.7352091249777004,
+          "rows": 1
+        },
+        {
+          "t": 74.9665,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 1.8254897919832729,
+          "rows": 1
+        },
+        {
+          "t": 512.96468,
+          "arch": "qwen35",
+          "lazy": 1,
+          "load": 2.9695204159943387,
+          "rows": 1
+        },
+        {
+          "t": 519.85711,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 1.7362100410391577,
+          "rows": 1
+        },
+        {
+          "t": 646.21072,
+          "arch": "qwen35",
+          "lazy": 1,
+          "load": 3.0091137499548495,
+          "rows": 1
+        },
+        {
+          "t": 649.71614,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 1.6868617919972166,
+          "rows": 1
+        }
+      ],
+      "grammar_calls": 23,
+      "release": [
+        {
+          "t": 26.7985,
+          "arch": "gemma4",
+          "close": 0.12340675003360957,
+          "rss": 776.95,
+          "footprint": 662.14,
+          "compressed": 0.0
+        },
+        {
+          "t": 72.89697,
+          "arch": "qwen35",
+          "close": 0.05727212497731671,
+          "rss": 750.39,
+          "footprint": 812.66,
+          "compressed": 94.0
+        },
+        {
+          "t": 509.71603,
+          "arch": "gemma4",
+          "close": 0.09889645798830315,
+          "rss": 787.83,
+          "footprint": 869.91,
+          "compressed": 106.28
+        },
+        {
+          "t": 517.88584,
+          "arch": "qwen35",
+          "close": 0.07734150002943352,
+          "rss": 695.2,
+          "footprint": 798.75,
+          "compressed": 172.06
+        },
+        {
+          "t": 642.93044,
+          "arch": "gemma4",
+          "close": 0.0987341669970192,
+          "rss": 782.94,
+          "footprint": 913.38,
+          "compressed": 141.05
+        },
+        {
+          "t": 647.8147,
+          "arch": "qwen35",
+          "close": 0.06263445899821818,
+          "rss": 157.53,
+          "footprint": 949.58,
+          "compressed": 731.97
+        },
+        {
+          "t": 654.01164,
+          "arch": "gemma4",
+          "close": 0.09356891602510586,
+          "rss": 230.06,
+          "footprint": 845.89,
+          "compressed": 641.39
+        }
+      ]
+    },
+    "Endurance": {
+      "config": {
+        "t": 0.01266,
+        "event": "config",
+        "rss": 76742656,
+        "footprint": 55034576,
+        "compressed": 0,
+        "utc": "2026-12-30 20:24:02.019236+00:00",
+        "tier": "A",
+        "settings": {
+          "mode": "independent",
+          "l1_model_path": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "l2_model_path": "Qwen3.5-9B-Q4_K_M.gguf",
+          "l1_context_size": 4096,
+          "l2_context_size": 2048,
+          "l1_thinking": false,
+          "l2_thinking": true,
+          "automatic": true,
+          "asynchronous": true,
+          "lazy": true,
+          "idle_unload_seconds": 60.0,
+          "concurrent": false,
+          "l2_backend": "local",
+          "remote_url": ""
+        },
+        "execution": 120.0,
+        "binding": "0.3.38",
+        "library": "59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35",
+        "policy": {
+          "gemma_allocation_bytes": 4831838208,
+          "qwen_allocation_bytes": 6979321856,
+          "running_reserve_bytes": 1610612736,
+          "cold_load_allowance_bytes": 536870912,
+          "entry_available_percent": 10,
+          "running_available_percent": 10,
+          "swap_limit_mib": 0,
+          "pageout_limit_mib": 8,
+          "foreground_swap_limit_mib": 32,
+          "foreground_pageout_limit_mib": 32
+        },
+        "voice": {
+          "af_bella": 0.45,
+          "jf_tebukuro": 0.4,
+          "af_nova": 0.15
+        },
+        "speed": 1.05,
+        "python": "3.13.3"
+      },
+      "runtime": {
+        "mode": "independent",
+        "l1": {
+          "owner": "l1",
+          "ready": true,
+          "model": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "architecture": "gemma4",
+          "context_size": 4096,
+          "requested_embedding": "on",
+          "embedding": "on",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "loaded": true,
+          "lifecycle_state": "ready",
+          "system_tokens": 753
+        },
+        "l2": {
+          "owner": "l2",
+          "ready": false,
+          "model": "Qwen3.5-9B-Q4_K_M.gguf",
+          "architecture": "qwen35",
+          "context_size": 2048,
+          "lifecycle_state": "unloaded",
+          "loaded": false,
+          "cold_start_count": 0,
+          "warm_start_count": 0,
+          "last_load_seconds": null,
+          "last_unload_reason": null,
+          "idle_unload_seconds": 60.0,
+          "last_load_failure": null,
+          "lazy": true,
+          "active_jobs": 0,
+          "pending_jobs": 0,
+          "requested_embedding": "auto",
+          "embedding": "auto",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "execution_policy": "sequential",
+          "last_lease_mode": "idle",
+          "last_lease_reason": "no_lease",
+          "pair_eligible": false,
+          "cooperative": false,
+          "pair_disabled_reason": "explicit_sequential",
+          "concurrent_requested": false,
+          "experimental_allowed": false,
+          "pair_qualified": false,
+          "concurrency_state": "disabled",
+          "concurrency_reason": null,
+          "history_fallback": null
+        },
+        "maintenance_owner": "extractive",
+        "background": "admission_required",
+        "instance_id": "63fa2060-9f40-4369-b020-84840b6551cc",
+        "prompt_revision": "0c36404c7443d16a8c3ae7f6da3b974cfce39ef0a77426c073a33d8c050b66d5"
+      },
+      "duration": 1800.0640259580105,
+      "last_t": 1802.92182,
+      "foreground": {
+        "requests": 40,
+        "ordinary": 38,
+        "acknowledgments": 2,
+        "single": 38,
+        "prefixes": [
+          "a1554c1bc537cf32fc5ce76c2aea07790f78f68ae9a1d96d14c58d1a94d82acc"
+        ],
+        "prefix_checks": 43,
+        "groups": {
+          "cold": {
+            "n": 2,
+            "native": 0.9324,
+            "public": 1.0518,
+            "reply": 2.5019,
+            "segment": 1.4843,
+            "first_pcm": 2.6662,
+            "visible": 2.7297,
+            "done": 14.7389,
+            "reuse": 0.0,
+            "tps": 32.7691
+          },
+          "warm": {
+            "n": 27,
+            "native": 0.1495,
+            "public": 0.2518,
+            "reply": 1.0928,
+            "segment": 0.7261,
+            "first_pcm": 1.955,
+            "visible": 2.017,
+            "done": 9.2398,
+            "reuse": 943,
+            "tps": 34.4106
+          },
+          "switch": {
+            "n": 9,
+            "native": 0.154,
+            "public": 0.2561,
+            "reply": 1.2415,
+            "segment": 0.6451,
+            "first_pcm": 1.6528,
+            "visible": 1.7169,
+            "done": 7.0866,
+            "reuse": 753,
+            "tps": 34.1694
+          }
+        },
+        "all_spoken": {
+          "n": 40,
+          "native": 0.1511,
+          "public": 0.2553,
+          "reply": 1.2337,
+          "segment": 0.7347,
+          "first_pcm": 1.9935,
+          "visible": 2.0558,
+          "done": 9.5113,
+          "reuse": 845.5,
+          "tps": 34.1556
+        },
+        "first": [
+          {
+            "t": 2.61523,
+            "key": "workshop",
+            "kind": "cold",
+            "l1_calls": 1,
+            "pcm": 3,
+            "public": 1.09607,
+            "segment": 1.45477,
+            "native": 0.9460487919859588,
+            "reuse": 0,
+            "tps": 32.37743212926167,
+            "reply": 2.13686,
+            "first_pcm": 2.38067,
+            "visible": 2.44453,
+            "task": false,
+            "done": 10.7524
+          }
+        ],
+        "tasks": {
+          "n": 2,
+          "native": 0.2113,
+          "public": 2.5075,
+          "reply": 2.5082,
+          "segment": 2.5076,
+          "first_pcm": 3.5168,
+          "visible": 3.5807,
+          "done": 12.3257,
+          "reuse": 753.0,
+          "tps": 20.3375
+        }
+      },
+      "jobs": [
+        {
+          "exit": 81.6194,
+          "duration": 49.04173916700529,
+          "reasoning": 1023,
+          "finding": 5,
+          "tps": 21.32244398959899,
+          "finish": "stop",
+          "key": "workshop",
+          "status": "FAILED",
+          "terminal": 82.62866,
+          "load": 2.818875917000696,
+          "detail": {
+            "task_id": "fa4f4bb9-6a7c-42bd-8f03-0c1fddc3bdb9",
+            "runtime_epoch": "63fa2060-9f40-4369-b020-84840b6551cc",
+            "status": "failed",
+            "failure": "malformed_finding",
+            "termination": "stop",
+            "policy": "sequential",
+            "lease": "protected",
+            "residency": "cold",
+            "queue_seconds": 2.3294,
+            "load_seconds": 2.8188858330249786,
+            "execution_seconds": 49.04443,
+            "reasoning_seconds": 48.56892,
+            "finding_seconds": 0.47282,
+            "total_seconds": 55.61121,
+            "reasoning_tokens": 1023,
+            "finding_tokens": 5,
+            "sampled_tokens": 1029,
+            "pressure": 1,
+            "available_vm_bytes": 7633207296,
+            "swap_mib": 1319.69,
+            "pageout_mib": 1375.296875,
+            "available_percent": 41,
+            "completed_at": 1798662324.633732,
+            "detail": "The answer failed structured validation. No partial result was used."
+          }
+        },
+        {
+          "exit": 312.90198,
+          "duration": 35.89228645799449,
+          "reasoning": 679,
+          "finding": 34,
+          "tps": 20.707955200473364,
+          "finish": "stop",
+          "key": "recovered",
+          "status": "COMPLETED",
+          "terminal": 313.89208,
+          "load": 1.4676870830007829,
+          "detail": {
+            "task_id": "d03ae5db-d163-4477-b43d-18c9c97b4576",
+            "runtime_epoch": "63fa2060-9f40-4369-b020-84840b6551cc",
+            "status": "completed",
+            "failure": null,
+            "termination": "stop",
+            "policy": "sequential",
+            "lease": "protected",
+            "residency": "cold",
+            "queue_seconds": 2.12887,
+            "load_seconds": 1.467699165979866,
+            "execution_seconds": 35.89704,
+            "reasoning_seconds": 33.17617,
+            "finding_seconds": 2.71611,
+            "total_seconds": 40.91558,
+            "reasoning_tokens": 679,
+            "finding_tokens": 34,
+            "sampled_tokens": 715,
+            "pressure": 1,
+            "available_vm_bytes": 7877853184,
+            "swap_mib": 1319.69,
+            "pageout_mib": 1375.6875,
+            "available_percent": 42,
+            "completed_at": 1798662555.885734,
+            "detail": null
+          },
+          "exit_to_publication": 3.1947299999999927,
+          "published": 316.09671
+        }
+      ],
+      "errors": [
+        {
+          "t": 82.62893,
+          "event": "incomplete_task",
+          "rss": 3245654016,
+          "footprint": 1028509512,
+          "compressed": 393445376,
+          "key": "workshop"
+        },
+        {
+          "t": 196.36527,
+          "event": "missing_delegation",
+          "rss": 3597287424,
+          "footprint": 974524904,
+          "compressed": 103104512,
+          "key": "cancel"
+        }
+      ],
+      "speech": {
+        "chunks": 77,
+        "audio_s": 338.70933333333335,
+        "rtf": 0.27784225300173004,
+        "queue_peak": 2
+      },
+      "host": {
+        "pressure": [
+          1
+        ],
+        "available_min": 39,
+        "pool_min": 7071.96875,
+        "free_file_min": 2250.359375,
+        "swap_start": 1319.69,
+        "swap_max": 1319.69,
+        "swap_end": 1319.69,
+        "pageouts": 1.0625,
+        "anonymous_peak": 7870.921875,
+        "compressor_peak": 2938.8125
+      },
+      "process_mib": {
+        "peak": {
+          "rss": 5934.75,
+          "footprint": 1136.3,
+          "compressed": 400.3
+        },
+        "states": {
+          "empty": {
+            "rss": 73.23,
+            "footprint": 52.53,
+            "compressed": 0.0,
+            "available_vm_bytes": 13101.22,
+            "free_file_bytes": 8409.42
+          },
+          "gemma": {
+            "rss": 2856.97,
+            "footprint": 343.02,
+            "compressed": 0.0,
+            "available_vm_bytes": 10603.17,
+            "free_file_bytes": 5574.38
+          },
+          "done": {
+            "rss": 3451.09,
+            "footprint": 901.85,
+            "compressed": 0.0
+          },
+          "before_task": {
+            "rss": 3450.97,
+            "footprint": 901.74,
+            "compressed": 0.0,
+            "available_vm_bytes": 10699.62,
+            "free_file_bytes": 5237.89
+          },
+          "restored": {
+            "rss": 3383.48,
+            "footprint": 988.97,
+            "compressed": 173.42,
+            "available_vm_bytes": 9723.33,
+            "free_file_bytes": 7011.0
+          },
+          "after_idle": {
+            "rss": 3357.94,
+            "footprint": 875.46,
+            "compressed": 175.0,
+            "available_vm_bytes": 10064.58,
+            "free_file_bytes": 6588.12
+          },
+          "closed": {
+            "rss": 1004.53,
+            "footprint": 896.14,
+            "compressed": 86.14,
+            "available_vm_bytes": 11615.72,
+            "free_file_bytes": 4231.5
+          },
+          "shutdown": {}
+        },
+        "worker_peak": [
+          {
+            "rss": 5900.39,
+            "footprint": 1017.51,
+            "compressed": 207.31,
+            "available_vm_bytes": 7504.53,
+            "free_file_bytes": 4595.5
+          }
+        ]
+      },
+      "owners": {
+        "gemma4": {
+          "opens": 3,
+          "closes": 3,
+          "close_s": 0.0852
+        },
+        "qwen35": {
+          "opens": 2,
+          "closes": 2,
+          "close_s": 0.0638
+        }
+      },
+      "cleared": true,
+      "periodic": {
+        "t": 737.70371,
+        "event": "timer",
+        "rss": 3657629696,
+        "footprint": 968889096,
+        "compressed": 135659520,
+        "periodic": {
+          "interval_seconds": 300.0,
+          "next_check_monotonic": 489052.061727416,
+          "checks": 1,
+          "scheduled": 1,
+          "last_check": {
+            "session_id": "753e987f-60cc-5dc5-b081-b891dc712d42",
+            "outcome": "scheduled",
+            "seconds": 0.008167374995537102
+          }
+        },
+        "status": {
+          "session_id": "753e987f-60cc-5dc5-b081-b891dc712d42",
+          "state": "completed",
+          "job_id": "61ce5096-b650-4ae4-a04e-818517021cf3",
+          "source_revision": 19,
+          "boundary_exchanges": 4,
+          "attempts": 1,
+          "pressure": 0.58984375,
+          "error": null,
+          "trigger": "periodic",
+          "method": "attributed-excerpts-v1",
+          "fallback_reason": "overlap_unavailable"
+        },
+        "frontier": 4,
+        "segments": [
+          "User \"I just started a watercolor of a lighthouse by the sea.\"\nAkane \"That sounds lovely. I bet the colors are really popping on that paper already.\"\nUser \"What color would you paint the sky? One sentence.\"\nAkane \"I think a soft wash of pale lavender … would be is perfect for this time of day.\"\nUser \"I bet a seagull would give my painting three fries out of five.\"\nAkane \"Haha, I can totally see that. A seagull's … a side of salty judgment about the tide.\"\nUser \"My favorite lighthouse color is green.\"\nAkane \"Green is such a grounding color for … enduring feel against the bright sea blues.\""
+        ]
+      },
+      "persistence": {},
+      "evidence": [
+        {
+          "t": 40.57048,
+          "event": "switch_pending",
+          "rss": 6099714048,
+          "footprint": 907220896,
+          "compressed": 387448832,
+          "private": true,
+          "draws": 156
+        },
+        {
+          "t": 316.09671,
+          "event": "published",
+          "rss": 3547840512,
+          "footprint": 1037013600,
+          "compressed": 181846016,
+          "key": "recovered",
+          "count": 3,
+          "status": "consumed",
+          "text": "The five $8 passes total $40, and the $45 group ticket costs $45. The five passes are cheaper by $5.",
+          "finding": "Five $8 passes total $40, while the $45 group ticket costs $45. The five passes are cheaper by $5."
+        },
+        {
+          "t": 1507.61383,
+          "event": "later_timer",
+          "rss": 3853156352,
+          "footprint": 1108480968,
+          "compressed": 90439680,
+          "periodic": {
+            "interval_seconds": 300.0,
+            "next_check_monotonic": 489792.044925458,
+            "checks": 2,
+            "scheduled": 2,
+            "last_check": {
+              "session_id": "c2cc202e-a78f-5ca5-b11d-38a5c02fadee",
+              "outcome": "scheduled",
+              "seconds": 0.007220875006169081
+            }
+          },
+          "status": {
+            "session_id": "c2cc202e-a78f-5ca5-b11d-38a5c02fadee",
+            "state": "completed",
+            "job_id": "d1d10066-ee89-47ab-b11e-d13db1e386ee",
+            "source_revision": 11,
+            "boundary_exchanges": 4,
+            "attempts": 2,
+            "pressure": 0.54052734375,
+            "error": null,
+            "trigger": "periodic",
+            "method": "attributed-excerpts-v1",
+            "fallback_reason": "overlap_unavailable"
+          }
+        },
+        {
+          "t": 1802.67719,
+          "event": "finish",
+          "rss": 3853959168,
+          "footprint": 1108497352,
+          "compressed": 90357760,
+          "elapsed": 1800.0640259580105,
+          "verified": [
+            "recovered",
+            "art"
+          ],
+          "worker": {
+            "lifecycle_state": "unloaded",
+            "loaded": false,
+            "cold_start_count": 2,
+            "warm_start_count": 0,
+            "last_load_seconds": 1.4676870830007829,
+            "last_unload_reason": "foreground_handoff",
+            "idle_unload_seconds": 60.0,
+            "last_load_failure": null
+          }
+        }
+      ],
+      "cold_entry_mib": [
+        {
+          "available_vm_bytes": 13329.03,
+          "free_file_bytes": 7931.44
+        },
+        {
+          "available_vm_bytes": 13328.98,
+          "free_file_bytes": 7931.52
+        },
+        {
+          "available_vm_bytes": 12776.66,
+          "free_file_bytes": 9154.31
+        },
+        {
+          "available_vm_bytes": 12776.67,
+          "free_file_bytes": 9154.44
+        }
+      ],
+      "native": [
+        {
+          "t": 2.58917,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 1.5060057080117986,
+          "rows": 1
+        },
+        {
+          "t": 32.56966,
+          "arch": "qwen35",
+          "lazy": 1,
+          "load": 2.7126921659801155,
+          "rows": 1
+        },
+        {
+          "t": 82.61479,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 0.720686582964845,
+          "rows": 1
+        },
+        {
+          "t": 276.99855,
+          "arch": "qwen35",
+          "lazy": 1,
+          "load": 1.3559162499732338,
+          "rows": 1
+        },
+        {
+          "t": 313.86198,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 0.6736574159585871,
+          "rows": 1
+        }
+      ],
+      "grammar_calls": 40,
+      "release": [
+        {
+          "t": 29.64655,
+          "arch": "gemma4",
+          "close": 0.08515395899303257,
+          "rss": 764.23,
+          "footprint": 683.39,
+          "compressed": 0.0
+        },
+        {
+          "t": 81.68418,
+          "arch": "qwen35",
+          "close": 0.05679474998032674,
+          "rss": 442.16,
+          "footprint": 806.36,
+          "compressed": 366.88
+        },
+        {
+          "t": 275.41367,
+          "arch": "gemma4",
+          "close": 0.0891225830418989,
+          "rss": 821.64,
+          "footprint": 892.74,
+          "compressed": 97.03
+        },
+        {
+          "t": 312.97957,
+          "arch": "qwen35",
+          "close": 0.07087350002257153,
+          "rss": 675.31,
+          "footprint": 766.45,
+          "compressed": 176.09
+        },
+        {
+          "t": 1802.74697,
+          "arch": "gemma4",
+          "close": 0.0688800840289332,
+          "rss": 1004.55,
+          "footprint": 896.17,
+          "compressed": 86.14
+        }
+      ]
+    },
+    "Persist": {
+      "config": {
+        "t": 0.00927,
+        "event": "config",
+        "rss": 76152832,
+        "footprint": 54330064,
+        "compressed": 0,
+        "utc": "2026-12-30 20:54:47.237446+00:00",
+        "tier": "A",
+        "settings": {
+          "mode": "independent",
+          "l1_model_path": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "l2_model_path": "Qwen3.5-9B-Q4_K_M.gguf",
+          "l1_context_size": 4096,
+          "l2_context_size": 2048,
+          "l1_thinking": false,
+          "l2_thinking": true,
+          "automatic": true,
+          "asynchronous": true,
+          "lazy": true,
+          "idle_unload_seconds": 60.0,
+          "concurrent": false,
+          "l2_backend": "local",
+          "remote_url": ""
+        },
+        "execution": 120.0,
+        "binding": "0.3.38",
+        "library": "59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35",
+        "policy": {
+          "gemma_allocation_bytes": 4831838208,
+          "qwen_allocation_bytes": 6979321856,
+          "running_reserve_bytes": 1610612736,
+          "cold_load_allowance_bytes": 536870912,
+          "entry_available_percent": 10,
+          "running_available_percent": 10,
+          "swap_limit_mib": 0,
+          "pageout_limit_mib": 8,
+          "foreground_swap_limit_mib": 32,
+          "foreground_pageout_limit_mib": 32
+        },
+        "voice": {
+          "af_bella": 0.45,
+          "jf_tebukuro": 0.4,
+          "af_nova": 0.15
+        },
+        "speed": 1.05,
+        "python": "3.13.3"
+      },
+      "runtime": {
+        "mode": "independent",
+        "l1": {
+          "owner": "l1",
+          "ready": true,
+          "model": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "architecture": "gemma4",
+          "context_size": 4096,
+          "requested_embedding": "on",
+          "embedding": "on",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "loaded": true,
+          "lifecycle_state": "ready",
+          "system_tokens": 753
+        },
+        "l2": {
+          "owner": "l2",
+          "ready": false,
+          "model": "Qwen3.5-9B-Q4_K_M.gguf",
+          "architecture": "qwen35",
+          "context_size": 2048,
+          "lifecycle_state": "unloaded",
+          "loaded": false,
+          "cold_start_count": 0,
+          "warm_start_count": 0,
+          "last_load_seconds": null,
+          "last_unload_reason": null,
+          "idle_unload_seconds": 60.0,
+          "last_load_failure": null,
+          "lazy": true,
+          "active_jobs": 0,
+          "pending_jobs": 0,
+          "requested_embedding": "auto",
+          "embedding": "auto",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "execution_policy": "sequential",
+          "last_lease_mode": "idle",
+          "last_lease_reason": "no_lease",
+          "pair_eligible": false,
+          "cooperative": false,
+          "pair_disabled_reason": "explicit_sequential",
+          "concurrent_requested": false,
+          "experimental_allowed": false,
+          "pair_qualified": false,
+          "concurrency_state": "disabled",
+          "concurrency_reason": null,
+          "history_fallback": null
+        },
+        "maintenance_owner": "extractive",
+        "background": "admission_required",
+        "instance_id": "249d3160-89a3-4239-acce-675d31e22de6",
+        "prompt_revision": "0c36404c7443d16a8c3ae7f6da3b974cfce39ef0a77426c073a33d8c050b66d5"
+      },
+      "duration": null,
+      "last_t": 2.002,
+      "foreground": {
+        "requests": 0,
+        "ordinary": 0,
+        "acknowledgments": 0,
+        "single": 0,
+        "prefixes": [],
+        "prefix_checks": 0,
+        "groups": {
+          "cold": {
+            "n": 0,
+            "native": null,
+            "public": null,
+            "reply": null,
+            "segment": null,
+            "first_pcm": null,
+            "visible": null,
+            "done": null,
+            "reuse": null,
+            "tps": null
+          },
+          "warm": {
+            "n": 0,
+            "native": null,
+            "public": null,
+            "reply": null,
+            "segment": null,
+            "first_pcm": null,
+            "visible": null,
+            "done": null,
+            "reuse": null,
+            "tps": null
+          },
+          "switch": {
+            "n": 0,
+            "native": null,
+            "public": null,
+            "reply": null,
+            "segment": null,
+            "first_pcm": null,
+            "visible": null,
+            "done": null,
+            "reuse": null,
+            "tps": null
+          }
+        },
+        "all_spoken": {
+          "n": 0,
+          "native": null,
+          "public": null,
+          "reply": null,
+          "segment": null,
+          "first_pcm": null,
+          "visible": null,
+          "done": null,
+          "reuse": null,
+          "tps": null
+        },
+        "first": [],
+        "tasks": {
+          "n": 0,
+          "native": null,
+          "public": null,
+          "reply": null,
+          "segment": null,
+          "first_pcm": null,
+          "visible": null,
+          "done": null,
+          "reuse": null,
+          "tps": null
+        }
+      },
+      "jobs": [],
+      "errors": [],
+      "speech": {
+        "chunks": 0,
+        "audio_s": 0,
+        "rtf": null,
+        "queue_peak": null
+      },
+      "host": {
+        "pressure": [
+          1
+        ],
+        "available_min": 58,
+        "pool_min": 10388.5,
+        "free_file_min": 3903.125,
+        "swap_start": 1319.69,
+        "swap_max": 1319.69,
+        "swap_end": 1319.69,
+        "pageouts": 0.0,
+        "anonymous_peak": 6627.328125,
+        "compressor_peak": 1847.671875
+      },
+      "process_mib": {
+        "peak": {
+          "rss": 2896.03,
+          "footprint": 415.53,
+          "compressed": 0.0
+        },
+        "states": {
+          "empty": {
+            "rss": 72.67,
+            "footprint": 51.86,
+            "compressed": 0.0,
+            "available_vm_bytes": 13494.27,
+            "free_file_bytes": 6866.94
+          },
+          "gemma": {
+            "rss": 2895.62,
+            "footprint": 415.11,
+            "compressed": 0.0,
+            "available_vm_bytes": 10388.5,
+            "free_file_bytes": 3903.12
+          },
+          "done": {},
+          "before_task": {},
+          "restored": {},
+          "after_idle": {},
+          "closed": {
+            "rss": 226.78,
+            "footprint": 170.45,
+            "compressed": 0.0,
+            "available_vm_bytes": 11925.91,
+            "free_file_bytes": 5450.84
+          },
+          "shutdown": {}
+        },
+        "worker_peak": []
+      },
+      "owners": {
+        "gemma4": {
+          "opens": 1,
+          "closes": 1,
+          "close_s": 0.063
+        },
+        "qwen35": {
+          "opens": 0,
+          "closes": 0,
+          "close_s": null
+        }
+      },
+      "cleared": true,
+      "periodic": {},
+      "persistence": {},
+      "evidence": [
+        {
+          "t": 1.72904,
+          "event": "seed_checkpoint",
+          "rss": 3036708864,
+          "footprint": 435719216,
+          "compressed": 0,
+          "frontier": 4,
+          "rows": 24,
+          "records": [
+            {
+              "id": "db70bff6-864c-4d32-a636-d3af44527a85",
+              "text": "My favorite lighthouse color is cobalt blue.",
+              "status": "active",
+              "details": null,
+              "source": {
+                "session_id": "753e987f-60cc-5dc5-b081-b891dc712d42",
+                "turn_id": "c87844d7-1ecc-4864-8fc5-e6e901e6085f",
+                "recorded_at": "2026-12-30T20:54:48.941335+00:00"
+              }
+            }
+          ]
+        }
+      ],
+      "cold_entry_mib": [],
+      "native": [
+        {
+          "t": 1.68376,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 0.6087609999813139,
+          "rows": 1
+        }
+      ],
+      "grammar_calls": 0,
+      "release": [
+        {
+          "t": 1.79311,
+          "arch": "gemma4",
+          "close": 0.06304941704729572,
+          "rss": 226.8,
+          "footprint": 170.47,
+          "compressed": 0.0
+        }
+      ]
+    },
+    "PersistRead": {
+      "config": {
+        "t": 0.0107,
+        "event": "config",
+        "rss": 75825152,
+        "footprint": 54002384,
+        "compressed": 0,
+        "utc": "2026-12-30 20:54:49.642022+00:00",
+        "tier": "A",
+        "settings": {
+          "mode": "independent",
+          "l1_model_path": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "l2_model_path": "Qwen3.5-9B-Q4_K_M.gguf",
+          "l1_context_size": 4096,
+          "l2_context_size": 2048,
+          "l1_thinking": false,
+          "l2_thinking": true,
+          "automatic": true,
+          "asynchronous": true,
+          "lazy": true,
+          "idle_unload_seconds": 60.0,
+          "concurrent": false,
+          "l2_backend": "local",
+          "remote_url": ""
+        },
+        "execution": 120.0,
+        "binding": "0.3.38",
+        "library": "59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35",
+        "policy": {
+          "gemma_allocation_bytes": 4831838208,
+          "qwen_allocation_bytes": 6979321856,
+          "running_reserve_bytes": 1610612736,
+          "cold_load_allowance_bytes": 536870912,
+          "entry_available_percent": 10,
+          "running_available_percent": 10,
+          "swap_limit_mib": 0,
+          "pageout_limit_mib": 8,
+          "foreground_swap_limit_mib": 32,
+          "foreground_pageout_limit_mib": 32
+        },
+        "voice": {
+          "af_bella": 0.45,
+          "jf_tebukuro": 0.4,
+          "af_nova": 0.15
+        },
+        "speed": 1.05,
+        "python": "3.13.3"
+      },
+      "runtime": {
+        "mode": "independent",
+        "l1": {
+          "owner": "l1",
+          "ready": true,
+          "model": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "architecture": "gemma4",
+          "context_size": 4096,
+          "requested_embedding": "on",
+          "embedding": "on",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "loaded": true,
+          "lifecycle_state": "ready",
+          "system_tokens": 753
+        },
+        "l2": {
+          "owner": "l2",
+          "ready": false,
+          "model": "Qwen3.5-9B-Q4_K_M.gguf",
+          "architecture": "qwen35",
+          "context_size": 2048,
+          "lifecycle_state": "unloaded",
+          "loaded": false,
+          "cold_start_count": 0,
+          "warm_start_count": 0,
+          "last_load_seconds": null,
+          "last_unload_reason": null,
+          "idle_unload_seconds": 60.0,
+          "last_load_failure": null,
+          "lazy": true,
+          "active_jobs": 0,
+          "pending_jobs": 0,
+          "requested_embedding": "auto",
+          "embedding": "auto",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "execution_policy": "sequential",
+          "last_lease_mode": "idle",
+          "last_lease_reason": "no_lease",
+          "pair_eligible": false,
+          "cooperative": false,
+          "pair_disabled_reason": "explicit_sequential",
+          "concurrent_requested": false,
+          "experimental_allowed": false,
+          "pair_qualified": false,
+          "concurrency_state": "disabled",
+          "concurrency_reason": null,
+          "history_fallback": null
+        },
+        "maintenance_owner": "extractive",
+        "background": "admission_required",
+        "instance_id": "822b7698-7d52-4cbf-b642-4e1b90a5a41c",
+        "prompt_revision": "0c36404c7443d16a8c3ae7f6da3b974cfce39ef0a77426c073a33d8c050b66d5"
+      },
+      "duration": null,
+      "last_t": 11.61551,
+      "foreground": {
+        "requests": 2,
+        "ordinary": 2,
+        "acknowledgments": 0,
+        "single": 2,
+        "prefixes": [
+          "a1554c1bc537cf32fc5ce76c2aea07790f78f68ae9a1d96d14c58d1a94d82acc"
+        ],
+        "prefix_checks": 2,
+        "groups": {
+          "cold": {
+            "n": 1,
+            "native": 3.1394,
+            "public": 3.5248,
+            "reply": 3.7319,
+            "segment": 3.732,
+            "first_pcm": 4.645,
+            "visible": 4.7062,
+            "done": 6.8154,
+            "reuse": 0,
+            "tps": 36.1049
+          },
+          "warm": {
+            "n": 0,
+            "native": null,
+            "public": null,
+            "reply": null,
+            "segment": null,
+            "first_pcm": null,
+            "visible": null,
+            "done": null,
+            "reuse": null,
+            "tps": null
+          },
+          "switch": {
+            "n": 1,
+            "native": 0.5869,
+            "public": 0.6897,
+            "reply": 0.8839,
+            "segment": 0.884,
+            "first_pcm": 1.5485,
+            "visible": 1.6116,
+            "done": 2.8067,
+            "reuse": 753,
+            "tps": 33.8978
+          }
+        },
+        "all_spoken": {
+          "n": 2,
+          "native": 1.8632,
+          "public": 2.1073,
+          "reply": 2.3079,
+          "segment": 2.308,
+          "first_pcm": 3.0968,
+          "visible": 3.1589,
+          "done": 4.811,
+          "reuse": 376.5,
+          "tps": 35.0013
+        },
+        "first": [
+          {
+            "t": 1.71962,
+            "key": "isolated",
+            "kind": "cold",
+            "l1_calls": 1,
+            "pcm": 1,
+            "public": 3.52479,
+            "native": 3.1393861249671318,
+            "reuse": 0,
+            "tps": 36.10487378228246,
+            "reply": 3.73193,
+            "segment": 3.732,
+            "first_pcm": 4.64498,
+            "visible": 4.70619,
+            "task": false,
+            "done": 6.81539
+          }
+        ],
+        "tasks": {
+          "n": 0,
+          "native": null,
+          "public": null,
+          "reply": null,
+          "segment": null,
+          "first_pcm": null,
+          "visible": null,
+          "done": null,
+          "reuse": null,
+          "tps": null
+        }
+      },
+      "jobs": [],
+      "errors": [],
+      "speech": {
+        "chunks": 2,
+        "audio_s": 3.8826666666666663,
+        "rtf": 0.4048126074049723,
+        "queue_peak": 1
+      },
+      "host": {
+        "pressure": [
+          1
+        ],
+        "available_min": 59,
+        "pool_min": 10583.078125,
+        "free_file_min": 3663.453125,
+        "swap_start": 1319.69,
+        "swap_max": 1319.69,
+        "swap_end": 1319.69,
+        "pageouts": 0.0,
+        "anonymous_peak": 7309.1875,
+        "compressor_peak": 1847.4375
+      },
+      "process_mib": {
+        "peak": {
+          "rss": 3501.84,
+          "footprint": 955.43,
+          "compressed": 0.0
+        },
+        "states": {
+          "empty": {
+            "rss": 72.38,
+            "footprint": 51.56,
+            "compressed": 0.0,
+            "available_vm_bytes": 13300.97,
+            "free_file_bytes": 6663.56
+          },
+          "gemma": {
+            "rss": 2894.53,
+            "footprint": 414.05,
+            "compressed": 0.0,
+            "available_vm_bytes": 10583.08,
+            "free_file_bytes": 3663.45
+          },
+          "done": {
+            "rss": 3494.55,
+            "footprint": 874.77,
+            "compressed": 0.0
+          },
+          "before_task": {},
+          "restored": {},
+          "after_idle": {},
+          "closed": {},
+          "shutdown": {
+            "rss": 770.78,
+            "footprint": 574.41,
+            "compressed": 0.0,
+            "available_vm_bytes": 12165.36,
+            "free_file_bytes": 4856.17
+          }
+        },
+        "worker_peak": []
+      },
+      "owners": {
+        "gemma4": {
+          "opens": 1,
+          "closes": 1,
+          "close_s": 0.065
+        },
+        "qwen35": {
+          "opens": 0,
+          "closes": 0,
+          "close_s": null
+        }
+      },
+      "cleared": true,
+      "periodic": {},
+      "persistence": {
+        "t": 1.71919,
+        "event": "reopened",
+        "rss": 3035136000,
+        "footprint": 434162736,
+        "compressed": 0,
+        "frontier": 4,
+        "records": [
+          {
+            "id": "db70bff6-864c-4d32-a636-d3af44527a85",
+            "text": "My favorite lighthouse color is cobalt blue.",
+            "status": "active",
+            "details": null,
+            "source": {
+              "session_id": "753e987f-60cc-5dc5-b081-b891dc712d42",
+              "turn_id": "c87844d7-1ecc-4864-8fc5-e6e901e6085f",
+              "recorded_at": "2026-12-30T20:54:48.941335+00:00"
+            }
+          }
+        ],
+        "originals": 24
+      },
+      "evidence": [],
+      "cold_entry_mib": [],
+      "native": [
+        {
+          "t": 1.69387,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 0.5864986660308205,
+          "rows": 1
+        }
+      ],
+      "grammar_calls": 2,
+      "release": [
+        {
+          "t": 11.41458,
+          "arch": "gemma4",
+          "close": 0.06502537499181926,
+          "rss": 770.78,
+          "footprint": 574.42,
+          "compressed": 0.0
+        }
+      ]
+    },
+    "Recovery": {
+      "config": {
+        "t": 0.00864,
+        "event": "config",
+        "rss": 76660736,
+        "footprint": 54837968,
+        "compressed": 0,
+        "utc": "2026-12-30 20:55:13.282648+00:00",
+        "tier": "A",
+        "settings": {
+          "mode": "independent",
+          "l1_model_path": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "l2_model_path": "Qwen3.5-9B-Q4_K_M.gguf",
+          "l1_context_size": 4096,
+          "l2_context_size": 2048,
+          "l1_thinking": false,
+          "l2_thinking": true,
+          "automatic": true,
+          "asynchronous": true,
+          "lazy": true,
+          "idle_unload_seconds": 60.0,
+          "concurrent": false,
+          "l2_backend": "local",
+          "remote_url": ""
+        },
+        "execution": 120.0,
+        "binding": "0.3.38",
+        "library": "59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35",
+        "policy": {
+          "gemma_allocation_bytes": 4831838208,
+          "qwen_allocation_bytes": 6979321856,
+          "running_reserve_bytes": 1610612736,
+          "cold_load_allowance_bytes": 536870912,
+          "entry_available_percent": 10,
+          "running_available_percent": 10,
+          "swap_limit_mib": 0,
+          "pageout_limit_mib": 8,
+          "foreground_swap_limit_mib": 32,
+          "foreground_pageout_limit_mib": 32
+        },
+        "voice": {
+          "af_bella": 0.45,
+          "jf_tebukuro": 0.4,
+          "af_nova": 0.15
+        },
+        "speed": 1.05,
+        "python": "3.13.3"
+      },
+      "runtime": {
+        "mode": "independent",
+        "l1": {
+          "owner": "l1",
+          "ready": true,
+          "model": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "architecture": "gemma4",
+          "context_size": 4096,
+          "requested_embedding": "on",
+          "embedding": "on",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "loaded": true,
+          "lifecycle_state": "ready",
+          "system_tokens": 753
+        },
+        "l2": {
+          "owner": "l2",
+          "ready": false,
+          "model": "Qwen3.5-9B-Q4_K_M.gguf",
+          "architecture": "qwen35",
+          "context_size": 2048,
+          "lifecycle_state": "unloaded",
+          "loaded": false,
+          "cold_start_count": 0,
+          "warm_start_count": 0,
+          "last_load_seconds": null,
+          "last_unload_reason": null,
+          "idle_unload_seconds": 60.0,
+          "last_load_failure": null,
+          "lazy": true,
+          "active_jobs": 0,
+          "pending_jobs": 0,
+          "requested_embedding": "auto",
+          "embedding": "auto",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "execution_policy": "sequential",
+          "last_lease_mode": "idle",
+          "last_lease_reason": "no_lease",
+          "pair_eligible": false,
+          "cooperative": false,
+          "pair_disabled_reason": "explicit_sequential",
+          "concurrent_requested": false,
+          "experimental_allowed": false,
+          "pair_qualified": false,
+          "concurrency_state": "disabled",
+          "concurrency_reason": null,
+          "history_fallback": null
+        },
+        "maintenance_owner": "extractive",
+        "background": "admission_required",
+        "instance_id": "5f230374-268f-4918-b8db-3035d5fdc752",
+        "prompt_revision": "0c36404c7443d16a8c3ae7f6da3b974cfce39ef0a77426c073a33d8c050b66d5"
+      },
+      "duration": null,
+      "last_t": 13.56166,
+      "foreground": {
+        "requests": 1,
+        "ordinary": 0,
+        "acknowledgments": 1,
+        "single": 0,
+        "prefixes": [
+          "a1554c1bc537cf32fc5ce76c2aea07790f78f68ae9a1d96d14c58d1a94d82acc"
+        ],
+        "prefix_checks": 2,
+        "groups": {
+          "cold": {
+            "n": 0,
+            "native": null,
+            "public": null,
+            "reply": null,
+            "segment": null,
+            "first_pcm": null,
+            "visible": null,
+            "done": null,
+            "reuse": null,
+            "tps": null
+          },
+          "warm": {
+            "n": 0,
+            "native": null,
+            "public": null,
+            "reply": null,
+            "segment": null,
+            "first_pcm": null,
+            "visible": null,
+            "done": null,
+            "reuse": null,
+            "tps": null
+          },
+          "switch": {
+            "n": 0,
+            "native": null,
+            "public": null,
+            "reply": null,
+            "segment": null,
+            "first_pcm": null,
+            "visible": null,
+            "done": null,
+            "reuse": null,
+            "tps": null
+          }
+        },
+        "all_spoken": {
+          "n": 1,
+          "native": 0.9073,
+          "public": 3.1586,
+          "reply": 3.1604,
+          "segment": 3.1588,
+          "first_pcm": 4.128,
+          "visible": 4.1923,
+          "done": 11.5701,
+          "reuse": 0,
+          "tps": 21.4163
+        },
+        "first": [
+          {
+            "t": 1.72526,
+            "key": "cancel",
+            "kind": "cold",
+            "l1_calls": 2,
+            "pcm": 2,
+            "native": 0.9073188750189729,
+            "reuse": 0,
+            "tps": 21.416276349357226,
+            "public": 3.15856,
+            "segment": 3.15877,
+            "reply": 3.1604,
+            "first_pcm": 4.12795,
+            "visible": 4.19228,
+            "task": true,
+            "done": 11.57007
+          }
+        ],
+        "tasks": {
+          "n": 1,
+          "native": 0.9073,
+          "public": 3.1586,
+          "reply": 3.1604,
+          "segment": 3.1588,
+          "first_pcm": 4.128,
+          "visible": 4.1923,
+          "done": 11.5701,
+          "reuse": 0,
+          "tps": 21.4163
+        }
+      },
+      "jobs": [],
+      "errors": [
+        {
+          "t": 5.41455,
+          "event": "insufficient",
+          "rss": 711000064,
+          "footprint": 627967656,
+          "compressed": 0,
+          "free_file": 6279806976
+        }
+      ],
+      "speech": {
+        "chunks": 2,
+        "audio_s": 7.616,
+        "rtf": 0.3098219645499059,
+        "queue_peak": 1
+      },
+      "host": {
+        "pressure": [
+          1
+        ],
+        "available_min": 56,
+        "pool_min": 10087.5,
+        "free_file_min": 2843.1875,
+        "swap_start": 1319.69,
+        "swap_max": 1319.69,
+        "swap_end": 1319.69,
+        "pageouts": 0.0,
+        "anonymous_peak": 7733.15625,
+        "compressor_peak": 1845.28125
+      },
+      "process_mib": {
+        "peak": {
+          "rss": 3429.23,
+          "footprint": 879.47,
+          "compressed": 0.0
+        },
+        "states": {
+          "empty": {
+            "rss": 73.14,
+            "footprint": 52.33,
+            "compressed": 0.0,
+            "available_vm_bytes": 12848.62,
+            "free_file_bytes": 6595.0
+          },
+          "gemma": {
+            "rss": 2899.31,
+            "footprint": 418.82,
+            "compressed": 0.0,
+            "available_vm_bytes": 10087.5,
+            "free_file_bytes": 3648.2
+          },
+          "done": {
+            "rss": 3429.2,
+            "footprint": 776.3,
+            "compressed": 0.0
+          },
+          "before_task": {
+            "rss": 2899.34,
+            "footprint": 418.85,
+            "compressed": 0.0,
+            "available_vm_bytes": 10087.5,
+            "free_file_bytes": 3648.16
+          },
+          "restored": {},
+          "after_idle": {},
+          "closed": {
+            "rss": 805.86,
+            "footprint": 644.99,
+            "compressed": 0.0,
+            "available_vm_bytes": 11516.3,
+            "free_file_bytes": 4382.0
+          },
+          "shutdown": {}
+        },
+        "worker_peak": []
+      },
+      "owners": {
+        "gemma4": {
+          "opens": 2,
+          "closes": 2,
+          "close_s": 0.0726
+        },
+        "qwen35": {
+          "opens": 0,
+          "closes": 0,
+          "close_s": null
+        }
+      },
+      "cleared": true,
+      "periodic": {},
+      "persistence": {},
+      "evidence": [],
+      "cold_entry_mib": [
+        {
+          "available_vm_bytes": 12683.0,
+          "free_file_bytes": 5988.89
+        }
+      ],
+      "native": [
+        {
+          "t": 1.69697,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 0.615029750042595,
+          "rows": 1
+        },
+        {
+          "t": 6.21054,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 0.5911800829926506,
+          "rows": 1
+        }
+      ],
+      "grammar_calls": 1,
+      "release": [
+        {
+          "t": 5.19644,
+          "arch": "gemma4",
+          "close": 0.08575291599845514,
+          "rss": 667.42,
+          "footprint": 588.2,
+          "compressed": 0.0
+        },
+        {
+          "t": 13.35983,
+          "arch": "gemma4",
+          "close": 0.059435666946228594,
+          "rss": 805.88,
+          "footprint": 645.02,
+          "compressed": 0.0
+        }
+      ],
+      "refusal": {
+        "task_id": "5659cafe-00d0-4f5e-a836-0dbd6daa34ff",
+        "runtime_epoch": "5f230374-268f-4918-b8db-3035d5fdc752",
+        "status": "failed",
+        "failure": "admission_refused",
+        "termination": null,
+        "policy": "sequential",
+        "lease": "protected",
+        "residency": "cold",
+        "queue_seconds": 2.15872,
+        "load_seconds": 0.10075300000607967,
+        "execution_seconds": null,
+        "reasoning_seconds": null,
+        "finding_seconds": null,
+        "total_seconds": 3.49648,
+        "reasoning_tokens": null,
+        "finding_tokens": null,
+        "sampled_tokens": null,
+        "pressure": 1,
+        "available_vm_bytes": 13584269312,
+        "swap_mib": 1319.69,
+        "pageout_mib": 1375.796875,
+        "available_percent": 72,
+        "completed_at": 1798664119.494542,
+        "detail": "Check available memory and other model owners before trying again."
+      }
+    },
+    "RecoveryLive": {
+      "config": {
+        "t": 0.01239,
+        "event": "config",
+        "rss": 76546048,
+        "footprint": 54837968,
+        "compressed": 0,
+        "utc": "2026-12-30 20:57:46.122578+00:00",
+        "tier": "A",
+        "settings": {
+          "mode": "independent",
+          "l1_model_path": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "l2_model_path": "Qwen3.5-9B-Q4_K_M.gguf",
+          "l1_context_size": 4096,
+          "l2_context_size": 2048,
+          "l1_thinking": false,
+          "l2_thinking": true,
+          "automatic": true,
+          "asynchronous": true,
+          "lazy": true,
+          "idle_unload_seconds": 60.0,
+          "concurrent": false,
+          "l2_backend": "local",
+          "remote_url": ""
+        },
+        "execution": 120.0,
+        "binding": "0.3.38",
+        "library": "59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35",
+        "policy": {
+          "gemma_allocation_bytes": 4831838208,
+          "qwen_allocation_bytes": 6979321856,
+          "running_reserve_bytes": 1610612736,
+          "cold_load_allowance_bytes": 536870912,
+          "entry_available_percent": 10,
+          "running_available_percent": 10,
+          "swap_limit_mib": 0,
+          "pageout_limit_mib": 8,
+          "foreground_swap_limit_mib": 32,
+          "foreground_pageout_limit_mib": 32
+        },
+        "voice": {
+          "af_bella": 0.45,
+          "jf_tebukuro": 0.4,
+          "af_nova": 0.15
+        },
+        "speed": 1.05,
+        "python": "3.13.3"
+      },
+      "runtime": {
+        "mode": "independent",
+        "l1": {
+          "owner": "l1",
+          "ready": true,
+          "model": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "architecture": "gemma4",
+          "context_size": 4096,
+          "requested_embedding": "on",
+          "embedding": "on",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "loaded": true,
+          "lifecycle_state": "ready",
+          "system_tokens": 753
+        },
+        "l2": {
+          "owner": "l2",
+          "ready": false,
+          "model": "Qwen3.5-9B-Q4_K_M.gguf",
+          "architecture": "qwen35",
+          "context_size": 2048,
+          "lifecycle_state": "unloaded",
+          "loaded": false,
+          "cold_start_count": 0,
+          "warm_start_count": 0,
+          "last_load_seconds": null,
+          "last_unload_reason": null,
+          "idle_unload_seconds": 60.0,
+          "last_load_failure": null,
+          "lazy": true,
+          "active_jobs": 0,
+          "pending_jobs": 0,
+          "requested_embedding": "auto",
+          "embedding": "auto",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "execution_policy": "sequential",
+          "last_lease_mode": "idle",
+          "last_lease_reason": "no_lease",
+          "pair_eligible": false,
+          "cooperative": false,
+          "pair_disabled_reason": "explicit_sequential",
+          "concurrent_requested": false,
+          "experimental_allowed": false,
+          "pair_qualified": false,
+          "concurrency_state": "disabled",
+          "concurrency_reason": null,
+          "history_fallback": null
+        },
+        "maintenance_owner": "extractive",
+        "background": "admission_required",
+        "instance_id": "3ea03981-aff8-42a0-958f-446c33a6a257",
+        "prompt_revision": "0c36404c7443d16a8c3ae7f6da3b974cfce39ef0a77426c073a33d8c050b66d5"
+      },
+      "duration": 86.30666641698917,
+      "last_t": 88.2984,
+      "foreground": {
+        "requests": 5,
+        "ordinary": 3,
+        "acknowledgments": 2,
+        "single": 3,
+        "prefixes": [
+          "a1554c1bc537cf32fc5ce76c2aea07790f78f68ae9a1d96d14c58d1a94d82acc"
+        ],
+        "prefix_checks": 8,
+        "groups": {
+          "cold": {
+            "n": 1,
+            "native": 0.8943,
+            "public": 0.9786,
+            "reply": 1.6642,
+            "segment": 1.3449,
+            "first_pcm": 2.4192,
+            "visible": 2.4826,
+            "done": 7.3517,
+            "reuse": 0,
+            "tps": 33.0305
+          },
+          "warm": {
+            "n": 0,
+            "native": null,
+            "public": null,
+            "reply": null,
+            "segment": null,
+            "first_pcm": null,
+            "visible": null,
+            "done": null,
+            "reuse": null,
+            "tps": null
+          },
+          "switch": {
+            "n": 2,
+            "native": 0.5209,
+            "public": 0.6151,
+            "reply": 1.0369,
+            "segment": 0.8899,
+            "first_pcm": 1.6775,
+            "visible": 1.7404,
+            "done": 4.3292,
+            "reuse": 376.5,
+            "tps": 34.7498
+          }
+        },
+        "all_spoken": {
+          "n": 5,
+          "native": 0.8943,
+          "public": 0.9904,
+          "reply": 1.6642,
+          "segment": 1.3449,
+          "first_pcm": 2.4192,
+          "visible": 2.4826,
+          "done": 7.3517,
+          "reuse": 0,
+          "tps": 33.0305
+        },
+        "first": [
+          {
+            "t": 1.72876,
+            "key": "cancel",
+            "kind": "cold",
+            "l1_calls": 2,
+            "pcm": 2,
+            "native": 1.0027629589894786,
+            "reuse": 0,
+            "tps": 20.392262281615086,
+            "public": 3.19534,
+            "segment": 3.19545,
+            "reply": 3.19635,
+            "first_pcm": 4.28958,
+            "visible": 4.35161,
+            "task": true,
+            "done": 11.734430000000001
+          }
+        ],
+        "tasks": {
+          "n": 2,
+          "native": 0.6194,
+          "public": 2.6668,
+          "reply": 2.6676,
+          "segment": 2.6672,
+          "first_pcm": 4.2851,
+          "visible": 4.3449,
+          "done": 11.4838,
+          "reuse": 376.5,
+          "tps": 20.1746
+        }
+      },
+      "jobs": [
+        {
+          "exit": 13.51455,
+          "duration": 6.399300875025801,
+          "reasoning": 118,
+          "finding": 0,
+          "tps": 21.282922709272327,
+          "finish": "cancelled",
+          "key": "cancel",
+          "status": "CANCELLED",
+          "terminal": 14.50121,
+          "load": 1.6960134169785306,
+          "detail": {
+            "task_id": "2beaa075-82d0-4708-9ab5-a28631bc80c1",
+            "runtime_epoch": "3ea03981-aff8-42a0-958f-446c33a6a257",
+            "status": "cancelled",
+            "failure": "user_cancelled",
+            "termination": "cancelled",
+            "policy": "sequential",
+            "lease": "protected",
+            "residency": "cold",
+            "queue_seconds": 2.09181,
+            "load_seconds": 1.6960362080135383,
+            "execution_seconds": 6.40461,
+            "reasoning_seconds": 6.3993,
+            "finding_seconds": null,
+            "total_seconds": 11.66814,
+            "reasoning_tokens": 118,
+            "finding_tokens": 0,
+            "sampled_tokens": 119,
+            "pressure": 1,
+            "available_vm_bytes": 7626309632,
+            "swap_mib": 1255.69,
+            "pageout_mib": 1385.4375,
+            "available_percent": 40,
+            "completed_at": 1798664280.610065,
+            "detail": "The task was cancelled."
+          },
+          "cancel_to_terminal": 1.0327000000000002
+        },
+        {
+          "exit": 80.72508,
+          "duration": 49.619178500026464,
+          "reasoning": 952,
+          "finding": 53,
+          "tps": 20.677535595057687,
+          "finish": "stop",
+          "key": "museum",
+          "status": "COMPLETED",
+          "terminal": 82.11763,
+          "load": 1.4528505830094218,
+          "detail": {
+            "task_id": "d43c9aaa-62c6-4e35-a512-fb9844baf533",
+            "runtime_epoch": "3ea03981-aff8-42a0-958f-446c33a6a257",
+            "status": "completed",
+            "failure": null,
+            "termination": "stop",
+            "policy": "sequential",
+            "lease": "protected",
+            "residency": "cold",
+            "queue_seconds": 1.68692,
+            "load_seconds": 1.4528592500137165,
+            "execution_seconds": 49.62226,
+            "reasoning_seconds": 45.29853,
+            "finding_seconds": 4.32065,
+            "total_seconds": 54.58106,
+            "reasoning_tokens": 952,
+            "finding_tokens": 53,
+            "sampled_tokens": 1007,
+            "pressure": 1,
+            "available_vm_bytes": 7862861824,
+            "swap_mib": 1255.69,
+            "pageout_mib": 1386.765625,
+            "available_percent": 42,
+            "completed_at": 1798664348.215054,
+            "detail": null
+          },
+          "exit_to_publication": 3.8141099999999994,
+          "published": 84.53919
+        }
+      ],
+      "errors": [],
+      "speech": {
+        "chunks": 8,
+        "audio_s": 25.663999999999998,
+        "rtf": 0.32290848242806275,
+        "queue_peak": 1
+      },
+      "host": {
+        "pressure": [
+          1
+        ],
+        "available_min": 40,
+        "pool_min": 7111.34375,
+        "free_file_min": 3990.625,
+        "swap_start": 1255.69,
+        "swap_max": 1255.69,
+        "swap_end": 1255.69,
+        "pageouts": 3.125,
+        "anonymous_peak": 3752.484375,
+        "compressor_peak": 2877.671875
+      },
+      "process_mib": {
+        "peak": {
+          "rss": 5920.19,
+          "footprint": 1037.11,
+          "compressed": 314.72
+        },
+        "states": {
+          "empty": {
+            "rss": 73.05,
+            "footprint": 52.34,
+            "compressed": 0.0,
+            "available_vm_bytes": 12653.06,
+            "free_file_bytes": 9736.55
+          },
+          "gemma": {
+            "rss": 2897.48,
+            "footprint": 416.97,
+            "compressed": 0.0,
+            "available_vm_bytes": 9910.0,
+            "free_file_bytes": 6715.48
+          },
+          "done": {
+            "rss": 4691.62,
+            "footprint": 849.88,
+            "compressed": 291.27
+          },
+          "before_task": {
+            "rss": 2897.52,
+            "footprint": 417.0,
+            "compressed": 0.0,
+            "available_vm_bytes": 9910.0,
+            "free_file_bytes": 6715.45
+          },
+          "restored": {
+            "rss": 3160.58,
+            "footprint": 928.27,
+            "compressed": 276.48,
+            "available_vm_bytes": 9458.97,
+            "free_file_bytes": 6770.52
+          },
+          "after_idle": {},
+          "closed": {
+            "rss": 849.92,
+            "footprint": 789.64,
+            "compressed": 110.23,
+            "available_vm_bytes": 12475.33,
+            "free_file_bytes": 9296.27
+          },
+          "shutdown": {}
+        },
+        "worker_peak": [
+          {
+            "rss": 5833.59,
+            "footprint": 876.85,
+            "compressed": 122.67,
+            "available_vm_bytes": 7111.34,
+            "free_file_bytes": 4430.72
+          }
+        ]
+      },
+      "owners": {
+        "gemma4": {
+          "opens": 3,
+          "closes": 3,
+          "close_s": 0.0837
+        },
+        "qwen35": {
+          "opens": 2,
+          "closes": 2,
+          "close_s": 0.0656
+        }
+      },
+      "cleared": true,
+      "periodic": {},
+      "persistence": {},
+      "evidence": [
+        {
+          "t": 84.53919,
+          "event": "published",
+          "rss": 3642458112,
+          "footprint": 1068634840,
+          "compressed": 120340480,
+          "key": "museum",
+          "count": 3,
+          "status": "consumed",
+          "text": "The five $8 passes are cheaper at $40 compared to the group ticket price of $45, meaning you save $5 by choosing the individual passes.",
+          "finding": "Five $8 passes are cheaper at $40 total compared to the $45 group ticket, saving $5. Calculation: 5 x $8 = $40. Group price = $45. Difference = $5."
+        },
+        {
+          "t": 88.02584,
+          "event": "final_rows",
+          "rss": 3666149376,
+          "footprint": 996102896,
+          "compressed": 115654656,
+          "key": "cancel",
+          "roles": [
+            "user",
+            "assistant"
+          ]
+        },
+        {
+          "t": 88.02691,
+          "event": "final_rows",
+          "rss": 3666149376,
+          "footprint": 996102896,
+          "compressed": 115654656,
+          "key": "museum",
+          "roles": [
+            "user",
+            "assistant",
+            "user",
+            "assistant",
+            "assistant"
+          ]
+        },
+        {
+          "t": 88.02844,
+          "event": "finish",
+          "rss": 3666165760,
+          "footprint": 996102896,
+          "compressed": 115638272,
+          "elapsed": 86.30666641698917,
+          "verified": [
+            "cancel",
+            "museum"
+          ],
+          "worker": {
+            "lifecycle_state": "unloaded",
+            "loaded": false,
+            "cold_start_count": 2,
+            "warm_start_count": 0,
+            "last_load_seconds": 1.4528505830094218,
+            "last_unload_reason": "foreground_handoff",
+            "idle_unload_seconds": 60.0,
+            "last_load_failure": null
+          }
+        }
+      ],
+      "cold_entry_mib": [
+        {
+          "available_vm_bytes": 12671.66,
+          "free_file_bytes": 9197.39
+        },
+        {
+          "available_vm_bytes": 12671.66,
+          "free_file_bytes": 9197.5
+        },
+        {
+          "available_vm_bytes": 12483.72,
+          "free_file_bytes": 9284.86
+        },
+        {
+          "available_vm_bytes": 12483.73,
+          "free_file_bytes": 9284.95
+        }
+      ],
+      "native": [
+        {
+          "t": 1.69166,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 0.6511490420089103,
+          "rows": 1
+        },
+        {
+          "t": 7.10245,
+          "arch": "qwen35",
+          "lazy": 1,
+          "load": 1.5728827499551699,
+          "rows": 1
+        },
+        {
+          "t": 14.48558,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 0.665299124957528,
+          "rows": 1
+        },
+        {
+          "t": 31.09716,
+          "arch": "qwen35",
+          "lazy": 1,
+          "load": 1.344257542048581,
+          "rows": 1
+        },
+        {
+          "t": 82.09006,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 1.078099749982357,
+          "rows": 1
+        }
+      ],
+      "grammar_calls": 5,
+      "release": [
+        {
+          "t": 5.28963,
+          "arch": "gemma4",
+          "close": 0.08365512499585748,
+          "rss": 637.5,
+          "footprint": 576.41,
+          "compressed": 15.38
+        },
+        {
+          "t": 13.58396,
+          "arch": "qwen35",
+          "close": 0.06852029199944809,
+          "rss": 502.62,
+          "footprint": 752.3,
+          "compressed": 266.78
+        },
+        {
+          "t": 29.54459,
+          "arch": "gemma4",
+          "close": 0.10018808301538229,
+          "rss": 715.44,
+          "footprint": 679.38,
+          "compressed": 96.09
+        },
+        {
+          "t": 80.79422,
+          "arch": "qwen35",
+          "close": 0.06276108301244676,
+          "rss": 784.94,
+          "footprint": 809.13,
+          "compressed": 107.98
+        },
+        {
+          "t": 88.10326,
+          "arch": "gemma4",
+          "close": 0.07389666698873043,
+          "rss": 849.92,
+          "footprint": 789.67,
+          "compressed": 110.25
+        }
+      ]
+    },
+    "Optional": {
+      "config": {
+        "t": 0.01031,
+        "event": "config",
+        "rss": 76677120,
+        "footprint": 54969064,
+        "compressed": 0,
+        "utc": "2026-12-30 21:02:43.069976+00:00",
+        "tier": "B",
+        "settings": {
+          "mode": "independent",
+          "l1_model_path": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "l2_model_path": "Qwen3.5-9B-Q4_K_M.gguf",
+          "l1_context_size": 4096,
+          "l2_context_size": 2048,
+          "l1_thinking": false,
+          "l2_thinking": true,
+          "automatic": true,
+          "asynchronous": true,
+          "lazy": true,
+          "idle_unload_seconds": 60.0,
+          "concurrent": false,
+          "l2_backend": "local",
+          "remote_url": ""
+        },
+        "execution": 120.0,
+        "binding": "0.3.38",
+        "library": "6beebcbd2c69c55ce021cf0b2a975f26a45af2fb4b5f630cec6ed80c07a6be82",
+        "policy": {
+          "gemma_allocation_bytes": 4831838208,
+          "qwen_allocation_bytes": 6979321856,
+          "running_reserve_bytes": 1610612736,
+          "cold_load_allowance_bytes": 536870912,
+          "entry_available_percent": 10,
+          "running_available_percent": 10,
+          "swap_limit_mib": 0,
+          "pageout_limit_mib": 8,
+          "foreground_swap_limit_mib": 32,
+          "foreground_pageout_limit_mib": 32
+        },
+        "voice": {
+          "af_bella": 0.45,
+          "jf_tebukuro": 0.4,
+          "af_nova": 0.15
+        },
+        "speed": 1.05,
+        "python": "3.13.3"
+      },
+      "runtime": {
+        "mode": "independent",
+        "l1": {
+          "owner": "l1",
+          "ready": true,
+          "model": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "architecture": "gemma4",
+          "context_size": 4096,
+          "requested_embedding": "on",
+          "embedding": "on",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "loaded": true,
+          "lifecycle_state": "ready",
+          "system_tokens": 753
+        },
+        "l2": {
+          "owner": "l2",
+          "ready": false,
+          "model": "Qwen3.5-9B-Q4_K_M.gguf",
+          "architecture": "qwen35",
+          "context_size": 2048,
+          "lifecycle_state": "unloaded",
+          "loaded": false,
+          "cold_start_count": 0,
+          "warm_start_count": 0,
+          "last_load_seconds": null,
+          "last_unload_reason": null,
+          "idle_unload_seconds": 60.0,
+          "last_load_failure": null,
+          "lazy": true,
+          "active_jobs": 0,
+          "pending_jobs": 0,
+          "requested_embedding": "auto",
+          "embedding": "auto",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": true,
+          "execution_policy": "sequential",
+          "last_lease_mode": "idle",
+          "last_lease_reason": "no_lease",
+          "pair_eligible": false,
+          "cooperative": false,
+          "pair_disabled_reason": "explicit_sequential",
+          "concurrent_requested": false,
+          "experimental_allowed": false,
+          "pair_qualified": false,
+          "concurrency_state": "disabled",
+          "concurrency_reason": null,
+          "history_fallback": null
+        },
+        "maintenance_owner": "extractive",
+        "background": "admission_required",
+        "instance_id": "31ac9e0c-1f93-433c-9a85-f7f84fedaff9",
+        "prompt_revision": "0c36404c7443d16a8c3ae7f6da3b974cfce39ef0a77426c073a33d8c050b66d5"
+      },
+      "duration": 67.48832345800474,
+      "last_t": 69.47196,
+      "foreground": {
+        "requests": 4,
+        "ordinary": 3,
+        "acknowledgments": 1,
+        "single": 3,
+        "prefixes": [
+          "a1554c1bc537cf32fc5ce76c2aea07790f78f68ae9a1d96d14c58d1a94d82acc"
+        ],
+        "prefix_checks": 6,
+        "groups": {
+          "cold": {
+            "n": 1,
+            "native": 0.9184,
+            "public": 1.0232,
+            "reply": 1.5231,
+            "segment": 1.1349,
+            "first_pcm": 1.6953,
+            "visible": 1.7565,
+            "done": 5.4822,
+            "reuse": 0,
+            "tps": 32.0664
+          },
+          "warm": {
+            "n": 1,
+            "native": 0.1213,
+            "public": 0.1899,
+            "reply": 0.9539,
+            "segment": 0.954,
+            "first_pcm": 2.8312,
+            "visible": 2.8936,
+            "done": 9.8699,
+            "reuse": 789,
+            "tps": 35.5319
+          },
+          "switch": {
+            "n": 1,
+            "native": 0.8549,
+            "public": 0.9331,
+            "reply": 0.9911,
+            "segment": 0.9912,
+            "first_pcm": 1.5523,
+            "visible": 1.6155,
+            "done": 1.6158,
+            "reuse": 0,
+            "tps": 34.0199
+          }
+        },
+        "all_spoken": {
+          "n": 4,
+          "native": 0.501,
+          "public": 0.9782,
+          "reply": 1.2571,
+          "segment": 1.0631,
+          "first_pcm": 2.2633,
+          "visible": 2.325,
+          "done": 7.6761,
+          "reuse": 376.5,
+          "tps": 33.0431
+        },
+        "first": [
+          {
+            "t": 1.73301,
+            "key": "warm",
+            "kind": "cold",
+            "l1_calls": 1,
+            "pcm": 2,
+            "public": 1.02324,
+            "segment": 1.13494,
+            "native": 0.918360167008359,
+            "reuse": 0,
+            "tps": 32.06637980135576,
+            "reply": 1.52314,
+            "first_pcm": 1.6953,
+            "visible": 1.75649,
+            "task": false,
+            "done": 5.48222
+          }
+        ],
+        "tasks": {
+          "n": 1,
+          "native": 0.1472,
+          "public": 2.4432,
+          "reply": 2.4443,
+          "segment": 2.4434,
+          "first_pcm": 3.422,
+          "visible": 3.4859,
+          "done": 10.8635,
+          "reuse": 753,
+          "tps": 17.1705
+        }
+      },
+      "jobs": [
+        {
+          "exit": 64.51293,
+          "duration": 42.15250249998644,
+          "reasoning": 832,
+          "finding": 31,
+          "tps": 20.87623168142155,
+          "finish": "stop",
+          "key": "passes",
+          "status": "COMPLETED",
+          "terminal": 65.70094,
+          "load": 2.384806916990783,
+          "detail": {
+            "task_id": "c91d9369-c9b5-453b-ac89-ea582e38a00e",
+            "runtime_epoch": "31ac9e0c-1f93-433c-9a85-f7f84fedaff9",
+            "status": "completed",
+            "failure": null,
+            "termination": "stop",
+            "policy": "sequential",
+            "lease": "protected",
+            "residency": "cold",
+            "queue_seconds": 2.1369,
+            "load_seconds": 2.3848182499641553,
+            "execution_seconds": 42.15678,
+            "reasoning_seconds": 39.65503,
+            "finding_seconds": 2.49748,
+            "total_seconds": 48.27491,
+            "reasoning_tokens": 832,
+            "finding_tokens": 31,
+            "sampled_tokens": 865,
+            "pressure": 1,
+            "available_vm_bytes": 7710572544,
+            "swap_mib": 1255.69,
+            "pageout_mib": 1388.34375,
+            "available_percent": 41,
+            "completed_at": 1798664628.747274,
+            "detail": null
+          },
+          "exit_to_publication": 3.069410000000005,
+          "published": 67.58234
+        }
+      ],
+      "errors": [],
+      "speech": {
+        "chunks": 6,
+        "audio_s": 19.477333333333334,
+        "rtf": 0.3151705614391624,
+        "queue_peak": 1
+      },
+      "host": {
+        "pressure": [
+          1
+        ],
+        "available_min": 39,
+        "pool_min": 6944.515625,
+        "free_file_min": 3996.046875,
+        "swap_start": 1255.69,
+        "swap_max": 1255.69,
+        "swap_end": 1255.69,
+        "pageouts": 1.09375,
+        "anonymous_peak": 4658.0,
+        "compressor_peak": 2883.453125
+      },
+      "process_mib": {
+        "peak": {
+          "rss": 5087.67,
+          "footprint": 1065.75,
+          "compressed": 390.61
+        },
+        "states": {
+          "empty": {
+            "rss": 73.16,
+            "footprint": 52.45,
+            "compressed": 0.0,
+            "available_vm_bytes": 13071.59,
+            "free_file_bytes": 9179.22
+          },
+          "gemma": {
+            "rss": 2896.47,
+            "footprint": 416.05,
+            "compressed": 0.0,
+            "available_vm_bytes": 10092.05,
+            "free_file_bytes": 6209.33
+          },
+          "done": {
+            "rss": 3436.02,
+            "footprint": 851.71,
+            "compressed": 0.0
+          },
+          "before_task": {
+            "rss": 3533.55,
+            "footprint": 945.55,
+            "compressed": 0.0,
+            "available_vm_bytes": 10206.53,
+            "free_file_bytes": 5758.0
+          },
+          "restored": {
+            "rss": 3159.22,
+            "footprint": 1065.36,
+            "compressed": 383.62,
+            "available_vm_bytes": 9577.39,
+            "free_file_bytes": 6546.2
+          },
+          "after_idle": {},
+          "closed": {
+            "rss": 681.09,
+            "footprint": 732.72,
+            "compressed": 127.2,
+            "available_vm_bytes": 12702.67,
+            "free_file_bytes": 9230.92
+          },
+          "shutdown": {}
+        },
+        "worker_peak": [
+          {
+            "rss": 5018.53,
+            "footprint": 952.22,
+            "compressed": 384.69,
+            "available_vm_bytes": 7353.59,
+            "free_file_bytes": 4005.12
+          }
+        ]
+      },
+      "owners": {
+        "gemma4": {
+          "opens": 2,
+          "closes": 2,
+          "close_s": 0.0708
+        },
+        "qwen35": {
+          "opens": 1,
+          "closes": 1,
+          "close_s": 0.0529
+        }
+      },
+      "cleared": true,
+      "periodic": {},
+      "persistence": {},
+      "evidence": [
+        {
+          "t": 67.58234,
+          "event": "published",
+          "rss": 3312680960,
+          "footprint": 1117115072,
+          "compressed": 402259968,
+          "key": "passes",
+          "count": 3,
+          "status": "consumed",
+          "text": "The five $8 passes are cheaper by $5 compared to the $45 group ticket.",
+          "finding": "The five $8 passes total $40, while the group ticket costs $45. The passes are cheaper by $5."
+        },
+        {
+          "t": 69.22097,
+          "event": "finish",
+          "rss": 3571318784,
+          "footprint": 1117164224,
+          "compressed": 144769024,
+          "elapsed": 67.48832345800474,
+          "verified": [
+            "passes"
+          ],
+          "worker": {
+            "lifecycle_state": "unloaded",
+            "loaded": false,
+            "cold_start_count": 1,
+            "warm_start_count": 0,
+            "last_load_seconds": 2.384806916990783,
+            "last_unload_reason": "foreground_handoff",
+            "idle_unload_seconds": 60.0,
+            "last_load_failure": null
+          }
+        }
+      ],
+      "cold_entry_mib": [
+        {
+          "available_vm_bytes": 12938.41,
+          "free_file_bytes": 8553.11
+        },
+        {
+          "available_vm_bytes": 12938.41,
+          "free_file_bytes": 8553.22
+        }
+      ],
+      "native": [
+        {
+          "t": 1.70336,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 0.6928163329721428,
+          "rows": 1
+        },
+        {
+          "t": 22.35099,
+          "arch": "qwen35",
+          "lazy": 2,
+          "load": 2.2762765410006978,
+          "rows": 1
+        },
+        {
+          "t": 65.6733,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 0.8909632919821888,
+          "rows": 1
+        }
+      ],
+      "grammar_calls": 4,
+      "release": [
+        {
+          "t": 19.85605,
+          "arch": "gemma4",
+          "close": 0.08962833404075354,
+          "rss": 873.77,
+          "footprint": 758.88,
+          "compressed": 0.0
+        },
+        {
+          "t": 64.57199,
+          "arch": "qwen35",
+          "close": 0.05289608403109014,
+          "rss": 506.66,
+          "footprint": 854.88,
+          "compressed": 384.03
+        },
+        {
+          "t": 69.27314,
+          "arch": "gemma4",
+          "close": 0.05189866601722315,
+          "rss": 681.09,
+          "footprint": 732.72,
+          "compressed": 127.2
+        }
+      ]
+    },
+    "Concurrent": {
+      "config": {
+        "t": 0.01185,
+        "event": "config",
+        "rss": 76972032,
+        "footprint": 55214824,
+        "compressed": 0,
+        "utc": "2026-12-30 21:04:18.825458+00:00",
+        "tier": "C",
+        "settings": {
+          "mode": "independent",
+          "l1_model_path": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "l2_model_path": "Qwen3.5-9B-Q4_K_M.gguf",
+          "l1_context_size": 4096,
+          "l2_context_size": 2048,
+          "l1_thinking": false,
+          "l2_thinking": true,
+          "automatic": true,
+          "asynchronous": true,
+          "lazy": true,
+          "idle_unload_seconds": 60.0,
+          "concurrent": true,
+          "l2_backend": "local",
+          "remote_url": ""
+        },
+        "execution": 144.0,
+        "binding": "0.3.38",
+        "library": "59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35",
+        "policy": {
+          "gemma_allocation_bytes": 4831838208,
+          "qwen_allocation_bytes": 6979321856,
+          "running_reserve_bytes": 1610612736,
+          "cold_load_allowance_bytes": 536870912,
+          "entry_available_percent": 10,
+          "running_available_percent": 10,
+          "swap_limit_mib": 0,
+          "pageout_limit_mib": 8,
+          "foreground_swap_limit_mib": 32,
+          "foreground_pageout_limit_mib": 32
+        },
+        "voice": {
+          "af_bella": 0.45,
+          "jf_tebukuro": 0.4,
+          "af_nova": 0.15
+        },
+        "speed": 1.05,
+        "python": "3.13.3"
+      },
+      "runtime": {
+        "mode": "independent",
+        "l1": {
+          "owner": "l1",
+          "ready": true,
+          "model": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+          "architecture": "gemma4",
+          "context_size": 4096,
+          "requested_embedding": "on",
+          "embedding": "on",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "loaded": true,
+          "lifecycle_state": "ready",
+          "system_tokens": 753
+        },
+        "l2": {
+          "owner": "l2",
+          "ready": false,
+          "model": "Qwen3.5-9B-Q4_K_M.gguf",
+          "architecture": "qwen35",
+          "context_size": 2048,
+          "lifecycle_state": "unloaded",
+          "loaded": false,
+          "cold_start_count": 0,
+          "warm_start_count": 0,
+          "last_load_seconds": null,
+          "last_unload_reason": null,
+          "idle_unload_seconds": 60.0,
+          "last_load_failure": null,
+          "lazy": true,
+          "active_jobs": 0,
+          "pending_jobs": 0,
+          "requested_embedding": "auto",
+          "embedding": "auto",
+          "requested_outputs": "last",
+          "outputs": "last",
+          "profile_reason": "qualified",
+          "lazy_input": false,
+          "execution_policy": "concurrent_when_admitted",
+          "last_lease_mode": "idle",
+          "last_lease_reason": "no_lease",
+          "pair_eligible": true,
+          "cooperative": false,
+          "concurrent_requested": true,
+          "experimental_allowed": true,
+          "pair_qualified": false,
+          "concurrency_state": "experimental_requested",
+          "concurrency_reason": null,
+          "history_fallback": null
+        },
+        "maintenance_owner": "l2",
+        "background": "admission_required",
+        "instance_id": "bd57ae2f-22a7-4394-bd9a-f40360773722",
+        "prompt_revision": "0c36404c7443d16a8c3ae7f6da3b974cfce39ef0a77426c073a33d8c050b66d5"
+      },
+      "duration": null,
+      "last_t": 36.76843,
+      "foreground": {
+        "requests": 4,
+        "ordinary": 3,
+        "acknowledgments": 1,
+        "single": 3,
+        "prefixes": [
+          "a1554c1bc537cf32fc5ce76c2aea07790f78f68ae9a1d96d14c58d1a94d82acc"
+        ],
+        "prefix_checks": 5,
+        "groups": {
+          "cold": {
+            "n": 1,
+            "native": 0.9514,
+            "public": 1.0764,
+            "reply": 1.5817,
+            "segment": 1.1766,
+            "first_pcm": 1.8155,
+            "visible": 1.8799,
+            "done": 5.6015,
+            "reuse": 0,
+            "tps": 31.2561
+          },
+          "warm": {
+            "n": 1,
+            "native": 0.1455,
+            "public": 0.2537,
+            "reply": 0.996,
+            "segment": 0.9961,
+            "first_pcm": 2.869,
+            "visible": 2.9276,
+            "done": 9.9028,
+            "reuse": 789,
+            "tps": 35.696
+          },
+          "switch": {
+            "n": 1,
+            "native": 0.1698,
+            "public": 0.3209,
+            "reply": 1.6034,
+            "segment": 0.5481,
+            "first_pcm": 1.3688,
+            "visible": 1.5972,
+            "done": 5.7698,
+            "reuse": 753,
+            "tps": 12.7427
+          }
+        },
+        "all_spoken": {
+          "n": 4,
+          "native": 0.1717,
+          "public": 0.6986,
+          "reply": 1.5926,
+          "segment": 1.0864,
+          "first_pcm": 2.3423,
+          "visible": 2.4037,
+          "done": 7.8363,
+          "reuse": 753.0,
+          "tps": 26.0969
+        },
+        "first": [
+          {
+            "t": 1.75391,
+            "key": "warm",
+            "kind": "cold",
+            "l1_calls": 1,
+            "pcm": 2,
+            "public": 1.07643,
+            "segment": 1.17657,
+            "native": 0.9514149999595247,
+            "reuse": 0,
+            "tps": 31.256086633223312,
+            "reply": 1.58175,
+            "first_pcm": 1.81553,
+            "visible": 1.87988,
+            "task": false,
+            "done": 5.6015
+          }
+        ],
+        "tasks": {
+          "n": 1,
+          "native": 0.1735,
+          "public": 2.7134,
+          "reply": 2.7159,
+          "segment": 2.7138,
+          "first_pcm": 3.7279,
+          "visible": 3.7919,
+          "done": 11.1674,
+          "reuse": 753,
+          "tps": 20.9377
+        }
+      },
+      "jobs": [
+        {
+          "exit": 36.02203,
+          "duration": 13.345715458970517,
+          "reasoning": 252,
+          "finding": 0,
+          "tps": 19.968993316845868,
+          "finish": "cancelled",
+          "key": "passes",
+          "status": "CANCELLED",
+          "terminal": 36.35582,
+          "load": 2.4014777909615077,
+          "detail": {
+            "task_id": "6dc764be-c9d9-48e9-98a8-41d73fec7d6a",
+            "runtime_epoch": "bd57ae2f-22a7-4394-bd9a-f40360773722",
+            "status": "cancelled",
+            "failure": "memory_pressure",
+            "termination": "cancelled",
+            "policy": "concurrent_when_admitted",
+            "lease": "interrupted",
+            "residency": "cold",
+            "queue_seconds": 2.13713,
+            "load_seconds": 2.4014854169799946,
+            "execution_seconds": 13.35355,
+            "reasoning_seconds": 13.34572,
+            "finding_seconds": null,
+            "total_seconds": 18.56365,
+            "reasoning_tokens": 252,
+            "finding_tokens": 0,
+            "sampled_tokens": 253,
+            "pressure": 2,
+            "available_vm_bytes": 3706667008,
+            "swap_mib": 1255.69,
+            "pageout_mib": 1391.90625,
+            "available_percent": 19,
+            "completed_at": 1798664695.167253,
+            "detail": "Memory pressure interrupted work. Free memory first."
+          }
+        }
+      ],
+      "errors": [
+        {
+          "t": 35.96749,
+          "event": "guard",
+          "rss": 7489699840,
+          "footprint": 1308074696,
+          "compressed": 503873536,
+          "reason": "Unsafe macOS memory pressure level 2 for this inference phase.",
+          "reading": {
+            "available": 19,
+            "pressure": 2,
+            "swap_mib": 1255.69,
+            "pageout_mib": 1391.90625,
+            "available_vm_bytes": 3706667008,
+            "free_file_bytes": 1504624640
+          }
+        }
+      ],
+      "speech": {
+        "chunks": 7,
+        "audio_s": 22.848,
+        "rtf": 0.3457469289207861,
+        "queue_peak": 1
+      },
+      "host": {
+        "pressure": [
+          1,
+          2
+        ],
+        "available_min": 19,
+        "pool_min": 3465.671875,
+        "free_file_min": 1396.328125,
+        "swap_start": 1255.69,
+        "swap_max": 1255.69,
+        "swap_end": 1255.69,
+        "pageouts": 2.8125,
+        "anonymous_peak": 3902.578125,
+        "compressor_peak": 3563.1875
+      },
+      "process_mib": {
+        "peak": {
+          "rss": 7869.88,
+          "footprint": 1253.66,
+          "compressed": 638.64
+        },
+        "states": {
+          "empty": {
+            "rss": 73.47,
+            "footprint": 52.72,
+            "compressed": 0.0,
+            "available_vm_bytes": 13007.28,
+            "free_file_bytes": 9754.17
+          },
+          "gemma": {
+            "rss": 2897.14,
+            "footprint": 416.66,
+            "compressed": 0.0,
+            "available_vm_bytes": 9965.98,
+            "free_file_bytes": 6798.91
+          },
+          "done": {
+            "rss": 3347.88,
+            "footprint": 869.88,
+            "compressed": 106.34
+          },
+          "before_task": {
+            "rss": 3479.89,
+            "footprint": 964.39,
+            "compressed": 72.48,
+            "available_vm_bytes": 9998.19,
+            "free_file_bytes": 6361.28
+          },
+          "restored": {},
+          "after_idle": {},
+          "closed": {
+            "rss": 329.31,
+            "footprint": 821.17,
+            "compressed": 564.53,
+            "available_vm_bytes": 10111.98,
+            "free_file_bytes": 7993.84
+          },
+          "shutdown": {}
+        },
+        "worker_peak": [
+          {
+            "rss": 7652.02,
+            "footprint": 1210.98,
+            "compressed": 154.53,
+            "available_vm_bytes": 4412.11,
+            "free_file_bytes": 1993.17
+          }
+        ]
+      },
+      "owners": {
+        "gemma4": {
+          "opens": 1,
+          "closes": 1,
+          "close_s": 0.1227
+        },
+        "qwen35": {
+          "opens": 1,
+          "closes": 1,
+          "close_s": 0.12
+        }
+      },
+      "cleared": true,
+      "periodic": {},
+      "persistence": {},
+      "evidence": [
+        {
+          "t": 28.4432,
+          "event": "switch_pending",
+          "rss": 7804239872,
+          "footprint": 1269572272,
+          "compressed": 165511168,
+          "private": true,
+          "draws": 110
+        },
+        {
+          "t": 30.04821,
+          "event": "play",
+          "rss": 7804190720,
+          "footprint": 1299063544,
+          "compressed": 192495616,
+          "duration": 1.0453333333333332
+        },
+        {
+          "t": 32.14091,
+          "event": "played",
+          "rss": 7835369472,
+          "footprint": 1308271352,
+          "compressed": 176996352,
+          "code": 0
+        },
+        {
+          "t": 34.2141,
+          "event": "pending_reply",
+          "rss": 7835369472,
+          "footprint": 1308074696,
+          "compressed": 176996352,
+          "completed": true,
+          "draws_after": 217
+        }
+      ],
+      "cold_entry_mib": [
+        {
+          "available_vm_bytes": 9998.19,
+          "free_file_bytes": 6361.28
+        },
+        {
+          "available_vm_bytes": 9761.14,
+          "free_file_bytes": 6238.31
+        },
+        {
+          "available_vm_bytes": 9761.23,
+          "free_file_bytes": 6237.61
+        },
+        {
+          "available_vm_bytes": 9760.69,
+          "free_file_bytes": 6237.17
+        }
+      ],
+      "native": [
+        {
+          "t": 1.73053,
+          "arch": "gemma4",
+          "lazy": 2,
+          "load": 0.6441032090224326,
+          "rows": 1
+        },
+        {
+          "t": 22.66305,
+          "arch": "qwen35",
+          "lazy": 1,
+          "load": 2.1870394999859855,
+          "rows": 1
+        }
+      ],
+      "grammar_calls": 4,
+      "release": [
+        {
+          "t": 36.14281,
+          "arch": "qwen35",
+          "close": 0.12000141601311043,
+          "rss": 3116.55,
+          "footprint": 1050.85,
+          "compressed": 476.89
+        },
+        {
+          "t": 36.47961,
+          "arch": "gemma4",
+          "close": 0.12270941695896909,
+          "rss": 329.17,
+          "footprint": 821.17,
+          "compressed": 564.64
+        }
+      ],
+      "decode_overlap_s": 1.4113504590350203,
+      "studio_s": {
+        "public": 0.32086000000000325,
+        "pcm": 1.3687900000000006,
+        "done": 5.769810000000003
+      }
+    }
+  },
+  "desktop": {
+    "Desktop-first": {
+      "turns": [
+        {
+          "message": "I just started a watercolor of a lighthouse by the sea.",
+          "terminal": "done",
+          "full_text": true,
+          "received": 2,
+          "sources": 2,
+          "pcm_ms": 2499,
+          "text_ms": 2560,
+          "schedule_ms": 2503,
+          "signal_ms": 2600,
+          "stop_ms": null,
+          "gaps_ms": [
+            0.0
+          ],
+          "mouth_pushes": 28,
+          "pushes_after_stop": null
+        },
+        {
+          "message": "Why does a browser queue audio? Two short sentences.",
+          "terminal": "done",
+          "full_text": true,
+          "received": 2,
+          "sources": 2,
+          "pcm_ms": 2461,
+          "text_ms": 2519,
+          "schedule_ms": 2462,
+          "signal_ms": 2556,
+          "stop_ms": 2723,
+          "gaps_ms": [
+            -5240.0
+          ],
+          "mouth_pushes": 25,
+          "pushes_after_stop": 24
+        },
+        {
+          "message": "Say hello in two words.",
+          "terminal": "done",
+          "full_text": true,
+          "received": 0,
+          "sources": 0,
+          "pcm_ms": null,
+          "text_ms": 231,
+          "schedule_ms": null,
+          "signal_ms": null,
+          "stop_ms": null,
+          "gaps_ms": [],
+          "mouth_pushes": 3,
+          "pushes_after_stop": null
+        },
+        {
+          "message": "What color would you paint the sky? One sentence.",
+          "terminal": "done",
+          "full_text": true,
+          "received": 1,
+          "sources": 1,
+          "pcm_ms": 2098,
+          "text_ms": 2152,
+          "schedule_ms": 2099,
+          "signal_ms": 2170,
+          "stop_ms": 6920,
+          "gaps_ms": [],
+          "mouth_pushes": 16,
+          "pushes_after_stop": 0
+        },
+        {
+          "message": "What about the water? Keep it short.",
+          "terminal": "done",
+          "full_text": true,
+          "received": 1,
+          "sources": 1,
+          "pcm_ms": 2042,
+          "text_ms": 2100,
+          "schedule_ms": 2043,
+          "signal_ms": 2121,
+          "stop_ms": null,
+          "gaps_ms": [],
+          "mouth_pushes": 14,
+          "pushes_after_stop": null
+        }
+      ]
+    },
+    "Desktop-restart": {
+      "turns": [
+        {
+          "message": "In the background, compare five $8 passes with a $45 group ticket and tell me which is cheaper and by how much.",
+          "terminal": "done",
+          "full_text": true,
+          "received": 2,
+          "sources": 2,
+          "pcm_ms": 5993,
+          "text_ms": 6051,
+          "schedule_ms": 5996,
+          "signal_ms": 6073,
+          "stop_ms": null,
+          "gaps_ms": [
+            -0.0
+          ],
+          "mouth_pushes": 33,
+          "pushes_after_stop": null
+        }
+      ],
+      "old_count": 10,
+      "new_count": 0,
+      "old_after": 10,
+      "delivered": [
+        {
+          "id": "0eb921a8-97fc-4251-b651-8c15629a98bf",
+          "role": "user",
+          "content": "In the background, compare five $8 passes with a $45 group ticket and tell me which is cheaper and by how much.",
+          "timestamp": "2026-12-30T20:56:31.527992+00:00",
+          "outcome": "completed"
+        },
+        {
+          "id": "0eb921a8-97fc-4251-b651-8c15629a98bf",
+          "role": "assistant",
+          "content": "That comparison is already set up in the background to figure out which option is cheaper and by how much. I'll let you know as soon as I have that result for you.",
+          "timestamp": "2026-12-30T20:56:34.864706+00:00",
+          "outcome": "completed",
+          "inference": {
+            "route": "delegated",
+            "l1_model": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+            "task_id": "0eb921a8-97fc-4251-b651-8c15629a98bf"
+          }
+        },
+        {
+          "id": "738b8ad4-fab7-44c2-af7c-7834625d4ccc",
+          "role": "assistant",
+          "content": "Five $8 passes cost $40 total, making it $5 cheaper than the $45 group ticket.",
+          "timestamp": "2026-12-30T20:57:32.937355+00:00",
+          "outcome": "completed"
+        }
+      ]
+    },
+    "Escape-first": {
+      "turns": [
+        {
+          "message": "I just started a watercolor of a lighthouse by the sea.",
+          "terminal": "done",
+          "full_text": true,
+          "received": 4,
+          "sources": 4,
+          "pcm_ms": 2048,
+          "text_ms": 2109,
+          "schedule_ms": 2049,
+          "signal_ms": 2114,
+          "stop_ms": null,
+          "gaps_ms": [
+            202.67,
+            0.0,
+            0.0
+          ],
+          "mouth_pushes": 30,
+          "pushes_after_stop": null
+        },
+        {
+          "message": "Why does a browser queue audio? Two short sentences.",
+          "terminal": "done",
+          "full_text": true,
+          "received": 2,
+          "sources": 1,
+          "pcm_ms": 2043,
+          "text_ms": 2101,
+          "schedule_ms": 2044,
+          "signal_ms": 2119,
+          "stop_ms": 2291,
+          "gaps_ms": [],
+          "mouth_pushes": 1,
+          "pushes_after_stop": 0
+        },
+        {
+          "message": "Say hello in two words.",
+          "terminal": "done",
+          "full_text": true,
+          "received": 0,
+          "sources": 0,
+          "pcm_ms": null,
+          "text_ms": 240,
+          "schedule_ms": null,
+          "signal_ms": null,
+          "stop_ms": null,
+          "gaps_ms": [],
+          "mouth_pushes": 3,
+          "pushes_after_stop": null
+        },
+        {
+          "message": "What color would you paint the sky? One sentence.",
+          "terminal": "done",
+          "full_text": true,
+          "received": 1,
+          "sources": 1,
+          "pcm_ms": 2767,
+          "text_ms": 2824,
+          "schedule_ms": 2768,
+          "signal_ms": 2845,
+          "stop_ms": 9215,
+          "gaps_ms": [],
+          "mouth_pushes": 18,
+          "pushes_after_stop": 0
+        },
+        {
+          "message": "What about the water? Keep it short.",
+          "terminal": "done",
+          "full_text": true,
+          "received": 1,
+          "sources": 1,
+          "pcm_ms": 2132,
+          "text_ms": 2191,
+          "schedule_ms": 2132,
+          "signal_ms": 2211,
+          "stop_ms": null,
+          "gaps_ms": [],
+          "mouth_pushes": 15,
+          "pushes_after_stop": null
+        }
+      ],
+      "bridge_cancel": {
+        "ok": true,
+        "cancelled": false
+      }
+    }
+  }
+}

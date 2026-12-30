@@ -1291,6 +1291,7 @@ async function sendMessage(message, draft) {
 
   const requestId = traceId || window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
   window.akaneVoice?.stop();
+  window.akaneMouth?.stop();
   window.akaneVoice?.unlock();
   const turn = { message, draft, requestId, generationId: "", cancelOnStart: false };
   activeTurn = turn;
@@ -1440,7 +1441,12 @@ async function sendCommand(message) {
 function finishActiveTurn(turn) {
   if (activeTurn !== turn) return;
   activeTurn = null;
-  window.akaneMouth?.stop();
+  if (!turn.completed) window.akaneVoice?.stop();
+  if (turn.completed && window.akaneVoice?.afterPlayback) {
+    window.akaneVoice.afterPlayback(() => window.akaneMouth?.stop());
+  } else {
+    window.akaneMouth?.stop();
+  }
   finishSubtitle();
   setSendingState(false);
 }
@@ -1463,7 +1469,7 @@ function handleStreamEvent(event, turn) {
     if (!turn.mouthMuted) window.akaneVoice?.play(event.pcm, event.rate);
     return;
   }
-  if (event.type === "error" || event.type === "cancelled") window.akaneVoice?.stop();
+  if (event.type === "done") turn.completed = true;
   try {
     if (event.type === "delta" && !turn.mouthMuted) window.akaneMouth?.push(event.content);
     presentStreamEvent(event, turn.message);
@@ -1707,7 +1713,12 @@ async function cancelReply(turn) {
 }
 
 window.addEventListener("keydown", event => {
-  if (event.key !== "Escape" || !activeTurn || event.defaultPrevented) return;
+  if (event.key !== "Escape" || event.defaultPrevented) return;
+  if (!activeTurn) {
+    window.akaneVoice?.stop();
+    window.akaneMouth?.stop();
+    return;
+  }
   event.preventDefault();
   void cancelReply(activeTurn);
 });
@@ -1751,6 +1762,8 @@ elements.closeButton?.addEventListener(
       );
       refreshStatusIntervalId = null;
     }
+    window.akaneVoice?.stop();
+    window.akaneMouth?.stop();
     window.speechSynthesis?.cancel?.();
     try {
       await window.pywebview?.api
@@ -2337,6 +2350,8 @@ async function boot() {
       for (const controller of activeFetchControllers) controller.abort();
       activeFetchControllers.clear();
       subtitles?.destroy();
+      window.akaneVoice?.stop();
+      window.akaneMouth?.stop();
       window.speechSynthesis?.cancel?.();
       window.location.reload();
     },

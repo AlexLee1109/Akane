@@ -49,6 +49,10 @@ SPEED = 1.05
 _voice = None
 
 _SENTENCE = re.compile(r'[.!?…]+["\')\]*]*\s+|\n+')
+_TITLE = re.compile(r"\b(?:Dr|Mr|Mrs|Ms|Prof|a\.m|p\.m)\.$", re.I)
+_CLAUSE = re.compile(r"[,;]\s+(?=\S+\s+\S+\s+\S)")
+_DOLLARS = re.compile(r"(?<![\w$])\$(0|[1-9][0-9]{0,5})(?:\.([0-9]{2}))?(?!\w|[.,][0-9])")
+_NAME = re.compile(r"\bAkane(?:['’]s)?\b", re.I)
 _engine = None
 _lock = threading.Lock()
 
@@ -73,13 +77,33 @@ def voice_style():
     return _voice
 
 
+def _amount(match):
+    dollars, cents = int(match[1]), int(match[2] or 0)
+    whole = f"{dollars} dollar" + ("" if dollars == 1 else "s")
+    if not cents:
+        return whole
+    fraction = f"{cents} cent" + ("" if cents == 1 else "s")
+    return f"{whole} and {fraction}" if dollars else fraction
+
+
+def _phonemes(text, tokenizer):
+    text = _DOLLARS.sub(_amount, text)
+    parts = []
+    start = 0
+    for name in _NAME.finditer(text):
+        if text[start:name.start()].strip():
+            parts.append(tokenizer.phonemize(text[start:name.start()], lang='en-us'))
+        # A detached possessive is otherwise read as the letter S.
+        parts.append('akane' if len(name[0]) == 5 else 'akanez')
+        start = name.end()
+    if text[start:].strip():
+        parts.append(tokenizer.phonemize(text[start:], lang='en-us'))
+    return ' '.join(parts)
+
+
 def synthesize(text):
     model = engine()
-    # Kokoro accepts phonemes directly; override only the name, not the UI text.
-    parts = re.split(r'(\bAkane\b)', text, flags=re.IGNORECASE)
-    phonemes = ' '.join('akane' if part.lower() == 'akane' else
-                       model.tokenizer.phonemize(part, lang='en-us')
-                       for part in parts if part)
+    phonemes = _phonemes(text, model.tokenizer)
     samples, rate = model.create(phonemes, voice=voice_style(), speed=SPEED,
                                  lang='en-us', is_phonemes=True)
     return samples, rate
@@ -87,10 +111,21 @@ def synthesize(text):
 
 def split_ready(buffer, first=False):
     chunks = []
-    while (match := _SENTENCE.search(buffer)):
-        end = match.end()
-        chunks.append(buffer[:end])
-        buffer = buffer[end:]
+    start = 0
+    for match in _SENTENCE.finditer(buffer):
+        if match[0].startswith('.') and _TITLE.search(buffer, start, match.start()+1):
+            continue
+        chunks.append(buffer[start:match.end()])
+        start = match.end()
+    buffer = buffer[start:]
+    # Only a substantial opening clause, with enough following context to
+    # avoid leaving a one-word tail. Prefer an already complete sentence.
+    if first and not chunks:
+        for match in _CLAUSE.finditer(buffer):
+            if len(buffer[:match.start()].split()) >= 9:
+                chunks.append(buffer[:match.end()])
+                buffer = buffer[match.end():]
+                break
     return chunks, buffer
 
 
@@ -131,34 +166,32 @@ class SpeechStream:
         self._queue.put(None)
 
     def _present(self):
-        first = True
-        deadline = None
-        interval = .20
+        deadline = 0
         while (item := self._presentation.get()) is not None:
             raw, duration = item
             if self._stopped.is_set():
                 return
-            # Preserve every character, but emit at most one word per event.
-            words = re.findall(r'\s*\S+|\s+$', raw)
+            # Keep trailing whitespace with the last word, without giving
+            # it a beat. Currency occupies more speech than one display word.
+            words = re.findall(r'\s*\S+(?:\s+\Z)?|\s+\Z', raw)
             if not words:
                 continue
-            if first:
-                if duration and self._stopped.wait(.08):
-                    return
-                deadline = time.monotonic()
-                first = False
-            if duration:
-                count = max(1, sum(bool(word.strip()) for word in words))
-                interval = max(.06, duration / count)
-            for word in words:
+            weights = [len(_DOLLARS.sub(_amount, word).split()) for word in words]
+            interval = duration / max(1, sum(weights)) if duration else .20
+            deadline = max(deadline, time.monotonic() + (.06 if duration else 0))
+            for word, weight in zip(words, weights):
                 if self._stopped.wait(max(0, deadline - time.monotonic())):
                     return
                 self._emit_text(word)
-                # Keep a continuous clock across sentence boundaries; never
-                # burst overdue words after a synthesis stall.
-                deadline = max(deadline, time.monotonic()) + interval
+                deadline += interval * weight
 
     def _run(self):
+        # Overlap one-time CPU initialization with generation.
+        if _engine is None:
+            try:
+                engine()
+            except Exception:
+                pass  # Synthesis below reports failures and preserves text.
         while (raw := self._queue.get()) is not None and not self._stopped.is_set():
             text = re.sub(r'[*_`#>~]|[\U0001F000-\U0001FAFF\u2600-\u27BF]', '', raw).strip()
             duration = 0

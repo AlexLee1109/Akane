@@ -1,0 +1,140 @@
+TAP version 13
+# Subtest: compact indicator follows backend evidence and leaves the draft alone
+ok 1 - compact indicator follows backend evidence and leaves the draft alone
+  ---
+  duration_ms: 2.414875
+  ...
+# Subtest: runtime status distinguishes residency, admission and remote readiness
+ok 2 - runtime status distinguishes residency, admission and remote readiness
+  ---
+  duration_ms: 0.701708
+  ...
+# Subtest: a cold-loading task keeps polling through durable readiness
+ok 3 - a cold-loading task keeps polling through durable readiness
+  ---
+  duration_ms: 3.703084
+  ...
+# Subtest: queued receipt polls, ignores duplicate and stale status, and stops after delivery
+ok 4 - queued receipt polls, ignores duplicate and stale status, and stops after delivery
+  ---
+  duration_ms: 0.524792
+  ...
+# Subtest: restart expires known tasks and a different session clears prior rows
+ok 5 - restart expires known tasks and a different session clears prior rows
+  ---
+  duration_ms: 0.557083
+  ...
+# Subtest: healthy polling persists during inference and stops when hidden or disabled
+ok 6 - healthy polling persists during inference and stops when hidden or disabled
+  ---
+  duration_ms: 8.302208
+  ...
+# Subtest: local polling can reach a terminal execution timeout after the former 60-second cutoff
+ok 7 - local polling can reach a terminal execution timeout after the former 60-second cutoff
+  ---
+  duration_ms: 1.8155
+  ...
+# Subtest: eviction expires a known ready task and an old session response is ignored
+ok 8 - eviction expires a known ready task and an old session response is ignored
+  ---
+  duration_ms: 0.507709
+  ...
+# Subtest: a recovered ready task can use the same ID at a new epoch
+ok 9 - a recovered ready task can use the same ID at a new epoch
+  ---
+  duration_ms: 0.216625
+  ...
+# Subtest: worker updates are rendered without changing a task status version
+ok 10 - worker updates are rendered without changing a task status version
+  ---
+  duration_ms: 0.422833
+  ...
+# Subtest: a session without work shows no task and can refresh shared worker state
+ok 11 - a session without work shows no task and can refresh shared worker state
+  ---
+  duration_ms: 0.265167
+  ...
+# Subtest: route labels come from allowlisted metadata and model basenames
+ok 12 - route labels come from allowlisted metadata and model basenames
+  ---
+  duration_ms: 0.432333
+  ...
+# Subtest: worker visibility distinguishes local residency, remote dispatch and sampled tokens
+ok 13 - worker visibility distinguishes local residency, remote dispatch and sampled tokens
+  ---
+  duration_ms: 0.213209
+  ...
+# Subtest: conversation status follows the actual foreground owner
+ok 14 - conversation status follows the actual foreground owner
+  ---
+  duration_ms: 0.068375
+  ...
+# Subtest: two identical replies can have different routes without changing the subtitle text
+ok 15 - two identical replies can have different routes without changing the subtitle text
+  ---
+  duration_ms: 1.332209
+  ...
+# Subtest: a new foreground answer appears on its first text while the old reply remains available
+ok 16 - a new foreground answer appears on its first text while the old reply remains available
+  ---
+  duration_ms: 0.355958
+  ...
+# Subtest: diagnostic copy contains telemetry without config or task content
+ok 17 - diagnostic copy contains telemetry without config or task content
+  ---
+  duration_ms: 0.573875
+  ...
+# Subtest: analysis warning uses the actionable terminal cause
+ok 18 - analysis warning uses the actionable terminal cause
+  ---
+  duration_ms: 0.183834
+  ...
+# Subtest: local GPU opt-in explains restart and separates token activity from residency
+ok 19 - local GPU opt-in explains restart and separates token activity from residency
+  ---
+  duration_ms: 1.006792
+  ...
+# Subtest: history and idle status use fixed runtime fields
+ok 20 - history and idle status use fixed runtime fields
+  ---
+  duration_ms: 0.469042
+  ...
+# Subtest: signed PCM, contiguous scheduling, final mouth cleanup waits for playback
+ok 21 - signed PCM, contiguous scheduling, final mouth cleanup waits for playback
+  ---
+  duration_ms: 2.750792
+  ...
+# Subtest: late source completion cannot clear the next reply
+ok 22 - late source completion cannot clear the next reply
+  ---
+  duration_ms: 0.827875
+  ...
+# Subtest: cancelled stops current and queued audio
+ok 23 - cancelled stops current and queued audio
+  ---
+  duration_ms: 0.800333
+  ...
+# Subtest: error stops current and queued audio
+ok 24 - error stops current and queued audio
+  ---
+  duration_ms: 0.583625
+  ...
+# Subtest: disconnect stops current and queued audio
+ok 25 - disconnect stops current and queued audio
+  ---
+  duration_ms: 1.057333
+  ...
+# Subtest: pagehide stops current and queued audio
+ok 26 - pagehide stops current and queued audio
+  ---
+  duration_ms: 0.55375
+  ...
+1..26
+# tests 26
+# suites 0
+# pass 26
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 66.686209

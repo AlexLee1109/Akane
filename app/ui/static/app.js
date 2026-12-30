@@ -1698,6 +1698,12 @@ async function cancelReply(turn) {
     return;
   }
   try {
+    if (usesLocalTaskBridge() && window.pywebview?.api?.cancel_reply) {
+      checkedTaskBridgePayload(await callTaskBridge(
+        "cancel_reply", SESSION_ID, turn.requestId, turn.generationId,
+      ));
+      return;
+    }
     const response = await apiFetch("/api/chat/cancel", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1706,7 +1712,7 @@ async function cancelReply(turn) {
     if (!response.ok) throw new Error("Could not cancel the reply.");
   } catch (error) {
     if (activeTurn === turn) {
-      turn.mouthMuted = false;
+      // Escape owns local playback even if the server cannot cancel generation.
       showNotice(error.message, "error");
     }
   }

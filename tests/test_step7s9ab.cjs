@@ -75,3 +75,26 @@ for (const cause of ["cancelled","error","disconnect","pagehide"]) {
     assert.ok(nodes.every(n=>n.stopped));
   });
 }
+
+for (const local of [false, true]) {
+  test("Escape keeps late audio muted after " + (local ? "bridge" : "fetch") + " failure", async () => {
+    const {nodes, mouth, send, c} = setup();
+    const ui = script("app");
+    const notices = [], calls = [];
+    Object.assign(c, {SESSION_ID:"art", checkedTaskBridgePayload:r=>r, usesLocalTaskBridge:()=>local,
+      apiFetch:async () => { throw Error("offline"); },
+      callTaskBridge:async (...args) => { calls.push(args); throw Error("offline"); },
+      showNotice:msg=>notices.push(msg)});
+    c.window.pywebview = {api:{cancel_reply(){}}};
+    vm.runInContext(ui.slice(ui.indexOf("async function cancelReply"), ui.indexOf(
+      'window.addEventListener("keydown", event =>', ui.indexOf("async function cancelReply"))),c);
+    send("audio");
+    await c.cancelReply(c.activeTurn);
+    send("audio"); send("delta"); send("done");
+    assert.deepEqual(calls, local ? [["cancel_reply","art","r","g"]] : []);
+    assert.deepEqual(notices, ["offline"]);
+    assert.equal(nodes.length,1);
+    assert.ok(nodes[0].stopped);
+    assert.ok(mouth.every(action=>action==="idle"));
+  });
+}

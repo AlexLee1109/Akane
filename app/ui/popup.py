@@ -174,6 +174,14 @@ class WindowApi:
         return self._loopback_json('POST', f'/api/tasks/{task_id}/cancel',
                                    data={'session_id': session_id}, include_http_status=True)
 
+    def cancel_reply(self, session_id: str, request_id: str, generation_id: str) -> dict:
+        if not all(isinstance(value, str) and 0 < len(value) <= 200
+                   for value in (session_id, request_id, generation_id)):
+            return {'error': 'Invalid reply cancellation request.'}
+        return self._loopback_json('POST', '/api/chat/cancel', data={
+            'session_id': session_id, 'request_id': request_id, 'generation_id': generation_id,
+        }, include_http_status=True)
+
     def _loopback_json(self, method: str, target: str, *, data: dict | None = None,
                        include_http_status: bool = False) -> dict:
         # Only fixed or validated settings, editor, history and task routes can call this.

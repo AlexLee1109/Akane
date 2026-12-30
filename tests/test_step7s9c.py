@@ -54,3 +54,16 @@ def test_reclaim_is_distinct_from_resource_guard_and_user_cancel(origin, expecte
                                cancellation_cause=SimpleNamespace(origin=origin)))
     assert _classify(entry, 'sequential') == expected
     assert expected in DETAIL
+
+
+def test_desktop_cancel_requires_scoped_ids(monkeypatch):
+    from app.ui.popup import WindowApi
+
+    calls = []
+    api = WindowApi(None)
+    monkeypatch.setattr(api, '_loopback_json', lambda *args, **kw: calls.append((args, kw)))
+    for ids in [('', 'r', 'g'), ('s', '', 'g'), ('s', 'r', None)]:
+        assert 'error' in api.cancel_reply(*ids)
+    api.cancel_reply('s', 'r', 'g')
+    assert calls == [(('POST', '/api/chat/cancel'), {
+        'data': {'session_id':'s', 'request_id':'r', 'generation_id':'g'}, 'include_http_status':True})]

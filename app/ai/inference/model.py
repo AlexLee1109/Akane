@@ -465,6 +465,7 @@ class GenerationMetrics:
 
 class NativeModel:
     supports_decisions = True
+    _channel_opener: int | None = None
     supports_independent_overlap = False
     native_profile = staticmethod(native_profile)
     requires_exclusive_local_memory = True
@@ -562,6 +563,11 @@ class NativeModel:
                             self.spoken_token_grammar = grammar
                         self._spoken_stops = frozenset((*end_turn, self._llm.token_eos()))
                         self._spoken_private_token = reserved_token(llama_cpp, vocab)
+                        channel = self._llm.tokenize(b'<|channel>', add_bos=False, special=True)
+                        if (len(channel) == 1 and 0 <= channel[0] < self._llm.n_vocab()
+                                and special(channel[0]) == '<|channel>' and self._spoken_private_token(channel[0])
+                                and channel[0] not in self._spoken_stops):
+                            self._channel_opener = channel[0]
             self._formatter = formatter
             self.architecture = family
             self.template = template
@@ -1041,10 +1047,16 @@ class NativeModel:
             raise ValueError('Could not verify the private decision boundary.')
         binding.n_tokens = cut
         token = separator
+        opener = self._channel_opener
         while True:
             cancellation.raise_if_cancelled()
             binding.eval([token])
             cancellation.raise_if_cancelled()
+            if opener is not None:
+                # The routed reply starts at a fresh model newline. Exclude the
+                # private channel before the first draw on this same logits row.
+                binding._ctx.get_logits_ith(-1)[opener] = float('-inf')
+                opener = None
             token = binding.sample()
             if stop_on_cancel(None, None):
                 return

@@ -482,7 +482,6 @@ class ConversationContext:
     delegation_results: tuple[DelegationResult, ...] = ()
     attached_results: tuple["AttachedResult", ...] = ()
     l3_projection: "L3Projection | None" = None
-    delegation_failure: ContextRecord | None = None
     task_statuses: tuple[TaskStatus, ...] = ()
     memory_operation: MemoryOperation | None = None
     task_support: ContextRecord | None = None
@@ -533,20 +532,16 @@ class InteractionRequest:
     turn_id: UUID
     text: str
     context: ConversationContext = field(default_factory=ConversationContext)
-    control_mode: Literal["plain", "decision", "final"] = "plain"
-    acknowledge_work: bool = False
+    control_mode: Literal["plain", "decision"] = "plain"
+    recall: bool = False
     continuation: bool = False
 
     def __post_init__(self):
-        if self.control_mode not in ("plain", "decision", "final"):
+        if self.control_mode not in ("plain", "decision"):
             raise ValueError("Unknown interaction control mode.")
         if self.continuation and (self.control_mode == 'decision' or len(self.context.attached_results) != 1
                                   or self.context.attached_results[0].claim is None):
             raise ValueError('A continuation requires one authorized completed finding.')
-        if self.acknowledge_work and (self.control_mode != 'final' or self.context.attached_results
-                                     or self.context.delegation_results or self.context.delegation_failure):
-            raise ValueError('Acknowledgment requires a final-only pass without findings.')
-
     @property
     def source(self) -> SourceAttribution:
         return SourceAttribution("user", f"{self.turn_id}:user")

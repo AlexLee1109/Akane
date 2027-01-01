@@ -130,7 +130,7 @@ class ConversationHost:
             maintenance_owner, automatic_context,
             # Native chat must remain available even on sequential local
             # hardware. Resolve the vocabulary again after a residency change.
-            count_literal=(self._count_literal if interaction.permanent else None))
+            count_literal=(self._count_literal if interaction._static_prefix else None))
                           if automatic_context is not None else None)
         self._summary_override = None
         self._excluded_memory_ids = ()
@@ -145,9 +145,8 @@ class ConversationHost:
             raise ValueError('Automatic delegation enablement must be Boolean.')
         self._delegate_enabled = automatic_delegation
         self._delegate_limits = delegation_limits
-        if asynchronous_delegation and (self.background_scheduler is scheduler or not isinstance(store, JSONContinuityStore)
-                                        or not interaction._intent_only):
-            raise ValueError('Asynchronous delegation requires independent schedulers, JSON storage and intent-only routing.')
+        if asynchronous_delegation and (self.background_scheduler is scheduler or not isinstance(store, JSONContinuityStore)):
+            raise ValueError('Asynchronous delegation requires independent schedulers, JSON storage.')
         self._async = asynchronous_delegation
         self._overlap_safe = asynchronous_delegation and overlap_safe
         self._foreground_guard = foreground_guard
@@ -200,6 +199,8 @@ class ConversationHost:
         self._current()
         return self._assembler().assemble(
             self.session, use_summary=use_summary, memory_ids=memory_ids,
+            memory_token_budget=self.interaction._model.context_size,
+            summary_token_budget=self.interaction._model.context_size,
             max_recent_turns=self.interaction.recent.max_turns, cancellation=token,
         )
 
@@ -235,7 +236,7 @@ class ConversationHost:
         return ContextSelectionStatus(
             self.profile_id, self.session.conversation_id, self._use_summary, self._memory_ids,
             self.last_context_assembly.summary_state if self.last_context_assembly else None,
-            self.interaction.last_context_budget if self.last_context_assembly else None,
+            self.interaction.last_automatic_info if self.last_context_assembly else None,
         )
 
     def submit(self, task: str, *, source_context: tuple[ContextRecord, ...] = (), source_turn_id=None) -> BackgroundJob:
@@ -450,14 +451,13 @@ class ConversationHost:
                 memory_ids=() if skip_memory else self._memory_ids,
                 max_recent_turns=self.interaction.recent.max_turns, cancellation=token, automatic=True,
                 memory_token_budget=self._automatic_policy.memory_tokens,
-                protected_exchanges=self._automatic_policy.protected_exchanges,
                 segment_mode=self._automatic_policy.segment_exchanges is not None,
                 max_summary_segments=self._automatic_policy.max_summary_segments,
                 summary_token_budget=self._automatic_policy.summary_tokens,
                 automatic_memory_exclusions=None if skip_memory else tuple(self._removed_memory_ids),
-                memory_query=request.text if self._automatic_policy.advanced_memory else None,
+                memory_query=request.text.removeprefix('/recall ') if request.recall and not skip_memory else None,
                 memory_focus=self._memory_focus,
-                include_analysis=not (request.context.attached_results or request.acknowledge_work
+                include_analysis=not (request.context.attached_results
                                       or request.context.memory_operation),
             )
             self._excluded_memory_ids = self.last_context_assembly.excluded_memory_ids
@@ -471,7 +471,7 @@ class ConversationHost:
             return replace(request, context=replace(request.context, snapshot=self._snapshot(token)))
         context = replace(self.last_context_assembly.context,
                           attached_results=request.context.attached_results,
-                          delegation_failure=request.context.delegation_failure,
+                          task_statuses=request.context.task_statuses,
                           memory_operation=request.context.memory_operation,
                           task_support=request.context.task_support)
         return replace(request, context=context)
@@ -485,7 +485,7 @@ class ConversationHost:
                 or authorized.revision is not None and authorized.revision != current.revision):
             raise JobConflict('Automatic task source/session/revision is stale.')
 
-    def _authorize_task(self, decision, request, cancellation, *, source_tokens=None):
+    def _authorize_task(self, decision, request, cancellation, *, skip_memory=False):
         cancellation.raise_if_cancelled()
         current = self._current()
         snapshot = request.context.snapshot
@@ -495,19 +495,13 @@ class ConversationHost:
         limits = self._delegate_limits
         if decision.scope != 'provided-information' or decision.context_refs != ('u0',):
             raise ValueError('Only current supplied-information analysis is authorized.')
-        intent_only = getattr(self.interaction, '_intent_only', False)
-        if intent_only != (decision.task is None):
-            raise ValueError('Task specification does not match the selected protocol.')
-        # The host alone supplies task text in Step5A5. Do not reword, trim, or
-        # replace it with a generated placeholder. The native worker receives
-        # this same exact source again as attributed source_context.
-        task = request.text if intent_only else decision.task
-        if not isinstance(task, str) or not task.strip() or not 0 < len(task) <= (limits.source_characters if intent_only else 1024) or len(request.text)>limits.source_characters:
+        if decision.task is not None:
+            raise ValueError('Only host-grounded task text is authorized.')
+        task = request.text
+        if not task.strip() or len(task) > limits.source_characters:
             raise _DelegationBudgetExceeded('Automatic task/source character bound exceeded.')
-        task_tokens = (source_tokens if intent_only and source_tokens is not None else
-                       len(self.interaction._model.prepare((ChatMessage('user', task),), max_tokens=1).tokens))
-        source_tokens = (task_tokens if intent_only else
-                         len(self.interaction._model.prepare((ChatMessage('user',request.text),), max_tokens=1).tokens))
+        task_tokens = source_tokens = len(self.interaction._model.prepare(
+            (ChatMessage('user', task),), max_tokens=1).tokens)
         if task_tokens>limits.task_tokens or source_tokens>limits.source_tokens:
             raise _DelegationBudgetExceeded('Automatic task/source exact token bound exceeded.')
         worker_limits = getattr(self.executor, 'automatic_limits', None) or getattr(self.executor, 'limits', None)
@@ -527,9 +521,15 @@ class ConversationHost:
             if len(tokens) > 400:
                 raise _DelegationBudgetExceeded('The attached message exceeds its background context allowance.')
             sources += (support,)
-        context = (self._reasoning_context(request, cancellation)
-                   if self._async and self.interaction.uses_spoken_decisions
-                   and not getattr(self.executor, 'independent_resources', False) else ReasoningContext())
+        context = ReasoningContext()
+        if self._async and not getattr(self.executor, 'independent_resources', False):
+            # Only after authorization can a local worker request additional source evidence.
+            evidence = request
+            if self.automatic is not None and not (skip_memory or request.recall):
+                evidence = self._refresh_request(replace(request, recall=True), cancellation)
+                if evidence.context.snapshot.revision != snapshot.revision:
+                    raise JobConflict('Task evidence is from another revision.')
+            context = self._reasoning_context(evidence, cancellation)
         delegated = DelegationRequest(request.turn_id, current.conversation_id, request.turn_id, task, anchor,
                         source_context=sources,
                         session_created_at=current.created_at, delivery_turn_id=request.turn_id,
@@ -630,19 +630,9 @@ class ConversationHost:
         terminal = None
         with self._foreground_lease(request.turn_id, cancellation) as token:
             self.last_foreground_wait_seconds = monotonic()-waiting
-            # The status-only pass uses the already authorized request as its
-            # source anchor and needs no new transcript or memory projection.
-            if not (request.acknowledge_work and self.interaction.uses_isolated_acknowledgment):
-                request = (self._refresh_request(request, token, skip_memory=True) if skip_memory
-                           else self._refresh_request(request, token))
-            source_tokens = None
-            if (request.control_mode == 'decision' and self.interaction._intent_only
-                    and not self.interaction.uses_spoken_decisions and self._delegate_limits.min_task_tokens):
-                source = self.interaction._model.prepare((ChatMessage('user', request.text),), max_tokens=1)
-                source_tokens = len(source.tokens)
-                if source_tokens < self._delegate_limits.min_task_tokens:
-                    request = replace(request, control_mode='plain')
-            if self._async and request.control_mode in ('decision', 'plain') and not request.context.attached_results:
+            request = (self._refresh_request(request, token, skip_memory=True) if skip_memory
+                       else self._refresh_request(request, token))
+            if self._async and not request.context.attached_results:
                 jobs = self.background_scheduler.detached_jobs(self.profile_id, self.session.conversation_id,
                                                                 self.session.created_at)
                 visible_jobs = [job for job in jobs if not job.invalidated]
@@ -665,6 +655,8 @@ class ConversationHost:
                         and origin.task == request.text and origin.supporting_source == request.context.task_support
                     )
                     statuses.append(job.dialogue_status(result, repeats_request=repeats_request))
+                # A reserved job becomes runnable only after the exchange commits.
+                statuses.extend(status for status in request.context.task_statuses if status.state == 'reserved')
                 if statuses:
                     request = replace(
                         request, context=replace(request.context, task_statuses=tuple(statuses)),
@@ -674,10 +666,6 @@ class ConversationHost:
                 # Final ownership may have waited behind another caller. A fresh
                 # snapshot must not legitimize findings bound to an older revision.
                 self._check_authorized(self._authorized_task,token)
-            elif automatic and request.context.delegation_failure is not None:
-                failed_snapshot = self.last_request.context.snapshot
-                if failed_snapshot is not None and self._current().revision != failed_snapshot.revision:
-                    raise JobConflict('Automatic decision was superseded before the reply.')
             self.last_request = request
             for item in request.context.attached_results:
                 job, result = self.status(item.job_id), self.show(item.job_id)
@@ -689,16 +677,15 @@ class ConversationHost:
             try:
                 for event in output:
                     if event.kind == 'reply_delegated':
-                        self._authorized_task = self._authorize_task(event.decision, request, token,
-                                                                     source_tokens=source_tokens)
+                        self._authorized_task = self._authorize_task(event.decision, request, token, skip_memory=skip_memory)
                     elif automatic and self._delegate_limits.wait_seconds is not None and event.kind == 'reply_failed':
                         self._delegation_audit['error'] = event.message
                         budget = self.interaction.last_automatic_info
                         exhausted = budget is not None and budget.error and any(
                             item.claim is not None for item in request.context.attached_results)
                         event = ReplyFailed(request.turn_id, 'The selected result exceeds this turn’s context budget.'
-                                            if exhausted else 'Message and recent dialogue exceed the context budget.'
-                                            if self.interaction.permanent and budget and budget.error
+                                            if exhausted else 'Current message and required context exceed the context budget.'
+                                            if budget and budget.error
                                             else 'The reply could not be completed.')
                     if self._foreground_guard is not None and event.kind in (
                             'reply_completed', 'reply_cancelled', 'reply_failed', 'reply_delegated'):
@@ -710,7 +697,7 @@ class ConversationHost:
                 if automatic:
                     self._delegation_audit['passes'].append({
                         'mode':request.control_mode,'prompt_tokens':len(self.interaction.last_prompt.tokens) if self.interaction.last_prompt else None,
-                        'wire':self.interaction.last_control_raw,'decision':self.interaction.last_decision,
+                        'decision':self.interaction.last_decision,
                         'metrics':self.interaction.last_generation_metrics,
                         'first_visible_seconds':self.interaction.last_visible_seconds,
                         'foreground_wait_seconds':self.last_foreground_wait_seconds,
@@ -748,7 +735,7 @@ class ConversationHost:
         if failure is not None:
             self._delegation_audit['failure'] = failure
         self._delegation_audit['handoff'] = 'completed-findings' if attached else 'failure-data-no-findings'
-        if failure is not None and self.interaction._intent_only:
+        if failure is not None:
             cancellation.raise_if_cancelled()
             self._delegation_audit['state'] = 'failed'
             # Report an application error through the normal terminal event.
@@ -756,8 +743,8 @@ class ConversationHost:
             yield ReplyFailed(cancellation.turn_id, 'Automatic analysis could not be completed. Try a narrower request.')
             return
         self._delegation_audit['state'] = 'final'
-        final_context = replace(self.last_request.context, attached_results=attached, delegation_failure=failure)
-        final_request = replace(self.last_request, context=final_context, control_mode='final')
+        final_context = replace(self.last_request.context, attached_results=attached)
+        final_request = replace(self.last_request, context=final_context, control_mode='plain')
         with closing(self._foreground_events(final_request, cancellation, automatic=True, skip_memory=skip_memory)) as output:
             for event in output:
                 if event.kind != 'reply_started':
@@ -771,10 +758,7 @@ class ConversationHost:
         self._delegation_audit['state'] = 'deciding'
         delegated = False
         attached = request.context.attached_results
-        # Explicit detached selection has already authorized the one finding.
-        # Gemma presents it as dialogue while the host buffers and commits it.
-        mode = ('plain' if attached and attached[0].claim is not None and self.interaction.uses_isolated_acknowledgment
-                else 'final' if attached else 'decision')
+        mode = 'plain' if attached else 'decision'
         initial = replace(request, control_mode=mode)
         try:
             with closing(self._foreground_events(initial,cancellation,automatic=True,skip_memory=skip_memory)) as output:
@@ -797,8 +781,7 @@ class ConversationHost:
         authorized = self._authorized_task
         self._check_authorized(authorized,cancellation)
         self._delegation_audit.update(state='queued', authorized=authorized,
-            task_origin=('host-grounded u0' if getattr(self.interaction, '_intent_only', False)
-                         else 'l1-model specification'))
+            task_origin='host-grounded u0')
         if self._async:
             yield from self._acknowledge(authorized, cancellation, skip_memory=skip_memory)
             return
@@ -865,7 +848,9 @@ class ConversationHost:
         chunks = []
         completed = False
         try:
-            acknowledgment = replace(self.last_request, control_mode='final', acknowledge_work=True)
+            status = job.dialogue_status(None, repeats_request=False)
+            context = replace(self.last_request.context, task_statuses=(status,))
+            acknowledgment = replace(self.last_request, control_mode='plain', context=context)
             with closing(self._foreground_events(acknowledgment, cancellation, automatic=True,
                                                  skip_memory=skip_memory)) as output:
                 for event in output:
@@ -1002,9 +987,8 @@ class ConversationHost:
                 # actual statement and retain earlier dialogue as context.
                 context = ConversationContext(snapshot=replace(snapshot, recent=snapshot.recent[:index]),
                                               attached_results=(item,))
-                mode = 'plain' if self.interaction.uses_isolated_acknowledgment else 'final'
                 request = InteractionRequest(session.conversation_id, turn_id, snapshot.recent[index].text,
-                                             context, control_mode=mode, continuation=True)
+                                             context, continuation=True)
                 chunks = []
                 completed = False
                 with closing(self.interaction.stream(request, cancellation=token)) as events:
@@ -1149,7 +1133,7 @@ class ConversationHost:
                                    context_size=self.interaction._model.context_size)
         return receipt
 
-    def stream(self, text: str, *, cancellation: CancellationToken, skip_memory: bool = False,
+    def stream(self, text: str, *, cancellation: CancellationToken, skip_memory: bool = False, recall: bool = False,
                use_task: TaskReference | None = None,
                memory_operation: MemoryOperation | None = None,
                task_support: ContextRecord | None = None) -> Iterator[InteractionEvent]:
@@ -1190,7 +1174,8 @@ class ConversationHost:
             request = InteractionRequest(self.session.conversation_id,cancellation.turn_id,text,
                                          ConversationContext(attached_results=attached,
                                                              memory_operation=None if skip_memory else memory_operation,
-                                                             task_support=task_support))
+                                                             task_support=task_support),
+                                         recall=not skip_memory and (recall or text.startswith('/recall ')))
             output = self._turn_events(request,cancellation,skip_memory=skip_memory)
             try:
                 for event in output:
@@ -1265,7 +1250,7 @@ class ConversationHost:
             elif started:
                 source = None
                 info = self.interaction.last_automatic_info
-                if (self.interaction.permanent and outcome == 'failed' and info and info.error
+                if (outcome == 'failed' and info and info.error
                         and self.interaction.last_prompt is None):
                     source = SourceAttribution('user',
                         f'{self.profile_id}:{self.session.conversation_id}:{cancellation.turn_id}:user',
@@ -1334,7 +1319,7 @@ class ConversationHost:
         self._pending = None
         self._update_memory_focus(exchange)
         if self.automatic is not None and (exchange.reply.outcome == 'completed' or (
-                self.interaction.permanent and self.interaction.last_automatic_info
+                self.interaction.last_automatic_info
                 and self.interaction.last_automatic_info.error)):
             self.automatic.observe(self.session.conversation_id, self.interaction.last_automatic_info,
                                    context_size=self.interaction._model.context_size)
@@ -1344,7 +1329,7 @@ class ConversationHost:
         self._memory_focus = None
         assembly, info = self.last_context_assembly, self.interaction.last_automatic_info
         request = self.last_request
-        if (self._automatic_policy is None or not self._automatic_policy.advanced_memory
+        if (self._automatic_policy is None
                 or exchange.reply.outcome != 'completed' or assembly is None or info is None
                 or request is None or request.turn_id != exchange.user.turn_id or request.context.attached_results):
             return

@@ -53,7 +53,7 @@ def _run_chat(companion, data, on_start=None, on_delta=lambda _: None):
     if on_start:
         on_start(active, include)
     return companion.run_turn(active, data['message'], skip_memory=coerce_bool(data.get('skip_memory', False)),
-                              on_delta=on_delta)
+                              on_delta=on_delta, **({"recall": True} if coerce_bool(data.get("recall", False)) else {}))
 
 
 async def stream_events(companion, payload):

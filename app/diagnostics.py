@@ -21,6 +21,7 @@ DETAIL = {
     'malformed_finding': 'The answer failed structured validation. No partial result was used.',
     'native_exception': 'The local model could not finish generation.',
     'user_cancelled': 'The task was cancelled.',
+    'foreground_preemption': 'The task stopped to make the foreground available.',
     'shutdown': 'The companion stopped before the task finished.',
     'stale_task': 'The original request or its permitted sources changed.',
     'delivery_failed': 'The result could not be delivered. Check the original conversation.',
@@ -69,17 +70,19 @@ def _classify(entry, reason):
         return 'shutdown'
     if job.invalidated:
         return 'stale_task'
-    if result.status.value == 'CANCELLED' and origin not in ('native_resource_guard','foreground_preemption'):
+    if origin == 'foreground_preemption':
+        return 'foreground_preemption'
+    if result.status.value == 'CANCELLED' and origin != 'native_resource_guard':
         return 'user_cancelled'
     error = result.error or ''
     resource = error.startswith(('L2ResourceError:', 'L2CapacityError:', 'L2LoadTimeout:'))
-    if resource or origin in ('native_resource_guard','foreground_preemption'):
+    if resource or origin == 'native_resource_guard':
         detail = (error + ' ' + reason).lower()
         if 'counter' in detail:
             return 'invalid_counters'
         if 'swap' in detail or 'pageout' in detail:
             return 'paging_guard'
-        if 'pressure level' in detail or origin in ('native_resource_guard','foreground_preemption'):
+        if 'pressure level' in detail or origin == 'native_resource_guard':
             return 'memory_pressure'
         if 'initialization failed' in detail or error.startswith('L2LoadTimeout:'):
             return 'construction_failed'

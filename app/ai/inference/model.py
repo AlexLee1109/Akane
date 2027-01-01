@@ -22,7 +22,7 @@ from uuid import UUID
 from ..contracts import DelegateDecision
 from .cancellation import CancellationToken
 from .templates import (
-    END_TURN, EXCHANGE_PREFILL, QWEN_THINKING_PREFIX, SPOKEN_DECISION_GRAMMAR, SPOKEN_DELEGATE, SPOKEN_REPLY_SEPARATOR,
+    END_TURN, EXCHANGE_PREFILL, QWEN_THINKING_PREFIX, SPOKEN_DELEGATE, SPOKEN_REPLY_SEPARATOR,
     SPOKEN_REPLY_TOKEN, diagnostic_fingerprint, emit_prompt_diagnostic, format_gemma, get_prompt_capture,
     implementation_identity, preparing_prompt_capture, qwen_protocol, renderer_policy_sha256, reserved_token, text_fingerprint,
 )
@@ -33,8 +33,8 @@ INITIAL_MODEL_FILENAME = "Qwen3.5-9B-Q4_K_M.gguf"
 
 @dataclass(frozen=True, slots=True)
 class ChatMessage:
-    # Gemma can place per-turn recall and state after the live history.
-    role: Literal["system", "user", "assistant", "tool", "reference", "recall", "state", "routing"]
+    # Gemma can place per-turn recall after the live history.
+    role: Literal["system", "user", "assistant", "tool", "reference", "recall", "routing"]
     content: str
 
 
@@ -283,10 +283,13 @@ class NativeProfile:
     identity: tuple | None = None
     requested_outputs: str = 'stock'
     outputs: str = 'stock'
+    lazy_input: bool = False
+    library_sha256: str | None = None
 
     def status(self):
         return dict(requested_embedding=self.requested_embedding, embedding=self.embedding,
-                    requested_outputs=self.requested_outputs, outputs=self.outputs, profile_reason=self.reason)
+                    requested_outputs=self.requested_outputs, outputs=self.outputs, profile_reason=self.reason,
+                    lazy_input=self.lazy_input, library_sha256=self.library_sha256)
 
 
 def _identity(path):
@@ -294,33 +297,57 @@ def _identity(path):
     return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
-def _supported_binding(binding):
-    if binding.__version__ != '0.3.38':
-        return False
-    library = Path(binding.__file__).parent / 'lib'
+_STOCK_LLAMA = '59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35'
+_EFFICIENT_LLAMA = '6beebcbd2c69c55ce021cf0b2a975f26a45af2fb4b5f630cec6ed80c07a6be82'
+
+
+def _verified_library(path):
+    with path.open('rb') as stream:
+        build = hashlib.file_digest(stream, 'sha256').hexdigest()
+    if build not in (_STOCK_LLAMA, _EFFICIENT_LLAMA):
+        return None
     for name, digest in (
-        ('libllama', '59bfc54712707c8df2e3599f9c5a69918bb498edc8b9a2e83b7938f814eccc35'),
+        ('libggml', 'cc3e0a54ba77ad224e9f3a2e6be29af43a6e1305eef90425f4a7862034e68740'),
+        ('libggml-cpu', 'bb1116b87766b8a5d4bff3fbb83484a3bc33282cfd9156557e71668439e0e487'),
+        ('libggml-blas', '5357782209d574f0e479c658128ca8851cffbd72b5314f25898d97af07475aed'),
         ('libggml-base', '259e0c68da131c62edc2f7b7ca6a4d7c0d363f14638412737059c6fbc8256506'),
         ('libggml-metal', '1b778c2a6af95b2408397c622f81c4fd8171f477ade3fa0c8ad6444642b572d8'),
     ):
-        with (library / (name + '.dylib')).open('rb') as stream:
+        with path.with_name(name + '.1.dylib').open('rb') as stream:
             if hashlib.file_digest(stream, 'sha256').hexdigest() != digest:
-                return False
+                return None
+    return build
+
+
+def _supported_binding(binding):
+    """Identify the selected library, including explicit LLAMA_CPP_LIB_PATH overrides."""
+    if binding.__version__ != '0.3.38':
+        return None
     api = binding.llama_cpp
-    return (api.llama_supports_mmap() and api.LLAMA_LAZY_MODE_ON == 2
-            and api.llama_model_default_params().lazy_mode == api.LLAMA_LAZY_MODE_AUTO == 1)
+    path = Path(api._lib._name)
+    build = _verified_library(path)
+    if (build and api.llama_supports_mmap() and api.LLAMA_LAZY_MODE_ON == 2
+            and api.llama_model_default_params().lazy_mode == api.LLAMA_LAZY_MODE_AUTO == 1):
+        return build
+    return None
+
+
+def _verified_binding_files(directory):
+    for name, digest in (
+        ('llama.py', '2e6cf4e2b1ed5ae04ecc57679c04240e0ef5bcec8932d07e068cc25fae05a2e0'),
+        ('_internals.py', '349a1794a0061685ce1ad52e38aba0c9906a7907e83df1167cf36bfbbba0dd58'),
+        ('llama_cpp.py', 'c7b8198ab2967476058c8b87f56fcf9be7ac20aab04fa58cd4917f72d64353d1'),
+    ):
+        if hashlib.sha256((directory / name).read_bytes()).hexdigest() != digest:
+            return False
+    return True
 
 
 def _last_row_supported(binding):
     # Only this text eval path has a verified single last-logits flag per submitted batch.
     try:
-        for name, digest in (
-            ('llama.py', '2e6cf4e2b1ed5ae04ecc57679c04240e0ef5bcec8932d07e068cc25fae05a2e0'),
-            ('_internals.py', '349a1794a0061685ce1ad52e38aba0c9906a7907e83df1167cf36bfbbba0dd58'),
-            ('llama_cpp.py', 'c7b8198ab2967476058c8b87f56fcf9be7ac20aab04fa58cd4917f72d64353d1'),
-        ):
-            if hashlib.sha256(Path(binding.__file__).with_name(name).read_bytes()).hexdigest() != digest:
-                return False
+        if not _verified_binding_files(Path(binding.__file__).parent):
+            return False
         params = binding.llama_cpp.llama_context_default_params()
         return params.n_seq_max == 1 and params.n_outputs_max == 0
     except (OSError, AttributeError):
@@ -335,6 +362,52 @@ _LAYOUTS = {
 }
 
 
+def _verified_layout(role, path, context):
+    name, size, length, offset, expected = _LAYOUTS[role]
+    identity = _identity(path)
+    if context == size and identity[2] == length and path.name == name:
+        with path.open('rb') as stream:
+            if hashlib.sha256(stream.read(offset)).hexdigest() == expected:
+                return identity
+    return None
+
+
+def select_local_library(settings):
+    """Select only before the first binding import. Explicit paths remain caller-owned."""
+    import sys
+    from importlib import metadata, util
+
+    selection = os.environ.get('AKANE_NATIVE_RUNTIME', 'auto')
+    if selection not in ('auto', 'stock'):
+        raise ValueError('AKANE_NATIVE_RUNTIME must be auto or stock.')
+    if selection == 'stock':
+        if 'LLAMA_CPP_LIB_PATH' in os.environ:
+            raise ValueError('Unset LLAMA_CPP_LIB_PATH for explicit stock selection.')
+        binding = sys.modules.get('llama_cpp')
+        if binding is not None and _supported_binding(binding) != _STOCK_LLAMA:
+            raise RuntimeError('Stock selection requires a fresh process with the verified stock binding.')
+        return
+    if ('LLAMA_CPP_LIB_PATH' in os.environ or 'llama_cpp' in sys.modules
+            or not settings.qualified_local_l2 or not settings.deliberate_l2
+            or not 120 <= settings.l2_execution_seconds <= 144
+            or (settings.next_l1_embedding, settings.next_l1_outputs, settings.next_l2_outputs)
+            != ('on', 'last', 'last')):
+        return
+    directory = settings.project_root / 'native' / '7s8i' / 'lib'
+    try:
+        if (sys.platform != 'darwin' or platform.machine() != 'arm64'
+                or (directory / 'libllama.so').exists()
+                or _verified_library(directory / 'libllama.dylib') != _EFFICIENT_LLAMA
+                or metadata.version('llama-cpp-python') != '0.3.38'
+                or not _verified_binding_files(Path(util.find_spec('llama_cpp').origin).parent)
+                or not _verified_layout('L1', settings.next_l1_model_path, settings.next_l1_context_size)
+                or not _verified_layout('L2', settings.next_l2_model_path, settings.next_l2_context_size)):
+            return
+    except (OSError, AttributeError, ImportError, TypeError):
+        return
+    os.environ.setdefault('LLAMA_CPP_LIB_PATH', str(directory))
+
+
 def native_profile(role, path, context, outputs, *, embedding='auto'):
     if (role not in _LAYOUTS or embedding not in ('auto', 'on') or outputs not in ('stock', 'last')
             or role == 'L2' and embedding != 'auto'):
@@ -342,18 +415,15 @@ def native_profile(role, path, context, outputs, *, embedding='auto'):
     if embedding == 'auto' and outputs == 'stock':
         return NativeProfile(embedding)
     import llama_cpp
-    name, size, length, offset, expected = _LAYOUTS[role]
     try:
-        identity = _identity(path)
-        if context == size and identity[2] == length and path.name == name:
-            with path.open('rb') as stream:
-                directory = hashlib.sha256(stream.read(offset)).hexdigest()
-            if directory == expected:
-                if _supported_binding(llama_cpp):
-                    if outputs == 'last' and not _last_row_supported(llama_cpp):
-                        return NativeProfile(embedding, embedding, 'unsupported_batch', identity, outputs)
-                    return NativeProfile(embedding, embedding, 'qualified', identity, outputs, outputs)
-                return NativeProfile(embedding, reason='unsupported_binding', requested_outputs=outputs)
+        if identity := _verified_layout(role, path, context):
+            if build := _supported_binding(llama_cpp):
+                if outputs == 'last' and not _last_row_supported(llama_cpp):
+                    return NativeProfile(embedding, embedding, 'unsupported_batch', identity, outputs)
+                return NativeProfile(embedding, embedding, 'qualified', identity, outputs, outputs,
+                                     lazy_input=role == 'L2' and build == _EFFICIENT_LLAMA,
+                                     library_sha256=build)
+            return NativeProfile(embedding, reason='unsupported_binding', requested_outputs=outputs)
     except (OSError, AttributeError):
         return NativeProfile(embedding, reason='unverified', requested_outputs=outputs)
     return NativeProfile(embedding, reason='unsupported_artifact', requested_outputs=outputs)
@@ -389,7 +459,7 @@ def _load_with_checkpoints(llama, api, cancelled, *, profile=None, **kwargs):
         def __setattr__(self, name, value):
             if name == 'model_params':
                 value.progress_callback = progress
-                if profile is not None and profile.embedding == 'on':
+                if profile is not None and (profile.embedding == 'on' or profile.lazy_input):
                     value.lazy_mode = api.LLAMA_LAZY_MODE_ON
             elif name == 'context_params':
                 value.abort_callback = abort
@@ -448,7 +518,7 @@ class GenerationMetrics:
 
 
 class NativeModel:
-    supports_decisions = True
+    _channel_opener: int | None = None
     supports_independent_overlap = False
     native_profile = staticmethod(native_profile)
     requires_exclusive_local_memory = True
@@ -493,10 +563,10 @@ class NativeModel:
             # The vocabulary is borrowed for this owner's lifetime. Capturing the
             # owner here would retain the closed binding and its Python buffers.
             vocab = self._llm._model.vocab
-            if profile and profile.embedding == 'on' and (
+            if profile and (profile.embedding == 'on' or profile.lazy_input) and (
                     self._llm.model_params.lazy_mode != llama_cpp.LLAMA_LAZY_MODE_ON
                     or self._llm.model_params.load_mode != llama_cpp.LLAMA_LOAD_MODE_MMAP):
-                raise RuntimeError('Gemma did not retain the required lazy mmap parameters.')
+                raise RuntimeError('The model did not retain the required lazy mmap parameters.')
             self._grammar_factory = lambda schema: _checked_grammar(
                 LlamaGrammar.from_json_schema(schema, verbose=False), vocab, llama_cpp,
             )
@@ -540,12 +610,17 @@ class NativeModel:
                         try:
                             self._raw_grammar_factory(grammar)
                         except ValueError:
-                            # Keep the previous wire on a backend without token rules.
+                            # The host rejects native routing without token rules.
                             pass
                         else:
                             self.spoken_token_grammar = grammar
                         self._spoken_stops = frozenset((*end_turn, self._llm.token_eos()))
                         self._spoken_private_token = reserved_token(llama_cpp, vocab)
+                        channel = self._llm.tokenize(b'<|channel>', add_bos=False, special=True)
+                        if (len(channel) == 1 and 0 <= channel[0] < self._llm.n_vocab()
+                                and special(channel[0]) == '<|channel>' and self._spoken_private_token(channel[0])
+                                and channel[0] not in self._spoken_stops):
+                            self._channel_opener = channel[0]
             self._formatter = formatter
             self.architecture = family
             self.template = template
@@ -585,8 +660,6 @@ class NativeModel:
             self._qwen_reasoning = qwen_protocol(self._llm, getattr(self, 'architecture', None))
         capture = preparing_prompt_capture()
         options = {}
-        if getattr(self, '_system_tokens', ()):
-            options['permanent'] = True
         if capture is not None and isinstance(self._formatter, partial) and self._formatter.func is format_gemma:
             options['evidence'] = {'exact': capture.include_exact}
         rendered = self._formatter(messages=[asdict(message) for message in messages],
@@ -638,10 +711,6 @@ class NativeModel:
             return row
 
         emit_prompt_diagnostic(cancellation.turn_id, 'native_input', evidence)
-
-    @property
-    def supports_spoken_decisions(self) -> bool:
-        return self.architecture == 'gemma4' and getattr(self, '_grammar_chain_api', None) is not None
 
     @property
     def supports_static_prefill(self) -> bool:
@@ -705,15 +774,24 @@ class NativeModel:
         dialogue = prompt.json_schema is None and prompt.retain_prefix
         reservation = (prompt.raw_grammar, prompt.max_tokens) if dialogue else None
         # Continue exact tokens only within the same dialogue format and reserve.
-        # Changing format, including an isolated acknowledgment, gets fixed text.
+        # Across formats only the verified system frame can be reused.
         current = (prompt.reuse_scope, reservation)
         donor = current if prompt.retain_prefix else None
-        if previous and previous[0] == current[0] and binding.n_tokens:
+        if previous and binding.n_tokens:
+            same_scope = previous[0] == current[0]
             continuation = dialogue and previous == current
             previous_reservation = previous[1]
             same_format = (dialogue and previous_reservation is not None
                            and previous_reservation[0] == prompt.raw_grammar)
             static = () if same_format else prompt.static_prefix
+            if not same_scope:
+                # Only the immutable system frame may cross sessions. Never
+                # trust a caller-provided prefix or matching dialogue alone.
+                frame = getattr(self, '_system_tokens', ())
+                old_profile, old_session, _ = previous[0]
+                profile, session, _ = prompt.reuse_scope
+                static = (frame if old_profile == profile and old_session != session
+                          and prompt.static_prefix == frame else ())
             if (continuation or static) and positions() == (0, binding.n_tokens - 1):
                 limit = min(binding.n_tokens, len(prompt.tokens) - 1)
                 if not continuation:
@@ -725,7 +803,8 @@ class NativeModel:
                             or (not continuation and static[index] != current_token)):
                         break
                     prefix += 1
-                if (prefix and binding._ctx.kv_cache_seq_rm(0, prefix, -1)
+                if (prefix and (same_scope or prefix == len(static))
+                        and binding._ctx.kv_cache_seq_rm(0, prefix, -1)
                         and positions() == (0, prefix - 1)):
                     # The ordinary binding path constructs a fresh sampler and
                     # evaluates at least the last token for fresh logits.
@@ -818,7 +897,6 @@ class NativeModel:
                 return
             has_public_text = False
             constraint = {}
-            route_prefix = '' if prompt.raw_grammar == SPOKEN_DECISION_GRAMMAR else None
             if prompt.raw_grammar is not None:
                 constraint['grammar'] = self._raw_grammar_factory(prompt.raw_grammar)
             elif prompt.json_schema is not None:
@@ -844,11 +922,6 @@ class NativeModel:
                         metrics.finish_reason = choice["finish_reason"]
                     text = choice["text"]
                     if text:
-                        if route_prefix is not None:
-                            route_prefix = (route_prefix + text)[:3]
-                            if route_prefix == 'R: ':
-                                self._release_spoken_constraint()
-                                route_prefix = None
                         has_public_text = has_public_text or bool(text.strip())
                         if metrics.first_text_seconds is None:
                             metrics.first_text_seconds = perf_counter() - started
@@ -1015,10 +1088,16 @@ class NativeModel:
             raise ValueError('Could not verify the private decision boundary.')
         binding.n_tokens = cut
         token = separator
+        opener = self._channel_opener
         while True:
             cancellation.raise_if_cancelled()
             binding.eval([token])
             cancellation.raise_if_cancelled()
+            if opener is not None:
+                # The routed reply starts at a fresh model newline. Exclude the
+                # private channel before the first draw on this same logits row.
+                binding._ctx.get_logits_ith(-1)[opener] = float('-inf')
+                opener = None
             token = binding.sample()
             if stop_on_cancel(None, None):
                 return

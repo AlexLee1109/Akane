@@ -2,6 +2,7 @@
 window.akaneVoice = (() => {
   let context = null;
   let nextStart = 0;
+  let onDrain = null;
   const sources = new Set();
 
   function unlock() {
@@ -11,21 +12,35 @@ window.akaneVoice = (() => {
 
   function play(base64, rate) {
     unlock();
-    const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-    const pcm = new Int16Array(bytes.buffer);
-    const buffer = context.createBuffer(1, pcm.length, rate);
-    buffer.getChannelData(0).set(Float32Array.from(pcm, (v) => v / 32768));
+    const bytes = atob(base64);
+    const buffer = context.createBuffer(1, bytes.length / 2, rate);
+    const pcm = buffer.getChannelData(0);
+    for (let i = 0; i < pcm.length; i++) {
+      const bits = bytes.charCodeAt(2 * i) | (bytes.charCodeAt(2 * i + 1) << 8);
+      pcm[i] = ((bits << 16) >> 16) / 32768;
+    }
     const source = context.createBufferSource();
     source.buffer = buffer;
     source.connect(context.destination);
-    nextStart = Math.max(nextStart, context.currentTime + 0.05);
+    nextStart = Math.max(nextStart, context.currentTime + 0.02);
     source.start(nextStart);
     nextStart += buffer.duration;
     sources.add(source);
-    source.onended = () => sources.delete(source);
+    source.onended = () => {
+      if (!sources.delete(source) || sources.size) return;
+      const callback = onDrain;
+      onDrain = null;
+      callback?.();
+    };
+  }
+
+  function afterPlayback(callback) {
+    if (sources.size) onDrain = callback;
+    else callback();
   }
 
   function stop() {
+    onDrain = null;
     for (const source of sources) source.stop();
     sources.clear();
     nextStart = 0;
@@ -33,5 +48,6 @@ window.akaneVoice = (() => {
 
   window.addEventListener("keydown", unlock);
   window.addEventListener("pointerdown", unlock);
-  return { unlock, play, stop };
+  window.addEventListener("pagehide", stop);
+  return { unlock, play, stop, afterPlayback };
 })();

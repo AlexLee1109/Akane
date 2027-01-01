@@ -1,0 +1,295 @@
+{
+  "mode": "restart",
+  "start": "MemoryReading(available=74, pressure=1, swap_mib=1311.69, pageout_mib=1375.796875, available_vm_bytes=13766639616, free_file_bytes=9130950656)",
+  "ui": {
+    "mouth": true,
+    "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)"
+  },
+  "old_count": 10,
+  "new_count": 0,
+  "worker_admission": "MemoryReading(available=72, pressure=1, swap_mib=1279.69, pageout_mib=1375.796875, available_vm_bytes=13391921152, free_file_bytes=6928449536)",
+  "tasks": [
+    {
+      "task_id": "0eb921a8-97fc-4251-b651-8c15629a98bf",
+      "originating_turn_id": "0eb921a8-97fc-4251-b651-8c15629a98bf",
+      "runtime_epoch": "951c1d00-8907-483b-9184-4462a824066d",
+      "status": "consumed",
+      "status_version": 6,
+      "label": "In the background, compare five $8 passes with a $45 group ticket and tell me which is cheaper a",
+      "execution": {
+        "backend": "local",
+        "dispatched": true,
+        "inference_started": true
+      },
+      "terminal": {
+        "task_id": "0eb921a8-97fc-4251-b651-8c15629a98bf",
+        "runtime_epoch": "951c1d00-8907-483b-9184-4462a824066d",
+        "status": "completed",
+        "failure": null,
+        "termination": "stop",
+        "policy": "sequential",
+        "lease": "protected",
+        "residency": "cold",
+        "queue_seconds": 2.26716,
+        "load_seconds": 3.5991956670186482,
+        "execution_seconds": 49.96269,
+        "reasoning_seconds": 47.60402,
+        "finding_seconds": 2.35423,
+        "total_seconds": 58.45151,
+        "reasoning_tokens": 1023,
+        "finding_tokens": 28,
+        "sampled_tokens": 1052,
+        "pressure": 1,
+        "available_vm_bytes": 7961804800,
+        "swap_mib": 1255.69,
+        "pageout_mib": 1380.71875,
+        "available_percent": 42,
+        "completed_at": 1798664251.053353,
+        "detail": null
+      }
+    }
+  ],
+  "delivered": [
+    {
+      "id": "0eb921a8-97fc-4251-b651-8c15629a98bf",
+      "role": "user",
+      "content": "In the background, compare five $8 passes with a $45 group ticket and tell me which is cheaper and by how much.",
+      "timestamp": "2026-12-30T20:56:31.527992+00:00",
+      "outcome": "completed"
+    },
+    {
+      "id": "0eb921a8-97fc-4251-b651-8c15629a98bf",
+      "role": "assistant",
+      "content": "That comparison is already set up in the background to figure out which option is cheaper and by how much. I'll let you know as soon as I have that result for you.",
+      "timestamp": "2026-12-30T20:56:34.864706+00:00",
+      "outcome": "completed",
+      "inference": {
+        "route": "delegated",
+        "l1_model": "gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf",
+        "task_id": "0eb921a8-97fc-4251-b651-8c15629a98bf"
+      }
+    },
+    {
+      "id": "738b8ad4-fab7-44c2-af7c-7834625d4ccc",
+      "role": "assistant",
+      "content": "Five $8 passes cost $40 total, making it $5 cheaper than the $45 group ticket.",
+      "timestamp": "2026-12-30T20:57:32.937355+00:00",
+      "outcome": "completed"
+    }
+  ],
+  "old_after": 10,
+  "complete": true,
+  "rows": [
+    {
+      "submit": 2169,
+      "message": "In the background, compare five $8 passes with a $45 group ticket and tell me which is cheaper and by how much.",
+      "sources": [
+        {
+          "scheduled": 8165,
+          "t": 5.9639999999999995,
+          "duration": 6.357333333333333,
+          "lead": 0.019999999999999574,
+          "state": "running",
+          "signal": 8242,
+          "end": 14542
+        },
+        {
+          "scheduled": 9236,
+          "t": 12.321333333333332,
+          "duration": 2.7733333333333334,
+          "lead": 5.305333333333332,
+          "state": "running",
+          "signal": 14572,
+          "end": 17315
+        }
+      ],
+      "received": [
+        8162,
+        9236
+      ],
+      "words": [
+        8220,
+        8540,
+        8856,
+        9172,
+        9487,
+        9809,
+        10128,
+        10441,
+        10762,
+        11081,
+        11397,
+        11717,
+        12041,
+        12354,
+        12669,
+        12988,
+        13304,
+        13624,
+        13940,
+        14260,
+        14574,
+        14791,
+        15001,
+        15214,
+        15442,
+        15644,
+        15853,
+        16070,
+        16280,
+        16497,
+        16711,
+        16924,
+        17138
+      ],
+      "text": "That comparison is already set up in the background to figure out which option is cheaper and by how much. I'll let you know as soon as I have that result for you.",
+      "mouth": [
+        [
+          "stop",
+          2171
+        ],
+        [
+          "push",
+          8220
+        ],
+        [
+          "push",
+          8540
+        ],
+        [
+          "push",
+          8856
+        ],
+        [
+          "push",
+          9172
+        ],
+        [
+          "push",
+          9487
+        ],
+        [
+          "push",
+          9810
+        ],
+        [
+          "push",
+          10128
+        ],
+        [
+          "push",
+          10441
+        ],
+        [
+          "push",
+          10762
+        ],
+        [
+          "push",
+          11081
+        ],
+        [
+          "push",
+          11397
+        ],
+        [
+          "push",
+          11717
+        ],
+        [
+          "push",
+          12041
+        ],
+        [
+          "push",
+          12354
+        ],
+        [
+          "push",
+          12669
+        ],
+        [
+          "push",
+          12988
+        ],
+        [
+          "push",
+          13304
+        ],
+        [
+          "push",
+          13624
+        ],
+        [
+          "push",
+          13940
+        ],
+        [
+          "push",
+          14260
+        ],
+        [
+          "push",
+          14574
+        ],
+        [
+          "push",
+          14791
+        ],
+        [
+          "push",
+          15001
+        ],
+        [
+          "push",
+          15214
+        ],
+        [
+          "push",
+          15442
+        ],
+        [
+          "push",
+          15644
+        ],
+        [
+          "push",
+          15853
+        ],
+        [
+          "push",
+          16070
+        ],
+        [
+          "push",
+          16280
+        ],
+        [
+          "push",
+          16497
+        ],
+        [
+          "push",
+          16711
+        ],
+        [
+          "push",
+          16924
+        ],
+        [
+          "push",
+          17138
+        ],
+        [
+          "stop",
+          17315
+        ]
+      ],
+      "id": "7108adfb-ae20-405d-9e27-bd383ce31c87",
+      "terminal": "done",
+      "reply": "That comparison is already set up in the background to figure out which option is cheaper and by how much. I'll let you know as soon as I have that result for you.",
+      "done": 17140
+    }
+  ],
+  "end": "MemoryReading(available=64, pressure=1, swap_mib=1255.69, pageout_mib=1383.640625, available_vm_bytes=12220776448, free_file_bytes=9222078464)"
+}

@@ -418,7 +418,7 @@ class AutomaticContextManager:
         self._count_literal = count_literal
         self.store, self.scheduler, self.policy = store, scheduler, policy
         self.compactor = Compactor(JSONSummaryStore(store), model, scheduler, limits=policy.compaction,
-                                   suggest_memories=policy.advanced_memory)
+                                   suggest_memories=policy.suggest_memories)
         self._condition = Condition()
         self._thread = None
         self._operation = None

@@ -51,12 +51,9 @@ class AutoDelegationLimits:
     seconds: float = 20.0
     wait_seconds: float | None = None
     drain_seconds: float = 5.0
-    min_task_tokens: int = 0
     detached_queue_seconds: float | None = None
 
     def __post_init__(self):
-        if type(self.min_task_tokens) is not int or not 0 <= self.min_task_tokens <= self.task_tokens:
-            raise ValueError('Invalid automatic task admission floor.')
         if self.detached_queue_seconds is not None and (
             not isfinite(self.detached_queue_seconds) or self.detached_queue_seconds <= 0
         ):
@@ -77,7 +74,7 @@ class AutoDelegationLimits:
 
 QUALIFIED_FINDING_TOKENS = 512
 PRODUCTION_AUTODELEGATION_LIMITS = AutoDelegationLimits(
-    task_tokens=1024, output_tokens=192, wait_seconds=24.0, min_task_tokens=40,
+    task_tokens=1024, output_tokens=192, wait_seconds=24.0,
 )
 
 
@@ -112,12 +109,9 @@ def production_limits(*, bounded_reasoning, remote_timeout, execution_seconds):
     return limits
 
 
-def terminal_budgets(decision_protocol: str) -> tuple[BackgroundLimits, AutoDelegationLimits]:
-    """One bounded worker budget shared by all terminal chat startup paths."""
-    if decision_protocol == "intent-only":
-        limits = AutoDelegationLimits(task_tokens=1024, output_tokens=384, seconds=40.0)
-        return limits.worker_limits(), limits
-    return BackgroundLimits(), AutoDelegationLimits()
+def terminal_budgets() -> tuple[BackgroundLimits, AutoDelegationLimits]:
+    limits = AutoDelegationLimits(task_tokens=1024, output_tokens=384, seconds=40.0)
+    return limits.worker_limits(), limits
 
 
 class TaskState(str, Enum):

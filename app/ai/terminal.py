@@ -110,7 +110,6 @@ def chat(
     model_path: Path, *, context_size: int, max_tokens: int,
     data_dir: Path | None = None, profile_id: UUID | None = None,
     conversation_id: UUID | None = None, automatic_delegation: bool | None = None,
-    decision_protocol: str = 'union',
 ) -> int:
     if (data_dir is None) != (profile_id is None):
         raise ValueError("Persistent chat requires both data directory and profile ID.")
@@ -127,17 +126,17 @@ def chat(
             conversation_id = uuid4()
         model = NativeModel(model_path, context_size=context_size)
         resources.callback(model.close)
-        interaction = InteractionModel(model, max_tokens=max_tokens,decision_protocol=decision_protocol)
+        interaction = InteractionModel(model, max_tokens=max_tokens)
         scheduler = InferenceScheduler()
         resources.callback(scheduler.shutdown)
         scheduler_profile = profile_id if profile_id is not None else uuid4()
-        worker_limits, delegation_limits = tasks.terminal_budgets(decision_protocol)
+        worker_limits, delegation_limits = tasks.terminal_budgets()
         executor = NativeBackgroundExecutor(scheduler_profile, model, scheduler, limits=worker_limits)
         if automatic_delegation is None:
             automatic_delegation = bool(tasks.DEFAULT_AUTODELEGATION and store is not None
-                                        and getattr(model,'supports_decisions',False))
-        if automatic_delegation and not getattr(model,'supports_decisions',False):
-            raise ValueError('This backend has not advertised structured decision support.')
+                                        and getattr(model, 'supports_exchange', False))
+        if automatic_delegation and not getattr(model, 'supports_exchange', False):
+            raise ValueError('This backend has not advertised native routing support.')
         host = ConversationHost(scheduler_profile, conversation_id, interaction, scheduler, executor, store=store,
                                 automatic_context=AutomaticContextPolicy(segment_exchanges=4) if store is not None else None,
                                 automatic_delegation=automatic_delegation, delegation_limits=delegation_limits)

@@ -6,7 +6,6 @@ const workerStates = {
 
 const inferenceRoutes = new Map([
   ["direct", "Direct L1 reply"],
-  ["structured_reply", "Structured L1 reply"],
   ["delegated", "Delegated to L2"],
   ["selected_finding", "Selected L2 finding"],
 ]);

@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from contextlib import contextmanager, nullcontext
-from dataclasses import dataclass, field, replace
+from dataclasses import asdict, dataclass, field, replace
 from enum import Enum
 from functools import partial
 import logging
@@ -11,15 +11,16 @@ import os
 import re
 import subprocess
 from threading import Condition, Event, Lock, Thread, get_ident
-from time import monotonic
+from time import monotonic, time
 
 from .cancellation import GenerationCancelled
-from .model import ROLE_FAMILY
+from .model import ROLE_FAMILY, _EFFICIENT_LLAMA
 
 
 _VM_RESERVE = 5 * 2**30
 # Native K/V, recurrent, compute and transient allocations are separate from the mapped GGUF.
 _COLD_LOAD_HEADROOM = 2**30
+_QWEN_GGUF_BYTES = 5_680_522_464
 _LOG = logging.getLogger(__name__)
 
 
@@ -44,6 +45,7 @@ class MemoryReading:
     swap_mib: float
     pageout_mib: float
     available_vm_bytes: int | None = field(default=None, kw_only=True)
+    free_file_bytes: int | None = field(default=None, kw_only=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +116,33 @@ OPTIMIZED_NATIVE_MEMORY = replace(
 )
 
 
+@dataclass(frozen=True, slots=True)
+class FileCoverage:
+    """Capacity in free + file pages, including any resident portion exactly once."""
+    eager_bytes: int = _QWEN_GGUF_BYTES
+    demand_bytes: int = 0
+
+    @property
+    def required(self):
+        return self.eager_bytes + self.demand_bytes
+
+
+def qwen_coverage(profile, *, page_size):
+    # Only called for a validated pair. The directory digest pins the untied
+    # Q4_K table and adjacent tensors. Both shared edge pages remain eager.
+    if not (profile and profile.reason == 'qualified' and profile.identity
+            and profile.identity[2] == _QWEN_GGUF_BYTES and profile.outputs == 'last'
+            and profile.lazy_input and profile.library_sha256 == _EFFICIENT_LLAMA
+            and page_size == 16384):
+        return FileCoverage()
+    start, length = 845_339_872, 572_129_280
+    interior = (start + length) // page_size - (start + page_size - 1) // page_size
+    pages = (_QWEN_GGUF_BYTES + page_size - 1) // page_size
+    # A 2304-byte row can straddle two pages. One context bounds direct
+    # touches, not OS readahead or cache growth across multiple jobs.
+    return FileCoverage((pages - interior) * page_size, 2048 * 2 * page_size)
+
+
 def calibrated_host():
     try:
         host = subprocess.check_output(
@@ -136,7 +165,7 @@ def local_native_memory(gemma_path, qwen_path, gemma_context, qwen_context):
         gemma = max(gemma, gemma_size + _COLD_LOAD_HEADROOM)
     if qwen_path is not None:
         qwen_size = qwen_path.stat().st_size
-        if not calibrated or (qwen_size, qwen_context) != (5_680_522_464, 2048):
+        if not calibrated or (qwen_size, qwen_context) != (_QWEN_GGUF_BYTES, 2048):
             qwen = max(qwen, qwen_size + _COLD_LOAD_HEADROOM)
     if (gemma, qwen) == (policy.gemma_allocation_bytes, policy.qwen_allocation_bytes):
         return policy
@@ -173,8 +202,13 @@ def mac_memory() -> MemoryReading:
         if not (available and swap and page_size and pageouts and len(pool) == len(dict(pool)) == 4):
             raise ValueError('Incomplete memory readings.')
         page_bytes = int(page_size[1])
+        # File-backed pages already include speculative pages. This is a
+        # second view of the same pool, never additional available memory.
+        files = re.findall(r'^File-backed pages:\s+(\d+)\.$', stats, re.M)
+        free_file = page_bytes * (int(dict(pool)['free']) + int(files[0])) if len(files) == 1 else None
         return MemoryReading(int(available[1]), pressure, float(swap[1]), page_bytes * int(pageouts[1]) / 2**20,
-                             available_vm_bytes=page_bytes * sum(int(count) for _, count in pool))
+                             available_vm_bytes=page_bytes * sum(int(count) for _, count in pool),
+                             free_file_bytes=free_file)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         raise L2ResourceError('Required macOS memory counters are unavailable.') from error
 
@@ -214,12 +248,18 @@ def check_resident_holder(path):
 
 def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=mac_memory, clock=monotonic, seconds=20.0,
                     quiet_seconds=1.5, interval=0.4, admit=None, solo_floor=None, name='Qwen L2',
-                    memory_policy=None, allocation_bytes=None, wait_for_reclaim=False):
+                    memory_policy=None, allocation_bytes=None, wait_for_reclaim=False, observe=None):
     """The native constructor observes the stop flag at its supported checkpoints."""
     finished, resource_stop = Event(), Event()
     deadline = clock() + seconds
     error = None
     entry_bytes = None
+
+    def sample(stage):
+        reading = read()
+        if observe is not None:
+            observe(stage, reading)
+        return reading
 
     def check_attempt():
         cancellation.raise_if_cancelled()
@@ -272,7 +312,7 @@ def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=ma
     if solo_floor is not None:
         entry_bytes = max(entry_bytes or 0, solo_floor)
     reclaim_deadline = clock() + quiet_seconds if wait_for_reclaim else clock()
-    first = reading = read()
+    first = reading = sample('entry')
     while True:
         check_attempt()
         try:
@@ -283,7 +323,7 @@ def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=ma
                 raise
             finished.wait(min(0.1, remaining))
             check_attempt()
-            reading = read()
+            reading = sample('reclaim')
         else:
             break
     baseline = reading
@@ -292,7 +332,7 @@ def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=ma
         while clock() < until:
             check_attempt()
             finished.wait(min(0.05, max(0, until - clock())))
-        baseline = read()
+        baseline = sample('quiet')
         check_quiet(first, baseline)
     check_attempt()
 
@@ -301,7 +341,7 @@ def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=ma
         while not finished.wait(interval):
             try:
                 check_attempt()
-                check_loading(read())
+                check_loading(sample('monitor'))
             except Exception as failure:
                 error = failure
                 resource_stop.set()
@@ -313,7 +353,7 @@ def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=ma
 
     def checkpoint(boundary):
         check_attempt()
-        reading = read()
+        reading = sample(boundary)
         if boundary == 'model_params':
             check_quiet(first, reading)
         elif boundary == '_model':
@@ -334,7 +374,7 @@ def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=ma
             check_attempt()  # A native abort can be reported as a constructor error.
             raise
         check_attempt()
-        check_loading(read())
+        check_loading(sample('ready'))
     except BaseException:
         if model is not None:
             model.close()
@@ -353,7 +393,7 @@ def guarded_l2_load(factory, cancellation, on_abort, *, model_path=None, read=ma
 @contextmanager
 def guard_sequential_work(cancellation, *, read=mac_memory, interval=0.4, memory_policy=None,
                           minimum_vm_bytes=None, baseline=None, foreground=False, reclaim=None,
-                          yield_background=None, on_interrupt=None):
+                          yield_background=None, on_interrupt=None, on_reclaim=None):
     """Stop the worker cooperatively if the local running envelope is crossed."""
     finished = Event()
     label = 'Resident Gemma' if foreground else 'Background inference'
@@ -362,6 +402,8 @@ def guard_sequential_work(cancellation, *, read=mac_memory, interval=0.4, memory
         if memory_policy is not None:
             memory_policy.check(reading, baseline, minimum_vm_bytes=minimum_vm_bytes, foreground=foreground)
             if yield_background is not None and reading.pressure == 2:
+                if on_reclaim:
+                    on_reclaim(reading, 'pressure level 2')
                 yield_background()
             return
         check_memory(reading, baseline, floor=6, swap_limit=256)
@@ -383,7 +425,9 @@ def guard_sequential_work(cancellation, *, read=mac_memory, interval=0.4, memory
         baseline = read() if baseline is None else baseline
         try:
             inspect(baseline if foreground else read())
-        except L2CapacityError:
+        except L2CapacityError as error:
+            if on_reclaim and reclaim is not None:
+                on_reclaim(baseline, str(error))
             if reclaim is None or not reclaim():
                 raise
             inspect(read())
@@ -532,6 +576,7 @@ class LazyL2:
         self._state = Residency.UNLOADED
         self._retry_after = None
         self._failure = None
+        self._load_cancellation = None
         self._cold_starts = self._warm_starts = 0
         self._last_load_seconds = self._last_unload_reason = None
 
@@ -559,6 +604,7 @@ class LazyL2:
             if self._retry_after is not None and started < self._retry_after:
                 raise L2ResourceError('L2 is cooling down after a failed cold start.')
             self._cold_starts += 1
+            self._load_cancellation = None
             self._state = Residency.LOADING
 
         def on_abort():
@@ -568,10 +614,18 @@ class LazyL2:
 
         try:
             model = self._load(cancellation, on_abort)
-        except GenerationCancelled:
+        except GenerationCancelled as error:
+            origin = getattr(error.cause, 'origin', 'cancelled')
+            with self._lock:
+                self._load_cancellation = origin
+                self._failure = None
+                if origin == 'native_resource_guard':
+                    self._failure = f'Qwen L2 construction cancelled by {origin}.'
+                    self._retry_after = self._clock() + self._retry_seconds
             raise
         except Exception as error:
-            failure = (str(error) if isinstance(error, L2ResourceError) else 'Qwen L2 initialization failed.')
+            failure = (str(error) if isinstance(error, L2ResourceError) else
+                       f'Qwen L2 initialization failed ({type(error).__name__}).')
             with self._lock:
                 self._failure = failure
                 self._retry_after = self._clock() + self._retry_seconds
@@ -601,7 +655,10 @@ class LazyL2:
             model = self._model
             if model is None:
                 return
+            if self._state == Residency.UNLOADING:
+                raise L2ResourceError('Qwen L2 release already in progress.')
             self._state = Residency.UNLOADING
+            self._last_unload_reason = reason
         try:
             with self.turns.lease() if self.turns else nullcontext():
                 model.close()
@@ -616,7 +673,6 @@ class LazyL2:
             with self._lock:
                 self._model = None
                 self._state = Residency.UNLOADED
-                self._last_unload_reason = reason
 
     def generation_metrics(self):
         """Read Python-side telemetry only; never acquire a native inference slot."""
@@ -628,6 +684,7 @@ class LazyL2:
             return {'lifecycle_state': self._state.value, 'loaded': self._model is not None,
                     'cold_start_count': self._cold_starts, 'warm_start_count': self._warm_starts,
                     'last_load_seconds': self._last_load_seconds, 'last_unload_reason': self._last_unload_reason,
+                    'last_load_cancellation': self._load_cancellation,
                     'idle_unload_seconds': self.idle_seconds, 'last_load_failure': self._failure}
 
 
@@ -647,6 +704,33 @@ class LocalResidency:
         self.baseline = None  # Accessed by the L2 lease owner, cleared after drain.
         self.phase = 'ready'
         self.retry_after = 0.0
+        self.coverage = FileCoverage()
+        self.profile = None
+        self._record_lock = Lock()
+        self._reserved = False
+        self.admission = {}
+        self._trial_coverage = False  # Qualification harness only, never a runtime preference.
+
+    def _record(self, **fields):
+        with self._record_lock:
+            self.admission = dict(self.admission, updated_at=time(), **fields)
+
+    def observe_load(self, stage, reading):
+        if stage == 'monitor':
+            self._record(load_monitor=asdict(reading))
+        else:
+            self._record(load_stage=stage, load_reading=asdict(reading))
+
+    def _sample(self, reading, baseline):
+        def delta(value, start):
+            if all(type(n) in (int, float) and isfinite(n) for n in (value, start)):
+                return value - start
+
+        self._record(reading=asdict(reading), swap_delta_mib=delta(reading.swap_mib, baseline.swap_mib),
+                     pageout_delta_mib=delta(reading.pageout_mib, baseline.pageout_mib))
+
+    def _foreground_reclaim(self, reading, reason):
+        self._record(foreground_trigger=reason, foreground_reading=asdict(reading), reclaim_at=time())
 
     @contextmanager
     def guard_foreground(self, token, scheduler, *, synchronize=None):
@@ -655,7 +739,7 @@ class LocalResidency:
         reclaim = partial(scheduler.reclaim_for_foreground, token) if scheduler else None
         # Reclaim can wait for Qwen teardown. Do it before taking device permission.
         with guard_sequential_work(token, read=mac_memory, memory_policy=self.policy,
-                                   foreground=True, reclaim=reclaim,
+                                   foreground=True, reclaim=reclaim, on_reclaim=self._foreground_reclaim,
                                    yield_background=scheduler.request_foreground_reclaim if scheduler else None):
             with self.turns.lease(token, synchronize, foreground=True) if self.turns else nullcontext():
                 yield
@@ -670,10 +754,12 @@ class LocalResidency:
 
     def _worker_read(self):
         self.last_reading = mac_memory()
+        self._sample(self.last_reading, self.baseline or self.last_reading)
         return self.last_reading
 
     def _interrupted(self, error):
         self.decision = ('interrupted', str(error))
+        self._record(interruption=str(error), interrupted_at=time(), decision=self.decision)
 
     def restore(self, worker_path, load, install):
         model = None
@@ -704,7 +790,39 @@ class LocalResidency:
 
     @contextmanager
     def worker_lease(self, owner, cancellation, *, foreground_path, park, detach, restore, require_overlap=False):
+        # One scheduler-owned Qwen slot per companion. Claim before sampling,
+        # keep through unwind, and never hold the condition across native work.
+        with self._lock:
+            if self._reserved:
+                raise L2ResourceError('Qwen admission already reserved.')
+            self.admission = dict(started_at=time(), request=str(cancellation.turn_id), role='L2',
+                                  model=owner.model_path.name, reserved=True,
+                                  profile=getattr(self.profile, 'reason', None),
+                                  library=getattr(self.profile, 'library_sha256', None),
+                                  reserve_bytes=self.policy.running_reserve_bytes,
+                                  post_weights_bytes=self.policy.cold_load_allowance_bytes)
+            self._reserved = True
+        try:
+            with self._admit(owner, cancellation, foreground_path=foreground_path, park=park,
+                             detach=detach, restore=restore, require_overlap=require_overlap):
+                yield
+        except L2ResourceError as error:
+            self._record(failure=str(error))
+            raise
+        except BaseException as error:
+            self._record(failure=type(error).__name__)
+            raise
+        finally:
+            with self._lock:
+                self._reserved = False
+                self._record(reserved=False, released_at=time(), decision=self.decision,
+                             fallback=self.capacity_reason, foreground=self.phase, resident_at_release=owner.ready,
+                             cancellation=getattr(cancellation.cause, 'origin', None))
+
+    @contextmanager
+    def _admit(self, owner, cancellation, *, foreground_path, park, detach, restore, require_overlap):
         """Admit an independent pair or lend the protected slot to the worker."""
+        started = monotonic()
         self.last_reading = None
         self.decision = ('blocked', 'admission')
         self.capacity_reason = None
@@ -720,23 +838,46 @@ class LocalResidency:
         policy = self.policy
         cold = not owner.ready
         protected = not self.overlap
-        if protected and require_overlap:
-            raise L2CapacityError('Maintenance cannot park the foreground model.')
+        paired_load = cold and self.experimental and not protected
+        coverage = self.coverage if self._trial_coverage else FileCoverage()
+        self._record(cold=cold, foreground=self.phase, resident_at_entry=not cold,
+                     allocation_bytes=policy.qwen_allocation_bytes if cold else 0,
+                     file_required=coverage.required if paired_load else 0,
+                     eager_bytes=self.coverage.eager_bytes if paired_load else 0,
+                     demand_bytes=self.coverage.demand_bytes if paired_load else 0)
         try:
+            if protected and require_overlap:
+                raise L2CapacityError('Concurrent admission unavailable. Foreground remains resident.')
             if self.turns or self.experimental:
                 check_resident_holder(foreground_path)
                 if cold:
                     check_model_holders(owner.model_path)
                 else:
                     check_resident_holder(owner.model_path)
+            if cold:
+                self.baseline = None
+            elif not protected and self.baseline is None:
+                raise L2ResourceError("Resident Qwen has no paging baseline.")
             reading = self._worker_read()
+            checked = monotonic()
+            self._record(entry=asdict(reading), checked_at=time())
             baseline = reading if cold or protected else self.baseline
             if protected:
                 policy.check(reading, baseline)
             else:
+                # Independent capacity view. Resident file pages are already
+                # in this counter, so never subtract cached weights again.
+                if paired_load and (type(reading.free_file_bytes) is not int
+                                    or type(reading.available_vm_bytes) is not int
+                                    or not 0 <= reading.free_file_bytes <= reading.available_vm_bytes):
+                    raise L2ResourceError('Invalid counters for free and file-backed memory.')
                 try:
                     policy.check(reading, baseline, entry=cold,
                                  allocation_bytes=policy.qwen_allocation_bytes if cold else 0)
+                    if paired_load and reading.free_file_bytes < coverage.required:
+                        raise L2CapacityError(
+                            f'Concurrent Qwen requires {coverage.required} bytes in free and file-backed pages. '
+                            f'Observed {reading.free_file_bytes} bytes.')
                 except L2CapacityError as error:
                     # Only the initial incremental pool test may change a cold lease's mode.
                     if require_overlap or not (cold and self.adaptive):
@@ -754,6 +895,9 @@ class LocalResidency:
             mode = 'simultaneous' if self.experimental else 'cooperative' if self.turns else 'independent'
             self.decision = (mode, 'cold' if cold else 'warm')
             self.baseline = baseline
+            admitted = monotonic()
+            self._record(decision=self.decision, admitted_at=time(), admission_seconds=admitted-started,
+                         policy_seconds=admitted-checked)
             try:
                 with guard_sequential_work(cancellation, read=self._worker_read, memory_policy=policy, baseline=baseline,
                                            on_interrupt=self._interrupted):
@@ -761,10 +905,10 @@ class LocalResidency:
                         yield
             except L2ResourceError as error:
                 self._interrupted(error)
-                owner.unload('resource_pressure')
                 raise
             finally:
-                if cancellation.cause and cancellation.cause.origin == 'native_resource_guard':
+                if self.decision[0] == 'interrupted' or (
+                        cancellation.cause and cancellation.cause.origin == 'native_resource_guard'):
                     owner.unload('resource_pressure')
             return
         if not cold:
@@ -779,6 +923,7 @@ class LocalResidency:
             owner.require_cold_start_available()
             model = park(cancellation, deadline)
             self.phase = 'releasing'
+            self._record(parked_at=time(), decision=self.decision, fallback=self.capacity_reason)
         try:
             model.close()
             with self._lock:
@@ -790,13 +935,15 @@ class LocalResidency:
             raise
         with self._lock:
             self.phase = 'background'
+            self.baseline = baseline if self.adaptive else None
         try:
             with guard_sequential_work(cancellation, read=self._worker_read, memory_policy=self.policy,
-                                       baseline=baseline if self.adaptive else None):
+                                       baseline=self.baseline, on_interrupt=self._interrupted):
                 with self.turns.lease(cancellation, owner.synchronize) if self.turns else nullcontext():
                     yield
         finally:
             try:
+                self.baseline = None
                 owner.unload('foreground_handoff')
             except BaseException:
                 with self._lock:
@@ -806,7 +953,7 @@ class LocalResidency:
 
     def pair_healthy(self):
         try:
-            self.policy.check(mac_memory(), self.baseline)
+            self.policy.check(self._worker_read(), self.baseline)
         except L2ResourceError as error:
             self._interrupted(error)
             return False

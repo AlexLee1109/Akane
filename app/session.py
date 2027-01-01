@@ -38,8 +38,8 @@ from app.ai.memory.files import LOCAL_PROFILE_ID as _PROFILE_ID, ContinuityConfl
 from app.ai.memory.findings import check_reasoning_context
 from app.ai.contracts import ContextRecord, MemoryOperation, TaskReference
 from app.ai.inference.cancellation import CancellationSignal, CancellationToken, GenerationCancelled, TurnCancellationOwner
-from app.ai.conversation.dialogue import InteractionModel, load_l1_prompt, permanent_prompt
-from app.ai.inference.model import DialogueModel, NativeModel
+from app.ai.conversation.dialogue import InteractionModel, permanent_prompt
+from app.ai.inference.model import DialogueModel, NativeModel, select_local_library
 from app.ai.host import ConversationHost, InferenceDraining
 
 
@@ -169,7 +169,7 @@ def _sampling_together(*streams):
 
 def _open_lazy_runtime(startup, path, *, context_size, idle_seconds, native_handoff=None, native_memory_policy=None,
                        idle_health_check=None, reclaim_after_release=None, profile=None, turns=None,
-                       verify_release=False):
+                       verify_release=False, observe=None):
     factory = partial(NativeModel, profile=profile, turns=turns) if profile else NativeModel
     acquire = partial(load_model, factory, path, context_size, 'L2', guard=guarded_l2_load, exact_context=True)
 
@@ -178,7 +178,7 @@ def _open_lazy_runtime(startup, path, *, context_size, idle_seconds, native_hand
         if native_memory_policy is not None:
             options.update(allocation_bytes=native_memory_policy.qwen_allocation_bytes,
                            memory_policy=native_memory_policy,
-                           wait_for_reclaim=reclaim_after_release())
+                           wait_for_reclaim=reclaim_after_release(), observe=observe)
         return acquire(cancellation=cancellation, on_abort=on_abort, **options)
 
     owner = LazyL2(path, context_size, idle_seconds, load, idle_health_check=idle_health_check, turns=turns,
@@ -200,7 +200,7 @@ class Application:
         self.preferences = next_preferences_directory(self.settings.project_root)
         if policy is None:
             policy = AutomaticContextPolicy(
-                segment_exchanges=4, periodic_recent=6, advanced_memory=True,
+                segment_exchanges=4, periodic_recent=6, suggest_memories=True,
                 periodic_interval_seconds=float(os.environ.get("AKANE_NEXT_REFRESH_SECONDS", "300")))
         self.policy = policy
         self._lock = Condition()
@@ -272,16 +272,9 @@ class Application:
             self._store = None
 
     def _interaction(self, model):
-        protocol = 'union'
-        if self._auto_delegation:
-            protocol = 'spoken' if getattr(model, 'supports_spoken_decisions', False) else 'intent-only'
-        if (getattr(model, 'architecture', None) == 'gemma4'
-                and callable(getattr(model, 'permanent_prefix', None))
-                and (not model.supports_exchange or (self._auto_delegation and protocol != 'spoken'))):
-            raise ValueError('Native conversation requires verified spoken routing.')
         previous = self._host.interaction if self._host else None
-        identity = previous._identity if previous and previous.permanent else None
-        engine = InteractionModel(model, decision_protocol=protocol, identity=identity)
+        identity = previous._identity if previous else None
+        engine = InteractionModel(model, identity=identity)
         if identity is not None:
             if engine._static_prefix != previous._static_prefix:
                 raise ValueError('Restored Gemma changed the system token sequence.')
@@ -291,7 +284,7 @@ class Application:
     def _schedule_recall_warm(self, *, requested=False):
         # All callers hold the companion condition. A single timer handles one
         # batch and yields another quiet window before continuing.
-        if requested and self.policy.advanced_memory:
+        if requested:
             self._recall_pending = True
         if (not self._recall_pending or self._recall_timer is not None or self._closing or self._resetting
                 or self._host is None or self._active is not None or self._residency.phase != 'ready'):
@@ -390,6 +383,8 @@ class Application:
                     resources.check_model_holders(l2_path)
                 resolve = getattr(NativeModel, 'native_profile', None)
                 if exclusive and resolve is not None:
+                    if handoff is not None and resources.calibrated_host():
+                        select_local_library(settings)
                     self._gemma_profile = resolve('L1', l1_path, settings.next_l1_context_size,
                                                   settings.next_l1_outputs, embedding=settings.next_l1_embedding)
                     if handoff is not None:
@@ -404,6 +399,10 @@ class Application:
                         # active Qwen reasoning for the duration of each reply.
                         local_overlap = settings.next_l2_concurrent and self._pair_blocker is None
                         self._residency.experimental = local_overlap
+                        self._residency.profile = self._qwen_profile
+                        if local_overlap and native_memory_policy is resources.OPTIMIZED_NATIVE_MEMORY:
+                            self._residency.coverage = resources.qwen_coverage(
+                                self._qwen_profile, page_size=os.sysconf('SC_PAGESIZE'))
                 l1 = _open_runtime(startup, l1_path, role='l1', context_size=settings.next_l1_context_size,
                                    native_stop=self._native_stop if exclusive else None,
                                    native_memory_policy=native_memory_policy, profile=self._gemma_profile)
@@ -416,6 +415,7 @@ class Application:
                                             native_memory_policy=native_memory_policy if handoff else None,
                                             idle_health_check=self._residency.pair_healthy if local_overlap else None,
                                             reclaim_after_release=self._residency.parked, profile=self._qwen_profile,
+                                            observe=self._residency.observe_load,
                                             turns=self._residency.turns, verify_release=self._residency.experimental)
                 else:
                     l2 = _open_runtime(startup, l2_path, role='l2', context_size=settings.next_l2_context_size)
@@ -581,7 +581,8 @@ class Application:
     def _local_worker_lease(self, cancellation, *, require_overlap=False):
         return self._residency.worker_lease(
             self._l2.model, cancellation, foreground_path=self.settings.next_l1_model_path,
-            park=self._park_foreground, detach=self._detach_foreground, restore=self._restore_foreground, require_overlap=require_overlap,
+            park=self._park_foreground, detach=self._detach_foreground, restore=self._restore_foreground,
+            require_overlap=require_overlap or self.settings.next_l2_concurrent,
         )
 
     def _runtimes(self):
@@ -652,6 +653,7 @@ class Application:
                           lifecycle_state=self._residency.phase)
                 l2['execution_policy'] = 'concurrent_when_admitted' if self._residency.overlap else 'sequential'
                 l2['last_lease_mode'], l2['last_lease_reason'] = self._residency.decision
+                l2['admission'] = self._residency.admission
                 l2['pair_eligible'] = self._residency.overlap
                 l2['cooperative'] = self._residency.turns is not None
                 if not self._residency.overlap:
@@ -670,7 +672,7 @@ class Application:
                           self._qwen_profile.embedding, self._qwen_profile.outputs) in _QUALIFIED_PAIRS,
                       concurrency_state=state, concurrency_reason=reason)
             maintenance = 'l1' if self._remote else ('l2' if mode == 'independent' else 'shared')
-            if self._host and self._host.interaction.permanent and self.policy.segment_exchanges:
+            if self._host and self._host.interaction._static_prefix and self.policy.segment_exchanges:
                 manager = self._host.automatic
                 maintenance = 'l2' if manager.scheduler.maintenance_handoff else 'extractive'
                 status = manager.status(self._host.session.conversation_id)
@@ -707,8 +709,7 @@ class Application:
             loaded = self._host.interaction.prompt_revision if self._host else None
             on_disk = None
             with suppress(OSError, ValueError):
-                compiler = permanent_prompt if self._host and self._host.interaction.permanent else load_l1_prompt
-                on_disk = sha256(compiler().encode()).hexdigest()
+                on_disk = sha256(permanent_prompt().encode()).hexdigest()
             result['prompt'] = {'active': loaded, 'on_disk': on_disk}
             return result
 
@@ -836,11 +837,8 @@ class Application:
             route, task_id = 'delegated', host._auto_job_id
         elif request.context.attached_results:
             route, task_id = 'selected_finding', request.context.attached_results[0].job_id
-        elif request.control_mode in ('plain', 'decision'):
-            route = 'direct' if request.control_mode == 'plain' else 'structured_reply'
-            task_id = None
         else:
-            return None
+            route, task_id = 'direct', None
         return self._remember_inference(host.session, active.turn_id, route, task_id)
 
     def reserve(self, session, request_id, *, include_messages, text=None, use_task=None, context_turn_id=None):
@@ -896,7 +894,7 @@ class Application:
                     self._request_ids.popitem(last=False)
             return active
 
-    def run_turn(self, active, text, *, skip_memory, on_delta):
+    def run_turn(self, active, text, *, skip_memory, on_delta, recall=False):
         if isinstance(active, ReplayedTurn):
             on_delta(active.result['reply'])
             return active.result
@@ -906,6 +904,7 @@ class Application:
         try:
             with closing(self._host.stream(text, cancellation=active.token, skip_memory=skip_memory,
                                            use_task=active.use_task, memory_operation=active.memory_operation,
+                                           **({'recall': True} if recall else {}),
                                            **({'task_support': active.task_support} if active.task_support else {}))) as events:
                 for event in events:
                     if event.kind == "reply_text_delta":

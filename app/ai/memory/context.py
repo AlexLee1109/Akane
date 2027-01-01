@@ -14,11 +14,10 @@ from ..inference.cancellation import CancellationToken
 from .compaction import CONTEXT_REJECTED, CompactionLimits, SummaryEntry, JSONSummaryStore, SummaryCheckpoint, SummarySegment
 from .storage import JSONContinuityStore
 from .files import ContinuityConflict, _identifier
-from .memory import (JSONMemoryStore, MemoryDetails, MemoryNotFound, MemoryRecord, credential_bearing,
+from .memory import (JSONMemoryStore, MemoryDetails, MemoryNotFound, MemoryRecord,
                      inactive_ids, inactive_turns)
-from .retrieval import complementary_exchange
-from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups, subject_terms
-from .findings import bound_source, delivery_uri, historical_evidence
+from .retrieval import RecallFocus, prior_exchanges, related_exchanges, relevant_analysis, relevant_groups
+from .findings import delivery_uri, historical_evidence
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,12 +35,12 @@ class AutomaticContextPolicy:
     summary_tokens: int = 768
     compaction: CompactionLimits = field(default_factory=CompactionLimits)
     periodic_interval_seconds: float | None = 300.0
-    advanced_memory: bool = False
+    suggest_memories: bool = False
     periodic_recent: int = 2
 
     def __post_init__(self):
-        if type(self.advanced_memory) is not bool:
-            raise ValueError('Advanced memory policy must be Boolean.')
+        if type(self.suggest_memories) is not bool:
+            raise ValueError('Memory suggestion policy must be Boolean.')
         if not (isfinite(self.low_water) and isfinite(self.high_water)
                 and 0 < self.low_water < self.high_water < 1):
             raise ValueError('Pressure thresholds must satisfy 0 < low < high < 1.')
@@ -121,7 +120,6 @@ class ProjectedSegment:
     source: SourceAttribution
     entries: tuple[SummaryEntry, ...] = ()
     incomplete: bool = False
-    related: tuple[tuple[ContextRecord, ...], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,20 +133,14 @@ class L3Projection:
     covered_turn_ids: tuple[UUID, ...]
     memories: tuple[ProjectedMemory, ...]
     references: tuple[ContextReference, ...]
-    baseline_dialogue: tuple[HistoryEntry, ...]
-    automatic: bool = False
     memory_token_budget: int = 256
-    protected_exchanges: int = 2
     incomplete_turns: tuple[tuple[UUID, str], ...] = ()
-    segment_mode: bool = False
     segments: tuple[ProjectedSegment, ...] = ()
     max_summary_segments: int = 4
     summary_token_budget: int = 768
     memory_date: date | None = None
     analysis: HistoricalAnalysis | None = None
     history: tuple[ContextRecord, ...] = ()
-    historical_summary: ContextRecord | None = None
-    dialogue_supplement: tuple[ContextRecord, ...] = ()
     memory_state: Literal['disabled', 'unavailable', 'missing', 'available'] = 'disabled'
 
     def history_groups(self, supplied, analysis):
@@ -167,31 +159,13 @@ class L3Projection:
 
 
 @dataclass(frozen=True, slots=True)
-class ContextTokenBudget:
-    # All counterfactuals use the same identity/current input/output reserve and
-    # L2 carrier. Baseline uses original dialogue without L3 audit metadata.
-    baseline_tokens: int
-    summary_augmented_tokens: int
-    memory_augmented_tokens: int
-    combined_tokens: int
-    summary_contribution: int
-    memory_contribution: int
-    combined_memory_contribution: int
-    summary_replacement_savings: int
-    net_replacement_savings: int
-    l2_contribution: int
-    output_reservation: int
-    context_size: int
-
-
-@dataclass(frozen=True, slots=True)
 class ContextSelectionStatus:
     profile_id: UUID
     session_id: UUID
     summary_enabled: bool
     memory_ids: tuple[UUID, ...]
     last_summary_state: Literal['disabled', 'missing', 'selected'] | None
-    last_token_budget: ContextTokenBudget | None
+    last_token_budget: AutomaticPromptInfo | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -306,59 +280,10 @@ class ContextAssembler:
             raise ValueError('Too many explicitly selected memories.')
         return result
 
-    def automatic_ids(self, pinned: tuple[UUID, ...], *, excluded: tuple[UUID, ...] = ()) -> tuple[tuple[UUID, ...], tuple[UUID, ...]]:
-        """Pinned first, then newest active approvals; recency is not relevance."""
-        pinned = self.memory_ids(pinned)
-        if self._memories is None:
-            self._memories = JSONMemoryStore(self.store)
-        with self.store._locked():
-            _data, records = self._memories._state()
-            return self._automatic_ids(records, pinned, excluded)
-
-    def _automatic_ids(self, records, pinned, excluded):
-        active = {r.memory_id: r for r in records if r.status == 'active'}
-        if any(identifier not in active for identifier in pinned):
-            raise MemoryNotFound('Pinned memory is no longer active for this profile.')
-        ordered = (*pinned, *(r.memory_id for r in sorted(active.values(),
-                    key=lambda r: (r.approval.approved_at, str(r.memory_id)), reverse=True)
-                    if r.memory_id not in pinned and r.memory_id not in excluded))
-        return ordered[:self.max_memories], ordered[self.max_memories:]
-
-    def _prior_summary(self, query, archives, pairs, cancellation):
-        """L1 fallback only. Require all covered turns to be eligible for dialogue recall."""
-        terms = subject_terms(query)
-        if len(terms) < 2:
-            return None
-        eligible = {pair[0].source.source_id for pair in pairs}
-        best, score = None, 1
-        for data, entries in archives:
-            cancellation.raise_if_cancelled()
-            try:
-                session = self.store._session(data)
-                legacy = self._summaries._read(session.conversation_id)
-                if legacy:
-                    self._summaries._validate_source(legacy, data, entries)
-                manifest = self._summaries._segments(data, entries, legacy)
-                candidates = [(s.candidate.text, s.sources, f'segment:{s.segment_id}') for s in manifest.segments[-4:]]
-                if legacy:
-                    candidates.extend((e.text, legacy.sources, f'summary:{legacy.checkpoint_id}')
-                                      for e in legacy.candidate.entries)
-                for text, sources, identifier in candidates:
-                    if len(text) > 1000 or credential_bearing(text, None):
-                        continue
-                    hits = len(terms & subject_terms(text))
-                    if hits > score and all(s.attribution.source_id in eligible for s in sources if s.role == 'user'):
-                        source = bound_source(session, SourceAttribution('l3', identifier), text)
-                        best = ContextRecord(text, (source,))
-                        score = hits
-            except (ContinuityConflict, OSError, ValueError, TypeError, RecursionError):
-                continue
-        return best
-
     def assemble(self, session: ConversationSession, *, use_summary: bool,
                  memory_ids: tuple[UUID, ...], max_recent_turns: int,
                  cancellation: CancellationToken, automatic: bool = False,
-                 memory_token_budget: int = 256, protected_exchanges: int = 2,
+                 memory_token_budget: int = 256,
                  segment_mode: bool = False, max_summary_segments: int = 4, summary_token_budget: int = 768,
                  automatic_memory_exclusions: tuple[UUID, ...] | None = None,
                  memory_query: str | None = None,
@@ -425,11 +350,11 @@ class ContextAssembler:
                     records = ()
                 if automatic_memory_exclusions is not None:
                     if memory_query is None:
-                        selected, excluded_ids = self._automatic_ids(records, selected, automatic_memory_exclusions)
+                        excluded_ids = tuple(record.memory_id for record in records
+                                             if record.status == 'active' and record.memory_id not in selected)
                         if retrieval is not None:
-                            candidates = (*selected, *excluded_ids[:128])
-                            retrieval.update(method='recency', candidate_ids=tuple(map(str, candidates)),
-                                             candidate_count=len(selected) + len(excluded_ids))
+                            retrieval.update(method='explicit', candidate_ids=tuple(map(str, selected)),
+                                             candidate_count=len(selected))
                     else:
                         if retrieval is not None:
                             retrieval['method'] = 'relevance'
@@ -485,16 +410,13 @@ class ContextAssembler:
             if summary is not None or segments:
                 boundary = 2 * (manifest.frontier if manifest else len(summary.covered_turn_ids))
                 recent = _dialogue(self.store._conversation_entries(data, entries, after=boundary // 2))
-                baseline = () if automatic else _dialogue(self.store._conversation_entries(data, entries))
             else:
                 recent = _dialogue(self.store._conversation_entries(data, entries,
                     after=0 if automatic else max(0, current.revision - max_recent_turns)))
-                baseline = recent
             # Keep unrelated statements in mixed turns. Only omit a whole
             # exchange when its entire user message was explicitly replaced.
             historical = ()
-            analysis = historical_summary = None
-            supplement = ()
+            analysis = None
             history = ()
             stale = set()
             if automatic and automatic_memory_exclusions is not None:
@@ -521,26 +443,22 @@ class ContextAssembler:
                                     for item in past.findings)):
                         chosen = ()
                     history = tuple(ContextRecord(e.text, (e.source,)) for pair in chosen for e in pair)
-                    if not current.revision and not analysis and not memories and not recent:
-                        pair = complementary_exchange(memory_query, past.pairs, chosen, cancellation)
-                        supplement = tuple(ContextRecord(e.text, (e.source,)) for e in pair)
                     if analysis and analysis.source in past.replies:
                         history += (past.replies[analysis.source],)
-                    if use_summary and past.pairs and not history and not analysis:
-                        historical_summary = self._prior_summary(memory_query, past.archives[1:], past.pairs, cancellation)
+            if automatic and records:
                 replaced = {(r.source.turn_id, r.content) for r in records or () if r.status == 'superseded'
                             and r.source.session_id == current.conversation_id}
                 if replaced:
                     whole = {e.turn_id for e in entries[::2] if (e.turn_id, e.text) in replaced}
                     recent = tuple(e for e in recent if e.turn_id not in whole)
                     stale.update(turn for turn, _ in replaced)
-                if manifest and manifest.frontier:
-                    # L2 accepts attributed originals, never aggregate model prose.
-                    pairs = tuple(entries[i:i+2] for i in range(0, 2 * manifest.frontier, 2)
-                                  if entries[i].turn_id not in stale and entries[i+1].outcome == 'completed')
-                    ranked = related_exchanges(memory_query, pairs, historical=True, cancellation=cancellation)
-                    selected_turns = {pair[0].turn_id for pair in ranked}
-                    historical = tuple(pair for pair in pairs if pair[0].turn_id in selected_turns)
+            if automatic and memory_query is not None and manifest and manifest.frontier:
+                # L2 accepts attributed originals, never aggregate model prose.
+                pairs = tuple(entries[i:i+2] for i in range(0, 2 * manifest.frontier, 2)
+                              if entries[i].turn_id not in stale and entries[i+1].outcome == 'completed')
+                ranked = related_exchanges(memory_query, pairs, historical=True, cancellation=cancellation)
+                selected_turns = {pair[0].turn_id for pair in ranked}
+                historical = tuple(pair for pair in pairs if pair[0].turn_id in selected_turns)
             projected_segments = []
             if summary and stale.intersection(summary.covered_turn_ids):
                 summary = None
@@ -556,13 +474,9 @@ class ContextAssembler:
                     if stale.intersection(segment.covered_turn_ids):
                         continue
                     reference = f's{index}'
-                    # These are already selected and checked for inactive sources.
-                    # Expose the originals only when their summary is outside the window.
-                    related = tuple(tuple(ContextRecord(e.text, (e.source,)) for e in pair)
-                                    for pair in historical if pair[0].turn_id in segment.covered_turn_ids)
                     projected_segments.append(ProjectedSegment(
                         reference, segment.candidate.text, SourceAttribution('l3', f'segment:{segment.segment_id}'),
-                        incomplete=any(s.outcome != 'completed' for s in segment.sources), related=related))
+                        incomplete=any(s.outcome != 'completed' for s in segment.sources)))
                     references.extend(ContextReference(f'{reference}/{s.alias}', current.conversation_id,
                                                        s.turn_id, s.role, s.attribution, s.outcome) for s in segment.sources)
             snapshot = ContextSnapshot(current.conversation_id, current.revision, recent=recent,
@@ -572,12 +486,13 @@ class ContextAssembler:
                 projection = L3Projection(
                     current.profile_id, current.conversation_id, current.created_at, current.revision,
                     summary.checkpoint_id if summary else None, summary.candidate.entries if summary and not segment_mode else (),
-                    tuple(e.turn_id for e in entries[:2*manifest.frontier:2]) if manifest else (),
-                    tuple(projected_memories), tuple(references), () if automatic else baseline, automatic, memory_token_budget,
-                    protected_exchanges, tuple((entry.turn_id, entry.outcome) for entry in entries
+                    tuple(e.turn_id for e in entries[:2*manifest.frontier:2]) if manifest else
+                    summary.covered_turn_ids if summary else (),
+                    tuple(projected_memories), tuple(references), memory_token_budget,
+                    tuple((entry.turn_id, entry.outcome) for entry in entries
                                                if entry.role == "assistant" and entry.outcome != "completed"),
-                    segment_mode, tuple(projected_segments), max_summary_segments, summary_token_budget, memory_date, analysis,
-                    history, historical_summary, dialogue_supplement=supplement,
+                    tuple(projected_segments), max_summary_segments, summary_token_budget, memory_date, analysis,
+                    history,
                     memory_state=('disabled' if records is None else 'unavailable' if memory_data is None
                                   else 'available' if records else 'missing'),
                 )

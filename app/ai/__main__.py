@@ -18,8 +18,6 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--session", type=UUID, help="Existing session UUID to resume or delete")
     parser.add_argument("--auto-delegation", action=argparse.BooleanOptionalAction, default=None,
                         help="Enable/disable model-driven informational delegation")
-    parser.add_argument('--decision-protocol',choices=('union','mode-first','intent-only'),default='union',
-                        help='Control format for single-model diagnostic chat')
     arguments = parser.parse_args(argv)
     if (arguments.data_dir is None) != (arguments.profile is None):
         parser.error("--data-dir and --profile must be supplied together")
@@ -60,7 +58,6 @@ def main(argv: list[str] | None = None) -> int:
                 max_tokens=arguments.max_tokens,
                 data_dir=arguments.data_dir, profile_id=arguments.profile,
                 conversation_id=arguments.session, automatic_delegation=arguments.auto_delegation,
-                decision_protocol=arguments.decision_protocol,
             )
         except (ImportError, OSError, ValueError, RuntimeError, LookupError) as error:
             parser.exit(1, f"Akane Next: {error}\n")

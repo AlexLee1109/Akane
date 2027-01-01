@@ -51,7 +51,7 @@ _PREFERENCE_FILE = 'runtime-settings.json'
 _RUNTIME_DEFAULTS = {
     'NEXT_RUNTIME': 'independent',
     'MODEL_PATH': _QWEN_PATH,
-    'NEXT_L1_MODEL_PATH': _GEMMA_PATH,
+    'NEXT_L1_MODEL_PATH': 'models/gemma-4-E4B-it-qat-UD-Q4_K_XL.gguf',
     'NEXT_L2_MODEL_PATH': _QWEN_PATH,
     'NEXT_L1_CONTEXT_SIZE': 4096,
     'NEXT_L2_CONTEXT_SIZE': 2048,

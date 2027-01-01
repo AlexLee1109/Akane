@@ -1,3 +1,0 @@
-{"event": "start", "t": 1.165981791971717, "peak_rss": 3016491008, "cpu": 0.951841, "memory": {"available": 46, "pressure": 1, "swap_mib": 1391.69, "pageout_mib": 1351.21875, "available_vm_bytes": 8680652800, "free_file_bytes": 3198550016}}
-{"event": "engine", "t": 1.5089942919439636, "peak_rss": 3458383872, "cpu": 1.319788, "memory": {"available": 46, "pressure": 1, "swap_mib": 1391.69, "pageout_mib": 1351.21875, "available_vm_bytes": 8545861632, "free_file_bytes": 2731311104}, "seconds": 0.33998891699593514}
-{"event": "closed", "t": 43.47157516697189, "peak_rss": 5203066880, "cpu": 7.307163, "memory": {"available": 50, "pressure": 1, "swap_mib": 1391.69, "pageout_mib": 1354.140625, "available_vm_bytes": 9468461056, "free_file_bytes": 5885296640}}
